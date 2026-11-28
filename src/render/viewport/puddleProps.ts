@@ -1,4 +1,4 @@
-import { Group, Mesh, PlaneGeometry, Vector3, type Material, type MeshPhysicalMaterial, type PerspectiveCamera, type PointLight, type Scene, type Texture, type WebGLRenderer, type WebGLRenderTarget, type WebGLCubeRenderTarget, type Object3D } from "three";
+import { Group, Mesh, PlaneGeometry, PMREMGenerator, Vector3, type Material, type MeshPhysicalMaterial, type PerspectiveCamera, type PointLight, type Scene, type Texture, type WebGLRenderer, type WebGLRenderTarget, type WebGLCubeRenderTarget, type Object3D } from "three";
 import { markEditorPerformance } from "../../editor/editPerformance";
 import { PUDDLE_PROP, type PuddleRipple } from "../../game/puddle";
 import type { GameMap } from "../../game/types";
@@ -35,6 +35,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   let mask: Texture | undefined;
   let base: MeshPhysicalMaterial | undefined;
   let geometry: PlaneGeometry | undefined;
+  let roomFilter: PMREMGenerator | undefined;
   let rooms: ReturnType<typeof reflectionRooms> | undefined;
   let roomStructureKey: GameMap["structureKey"];
   let previousMap: GameMap | undefined;
@@ -82,6 +83,8 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       puddleMaterials.clear();
     }
     if (!enabled && rooms) {
+      roomFilter?.dispose();
+      roomFilter = undefined;
       for (const capture of captures.values()) release(capture);
       captures.clear();
       failedRooms.clear();
@@ -157,7 +160,9 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
         schedule.started(now);
         markEditorPerformance("room-capture-start");
         try {
-          const { target, cube } = captureReflection(renderer, scene, new Vector3(...pending.origin), surfaces, headlamp, lightGrid, ROOM_FACE_SIZE, true);
+          // The generator owns reusable filtering buffers, while each room owns its output.
+          roomFilter ??= new PMREMGenerator(renderer);
+          const { target, cube } = captureReflection(renderer, scene, new Vector3(...pending.origin), surfaces, headlamp, lightGrid, ROOM_FACE_SIZE, true, roomFilter);
           const previous = captures.get(pending);
           previous?.target.dispose();
           previous?.cube?.dispose();
@@ -171,6 +176,8 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
             }
           }
         } catch (error) {
+          roomFilter?.dispose();
+          roomFilter = undefined;
           failedRooms.add(pending);
           console.warn("Puddle room capture failed:", error);
         } finally {
@@ -236,6 +243,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   return { build, update, showCubeAt, invalidateDoor, dispose() {
     debug.dispose();
     ssr?.dispose();
+    roomFilter?.dispose();
     geometry?.dispose();
     base?.dispose();
     for (const { material } of puddleMaterials.values()) material.dispose();

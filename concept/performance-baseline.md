@@ -153,3 +153,16 @@ Azonos 48×48-as pálya és grafikai beállítások az RX 580-as Chrome-ban. A `
 | Leghosszabb egyedi felvétel a mért mintákban | 144 → 103 ms | 118 → 104 ms |
 
 Az új ütemezés a meglévő cubemapot használja a várakozás alatt. A mérés a felesleges korai felvételek elmaradását mutatja. A megmaradt, hatoldalas felvétel továbbra is okozhat képkockatüskét. A táblázat kihagyja a bemelegítő szerkesztéseket. Az utána futás első bemelegítő felvétele külön kiugrás volt (4,32 s), így ez a kör a hideg első felvételre nem ad összehasonlítható eredményt.
+
+### Hideg szobafelvétel és a szűrő újrahasználata
+
+A `node scripts/performance-room-capture.mjs http://127.0.0.1:3199 3` három külön Chrome-folyamatban mérte a `reflectiontest-room1` első 64×64-es szobafelvételét a pálya helyi, öt tócsás változatán. RX 580, 480×470-es WebGL vászon. Az első felvétel mediánja 4 055 ms volt. Ebből 3 038 ms a hat nézet kirajzolása, 1 017 ms a PMREM-szűrés. A három teljes mérés 3 901 és 4 074 ms közé esett. Ezek a renderelő szálon mért eltelt idők, így a driverre várás is beleszámíthat.
+
+A nézet élettartamán belül a szobafelvételek közös PMREM-szűrőt kaptak. A szobák megtartják saját eredménytextúrájukat. A 48×48-as szerkesztői teszten három-három bemelegített módosítás mediánja:
+
+| Művelet | Szűrés előtte → utána | Teljes felvétel előtte → utána |
+| --- | ---: | ---: |
+| Lámpaszín | 9,4 → 0,7 ms | 100,2 → 96,4 ms |
+| Propeltolás | 9,0 → 0,8 ms | 100,4 → 94,9 ms |
+
+Az újrahasználat az ismételt szűrést gyorsítja. Az utána futás első bemelegítő felvétele továbbra is több másodperces volt. A következő mérés a hat nézet idejét bontsa oldalanként, és különítse el az első anyagprogramok előkészítését a bemelegített rendereléstől.

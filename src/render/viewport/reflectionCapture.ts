@@ -1,5 +1,6 @@
 import { CubeCamera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, PMREMGenerator, UnsignedByteType, WebGLCubeRenderTarget, type Vector3, type Object3D, type PointLight, type Scene, type WebGLRenderer } from "three";
 import type { LightGridUniforms } from "../lightGrid";
+import { timeRoomCapture } from "./roomCaptureTiming";
 
 export function captureEnvironment(
   renderer: WebGLRenderer,
@@ -7,6 +8,7 @@ export function captureEnvironment(
   origin: Vector3,
   faceSize = 32,
   keepCube = false,
+  roomFilter?: PMREMGenerator,
 ) {
   const cube = new WebGLCubeRenderTarget(faceSize, {
     type: renderer.extensions.has("EXT_color_buffer_float") ? HalfFloatType : UnsignedByteType,
@@ -26,9 +28,13 @@ export function captureEnvironment(
   let keep = false;
   try {
     renderer.autoClear = true;
+    const finishFaces = timeRoomCapture("faces", faceSize);
     camera.update(renderer, scene);
-    pmrem = new PMREMGenerator(renderer);
-    const filtered = pmrem.fromCubemap(cube.texture);
+    finishFaces?.();
+    const finishFilter = timeRoomCapture("filter", faceSize);
+    const filter = roomFilter ?? (pmrem = new PMREMGenerator(renderer));
+    const filtered = filter.fromCubemap(cube.texture);
+    finishFilter?.();
     keep = keepCube;
     return { target: filtered, cube: keep ? cube : undefined };
   } finally {
@@ -49,7 +55,9 @@ export function captureReflection(
   lightGrid: LightGridUniforms,
   faceSize = 32,
   keepCube = false,
+  roomFilter?: PMREMGenerator,
 ) {
+  const finishCapture = timeRoomCapture("total", faceSize);
   const intensity = headlamp.intensity;
   const reflection = lightGrid.reflectionStrength.value;
   const visibility = new Map<Object3D, boolean>();
@@ -85,7 +93,7 @@ export function captureReflection(
     });
     headlamp.intensity = 0;
     lightGrid.reflectionStrength.value = 0;
-    return captureEnvironment(renderer, scene, origin, faceSize, keepCube);
+    return captureEnvironment(renderer, scene, origin, faceSize, keepCube, roomFilter);
   } finally {
     for (const [object, visible] of visibility) object.visible = visible;
     for (const { leaf, position, yaw } of doorPoses) {
@@ -95,5 +103,6 @@ export function captureReflection(
     }
     lightGrid.reflectionStrength.value = reflection;
     headlamp.intensity = intensity;
+    finishCapture?.();
   }
 }

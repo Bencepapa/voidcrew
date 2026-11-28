@@ -38,6 +38,7 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   const url = new URL("/voidcrew/", origin);
   url.search = new URLSearchParams({ world: "scifi", map: mapId, play: "off", shared: "none", editorPerf: "1" });
+  if (captures) url.searchParams.set("roomCapturePerf", "1");
   await page.goto(url.href, { waitUntil: "commit", timeout: 120_000 });
   await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })));
@@ -63,6 +64,8 @@ try {
         for (const entry of performance.getEntriesByType("mark")) {
           if (entry.name.startsWith(prefix)) performance.clearMarks(entry.name);
         }
+        performance.clearMeasures("voidcrew:room-capture:faces");
+        performance.clearMeasures("voidcrew:room-capture:filter");
         window.__voidcrewMeasureEdit(kind, sample + 1);
       }, { kind, sample, prefix });
       await page.waitForFunction(prefix => !!performance.getEntriesByName(`${prefix}full-bake-end`).length, prefix, { timeout: 120_000 });
@@ -71,7 +74,7 @@ try {
         const capture = performance.getEntriesByName(`${prefix}room-capture-end`).at(-1);
         return full && capture && capture.startTime >= full.startTime;
       }, prefix, { timeout: 120_000 });
-      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds, earlyValidations, roomCaptures } = await page.evaluate(async prefix => {
+      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds, earlyValidations, roomCaptures, capturePhases } = await page.evaluate(async prefix => {
         const { stopEditorPerformance } = await import("/voidcrew/src/editor/editPerformance.ts");
         stopEditorPerformance();
         const marks = performance.getEntriesByType("mark").filter(entry => entry.name.startsWith(prefix));
@@ -79,6 +82,10 @@ try {
         const beforeFrame = phase => marks.filter(entry => entry.name === `${prefix}${phase}` && entry.startTime <= timestamps.frame);
         const captureStarts = marks.filter(entry => entry.name === `${prefix}room-capture-start`);
         const captureEnds = marks.filter(entry => entry.name === `${prefix}room-capture-end`);
+        const capturePhases = Object.fromEntries(["faces", "filter"].flatMap(phase => {
+          const measure = performance.getEntriesByName(`voidcrew:room-capture:${phase}`).at(-1);
+          return measure ? [[phase, measure.duration]] : [];
+        }));
         return {
           marks: timestamps,
           fullDensity: marks.findLast(entry => entry.name === `${prefix}full-bake-density`)?.detail,
@@ -90,6 +97,7 @@ try {
           terrainBuilds: beforeFrame("minimap-terrain").length,
           earlyValidations: beforeFrame("validation-start").length,
           roomCaptures: captureStarts.map((entry, i) => [entry.startTime, captureEnds[i].startTime]),
+          capturePhases,
         };
       }, prefix);
       const times = {
@@ -117,6 +125,8 @@ try {
         times.roomCaptureMaxCpu = Math.max(...roomCaptures.map(([start, end]) => end - start));
         times.roomCaptureTotalCpu = roomCaptures.reduce((sum, [start, end]) => sum + end - start, 0);
         times.firstRoomCapture = roomCaptures[0][0] - marks.input;
+        if (capturePhases.faces !== undefined) times.roomCaptureFacesCpu = capturePhases.faces;
+        if (capturePhases.filter !== undefined) times.roomCaptureFilterCpu = capturePhases.filter;
       }
       if (Object.values(times).some(value => !Number.isFinite(value) || value < 0)) throw new Error(`Invalid ${kind} timing: ${JSON.stringify(marks)}`);
       if (fullDensity !== fixture.lightGridDensity || !("quickBake" in times)) {
