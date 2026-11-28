@@ -1,13 +1,13 @@
 import { t } from "../i18n";
-import { memo, useId, useState, useRef } from "react";
+import { memo, useId, useMemo, useState, useRef } from "react";
 import type { ReactElement } from "react";
-import { ceilingHeight, doorAt, floorHeight, windowPanels } from "../game/map";
-import { MIN_HEADROOM } from "../game/heights";
+import { windowPanels } from "../game/map";
+import { buildMinimapTerrain } from "./minimapTerrain";
+import { useTextureVersion } from "../editor/textureLibrary";
 import type { Direction, GameMap, Vec2 } from "../game/types";
 import type { Rect } from "../editor/mapEdits";
 import type { MinimapZones } from "../editor/acousticsPanel";
 
-import { TEXTURE_SETS, isTextureSetId } from "../render/textureSets";
 import { CATEGORY_COLORS, type Category } from "../editor/categoryColors";
 import { PROP_TYPES } from "../game/props";
 import { operableLinks, operableSources } from "../game/operables";
@@ -75,9 +75,7 @@ const EDGE: Record<Direction, [number, number, number, number]> = {
 const LADDER_COLOR = "#d4a72c";
 const WINDOW_COLOR = "#9fc4ff";
 const BRIDGE_COLOR = "rgba(120, 190, 130, 0.85)";
-const DOOR_COLOR = "#5a2626";
 const PLAYER_COLOR = "#7dffa8";
-const LOCKED_COLOR = "#a8741a";
 
 // A window onto the map around the player (who stays in its middle, the
 // map sliding past), drawn as SVG in cell units: floors shaded by height,
@@ -92,14 +90,8 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   // the sound zones' tint (the picked cells show whatever this is)
   const [showZones, setShowZones] = useState(true);
   const sightCells = useSightCells();
+  const texturesVersion = useTextureVersion();
   const textured = !!edit?.zoomed && textures;
-  const patterns = new Map<string, string>();
-  const textureFill = (x: number, y: number) => {
-    const local = map.floorAt?.(x, y);
-    const id = isTextureSetId(local) ? local : isTextureSetId(map.textures?.floor) ? map.textures.floor : "floor1";
-    if (!patterns.has(id)) patterns.set(id, `${uid}-floor-${id}`);
-    return `url(#${patterns.get(id)})`;
-  };
   const visible = (category: Category) => !edit?.hiddenCategories?.has(category);
   const radius = compact ? RADIUS_COMPACT : RADIUS;
   const span = radius * 2 + 1;
@@ -107,10 +99,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   // Void Fantasy's map: a parchment chart - the rooms washed yellow, the walls
   // hatched in ink, the doors thick bars across their cells
   const paper = map.world === "fantasy";
-  const INK = "#c9a24a";
   const hatchId = `${uid}-hatch`;
-  const hatchedWalls: ReactElement[] = [];
-  const doorBars: ReactElement[] = [];
 
   // turn the arrow the short way round: keep a running angle
   const angleRef = useRef(FACING_DEGREES[dir]);
@@ -121,79 +110,18 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   const delta = ((((target - angleRef.current) % 360) + 540) % 360) - 180;
   angleRef.current += delta;
 
-  // raised floors show lighter, sunken ones darker
-  const floor = (x: number, y: number) => {
-    const h = floorHeight(map, x, y);
-    if (paper) return `hsl(46 ${Math.round(78 + Math.min(10, h * 8))}% ${Math.round(Math.max(48, Math.min(80, 72 - h * 14)))}%)`;
-    const g = Math.round(Math.max(18, Math.min(110, 42 + h * 90)));
-    const r = Math.round(Math.max(4, 10 + h * 20));
-    return `rgb(${r}, ${g}, 18)`;
-  };
+  // Marker positions are outside the structure key and update independently.
+  const terrainKey = map.structureKey || map;
+  const editing = !!edit;
+  const surface = edit?.surface;
+  const doorVisible = visible("door");
+  const lockedDoorKey = (locked ?? []).join("|");
+  const terrainTexturesVersion = textured ? texturesVersion : 0;
+  const { cells, hatchedWalls, doorBars, textureDefs } = useMemo(
+    () => buildMinimapTerrain(map, { uid, editing, surface, textured, doorVisible, lockedDoorKey }),
+    [map.id, map.world, terrainKey, uid, editing, surface, textured, terrainTexturesVersion, doorVisible, lockedDoorKey],
+  );
 
-  // ceilings show lighter the higher they are (while editing them)
-  const ceilingShade = (x: number, y: number) => {
-    const h = ceilingHeight(map, x, y);
-    const g = Math.round(Math.max(30, Math.min(200, 40 + h * 45)));
-    return `rgb(30, ${Math.round(g * 0.7)}, ${g})`;
-  };
-
-  const cells: ReactElement[] = [];
-  for (let y = 0; y < map.height; y++) {
-    for (let x = 0; x < map.width; x++) {
-      const cell = map.cells[y][x];
-      if (cell === "wall") {
-        if (paper) {
-          // hatched, where it borders a room (or all of them, when editing)
-          const borders = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => (dx || dy) && map.cells[y + dy]?.[x + dx] !== undefined && map.cells[y + dy][x + dx] !== "wall"));
-          if (edit || borders) hatchedWalls.push(<rect key={`w${x},${y}`} x={x} y={y} width={1} height={1} fill={`url(#${hatchId})`} />);
-          continue;
-        }
-        // (when editing, every wall cell shows too: it can be dug out from here)
-        if (edit) cells.push(<rect key={`c${x},${y}`} x={x + 0.04} y={y + 0.04} width={0.92} height={0.92} fill="#171a17" />);
-        continue;
-      }
-      if (textured) {
-        cells.push(<rect key={`texture${x},${y}`} x={x} y={y} width={1} height={1} fill={textureFill(x, y)} />);
-        const h = edit?.surface === "ceiling" ? ceilingHeight(map, x, y) - 1 : floorHeight(map, x, y);
-        cells.push(<rect key={`tint${x},${y}`} x={x} y={y} width={1} height={1} fill={h >= 0 ? "white" : "black"} opacity={Math.min(0.65, Math.abs(h) * 0.3)} />);
-      }
-      // too low for the party (a duct the cleaning drones use): as good as
-      // a wall to it
-      if (ceilingHeight(map, x, y) - floorHeight(map, x, y) < MIN_HEADROOM - 1e-6) continue;
-      if (paper && cell === "door") {
-        // a thick bar across the doorway (a locked one in red ink), on the room's yellow
-        const facing = doorAt(map, x, y).facing;
-        const horizontal = facing === "N" || facing === "S";
-        cells.push(<rect key={`c${x},${y}`} x={x} y={y} width={1} height={1} fill={textured ? "transparent" : floor(x, y)} />);
-        doorBars.push(
-          <rect
-            key={`d${x},${y}`}
-            x={horizontal ? x + 0.02 : x + 0.36}
-            y={horizontal ? y + 0.36 : y + 0.02}
-            width={horizontal ? 0.96 : 0.28}
-            height={horizontal ? 0.28 : 0.96}
-            fill={locked?.includes(`${x},${y}`) ? "#9c1f18" : "#3a240a"}
-            stroke={INK}
-            strokeWidth={0.04}
-          />,
-        );
-        continue;
-      }
-      cells.push(
-        <rect
-          key={`c${x},${y}`}
-          x={paper ? x : x + 0.04}
-          y={paper ? y : y + 0.04}
-          width={paper ? 1 : 0.92}
-          height={paper ? 1 : 0.92}
-          fill={
-            textured && cell !== "door" ? "transparent" : cell === "door" && visible("door") ? (locked?.includes(`${x},${y}`) ? LOCKED_COLOR : DOOR_COLOR) : edit?.surface === "ceiling" ? ceilingShade(x, y) : floor(x, y)
-          }
-        />,
-      );
-    }
-  }
-  const textureDefs = <defs>{[...patterns].map(([id, pattern]) => <pattern key={id} id={pattern} width={1} height={1} patternUnits="userSpaceOnUse"><image href={TEXTURE_SETS[id as keyof typeof TEXTURE_SETS].diffuse} width={1} height={1} preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} /></pattern>)}</defs>;
   const markers: ReactElement[] = [];
   const marker = (category: Category, index: number, cell: Vec2, dx = 0, dy = 0, facing?: Direction) => {
     if (!edit || edit.hiddenCategories?.has(category)) return;
@@ -620,6 +548,7 @@ const pasteKey = (p: { w: number; h: number; at: Vec2; layout: string[] } | null
 // editor changes the map on every step of a dragged slider. (The callbacks in `edit` are not compared: the
 // ones that look at changing state go through refs in the app.)
 function sameChart(a: MinimapProps, b: MinimapProps): boolean {
+  if (a.map.world !== b.map.world) return false;
   if (a.compact !== b.compact || a.showRestricted !== b.showRestricted || a.dir !== b.dir || a.pos.x !== b.pos.x || a.pos.y !== b.pos.y) return false;
   if (a.locked?.join() !== b.locked?.join() || JSON.stringify(a.loot) !== JSON.stringify(b.loot)) return false;
   if (a.map !== b.map && chartKey(a.map) !== chartKey(b.map)) return false;

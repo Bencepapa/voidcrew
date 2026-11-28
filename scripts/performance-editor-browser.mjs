@@ -65,11 +65,12 @@ try {
         window.__voidcrewMeasureEdit(kind, sample + 1);
       }, { kind, sample, prefix });
       await page.waitForFunction(prefix => !!performance.getEntriesByName(`${prefix}full-bake-end`).length, prefix, { timeout: 120_000 });
-      const { marks, fullDensity, gpuDraw, reactRender } = await page.evaluate(async prefix => {
+      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds } = await page.evaluate(async prefix => {
         const { stopEditorPerformance } = await import("/voidcrew/src/editor/editPerformance.ts");
         stopEditorPerformance();
         const marks = performance.getEntriesByType("mark").filter(entry => entry.name.startsWith(prefix));
         const timestamps = Object.fromEntries(marks.map(entry => [entry.name.slice(prefix.length), entry.startTime]));
+        const beforeFrame = phase => marks.filter(entry => entry.name === `${prefix}${phase}` && entry.startTime <= timestamps.frame);
         return {
           marks: timestamps,
           fullDensity: marks.findLast(entry => entry.name === `${prefix}full-bake-density`)?.detail,
@@ -77,6 +78,8 @@ try {
           reactRender: marks.filter(entry => entry.name === `${prefix}react-render` &&
             entry.startTime >= timestamps["store-end"] && entry.startTime <= timestamps["viewport-start"])
             .reduce((total, entry) => total + entry.detail, 0),
+          assetTreeRenders: beforeFrame("asset-tree-render").length,
+          terrainBuilds: beforeFrame("minimap-terrain").length,
         };
       }, prefix);
       const times = {
@@ -100,7 +103,7 @@ try {
         throw new Error(`${kind}: expected both quick and density-${fixture.lightGridDensity} bakes, final density was ${fullDensity}`);
       }
       if (sample > 0) rows[kind].push(times);
-      console.log(JSON.stringify({ type: "sample", kind, warmup: sample === 0, fullDensity, ...times }));
+      console.log(JSON.stringify({ type: "sample", kind, warmup: sample === 0, fullDensity, assetTreeRenders, terrainBuilds, ...times }));
     }
   }
   if (errors.length) throw new Error(errors.join("\n"));

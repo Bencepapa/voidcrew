@@ -116,3 +116,14 @@ Külön Vite/Node próba, újonnan parse-olt pálya minden mintához, műveleten
 | 96×96 | 720 | 163,92 ms | 61,65 ms |
 
 A 48×48-as Chrome-körben az első friss képkocka p50/p95 a lámpaszínnél 185/197 ms-ról 164/180 ms-ra, a propeltolásnál 258/365 ms-ról 278/292 ms-ra változott. Mindkét körben műveletenként hat mintát mértünk. A teljes útvonal változása vegyes. Az assetfa és a minitérkép frissítését érdemes külön profilozni azon a gesztuson, amely az adataikat módosítja. A ritka, nagy cubemap-terhelés külön ütemezési vizsgálatot igényel.
+
+### Assetfa és minitérkép
+
+Az assetfa a megjelenítéshez szükséges értékeket kapja, a műveletei az aktuális szerkesztői állapotot használják. A minitérkép alaprajza és a mozgó jelölők külön frissülnek. Az előző 48×48-as Chrome-körrel azonos beállításokkal 6–6 szerkesztést mértünk. Mindegyik minta első friss képkockájáig 0 assetfa-újrarenderelés és 0 alaprajz-újraépítés történt.
+
+| Szakasz, p50 / p95 ms | Lámpaszín előtte → utána | Propeltolás előtte → utána |
+| --- | ---: | ---: |
+| React render | 107 / 114 → 59 / 64 | 202 / 221 → 112 / 118 |
+| Első friss képkocka | 164 / 180 → 114 / 123 | 278 / 292 → 171 / 184 |
+
+A következő jelölt a pályavalidáció további leválasztása az első képkockáról és a cubemap-felvételek ütemezése. A mérés alacsony grafikai terhelésű fejlesztői Chrome-futás.
