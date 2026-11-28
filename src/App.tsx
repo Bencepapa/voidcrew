@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { isTextEntry } from "./keyboardFocus";
 import { Inspector, type InspectedKind } from "./editor/Inspector";
-import { ProblemsPanel } from "./editor/ProblemsPanel";
-import { validateMap, removeInWall, removeDuplicates } from "./editor/validate";
+import { MapProblems } from "./editor/MapProblems";
+import { removeInWall, removeDuplicates } from "./editor/validate";
 import { EditorStatusBar } from "./editor/EditorStatusBar";
 import { AreaClipButtons } from "./editor/AreaClipButtons";
 import { useAreaClipboard } from "./editor/useAreaClipboard";
@@ -1595,7 +1595,6 @@ export default function App() {
   // (the sound zones and the rooms' echo of the map being played or edited)
   useGameAcoustics(map);
   const skyLoaded = isSharedSkyId(map.textures?.sky) && !!sharedImage(map.textures.sky);
-  const problems = useMemo(()=>editMode ? validateMap(map) : [],[editMode,map,skyLoaded]);
   const repairProblems = (code:"inWall"|"duplicate") => {
     const result=applyEdit(map.id,code==="inWall"?removeInWall:removeDuplicates);
     if("error" in result)pushLog(t("app.editorError",{error:result.error}),"error");
@@ -3424,7 +3423,7 @@ export default function App() {
           {SHOW_ACTION_MENU && actionMenu}
           {/* the map editor's tools dock here while editing (see EditorBar) */}
           {editMode && <section className="flex min-h-0 flex-1 flex-col rounded border border-neutral-700 bg-neutral-900 p-2 text-neutral-200"><strong className="mb-2 text-xs">{t("editorShell.properties")}</strong><div ref={setEditDock} className="min-h-0 flex-1 overflow-auto"/>
-              <details className="mt-2 shrink-0 text-xs"><summary className="cursor-pointer">{t("minimap.problems",{count:problems.length})}</summary><ProblemsPanel problems={problems} onFix={repairProblems} onGoto={cell=>{setMiniZoom(true);setMiniSel({x0:cell.x,y0:cell.y,x1:cell.x,y1:cell.y});}}/></details>
+              <MapProblems map={map} skyLoaded={skyLoaded} onFix={repairProblems} onGoto={cell=>{setMiniZoom(true);setMiniSel({x0:cell.x,y0:cell.y,x1:cell.x,y1:cell.y});}}/>
             </section>}
           {(!editMode || editorDebug) && <div className={editMode ? "absolute right-2 top-2 bottom-2 z-50 w-[min(26rem,96vw)] overflow-auto border border-neutral-500 bg-neutral-950 p-2 shadow-xl" : "flex-1 min-h-0"}>
             {editMode && <button className="mb-2 w-full rounded border border-neutral-600 px-2 py-1 text-neutral-200" onClick={()=>setEditorDebug(false)}>{t("editorShell.closeDebug")} ×</button>}

@@ -127,3 +127,17 @@ Az assetfa a megjelenítéshez szükséges értékeket kapja, a műveletei az ak
 | Első friss képkocka | 164 / 180 → 114 / 123 | 278 / 292 → 171 / 184 |
 
 A következő jelölt a pályavalidáció további leválasztása az első képkockáról és a cubemap-felvételek ütemezése. A mérés alacsony grafikai terhelésű fejlesztői Chrome-futás.
+
+### Halasztott pályavalidáció
+
+A Problémák panel a szerkesztések után 120 ms szünetet vár, majd két animációs képkocka-visszahívás között kirajzolási lehetőséget ad a nézetnek. Új módosítás vagy pályaváltás törli a várakozó ellenőrzést. A mérőszkript a validáció kezdetét és végét is rögzíti.
+
+48×48-as pályán, hardveres Chrome-ban (RX 580, 176×241-es WebGL-vászon, Cubemap) a 12 mért szerkesztésből egyiknél sem indult validáció az első friss képkocka előtt.
+
+| Szakasz, p50 / p95 ms | Lámpaszín | Propeltolás |
+| --- | ---: | ---: |
+| Első friss képkocka | 104 / 160 | 171 / 192 |
+| Validáció futásideje | 11 / 18 | 10 / 15 |
+| Módosítástól a validáció végéig | 259 / 334 | 339 / 369 |
+
+A korábbi 48×48-as körhöz képest a képkockaidő változása vegyes. Ez a futás a validáció időzítését igazolja. A cubemap-felvételek ütemezését külön érdemes mérni és módosítani.

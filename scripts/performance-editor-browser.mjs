@@ -23,7 +23,7 @@ try {
   const context = await browser.newContext({ viewport, locale: "hu-HU", serviceWorkers: "block" });
   await context.addInitScript(() => localStorage.setItem("voidcrew.graphics", JSON.stringify({
     particleQuality: 0, wallDetail: 16, pixelRatioCap: 0.5, particleEvery: 3,
-    viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1,
+    viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "cubemap",
   })));
   // The two Vite imports are used separately by the game and the map store.
   // Serve the same fixture to both without modifying any saved map.
@@ -65,7 +65,7 @@ try {
         window.__voidcrewMeasureEdit(kind, sample + 1);
       }, { kind, sample, prefix });
       await page.waitForFunction(prefix => !!performance.getEntriesByName(`${prefix}full-bake-end`).length, prefix, { timeout: 120_000 });
-      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds } = await page.evaluate(async prefix => {
+      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds, earlyValidations } = await page.evaluate(async prefix => {
         const { stopEditorPerformance } = await import("/voidcrew/src/editor/editPerformance.ts");
         stopEditorPerformance();
         const marks = performance.getEntriesByType("mark").filter(entry => entry.name.startsWith(prefix));
@@ -80,6 +80,7 @@ try {
             .reduce((total, entry) => total + entry.detail, 0),
           assetTreeRenders: beforeFrame("asset-tree-render").length,
           terrainBuilds: beforeFrame("minimap-terrain").length,
+          earlyValidations: beforeFrame("validation-start").length,
         };
       }, prefix);
       const times = {
@@ -97,13 +98,17 @@ try {
         lightingApplied: marks["full-bake-end"] - marks.input,
       };
       if (marks["quick-bake-end"]) times.quickBake = marks["quick-bake-end"] - marks["quick-bake-start"];
+      if (marks["validation-end"]) {
+        times.validation = marks["validation-end"] - marks["validation-start"];
+        times.validationReady = marks["validation-end"] - marks.input;
+      }
       if (typeof gpuDraw === "number") times.gpuDraw = gpuDraw;
       if (Object.values(times).some(value => !Number.isFinite(value) || value < 0)) throw new Error(`Invalid ${kind} timing: ${JSON.stringify(marks)}`);
       if (fullDensity !== fixture.lightGridDensity || !("quickBake" in times)) {
         throw new Error(`${kind}: expected both quick and density-${fixture.lightGridDensity} bakes, final density was ${fullDensity}`);
       }
       if (sample > 0) rows[kind].push(times);
-      console.log(JSON.stringify({ type: "sample", kind, warmup: sample === 0, fullDensity, assetTreeRenders, terrainBuilds, ...times }));
+      console.log(JSON.stringify({ type: "sample", kind, warmup: sample === 0, fullDensity, assetTreeRenders, terrainBuilds, earlyValidations, ...times }));
     }
   }
   if (errors.length) throw new Error(errors.join("\n"));

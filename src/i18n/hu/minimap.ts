@@ -22,6 +22,7 @@ export const minimapHu = {
   "minimap.mapSize": "{width} x {height}",
   "minimap.textures": "Textúrák",
   "minimap.problems": "Problémák ({count})",
+  "minimap.checkingProblems": "Pálya ellenőrzése…",
   "minimap.noProblems": "Nincs probléma",
   "minimap.problem.noStart": "A pályának nincs kezdőpontja.",
   "minimap.problem.startWall": "A kezdőpont falban van.",

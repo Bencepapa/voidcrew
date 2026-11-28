@@ -22,6 +22,7 @@ export const RELEASES: Release[] = [
       { title: "Finomabb tócsafodrozódás", text: "A tócsákon sűrűbb, enyhén ívelt hullámok futnak végig. A sebesség, az amplitúdó és a sűrűség továbbra is állítható." },
       { title: "Kísérleti cubemap szemmagasságban", text: "A `roomCaptureHeight=eye` URL-paraméterrel a szobafelvétel a padló közelében készül, így magas helyiségekben összevethető a középmagasságú felvétellel." },
       { title: "Fürgébb szerkesztőfelület", text: "Egy lámpaszín vagy tárgypozíció módosítása után az assetfa és a minitérkép változatlan alaprajza nem épül újra." },
+      { title: "Gyorsabb visszajelzés szerkesztéskor", text: "A Problémák panel a szerkesztés után frissül, így a pálya ellenőrzése nem tartja fel a szerkesztői nézet azonnali frissítését." },
       { title: "Gyorsabb pályaellenőrzés sok tárgynál", text: "Az útvonalak ellenőrzése az adott cella tárgyait keresi ki, ami nagy, sok tárgyat tartalmazó pályán gyorsítja a szerkesztő frissítését." },
       { title: "Végleges fények szerkesztés után", text: "Lámpaszín és árnyékot vető tárgy mozgatása után a gyors fényelőnézetet ismét a pályán beállított felbontású előszámítás váltja fel." },
       { title: "Tócsa élő előnézete", text: "Az újonnan lerakott tócsa azonnal átveszi a szoba meglévő tükröződését, a három fodrozódási beállítás pedig szerkesztés közben is érvényesül." },

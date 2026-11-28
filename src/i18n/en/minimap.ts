@@ -22,6 +22,7 @@ export const minimapEn = {
   "minimap.mapSize": "{width} x {height}",
   "minimap.textures": "Textures",
   "minimap.problems": "Problems ({count})",
+  "minimap.checkingProblems": "Checking map…",
   "minimap.noProblems": "No problems",
   "minimap.problem.noStart": "Map has no start.",
   "minimap.problem.startWall": "Start is inside a wall.",
