@@ -1407,6 +1407,7 @@ export function GameViewport({
     const frameLoop = createFrameLoop({
       getLiveMap: () => liveMap, getSightCells,
       invalidateCulling, isDisposed: () => disposed, isReady: () => ready,
+      hasPendingSceneWork: () => buildsPending > 0 || texturesLoaded < texturesTotal,
       actorMeshes, actorsRef, aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef,
       applyMaterialViews, backingMat, bakeRuntime, billboardProps, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,

@@ -44,6 +44,7 @@ interface FrameLoopDeps {
   invalidateCulling: () => void;
   isDisposed: () => boolean;
   isReady: () => boolean;
+  hasPendingSceneWork: () => boolean;
   actorMeshes: ReturnType<typeof import("./actorRendering").createActorRendering>["actorMeshes"];
   actorsRef: RefObject<readonly ActorState[]>;
   aimFocusRef: RefObject<AimFocus | null>;
@@ -54,7 +55,7 @@ interface FrameLoopDeps {
   animRef: RefObject<{ from: CamTarget; to: CamTarget; start: number; climb?: boolean; jumpSide?: Vec2; } | null>;
   applyMaterialViews: (s: ViewportSettings) => void;
   backingMat: THREE.MeshBasicMaterial;
-  bakeRuntime: Pick<ReturnType<typeof import("./bakeRuntime").createBakeRuntime>, "updateProbeDebug">;
+  bakeRuntime: Pick<ReturnType<typeof import("./bakeRuntime").createBakeRuntime>, "hasPendingBake" | "updateProbeDebug">;
   billboardProps: THREE.Object3D[];
   camera: THREE.PerspectiveCamera;
   cavity: { value: number };
@@ -119,7 +120,7 @@ interface FrameLoopDeps {
 }
 
 export function createFrameLoop(deps: FrameLoopDeps) {
-  const { getLiveMap, getSightCells, invalidateCulling, isDisposed, isReady, actorMeshes, actorsRef,
+  const { getLiveMap, getSightCells, invalidateCulling, isDisposed, isReady, hasPendingSceneWork, actorMeshes, actorsRef,
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
     bakeRuntime, billboardProps, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
@@ -584,8 +585,13 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const textured = s.geometryView === "textured";
     const canCaptureReflection = reflectionsEnabled && isReady() && textured;
     reflectionTest?.update(reflectionsEnabled && s.reflectionTestCubemap, canCaptureReflection, renderer, pointLight, facingSurfaces);
-    const restoreRoomMaterials = puddles.update(getLiveMap(), renderer, pointLight, camera, now, t, canCaptureReflection,
-      facingSurfaces, propObjects, reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode);
+    const liveMap = getLiveMap();
+    const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canCaptureReflection,
+      facingSurfaces, propObjects, reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode, {
+        editing: editModeRef.current,
+        pendingWork: bakeRuntime.hasPendingBake() || hasPendingSceneWork(),
+        previewBase: liveMap.structureKey !== map.structureKey ? map : undefined,
+      });
     if (reflectionsEnabled && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;

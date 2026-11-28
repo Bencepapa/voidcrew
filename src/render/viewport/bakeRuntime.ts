@@ -159,9 +159,11 @@ export function createBakeRuntime({
   // Either bake uses the latest map, including edits queued on the other timer.
   let bakeTimer: ReturnType<typeof setTimeout> | undefined;
   let lightEditTimer: ReturnType<typeof setTimeout> | undefined;
+  const hasPendingBake = () => bakeTimer !== undefined || lightEditTimer !== undefined || cancelBake !== undefined;
   const clearBakeTimers = () => {
     clearTimeout(bakeTimer);
     clearTimeout(lightEditTimer);
+    bakeTimer = lightEditTimer = undefined;
   };
   // After an edit: a rough bake first (a few samples per cell, on the worker like the real one), so the change shows
   // within moments, then the real one replaces it. A newer edit cancels whichever is running.
@@ -189,8 +191,7 @@ export function createBakeRuntime({
   const bakeAfterLightEdit = () => {
     markEditorPerformance("bake-queued");
     // A dragged light or slider restarts its own idle window.
-    clearTimeout(bakeTimer);
-    clearTimeout(lightEditTimer);
+    clearBakeTimers();
     lightEditTimer = setTimeout(bakeLatest, LIGHT_EDIT_SETTLE_MS);
   };
 
@@ -207,5 +208,5 @@ export function createBakeRuntime({
     rebakeRef.current = null;
   }
 
-  return { start, bindRebake, bakeSoon, bakeAfterLightEdit, updateProbeDebug, dispose };
+  return { start, bindRebake, bakeSoon, bakeAfterLightEdit, hasPendingBake, updateProbeDebug, dispose };
 }

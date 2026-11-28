@@ -5,8 +5,9 @@ const origin = process.argv[2] ?? "http://127.0.0.1:3184";
 const size = Number(process.argv[3] ?? 24);
 const samples = Number(process.argv[4] ?? 8);
 const mode = process.argv[5] ?? "software";
-if (![24, 48, 96].includes(size) || !Number.isInteger(samples) || samples < 2 || samples > 30 || !["software", "chrome"].includes(mode)) {
-  throw new Error("Usage: node scripts/performance-editor-browser.mjs [origin] [24|48|96] [2–30 samples per edit] [software|chrome]");
+const captures = process.argv[6] === "captures";
+if (![24, 48, 96].includes(size) || !Number.isInteger(samples) || samples < 2 || samples > 30 || !["software", "chrome"].includes(mode) || (process.argv[6] && !captures)) {
+  throw new Error("Usage: node scripts/performance-editor-browser.mjs [origin] [24|48|96] [2–30 samples per edit] [software|chrome] [captures]");
 }
 
 const viewport = { width: 800, height: 560 };
@@ -65,12 +66,19 @@ try {
         window.__voidcrewMeasureEdit(kind, sample + 1);
       }, { kind, sample, prefix });
       await page.waitForFunction(prefix => !!performance.getEntriesByName(`${prefix}full-bake-end`).length, prefix, { timeout: 120_000 });
-      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds, earlyValidations } = await page.evaluate(async prefix => {
+      if (captures) await page.waitForFunction(prefix => {
+        const full = performance.getEntriesByName(`${prefix}full-bake-end`).at(-1);
+        const capture = performance.getEntriesByName(`${prefix}room-capture-end`).at(-1);
+        return full && capture && capture.startTime >= full.startTime;
+      }, prefix, { timeout: 120_000 });
+      const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds, earlyValidations, roomCaptures } = await page.evaluate(async prefix => {
         const { stopEditorPerformance } = await import("/voidcrew/src/editor/editPerformance.ts");
         stopEditorPerformance();
         const marks = performance.getEntriesByType("mark").filter(entry => entry.name.startsWith(prefix));
         const timestamps = Object.fromEntries(marks.map(entry => [entry.name.slice(prefix.length), entry.startTime]));
         const beforeFrame = phase => marks.filter(entry => entry.name === `${prefix}${phase}` && entry.startTime <= timestamps.frame);
+        const captureStarts = marks.filter(entry => entry.name === `${prefix}room-capture-start`);
+        const captureEnds = marks.filter(entry => entry.name === `${prefix}room-capture-end`);
         return {
           marks: timestamps,
           fullDensity: marks.findLast(entry => entry.name === `${prefix}full-bake-density`)?.detail,
@@ -81,6 +89,7 @@ try {
           assetTreeRenders: beforeFrame("asset-tree-render").length,
           terrainBuilds: beforeFrame("minimap-terrain").length,
           earlyValidations: beforeFrame("validation-start").length,
+          roomCaptures: captureStarts.map((entry, i) => [entry.startTime, captureEnds[i].startTime]),
         };
       }, prefix);
       const times = {
@@ -103,6 +112,12 @@ try {
         times.validationReady = marks["validation-end"] - marks.input;
       }
       if (typeof gpuDraw === "number") times.gpuDraw = gpuDraw;
+      if (roomCaptures.length) {
+        times.roomCapturesBeforeFullBake = roomCaptures.filter(([start]) => start < marks["full-bake-end"]).length;
+        times.roomCaptureMaxCpu = Math.max(...roomCaptures.map(([start, end]) => end - start));
+        times.roomCaptureTotalCpu = roomCaptures.reduce((sum, [start, end]) => sum + end - start, 0);
+        times.firstRoomCapture = roomCaptures[0][0] - marks.input;
+      }
       if (Object.values(times).some(value => !Number.isFinite(value) || value < 0)) throw new Error(`Invalid ${kind} timing: ${JSON.stringify(marks)}`);
       if (fullDensity !== fixture.lightGridDensity || !("quickBake" in times)) {
         throw new Error(`${kind}: expected both quick and density-${fixture.lightGridDensity} bakes, final density was ${fullDensity}`);

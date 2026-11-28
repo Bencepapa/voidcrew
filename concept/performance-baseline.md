@@ -141,3 +141,15 @@ A Problémák panel a szerkesztések után 120 ms szünetet vár, majd két anim
 | Módosítástól a validáció végéig | 259 / 334 | 339 / 369 |
 
 A korábbi 48×48-as körhöz képest a képkockaidő változása vegyes. Ez a futás a validáció időzítését igazolja. A cubemap-felvételek ütemezését külön érdemes mérni és módosítani.
+
+### Szoba-cubemap ütemezése szerkesztéskor
+
+Azonos 48×48-as pálya és grafikai beállítások az RX 580-as Chrome-ban. A `node scripts/performance-editor-browser.mjs http://127.0.0.1:3199 48 3 chrome captures` műveletenként három mért szerkesztést követett az első teljes fénybake utáni szobafelvétel végéig. A táblázat a renderelő szálon mért időt mutatja.
+
+| Szakasz | Lámpaszín előtte → utána | Propeltolás előtte → utána |
+| --- | ---: | ---: |
+| Teljes bake előtti felvételek szerkesztésenként | 2 → 0 | 1–2 → 0 |
+| Felvételek összesített idejének mediánja a mérési ablakban | 340 → 103 ms | 203 → 102 ms |
+| Leghosszabb egyedi felvétel a mért mintákban | 144 → 103 ms | 118 → 104 ms |
+
+Az új ütemezés a meglévő cubemapot használja a várakozás alatt. A mérés a felesleges korai felvételek elmaradását mutatja. A megmaradt, hatoldalas felvétel továbbra is okozhat képkockatüskét. A táblázat kihagyja a bemelegítő szerkesztéseket. Az utána futás első bemelegítő felvétele külön kiugrás volt (4,32 s), így ez a kör a hideg első felvételre nem ad összehasonlítható eredményt.
