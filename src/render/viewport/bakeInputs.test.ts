@@ -10,6 +10,7 @@ const settings = {
   lightGridMode: "directional" as const,
   bakedLights: true,
   probeReflections: false,
+  reflectionMode: "cubemap" as const,
   probeReflectionDensity: 1,
   lightBounce: 0.25,
   skyLightIntensity: 1,

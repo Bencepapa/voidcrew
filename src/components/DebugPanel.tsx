@@ -10,6 +10,7 @@ import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../re
 import { LOCKED_WORLD, WORLDS, switchWorld } from "../game/worlds";
 import { setAutoLoadShared, useAutoLoadShared } from "../editor/autoSharedPrefs";
 import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, effectiveViewDistance, presetOf } from "../render/graphics";
+import { REFLECTION_MODES, isReflectionMode } from "../render/reflectionMode";
 import type { WorldId } from "../game/worlds";
 import { LangSwitch } from "../i18n/LangSwitch";
 import { storyEnabled } from "../game/story/storyRuntime";
@@ -614,6 +615,15 @@ export function DebugPanel({
             <select {...searchAnchor("debug.graphics.normalMaps")} value={settings.normalMaps} onChange={(e) => set("normalMaps", Number(e.target.value))} className={SELECT}>
               <option value={0}>{t("debug.off")}</option>
               <option value={1}>{t("debug.on")}</option>
+            </select>,
+          )}
+          {select(
+            t("debug.graphicsReflections"),
+            <select {...searchAnchor("debug.graphics.reflections")} value={settings.reflectionMode} onChange={(e) => {
+              const mode = e.target.value;
+              if (isReflectionMode(mode)) set("reflectionMode", mode);
+            }} className={SELECT}>
+              {REFLECTION_MODES.map(mode => <option key={mode} value={mode}>{t(`debug.reflectionMode.${mode}`)}</option>)}
             </select>,
           )}
           {/* (past VIEW_DISTANCE_HIGH only when the limit above allows) */}

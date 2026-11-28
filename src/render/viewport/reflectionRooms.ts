@@ -21,8 +21,12 @@ vec3 roomReflectionDirection(vec3 position, vec3 direction) {
 // Separate narrow passages from adjoining rooms even when there is no door.
 // Room cells fill at least one 2×2 square. Two square-filled rooms can also
 // meet across a single open edge, so check the square along that edge as well.
-export function reflectionRooms(map: RoomMap, wallHeight: number) {
+export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeCapture = false) {
   const rooms = new Map<number, ReflectionRoom>();
+  const captureY = (floor: number, ceiling: number) => {
+    const halfHeight = (ceiling - floor) / 2;
+    return (floor + (floorRelativeCapture ? Math.min(0.5, halfHeight) : halfHeight)) * wallHeight;
+  };
   const open = (x: number, z: number) => {
     const cell = map.cells[z]?.[x];
     return cell !== undefined && cell !== "wall" && cell !== "door";
@@ -43,7 +47,7 @@ export function reflectionRooms(map: RoomMap, wallHeight: number) {
     if (known) return known;
     const floor = floorHeight(map, x, z);
     const ceiling = ceilingHeight(map, x, z);
-    const room: ReflectionRoom = { origin: [x, (floor + ceiling) * wallHeight / 2, z] };
+    const room: ReflectionRoom = { origin: [x, captureY(floor, ceiling), z] };
     const cells = [start];
     rooms.set(start, room);
     let x0 = x, x1 = x, z0 = z, z1 = z;
@@ -77,7 +81,7 @@ export function reflectionRooms(map: RoomMap, wallHeight: number) {
         }
       }
       const cx = closest % map.width, cz = Math.floor(closest / map.width);
-      room.origin = [cx, (floorHeight(map, cx, cz) + ceilingHeight(map, cx, cz)) * wallHeight / 2, cz];
+      room.origin = [cx, captureY(floorHeight(map, cx, cz), ceilingHeight(map, cx, cz)), cz];
     }
     return room;
   };

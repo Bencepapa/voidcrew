@@ -1,6 +1,7 @@
 import { defaultPostSettings, type PostProcessSettings } from "../postSettings";
 import { type SmokeStyle } from "../smoke";
 import { loadGraphics } from "../graphics";
+import type { ReflectionMode } from "../reflectionMode";
 import type { LightGridMode } from "../lightGrid";
 import { loadPostSaved } from "../postSettingsStore";
 import type { TextureSetId } from "../textureSets";
@@ -121,6 +122,7 @@ export interface ViewportSettings extends PostProcessSettings {
   antialias: number;
   lightPool: number;
   normalMaps: number;
+  reflectionMode: ReflectionMode;
   mapLightIntensity: number;
   // Directional sunlight and diffuse sky illumination in the bake.
   skyLightIntensity: number;

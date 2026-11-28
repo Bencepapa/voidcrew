@@ -421,7 +421,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       pointLight.color.set(s.headlampColor);
     }
     lightGrid.scale.value = s.bakedLights ? s.mapLightIntensity * rideDip : 0;
-    lightGrid.reflectionStrength.value = s.probeReflections && lightGrid.reflectionReady ? s.probeReflectionStrength : 0;
+    const reflectionsEnabled = s.reflectionMode !== "off";
+    lightGrid.reflectionStrength.value = reflectionsEnabled && s.probeReflections && lightGrid.reflectionReady ? s.probeReflectionStrength : 0;
     const viewReach = topdown.on ? TOPDOWN_REACH : effectiveViewDistance(s);
     const fogSpan = fogRange(viewReach, s.fogStart, s.fogEnd);
     if (fog.far !== fogSpan.far || fog.near !== fogSpan.near) {
@@ -581,11 +582,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     layFlatSprites();
     applyMaterialViews(s);
     const textured = s.geometryView === "textured";
-    const canCaptureReflection = isReady() && textured;
-    reflectionTest?.update(s.reflectionTestCubemap, canCaptureReflection, renderer, pointLight, facingSurfaces);
+    const canCaptureReflection = reflectionsEnabled && isReady() && textured;
+    reflectionTest?.update(reflectionsEnabled && s.reflectionTestCubemap, canCaptureReflection, renderer, pointLight, facingSurfaces);
     const restoreRoomMaterials = puddles.update(getLiveMap(), renderer, pointLight, camera, now, t, canCaptureReflection,
-      facingSurfaces, propObjects, textured && s.roomMaterialReflections, cam, s.showRoomReflectionCube);
-    if (s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
+      facingSurfaces, propObjects, reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode);
+    if (reflectionsEnabled && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
     try { postPipeline.renderGeometryView(s.geometryView); }

@@ -18,6 +18,9 @@ export const RELEASES: Release[] = [
     version: 5,
     date: "2026-11-28",
     items: [
+      { title: "Tükröződés a grafikai beállításokban", text: "Az Alacsony profil kikapcsolja a tükröződést, a Közepes cubemapot, a Magas és az Ultra cubemapot és képernyőtéri tócsatükröződést használ. A mód külön is választható." },
+      { title: "Finomabb tócsafodrozódás", text: "A tócsákon sűrűbb, enyhén ívelt hullámok futnak végig. A sebesség, az amplitúdó és a sűrűség továbbra is állítható." },
+      { title: "Kísérleti cubemap szemmagasságban", text: "A `roomCaptureHeight=eye` URL-paraméterrel a szobafelvétel a padló közelében készül, így magas helyiségekben összevethető a középmagasságú felvétellel." },
       { title: "Fürgébb szerkesztőfelület", text: "Egy lámpaszín vagy tárgypozíció módosítása után az assetfa és a minitérkép változatlan alaprajza nem épül újra." },
       { title: "Gyorsabb pályaellenőrzés sok tárgynál", text: "Az útvonalak ellenőrzése az adott cella tárgyait keresi ki, ami nagy, sok tárgyat tartalmazó pályán gyorsítja a szerkesztő frissítését." },
       { title: "Végleges fények szerkesztés után", text: "Lámpaszín és árnyékot vető tárgy mozgatása után a gyors fényelőnézetet ismét a pályán beállított felbontású előszámítás váltja fel." },

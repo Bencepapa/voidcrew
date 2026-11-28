@@ -7,7 +7,7 @@ import { skyLightOf, skySurfaceMask, type SkyBakeMap, type SkyBakeSettings, type
 
 const LIGHT_BAKE_VERSION = 1;
 
-type BakeSettings = SkyBakeSettings & Pick<ViewportSettings, "lightGridDensity" | "lightGridQuickDensity" | "lightGridMode" | "lightBounce" | "bakedLights" | "probeReflections" | "probeReflectionDensity">;
+type BakeSettings = SkyBakeSettings & Pick<ViewportSettings, "lightGridDensity" | "lightGridQuickDensity" | "lightGridMode" | "lightBounce" | "bakedLights" | "probeReflections" | "probeReflectionDensity" | "reflectionMode">;
 type BakeMap = SkyBakeMap & Pick<GameMap, "floorHeights" | "ceilingHeights" | "props" | "bridges" | "lightGridDensity" | "lightGridAmbient">;
 
 const finalDensity = (m: Pick<BakeMap, "lightGridDensity">, settings: Pick<BakeSettings, "lightGridDensity">) =>
@@ -42,7 +42,7 @@ export function bakeInputs(
     !quick && options.mode === "directional" && !preview && m.lightGridAmbient && m.lightGridAmbient !== options.perCell
       ? m.lightGridAmbient
       : undefined;
-  const reflectionDensity = !quick && !preview && options.mode === "directional" && settings.bakedLights && settings.probeReflections
+  const reflectionDensity = settings.reflectionMode !== "off" && !quick && !preview && options.mode === "directional" && settings.bakedLights && settings.probeReflections
     ? settings.probeReflectionDensity : undefined;
   const sharedPropTypes = Object.fromEntries((m.props ?? [])
     .filter(({ prop }) => isSharedPropId(prop) && propTypes[prop])

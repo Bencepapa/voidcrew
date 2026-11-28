@@ -14,6 +14,21 @@ assert.deepEqual(left, { origin: [0.5, 1, 0.5], bounds: { min: [-0.5, 0, -0.5], 
 assert.equal(reflectionRooms({ ...map, textures: { ceiling: "sky" } }, 2)(0, 0)?.bounds, undefined);
 assert.equal(reflectionRooms({ ...map, floorHeights: [[0, 0, 0, 0], [0, 0.25, 0, 0]] }, 2)(0, 0)?.bounds, undefined);
 
+const tallRoom = {
+  ...map,
+  floorHeights: [[1, 1, 0, 0], [1, 1, 0, 0]],
+  ceilingHeights: [[5, 5, 1, 1], [5, 5, 1, 1]],
+};
+assert.equal(reflectionRooms(tallRoom, 2)(0, 0)?.origin[1], 6);
+assert.deepEqual(reflectionRooms(tallRoom, 2, true)(0, 0), {
+  origin: [0.5, 3, 0.5],
+  bounds: { min: [-0.5, 2, -0.5], max: [1.5, 10, 1.5] },
+});
+assert.deepEqual(reflectionRooms({ ...tallRoom, textures: { ceiling: "sky" } }, 2, true)(0, 0), {
+  origin: [0, 3, 0],
+});
+assert.equal(reflectionRooms({ ...tallRoom, ceilingHeights: [[1.5, 1.5], [1.5, 1.5]] }, 2, true)(0, 0)?.origin[1], 2.5);
+
 const fromLayout = (layout: string[]) => reflectionRooms({
   width: layout[0].length, height: layout.length,
   cells: layout.map(row => [...row].map((cell): CellType => cell === "W" ? "wall" : "floor")),

@@ -72,6 +72,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.graphics.antialias", "debug.smoothedEdgesAntialiasing", ["élsimítás", "antialias", "smooth edges"]),
   d("debug.graphics.lightPool", "debug.realLightsAtOnceTorchesFiresFlashes", ["fények száma", "light pool", "real lights"]),
   d("debug.graphics.normalMaps", "debug.surfaceNormalMapsFineBumps", ["normal map", "normal maps", "bump"]),
+  d("debug.graphics.reflections", "debug.graphicsReflections", ["tükröződés", "reflection", "tükröződési minőség", "tócsa tükröződése", "cubemap ssr", "screen space reflections", "reflection quality"]),
   d("debug.graphics.viewDistance", "debug.viewDistanceCells", ["látótávolság", "view distance", "fog"]),
 
   d("debug.camera.fov", "debug.fov", ["látószög", "fov", "field of view"]),

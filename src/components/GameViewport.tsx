@@ -467,7 +467,7 @@ export function GameViewport({
   const topdownRef = useRef({ on: false, x: 0, z: 0, h: 9, tilt: Math.PI / 2, yaw: 0, fresh: false });
   const editHoverRef = useRef<THREE.Vector2 | null>(null);
   const rebakeRef = useRef<(() => void) | null>(null);
-  const reflectionDensity = settings.bakedLights && settings.lightGridMode === "directional" && settings.probeReflections
+  const reflectionDensity = settings.reflectionMode !== "off" && settings.bakedLights && settings.lightGridMode === "directional" && settings.probeReflections
     ? settings.probeReflectionDensity : undefined;
   useEffect(() => rebakeRef.current?.(), [
     settings.lightGridDensity, settings.lightGridMode, settings.lightBounce, reflectionDensity,
