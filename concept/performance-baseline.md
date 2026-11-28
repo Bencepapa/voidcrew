@@ -166,3 +166,19 @@ A nézet élettartamán belül a szobafelvételek közös PMREM-szűrőt kaptak.
 | Propeltolás | 9,0 → 0,8 ms | 100,4 → 94,9 ms |
 
 Az újrahasználat az ismételt szűrést gyorsítja. Az utána futás első bemelegítő felvétele továbbra is több másodperces volt. A következő mérés a hat nézet idejét bontsa oldalanként, és különítse el az első anyagprogramok előkészítését a bemelegített rendereléstől.
+
+### Szobafelvétel hét képkockára bontva
+
+A szobacubemap képkockánként egy oldalt rajzol, majd külön képkockán szűr. A fogyasztók a szűrés után kapják meg az új textúrát. Pálya-, fényrács- vagy érintett ajtóváltozás elveti a folyamatban lévő részfelvételt. A távolabbi ajtók az első oldalon rögzített állapotban maradnak a kocka összes oldalán. A részfelvétel induláskor is megvárja a végleges fénybake-et, így a gyors bake képeire nem fordít hat külön képkockát.
+
+Három hideg Chrome-indítás az RX 580-on, a helyi `reflectiontest-room1` pályán, 64×64-es oldalmérettel. Az első, +X oldal 2 836–3 008 ms-ig tartott, és ekkor mindhárom futásban kilenc új WebGL-program jelent meg. Az öt későbbi oldal egyenként 1,5–5,3 ms volt, új program nélkül. A szűrés külön képkockán 1 010–1 071 ms-ig tartott. A teljes felvételi folyamat mediánja 4 138 ms lett, a leghosszabb megszakításé 2 937 ms. A megjelenített pálya elkészülte és a felvétel indítása között 2 688 ms telt el mediánban, az előző mérésben ez 1 751 ms volt. A programok száma a shader-előkészítés nyoma, a driver munkájának külön időmérését még nem adja meg.
+
+A korábbi és az új 48×48-as, bemelegített szerkesztői mérés műveletenként három mintából. Az új futásban egyik szerkesztési felvételnél sem jelent meg új WebGL-program.
+
+| Mért idő, medián | Lámpaszín előtte → utána | Propeltolás előtte → utána |
+| --- | ---: | ---: |
+| Leghosszabb felvételi munkaszakasz képkockánként | 96,4 → 30,0 ms | 94,9 → 30,2 ms |
+| Felvételi munka összesített ideje | 96,4 → 114,7 ms | 94,9 → 117,2 ms |
+| Indítástól az új textúráig | 96,4 → 170,9 ms | 94,9 → 207,3 ms |
+
+A bontás csökkentette a folyamatos megakadást, az új textúra később érkezik. A hideg shader-előkészítés és a hideg szűrés külön optimalizálási pont maradt.

@@ -25,6 +25,7 @@ export const RELEASES: Release[] = [
       { title: "Gyorsabb visszajelzés szerkesztéskor", text: "A Problémák panel a szerkesztés után frissül, így a pálya ellenőrzése nem tartja fel a szerkesztői nézet azonnali frissítését." },
       { title: "Ritkább szobafelvétel szerkesztés közben", text: "A meglévő tükröződés látható marad, az új szobafelvétel a geometria és a végleges fényrács elkészülte után váltja le." },
       { title: "Gyorsabb szobafelvétel-szűrés", text: "A szoba-cubemapok frissítése újrahasználja a szűrő erőforrásait, minden szoba megőrzi saját tükröződését." },
+      { title: "Egyenletesebb szobafelvétel", text: "A szoba-cubemap oldalai több képkockán készülnek el. A régi tükröződést egyszerre váltja le a teljes új felvétel." },
       { title: "Gyorsabb pályaellenőrzés sok tárgynál", text: "Az útvonalak ellenőrzése az adott cella tárgyait keresi ki, ami nagy, sok tárgyat tartalmazó pályán gyorsítja a szerkesztő frissítését." },
       { title: "Végleges fények szerkesztés után", text: "Lámpaszín és árnyékot vető tárgy mozgatása után a gyors fényelőnézetet ismét a pályán beállított felbontású előszámítás váltja fel." },
       { title: "Tócsa élő előnézete", text: "Az újonnan lerakott tócsa azonnal átveszi a szoba meglévő tükröződését, a három fodrozódási beállítás pedig szerkesztés közben is érvényesül." },

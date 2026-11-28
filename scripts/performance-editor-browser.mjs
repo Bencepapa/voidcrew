@@ -64,14 +64,15 @@ try {
         for (const entry of performance.getEntriesByType("mark")) {
           if (entry.name.startsWith(prefix)) performance.clearMarks(entry.name);
         }
-        performance.clearMeasures("voidcrew:room-capture:faces");
+        performance.clearMeasures("voidcrew:room-capture:face");
         performance.clearMeasures("voidcrew:room-capture:filter");
+        performance.clearMeasures("voidcrew:room-capture:total");
         window.__voidcrewMeasureEdit(kind, sample + 1);
       }, { kind, sample, prefix });
       await page.waitForFunction(prefix => !!performance.getEntriesByName(`${prefix}full-bake-end`).length, prefix, { timeout: 120_000 });
       if (captures) await page.waitForFunction(prefix => {
         const full = performance.getEntriesByName(`${prefix}full-bake-end`).at(-1);
-        const capture = performance.getEntriesByName(`${prefix}room-capture-end`).at(-1);
+        const capture = performance.getEntriesByName(`${prefix}room-capture-complete`).at(-1);
         return full && capture && capture.startTime >= full.startTime;
       }, prefix, { timeout: 120_000 });
       const { marks, fullDensity, gpuDraw, reactRender, assetTreeRenders, terrainBuilds, earlyValidations, roomCaptures, capturePhases } = await page.evaluate(async prefix => {
@@ -82,10 +83,15 @@ try {
         const beforeFrame = phase => marks.filter(entry => entry.name === `${prefix}${phase}` && entry.startTime <= timestamps.frame);
         const captureStarts = marks.filter(entry => entry.name === `${prefix}room-capture-start`);
         const captureEnds = marks.filter(entry => entry.name === `${prefix}room-capture-end`);
-        const capturePhases = Object.fromEntries(["faces", "filter"].flatMap(phase => {
+        const capturePhases = Object.fromEntries(["filter", "total"].flatMap(phase => {
           const measure = performance.getEntriesByName(`voidcrew:room-capture:${phase}`).at(-1);
           return measure ? [[phase, measure.duration]] : [];
         }));
+        const faces = performance.getEntriesByName("voidcrew:room-capture:face").slice(-6);
+        if (faces.length) {
+          capturePhases.faces = faces.reduce((sum, face) => sum + face.duration, 0);
+          capturePhases.programs = faces.reduce((sum, face) => sum + face.detail.programsAdded, 0);
+        }
         return {
           marks: timestamps,
           fullDensity: marks.findLast(entry => entry.name === `${prefix}full-bake-density`)?.detail,
@@ -121,12 +127,14 @@ try {
       }
       if (typeof gpuDraw === "number") times.gpuDraw = gpuDraw;
       if (roomCaptures.length) {
-        times.roomCapturesBeforeFullBake = roomCaptures.filter(([start]) => start < marks["full-bake-end"]).length;
-        times.roomCaptureMaxCpu = Math.max(...roomCaptures.map(([start, end]) => end - start));
+        times.roomCaptureSlicesBeforeFullBake = roomCaptures.filter(([start]) => start < marks["full-bake-end"]).length;
+        times.roomCaptureMaxSliceCpu = Math.max(...roomCaptures.map(([start, end]) => end - start));
         times.roomCaptureTotalCpu = roomCaptures.reduce((sum, [start, end]) => sum + end - start, 0);
         times.firstRoomCapture = roomCaptures[0][0] - marks.input;
         if (capturePhases.faces !== undefined) times.roomCaptureFacesCpu = capturePhases.faces;
         if (capturePhases.filter !== undefined) times.roomCaptureFilterCpu = capturePhases.filter;
+        if (capturePhases.total !== undefined) times.roomCaptureElapsed = capturePhases.total;
+        if (capturePhases.programs !== undefined) times.roomCaptureProgramsAdded = capturePhases.programs;
       }
       if (Object.values(times).some(value => !Number.isFinite(value) || value < 0)) throw new Error(`Invalid ${kind} timing: ${JSON.stringify(marks)}`);
       if (fullDensity !== fixture.lightGridDensity || !("quickBake" in times)) {

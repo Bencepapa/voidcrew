@@ -37,6 +37,11 @@ for (let sample = 1; sample <= samples; sample++) {
     const result = await page.evaluate(() => {
       const prefix = "voidcrew:room-capture:";
       const first = phase => performance.getEntriesByName(prefix + phase)[0];
+      const total = first("total");
+      const faces = performance.getEntriesByName(prefix + "face").filter(entry =>
+        entry.startTime >= total.startTime && entry.startTime < total.startTime + total.duration);
+      const filter = performance.getEntriesByName(prefix + "filter").find(entry =>
+        entry.startTime >= total.startTime && entry.startTime < total.startTime + total.duration);
       const canvas = document.querySelector("canvas");
       const gl = canvas?.getContext("webgl2");
       const gpu = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -46,22 +51,28 @@ for (let sample = 1; sample <= samples; sample++) {
         readyAt: window.__voidcrewBuild?.readyAt,
         captureAt: first("total").startTime,
         faceSize: first("total").detail.faceSize,
-        faces: first("faces").duration,
-        filter: first("filter").duration,
-        total: first("total").duration,
+        faces: faces.map(entry => ({ index: entry.detail.face, ms: entry.duration, programs: entry.detail.programsAdded })),
+        filter: filter.duration,
+        total: total.duration,
       };
     });
     assert(result.renderer && !/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer),
       `Hardware WebGL required, got ${result.renderer}`);
     assert.equal(result.faceSize, 64);
+    assert.deepEqual(result.faces.map(face => face.index), [0, 1, 2, 3, 4, 5]);
     assert.deepEqual(errors, []);
     const { renderer, canvas, faceSize } = result;
+    const byFace = result.faces.map(({ index, ms, programs }) => ({
+      side: ["+X", "-X", "+Y", "-Y", "+Z", "-Z"][index], ms: round(ms), programs,
+    }));
     const times = {
-      afterReady: round(result.captureAt - result.readyAt), faces: round(result.faces),
+      afterReady: round(result.captureAt - result.readyAt),
+      faces: round(result.faces.reduce((total, face) => total + face.ms, 0)),
+      maxSlice: round(Math.max(result.filter, ...result.faces.map(face => face.ms))),
       filter: round(result.filter), total: round(result.total),
     };
     rows.push(times);
-    console.log(JSON.stringify({ type: "sample", sample, map, renderer, canvas, faceSize, ...times }));
+    console.log(JSON.stringify({ type: "sample", sample, map, renderer, canvas, faceSize, ...times, byFace }));
   } finally {
     await browser.close();
   }

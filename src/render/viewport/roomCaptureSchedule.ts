@@ -12,8 +12,8 @@ export function createRoomCaptureSchedule() {
       const delay = sceneChanged || !editing ? SCENE_SETTLE_MS : GRID_UPLOAD_GAP_MS;
       earliest = Math.max(earliest, now + delay);
     },
-    canCapture(now: number, structurePreview: boolean, editing: boolean, pendingWork: boolean) {
-      return !structurePreview && !(editing && pendingWork) && now >= earliest;
+    canCapture(now: number, structurePreview: boolean, pendingWork: boolean) {
+      return !structurePreview && !pendingWork && now >= earliest;
     },
     started(now: number) {
       earliest = now + CAPTURE_SPACING_MS;

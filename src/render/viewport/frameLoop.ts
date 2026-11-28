@@ -134,6 +134,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
   let fogColorNow = settings.fogColor;
   let headlampColorNow = settings.headlampColor;
   const inspectMaterialDefaults = new WeakMap<THREE.Material, { transparent: boolean; opacity: number; depthWrite: boolean }>();
+  const reflectedDoorAnimations = new WeakSet<object>();
   const startedAt = performance.now();
   let lastFrameAt = startedAt;
   let lastStatsAt = 0;
@@ -251,6 +252,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     }
 
     for (const [key, anim] of doorAnimsRef.current) {
+      if (!reflectedDoorAnimations.has(anim)) {
+        reflectedDoorAnimations.add(anim);
+        const cell = anim.panel.parent?.userData.doorCell;
+        if (cell) puddles.invalidateDoor(cell.x, cell.y);
+      }
       const p = Math.min(1, (gameNow - anim.start) / DOOR_OPEN_MS);
       const target: THREE.Vector3 = anim.panel.userData.open ? anim.panel.userData.openPos : anim.panel.userData.closedPos;
       const eased = easeOutQuad(p);
@@ -258,8 +264,6 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       anim.panel.rotation.y = lerp(anim.fromYaw, anim.panel.userData.open ? anim.panel.userData.openYaw : 0, eased);
       if (p >= 1) {
         doorAnimsRef.current.delete(key);
-        const cell = anim.panel.parent?.userData.doorCell;
-        if (cell) puddles.invalidateDoor(cell.x, cell.y);
       }
     }
 

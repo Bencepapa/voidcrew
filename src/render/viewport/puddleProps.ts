@@ -4,7 +4,7 @@ import { PUDDLE_PROP, type PuddleRipple } from "../../game/puddle";
 import type { GameMap } from "../../game/types";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { createPuddleMaterial } from "./puddleMaterial";
-import { captureReflection } from "./reflectionCapture";
+import { createIncrementalRoomCapture } from "./incrementalRoomCapture";
 import { reflectionRooms, type ReflectionRoom } from "./reflectionRooms";
 import { hasRoomMetal, roomMetalMeshes, syncRoomMetal, type RoomMetalMaterial } from "./roomMetal";
 import { createRoomReflectionDebug } from "./roomReflectionDebug";
@@ -36,6 +36,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   let base: MeshPhysicalMaterial | undefined;
   let geometry: PlaneGeometry | undefined;
   let roomFilter: PMREMGenerator | undefined;
+  let captureInProgress: { room: ReflectionRoom; local: boolean; job: ReturnType<typeof createIncrementalRoomCapture> } | undefined;
   let rooms: ReturnType<typeof reflectionRooms> | undefined;
   let roomStructureKey: GameMap["structureKey"];
   let previousMap: GameMap | undefined;
@@ -67,6 +68,11 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     capture.cube?.dispose();
   }
 
+  function cancelCapture() {
+    captureInProgress?.job.dispose();
+    captureInProgress = undefined;
+  }
+
   function update(
     map: GameMap, renderer: WebGLRenderer, headlamp: PointLight, camera: PerspectiveCamera, now: number, elapsed: number,
     canCapture: boolean, surfaces: Iterable<Object3D>, objects: ReadonlyMap<number, Object3D>, metalEnabled: boolean,
@@ -83,6 +89,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       puddleMaterials.clear();
     }
     if (!enabled && rooms) {
+      cancelCapture();
       roomFilter?.dispose();
       roomFilter = undefined;
       for (const capture of captures.values()) release(capture);
@@ -96,6 +103,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     time.value = elapsed;
     const roomMap = captureState.previewBase ?? map;
     if (enabled && (!rooms || roomStructureKey !== roomMap.structureKey)) {
+      cancelCapture();
       for (const capture of captures.values()) release(capture);
       captures.clear();
       // Keep the last built rooms and captures while flat edit previews are visible.
@@ -112,6 +120,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     }
     const sceneChanged = captureInputs !== previousInputs;
     if (sceneChanged || grid !== lightGrid.faces[0].value) {
+      cancelCapture();
       grid = lightGrid.faces[0].value;
       revision++;
       failedRooms.clear();
@@ -150,32 +159,44 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
         for (const mesh of roomMetalMeshes(surface)) { metals.set(mesh, room); addCandidate(room, surface.position); }
       }
     }
-    if (canCapture && schedule.canCapture(now, !!captureState.previewBase, captureState.editing, captureState.pendingWork)) {
+    if (canCapture && schedule.canCapture(now, !!captureState.previewBase, captureState.pendingWork)) {
       const activeRooms = [...nearest].sort((a, b) => a[1] - b[1]).slice(0, MAX_ROOMS).map(([room]) => room);
-      const pending = activeRooms.find(room => {
+      if (captureInProgress && !activeRooms.includes(captureInProgress.room)) cancelCapture();
+      const pending = captureInProgress?.room ?? activeRooms.find(room => {
         const capture = captures.get(room);
         return !failedRooms.has(room) && (capture?.revision !== revision || (room === currentRoom && !capture.local));
       });
       if (pending) {
-        schedule.started(now);
         markEditorPerformance("room-capture-start");
         try {
+          const current = captureInProgress ??= {
+            room: pending,
+            local: pending === currentRoom,
+            job: createIncrementalRoomCapture(renderer, new Vector3(...pending.origin), ROOM_FACE_SIZE),
+          };
           // The generator owns reusable filtering buffers, while each room owns its output.
           roomFilter ??= new PMREMGenerator(renderer);
-          const { target, cube } = captureReflection(renderer, scene, new Vector3(...pending.origin), surfaces, headlamp, lightGrid, ROOM_FACE_SIZE, true, roomFilter);
-          const previous = captures.get(pending);
-          previous?.target.dispose();
-          previous?.cube?.dispose();
-          captures.set(pending, { target, cube, metal: previous?.metal ?? new Map(), revision, local: pending === currentRoom });
-          if (captures.size > MAX_ROOMS) {
-            for (const [room, capture] of captures) {
-              if (activeRooms.includes(room)) continue;
-              captures.delete(room);
-              release(capture);
-              break;
+          const output = current.job.step(scene, surfaces, headlamp, lightGrid, roomFilter);
+          if (output) {
+            captureInProgress = undefined;
+            schedule.started(now);
+            markEditorPerformance("room-capture-complete");
+            const previous = captures.get(pending);
+            previous?.target.dispose();
+            previous?.cube?.dispose();
+            captures.set(pending, { ...output, metal: previous?.metal ?? new Map(), revision, local: current.local });
+            if (captures.size > MAX_ROOMS) {
+              for (const [room, capture] of captures) {
+                if (activeRooms.includes(room)) continue;
+                captures.delete(room);
+                release(capture);
+                break;
+              }
             }
           }
         } catch (error) {
+          cancelCapture();
+          schedule.started(now);
           roomFilter?.dispose();
           roomFilter = undefined;
           failedRooms.add(pending);
@@ -184,7 +205,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
           markEditorPerformance("room-capture-end");
         }
       }
-    }
+    } else cancelCapture();
     for (const [mesh, entry] of puddleMaterials) {
       if (puddles.has(mesh)) continue;
       entry.material.dispose();
@@ -234,6 +255,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const room = rooms?.(x + dx, z + dz);
       if (!room) continue;
+      if (captureInProgress?.room === room) cancelCapture();
       const capture = captures.get(room);
       if (capture) capture.revision = -1;
       failedRooms.delete(room);
@@ -242,6 +264,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
 
   return { build, update, showCubeAt, invalidateDoor, dispose() {
     debug.dispose();
+    cancelCapture();
     ssr?.dispose();
     roomFilter?.dispose();
     geometry?.dispose();

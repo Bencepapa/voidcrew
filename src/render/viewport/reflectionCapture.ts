@@ -2,6 +2,33 @@ import { CubeCamera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, PMREMGen
 import type { LightGridUniforms } from "../lightGrid";
 import { timeRoomCapture } from "./roomCaptureTiming";
 
+export function createReflectionCube(renderer: WebGLRenderer, faceSize: number) {
+  return new WebGLCubeRenderTarget(faceSize, {
+    type: renderer.extensions.has("EXT_color_buffer_float") ? HalfFloatType : UnsignedByteType,
+    colorSpace: LinearSRGBColorSpace,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+    generateMipmaps: false,
+  });
+}
+
+export function withReflectionTarget<T>(renderer: WebGLRenderer, render: () => T): T {
+  const target = renderer.getRenderTarget();
+  const face = renderer.getActiveCubeFace();
+  const mip = renderer.getActiveMipmapLevel();
+  const autoClear = renderer.autoClear;
+  const xr = renderer.xr.enabled;
+  try {
+    renderer.autoClear = true;
+    renderer.xr.enabled = false;
+    return render();
+  } finally {
+    renderer.autoClear = autoClear;
+    renderer.xr.enabled = xr;
+    renderer.setRenderTarget(target, face, mip);
+  }
+}
+
 export function captureEnvironment(
   renderer: WebGLRenderer,
   scene: Scene,
@@ -10,54 +37,37 @@ export function captureEnvironment(
   keepCube = false,
   roomFilter?: PMREMGenerator,
 ) {
-  const cube = new WebGLCubeRenderTarget(faceSize, {
-    type: renderer.extensions.has("EXT_color_buffer_float") ? HalfFloatType : UnsignedByteType,
-    colorSpace: LinearSRGBColorSpace,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    generateMipmaps: false,
-  });
+  const cube = createReflectionCube(renderer, faceSize);
   const camera = new CubeCamera(0.04, 24, cube);
   camera.position.copy(origin);
-  const target = renderer.getRenderTarget();
-  const face = renderer.getActiveCubeFace();
-  const mip = renderer.getActiveMipmapLevel();
-  const autoClear = renderer.autoClear;
-  const xr = renderer.xr.enabled;
   let pmrem: PMREMGenerator | undefined;
   let keep = false;
   try {
-    renderer.autoClear = true;
-    const finishFaces = timeRoomCapture("faces", faceSize);
-    camera.update(renderer, scene);
-    finishFaces?.();
-    const finishFilter = timeRoomCapture("filter", faceSize);
-    const filter = roomFilter ?? (pmrem = new PMREMGenerator(renderer));
-    const filtered = filter.fromCubemap(cube.texture);
-    finishFilter?.();
-    keep = keepCube;
-    return { target: filtered, cube: keep ? cube : undefined };
+    return withReflectionTarget(renderer, () => {
+      const finishFaces = timeRoomCapture("faces", faceSize);
+      camera.update(renderer, scene);
+      finishFaces?.();
+      const finishFilter = timeRoomCapture("filter", faceSize);
+      const filter = roomFilter ?? (pmrem = new PMREMGenerator(renderer));
+      const filtered = filter.fromCubemap(cube.texture);
+      finishFilter?.();
+      keep = keepCube;
+      return { target: filtered, cube: keep ? cube : undefined };
+    });
   } finally {
-    renderer.autoClear = autoClear;
-    renderer.xr.enabled = xr;
-    renderer.setRenderTarget(target, face, mip);
     pmrem?.dispose();
     if (!keep) cube.dispose();
   }
 }
 
-export function captureReflection(
-  renderer: WebGLRenderer,
+export function withReflectionScene<T>(
   scene: Scene,
-  origin: Vector3,
   surfaces: Iterable<Object3D>,
   headlamp: PointLight,
   lightGrid: LightGridUniforms,
-  faceSize = 32,
-  keepCube = false,
-  roomFilter?: PMREMGenerator,
-) {
-  const finishCapture = timeRoomCapture("total", faceSize);
+  render: () => T,
+  doorStates?: WeakMap<Object3D, boolean>,
+): T {
   const intensity = headlamp.intensity;
   const reflection = lightGrid.reflectionStrength.value;
   const visibility = new Map<Object3D, boolean>();
@@ -81,7 +91,9 @@ export function captureReflection(
       // Photograph the intended door pose even when its animation is slowed
       // or paused. One door must not block captures anywhere on the map.
       if (object.parent?.userData.doorCell && object.userData.openPos && object.userData.closedPos) {
-        const { open, openPos, closedPos, openYaw } = object.userData;
+        const { openPos, closedPos, openYaw } = object.userData;
+        const open = doorStates?.get(object) ?? Boolean(object.userData.open);
+        doorStates?.set(object, open);
         const position = open ? openPos : closedPos;
         const yaw = open ? openYaw : 0;
         if (!object.position.equals(position) || object.rotation.y !== yaw) {
@@ -93,7 +105,7 @@ export function captureReflection(
     });
     headlamp.intensity = 0;
     lightGrid.reflectionStrength.value = 0;
-    return captureEnvironment(renderer, scene, origin, faceSize, keepCube, roomFilter);
+    return render();
   } finally {
     for (const [object, visible] of visibility) object.visible = visible;
     for (const { leaf, position, yaw } of doorPoses) {
@@ -103,6 +115,23 @@ export function captureReflection(
     }
     lightGrid.reflectionStrength.value = reflection;
     headlamp.intensity = intensity;
+  }
+}
+
+export function captureReflection(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  origin: Vector3,
+  surfaces: Iterable<Object3D>,
+  headlamp: PointLight,
+  lightGrid: LightGridUniforms,
+  faceSize = 32,
+) {
+  const finishCapture = timeRoomCapture("total", faceSize);
+  try {
+    return withReflectionScene(scene, surfaces, headlamp, lightGrid,
+      () => captureEnvironment(renderer, scene, origin, faceSize));
+  } finally {
     finishCapture?.();
   }
 }
