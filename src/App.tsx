@@ -7,6 +7,7 @@ import { EditorStatusBar } from "./editor/EditorStatusBar";
 import { AreaClipButtons } from "./editor/AreaClipButtons";
 import { useAreaClipboard } from "./editor/useAreaClipboard";
 import { useMapDrafts } from "./editor/DraftNotice";
+import { editorPerformanceEnabled, markEditorPerformance, startEditorPerformance } from "./editor/editPerformance";
 import { FloatToolbar } from "./editor/FloatToolbar";
 import { useEditorSearch } from "./search/useEditorSearch";
 import { isSearchControl } from "./search/searchKeyboard";
@@ -2343,11 +2344,11 @@ export default function App() {
       lock: propLockInfo(map, spec),
     };
   })();
-  const changeProp = (patch: Parameters<typeof updateProp>[2], merge?: string) => {
-    if (selectedProp === null) return;
+  const changeProp = (patch: Parameters<typeof updateProp>[2], merge?: string, index = selectedProp) => {
+    if (index === null) return;
     // (a fence's texture is its own: the next crate does not wear it)
-    if (!fenceFormOf(map.props?.[selectedProp]?.prop ?? "")) remember("prop", patch);
-    const index = selectedProp;
+    if (!fenceFormOf(map.props?.[index]?.prop ?? "")) remember("prop", patch);
+    markEditorPerformance("store-start");
     const result = applyEdit(
       map.id,
       (file) => {
@@ -2363,6 +2364,7 @@ export default function App() {
       },
       merge && `prop ${index} ${merge}`,
     );
+    markEditorPerformance("store-end");
     if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
     else replaceMap(result.map);
     setEdits((n) => n + 1);
@@ -2511,15 +2513,24 @@ export default function App() {
     };
   })();
   // a change from the panel (a slider dragged: one undo step per setting)
-  const changeLight = (patch: Partial<MapLight>, merge = "") => {
-    if (selectedLight === null) return;
+  const changeLight = (patch: Partial<MapLight>, merge = "", index = selectedLight) => {
+    if (index === null) return;
     remember("light", patch);
-    const index = selectedLight;
+    markEditorPerformance("store-start");
     const result = applyEdit(map.id, (file) => updateLight(file, index, patch), `light ${index} ${Object.keys(patch).join()} ${merge}`);
+    markEditorPerformance("store-end");
     if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
     else replaceMap(result.map);
     setEdits((n) => n + 1);
   };
+
+  if (editorPerformanceEnabled && editMode) {
+    Object.assign(window, { __voidcrewMeasureEdit: (kind: "light" | "prop", sample: number) => {
+      startEditorPerformance();
+      if (kind === "light") changeLight({ color: `#${(0xe07720 + sample).toString(16)}` }, "benchmark", 0);
+      else changeProp({ offset: [0.01 * sample, 0] }, "benchmark", 0);
+    } });
+  }
   const deleteLight = () => {
     if (selectedLight === null) return;
     const index = selectedLight;

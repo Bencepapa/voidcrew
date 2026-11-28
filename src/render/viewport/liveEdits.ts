@@ -1,4 +1,5 @@
 import { buildEditPreview, changedCells } from "../editPreview";
+import { editorViewportUpdated, markEditorPerformance } from "../../editor/editPerformance";
 import { cellAt } from "../../game/map";
 import { DIR_VECTOR } from "../../game/movement";
 import { type GameMap } from "../../game/types";
@@ -154,6 +155,7 @@ export function createLiveEdits(deps: LiveEditsDeps) {
     }
   }
   const applyChanges = (next: GameMap) => {
+    markEditorPerformance("viewport-start");
     setLiveMap(next);
     smokeFire.setWeatherMap(next);
     if (next.structureKey !== previewKey) {
@@ -187,6 +189,7 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       bakeRuntime.bakeAfterLightEdit();
     }
     applied = next;
+    editorViewportUpdated();
   };
   applyLightsRef.current = applyChanges;
 

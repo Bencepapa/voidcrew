@@ -10,6 +10,7 @@ import { setLightGrid, type LightGridUniforms } from "../lightGrid";
 import { isTextureSetId } from "../textureSets";
 import { bakeInputs, shouldBakeQuickFirst } from "./bakeInputs";
 import { EDIT_SETTLE_MS, LIGHT_EDIT_SETTLE_MS } from "./constants";
+import { markEditorPerformance, timeEditorBake } from "../../editor/editPerformance";
 import { createProbeDebug } from "./probeDebug";
 import { bakeCache } from "./sceneCache";
 import type { ViewportSettings } from "./settings";
@@ -57,12 +58,14 @@ export function createBakeRuntime({
 
   // the bake (and a coarser one for the ambient part, if the map asks)
   let cancelBake: (() => void) | undefined;
+  const previewingStructure = () => getLiveMap().structureKey !== map.structureKey;
   const inputsFor = (m: GameMap, quick: boolean) =>
-    bakeInputs(m, quick, getLiveMap() !== map, settingsRef.current, getMapLights(), wallHeight, PROP_TYPES, isSharedPropId, skyWallOf(m, settingsRef.current));
+    bakeInputs(m, quick, previewingStructure(), settingsRef.current, getMapLights(), wallHeight, PROP_TYPES, isSharedPropId, skyWallOf(m, settingsRef.current));
   const bake = (m: GameMap, quick = false): Promise<void> => {
     cancelBake?.();
     const bakeFrom = performance.now();
     const { options, ambientDensity, reflectionDensity, lights, sharedPropTypes, skySurfaces, cacheKey } = inputsFor(m, quick);
+    const finishTiming = timeEditorBake(quick ? "quick-bake" : "full-bake", options.perCell);
     const { width, height, cells, floorHeights, ceilingHeights, props, bridges } = m;
     const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces };
     const request: LightBakeRequest = { map: bakeMap, lights, wallHeight, options, ambientDensity, reflectionDensity };
@@ -81,6 +84,7 @@ export function createBakeRuntime({
       currentGrid = data;
       tick("light grid texture setup", applyFrom);
       tick("light bake", bakeFrom);
+      finishTiming?.();
     };
     const fallback = () => applyBake({ ...computeLightBake(request), timing: undefined });
     // the same inputs as a bake before (a rebuild for a texture change, say): its result, at once
@@ -168,7 +172,7 @@ export function createBakeRuntime({
     const run = ++bakeRun;
     const m = latestMapRef.current;
     const quickDensity = settingsRef.current.lightGridQuickDensity;
-    const rough = shouldBakeQuickFirst(quickDensity, m, settingsRef.current) && getLiveMap() === map;
+    const rough = shouldBakeQuickFirst(quickDensity, m, settingsRef.current) && !previewingStructure();
     if (!rough) {
       void bake(m);
       return;
@@ -178,10 +182,12 @@ export function createBakeRuntime({
     });
   };
   const bakeSoon = () => {
+    markEditorPerformance("bake-queued");
     clearTimeout(bakeTimer);
     bakeTimer = setTimeout(bakeLatest, EDIT_SETTLE_MS);
   };
   const bakeAfterLightEdit = () => {
+    markEditorPerformance("bake-queued");
     // A dragged light or slider restarts its own idle window.
     clearTimeout(bakeTimer);
     clearTimeout(lightEditTimer);

@@ -1,6 +1,6 @@
 import { isTextEntry } from "./keyboardFocus";
 import { routeSearchKey } from "./search/searchKeyboard";
-import { StrictMode } from "react";
+import { Profiler, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { START_MAP } from "./game/map";
@@ -8,6 +8,7 @@ import { WORLDS } from "./game/worlds";
 import { ActorEditor } from "./editor/ActorEditor";
 import { installBundledDefinitions } from "./editor/bundledDefinitions";
 import { initSharedServiceWorker } from "./editor/sharedServiceWorker";
+import { editorPerformanceEnabled, recordEditorReactRender } from "./editor/editPerformance";
 import "./index.css";
 
 installBundledDefinitions();
@@ -37,9 +38,9 @@ for (const type of ["keydown", "keyup", "keypress"] as const) {
   }, true);
 }
 
+const app = new URLSearchParams(location.search).get("editor") === "actors" ? <ActorEditor /> : <App />;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {/* dev tools: ?editor=actors opens the actor sprite editor */}
-    {new URLSearchParams(location.search).get("editor") === "actors" ? <ActorEditor /> : <App />}
+    {editorPerformanceEnabled ? <Profiler id="Editor" onRender={recordEditorReactRender}>{app}</Profiler> : app}
   </StrictMode>,
 );

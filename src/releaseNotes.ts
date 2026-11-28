@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     version: 5,
     date: "2026-11-28",
     items: [
+      { title: "Gyorsabb pályaellenőrzés sok tárgynál", text: "Az útvonalak ellenőrzése az adott cella tárgyait keresi ki, ami nagy, sok tárgyat tartalmazó pályán gyorsítja a szerkesztő frissítését." },
+      { title: "Végleges fények szerkesztés után", text: "Lámpaszín és árnyékot vető tárgy mozgatása után a gyors fényelőnézetet ismét a pályán beállított felbontású előszámítás váltja fel." },
       { title: "Tócsa élő előnézete", text: "Az újonnan lerakott tócsa azonnal átveszi a szoba meglévő tükröződését, a három fodrozódási beállítás pedig szerkesztés közben is érvényesül." },
       { title: "Ajtók és kerítések a szobatükröződésben", text: "A felvétel a játékos látóterén kívüli propokat is figyelembe veszi, az ajtó mozgása után pedig frissülnek a szomszédos helyiségek felvételei." },
       { title: "Tükröződő tócsa a Fantasy és a Void Crew világban", text: "A padlóra helyezhető, méretezhető tócsa sebessége, amplitúdója és fodrozódásának sűrűsége az Inspektorban állítható. A lerakott tócsa kijelölhető és törölhető." },

@@ -1,0 +1,118 @@
+# VoidCrew teljesítmény-alapmérés
+
+2026-11-27 · VoidCrew `e3c2674` · Windows 10 (19045), Intel Core i5-2400, 4 logikai CPU, 7,9 GiB RAM · Edge 158.0.4370.45 headless, SwiftShader (szoftveres WebGL), 960×640 · Node 24.18.0, Vite fejlesztői szerver. A pálya és a seed rögzített (`20261127`). A mérést Barangoló módban végeztem, megosztott tartalom és service worker nélkül.
+
+## Ismétlés
+
+```sh
+npm run dev -- --host 127.0.0.1 --port 3184 --strictPort
+# A másik terminálban, a VoidCrew gyökérmappájában
+node scripts/performance-baseline.mjs http://127.0.0.1:3184
+```
+
+Érdemes megvárni, amíg a szerver fut, és a mérést külön futtatni a buildtől és a tesztektől. Az origin után megadott pályaazonosítókkal szűkíthető a mérés. A szkript JSON-sorokat ír a nyers jelenetadatokkal. A hideg próba új böngészőkontextusban indul, a meleg próba ugyanott egy újratöltés. Mindkét esetben egy indulás történt pályánként. A kész állapot jelét a viewport adja, a képkockaidők a jel után mért 24 egymást követő `requestAnimationFrame`-intervallumból jönnek. A p99 ennél a mintaszámnál a legnagyobb megfigyelt érték.
+
+## Indulás
+
+Az időadatok ms-ban értendők. A JS-heap mintavétel a képkockák mérése után történt. A hosszú főszálas feladatok a kész állapot előtti, 50 ms feletti Chrome/Edge Long Task bejegyzések.
+
+| Pálya | Böngésző | Kész | Jelenet előtt | Jelenetépítés | Képkocka p50 / p95 / p99 | Hosszú feladatok / max. ms | Draw call / háromszög | JS heap MiB |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- | ---: |
+| tesztsztori | hideg | 12 762 | 10 829 | 1 934 | 733 / 1 367 / 2 333 | 7 / 784 | 102 / 69 800 | 67 |
+| tesztsztori | meleg | 6 081 | 4 376 | 1 705 | 783 / 1 517 / 2 600 | 9 / 823 | 104 / 69 804 | 59 |
+| deck1-medical | hideg | 7 283 | 3 683 | 3 601 | 1 050 / 2 067 / 2 133 | 25 / 1 093 | 42 / 50 157 | 74 |
+| deck1-medical | meleg | 7 558 | 4 253 | 3 305 | 1 067 / 1 117 / 2 100 | 25 / 625 | 42 / 50 157 | 116 |
+| deck2-engineering | hideg | 9 695 | 3 734 | 5 961 | 1 533 / 1 617 / 1 650 | 30 / 1 073 | 45 / 85 211 | 139 |
+| deck2-engineering | meleg | 32 157 | 25 208 | 6 949 | 1 533 / 1 750 / 2 950 | 33 / 1 042 | 44 / 85 177 | 243 |
+
+A Fantasy tesztpályán 4 aktor és 5 fény, a Medical pályán 29 fény és 15 prop, az Engineering pályán 34 fény, 10 füstforrás és 11 prop van. A sci-fi pályák sorai a két pálya külön megismételt futásából származnak. Egy korábbi Engineering-újratöltés 23 263 ms volt. A szórás miatt az újratöltés és a böngészőcache hatása több futással vizsgálandó. A Resource Timing lista mindegyik próbán a böngésző 250-es alapkorlátját érte el. A szoftveres WebGL képkockaideje ehhez a helyi összehasonlításhoz használható. A produkciós bundle betöltése és a hardveres WebGL külön mérési kör.
+
+## Térképváltás és edit
+
+- A szerkesztő pályalistájából tíz oda-vissza váltás történt a `tesztsztori` és a `tesztsztori-labirintus` között. A 20 kattintástól a jelenet kész jeléig mért idő p50/p95/p99 értéke **1 287 / 3 146 / 3 564 ms**.
+- Az első váltás előtt és a visszaérkezések után a JS heap rendre 81, 111, 75, 119, 60, 74, 91, 123, 123, 67 és 111 MiB volt. A mérést természetes szemétgyűjtéssel végeztem. A minták ingadoznak, az induló és záró érték különbségéből önmagában nem állapítható meg szivárgás.
+- A 12×12-es `tesztsztori` pályán a map store szinkron `applyEdit` tranzakciója 40–40 mért módosítás alapján lámpaszínnél **0,3 / 0,4 / 0,5 ms**, propeltolásnál **0,3 / 0,5 / 2,0 ms** p50/p95/p99. Ez a teljes klónozás–újraértékelés–parse útvonalat méri, a React és a renderelés későbbi munkáját külön kell mérni. A próba csak az ideiglenes böngészőkontextust módosítja.
+
+## Nyitott mérések
+
+- A három böngészős pálya kis léptékű minta. A nagy térkép viewportja és a tömeges NPC-, prop-, illetve hangterhelés még nincs mérve. Az aktív hangok számához külön, hangforrásokat tartalmazó pálya kell.
+- A GPU-memóriát, CPU-n megtartott assetcache-eket és a valós hálózati/Supabase-indulást külön kell műszerezni. A JS heap ezeket csak részben vagy egyáltalán nem fedi le.
+- A hideg/meleg eredményből még nem érdemes százalékos gyorsulási célt kijelölni. Következő összehasonlításhoz ugyanazt a forgatókönyvet több váltakozó futással érdemes felvenni. A Fantasy indulásánál elsőként az alkalmazás jelenetépítés előtti szakaszát, a nagy pályás szerkesztésnél a felületi reakció és a renderfrissítés közti időt érdemes bontani.
+
+## Szerkesztési tranzakciók nagyobb pályákon
+
+2026-11-28 · `2df8cca` · Intel Core i5-2400, Node 24.18.0. A mérés a normál `mapStore.applyEdit` útvonalat futtatja ismétlődő szobákból felépített, memóriában létrehozott pályákon. Futásonként és műveletenként 12 bemelegítő és 60 mért tranzakció volt. A számok két futás tartományai ezredmásodpercben. A parse ideje külön diagnosztikai mérés.
+
+```sh
+node scripts/performance-editor-transactions.mjs
+```
+
+| Méret | Fény / prop | Lámpaszín p50 / p95 | Propeltolás p50 / p95 | Parse p50 |
+| --- | ---: | ---: | ---: | ---: |
+| 24×24 | 18 / 45 | 0,71–0,76 / 0,93–0,99 | 0,68 / 0,75–0,79 | 0,49–0,53 |
+| 48×48 | 72 / 180 | 2,30 / 2,46–2,50 | 2,37–2,41 / 3,30–3,50 | 1,64–1,66 |
+| 96×96 | 288 / 720 | 8,06–8,14 / 8,42–8,97 | 8,09–8,11 / 8,96–9,20 | 5,70–5,77 |
+
+A 96×96-os pályán a propmozgatás p99-e 11,57 és 21,35 ms volt. A következő mérési pont a böngészőben a módosítástól az első friss képkockáig eltelt idő. A map store, a React és a viewport frissítése, illetve a fénybake külön időt kapjon. A lámpaszín és a propmozgatás célzott frissítése jó első jelölt, ha a böngészős mérésben is jelentős marad a teljes pálya újraparszolásának költsége.
+
+## Böngészős szerkesztési mérés
+
+```sh
+node scripts/performance-editor-browser.mjs http://127.0.0.1:3184 24 4
+```
+
+Az argumentumok a szerver, a pályaméret és az editfajtánkénti mintaszám. Edge headless, SwiftShader, 800×560, rögzített alacsony grafikai beállítások. A böngésző a tranzakciós mérésével azonos, generált pályát kapja, ideiglenes böngészőkörnyezetben. A mérés ugyanazt az App-módosítási útvonalat hívja, amelyet a szerkesztő használ. Az első képkocka jelölése a viewport renderhívásának végén történik. A fény időpontja a rácstextúra beállítását jelzi. A store és a viewport közötti szakasz a böngésző ütemezését és a React-frissítést együtt tartalmazza.
+
+A 24×24-es mintán 18 fény és 45 prop volt. A javítás előtt a lámpaszín és a propeltolás map store-mediánja egyaránt 0,8 ms, a viewport in-place frissítése 0,7 és 0,5 ms volt. Az első friss képkocka mediánja 833 és 1662 ms, a bake indulásáig tartó várakozás 1200 és 3256 ms volt. Ezek az értékek a túlterhelt szoftveres WebGL-környezet helyi adatai.
+
+A mérés közben kiderült, hogy az aktuális pálya objektumazonosságát használta a fénybake a szerkezeti előnézet felismerésére. Élő lámpa- és propedit után az objektum új, miközben a geometria azonos. A felismerés ezért most a pályaszerkezet kulcsát hasonlítja össze. A böngészős mérés ellenőrzi, hogy egy lámpaszín- és egy árnyékot vető propedit után a gyors előnézetet követi a tényleges, 3 mintás sütés.
+
+A javítás után, négy mért módosítás alapján műveletenként, a következő értékek adódtak. Az adatok p50 / p95 értékek ms-ban. Négy mintánál a p95 a leglassabb minta.
+
+| Szakasz | Lámpaszín | Árnyékot vető prop eltolása |
+| --- | ---: | ---: |
+| Map store | 0,9 / 1,4 | 0,9 / 0,9 |
+| Store után a viewport-frissítésig | 356 / 756 | 411 / 764 |
+| Viewport in-place frissítés | 0,9 / 1,8 | 0,5 / 0,6 |
+| Első friss képkocka a módosítástól | 653 / 1699 | 1471 / 1846 |
+| Bake indítására várakozás | 877 / 1382 | 3131 / 3320 |
+| Gyors fényminta alkalmazása a módosítástól | 3655 / 11458 | 5808 / 7770 |
+| Teljes fényrács alkalmazása a módosítástól | 7420 / 17040 | 9733 / 12631 |
+
+A javítás utáni futásban a teljes bake ténylegesen nagyobb felbontású, ezért az ideje és a korábbi durva bake ideje eltérő munkát mér. Ezen a pályán a map store és a viewport in-place frissítése rövid. Az első képkockáig tartó várakozást és a fénybake ütemezését kell tovább bontani hardveres WebGL-en, mielőtt a teljes tranzakciós útvonalat átalakítjuk.
+
+## Hardveres Chrome-mérés
+
+2026-11-28 · Chrome 158.0.8127.37, Radeon RX 580, ANGLE/D3D11. A 800×560-as ablakban az alacsony grafikai profil szerkesztői WebGL vászna 176×241 képpont. Mindkét teszt Vite fejlesztői futás, React StrictMode-dal. A 24×24-es kör műveletenként nyolc, a 48×48-as hat mért mintát tartalmaz. A rajzolási CPU-idő a renderhívást, a GPU-idő a végső viewport passz GPU-időzítőjét jelenti. A képkocka-előkészítés tartalmazhat szoba-cubemap felvételt. A mérés nem tartalmazza a képernyőn történő prezentálást.
+
+```sh
+node scripts/performance-editor-browser.mjs http://127.0.0.1:3184 24 8 chrome
+node scripts/performance-editor-browser.mjs http://127.0.0.1:3184 48 6 chrome
+```
+
+| Szakasz, p50 / p95 ms | 24×24 lámpa | 24×24 prop | 48×48 lámpa | 48×48 prop |
+| --- | ---: | ---: | ---: | ---: |
+| Map store | 0,8 / 1,1 | 0,9 / 1,0 | 2,2 / 2,6 | 2,1 / 2,5 |
+| Store utántól a viewport-frissítésig | 109 / 114 | 156 / 176 | 166 / 177 | 239 / 347 |
+| Ebből React Profiler renderideje | — | — | 122 / 129 | 188 / 282 |
+| Első képkockáig tartó várakozás a viewport-frissítés után | 1,9 / 100 | 2,8 / 102 | 1,8 / 2,0 | 2,2 / 2,6 |
+| Képkocka CPU-előkészítése | 2,1 / 2,2 | 1,5 / 2,2 | 5,5 / 7,4 | 4,1 / 5,1 |
+| Rajzolás CPU-hívása | 3,2 / 3,3 | 3,0 / 3,8 | 7,7 / 9,0 | 7,3 / 8,2 |
+| Végső viewport passz a GPU-n | 1,3 / 1,3 | 1,3 / 1,3 | 1,3 / 1,4 | 1,3 / 1,4 |
+| Módosítástól az első friss képkockáig | 120 / 217 | 167 / 263 | 185 / 197 | 258 / 365 |
+| Bake indítására várakozás | 560 / 644 | 3012 / 3016 | 507 / 704 | 3004 / 3013 |
+| Teljes fényrács alkalmazása a módosítástól | 1216 / 1337 | 3676 / 3726 | 1610 / 1705 | 4040 / 4196 |
+
+Az első friss képkocka késésének nagy része a React-frissítés idején keletkezik. A prop utáni fényrács késésének döntő része a három másodperces szerkesztési várakozás. Az utóbbi külön vizsgálandó a szerkesztési reakciótól. A 24×24-es kör egyes képkockáinál közel 100 ms-os várakozás jelentkezett, amely a 48×48-as körben nem ismétlődött meg. A kis elemszám miatt a p95 mindkét körben a leglassabb minta.
+
+A külön, rövid Chrome CPU-profilban az elérhetőségi ellenőrzés, az assetfa és a minitérkép ismétlődően megjelent. Néhány mintában az edit alatt futó szoba-cubemap felvétel is száz ms körüli főszálas terhelést mutatott. Az elérhetőségi ellenőrzés először cellánkénti propindexet kapott, mert addig minden meglátogatott cellában a teljes listát ellenőrizte. A normál mozgás ugyanazt a blokkolási feltételt használja az indexelt listán.
+
+Külön Vite/Node próba, újonnan parse-olt pálya minden mintához, műveletenként 6 bemelegítő és 12 mért ellenőrzés. A parse a mért szakasz előtt történt. Az értékek a teljes `validateMap` mediánjai.
+
+| Pálya | Propok | Cellaindex előtt | Cellaindex után |
+| --- | ---: | ---: | ---: |
+| 24×24 | 45 | 4,31 ms | 4,21 ms |
+| 48×48 | 180 | 19,37 ms | 14,54 ms |
+| 96×96 | 720 | 163,92 ms | 61,65 ms |
+
+A 48×48-as Chrome-körben az első friss képkocka p50/p95 a lámpaszínnél 185/197 ms-ról 164/180 ms-ra, a propeltolásnál 258/365 ms-ról 278/292 ms-ra változott. Mindkét körben műveletenként hat mintát mértünk. A teljes útvonal változása vegyes. Az assetfa és a minitérkép frissítését érdemes külön profilozni azon a gesztuson, amely az adataikat módosítja. A ritka, nagy cubemap-terhelés külön ütemezési vizsgálatot igényel.

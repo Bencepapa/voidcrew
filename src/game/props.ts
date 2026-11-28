@@ -1,4 +1,5 @@
 import type { GameMap, PropAnchor, PropSpec, Vec2 } from "./types";
+import { propsAtCell } from "./propCellIndex";
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
 
@@ -533,5 +534,5 @@ export function propBoxes(map: GameMap, cx: number, cy: number) {
 export function propBlocks(map: GameMap, cell: Vec2): boolean {
   // (a fence piece closes its cell when the fence index says so: a block, a solid mid fence - not foliage bodies walk through)
   if (fenceClosesCell(fenceIndex(map.props), cell.x, cell.y)) return true;
-  return (map.props ?? []).some((p) => p.cell.x === cell.x && p.cell.y === cell.y && PROP_TYPES[p.prop]?.blocks && PROP_TYPES[p.prop].kind !== "fence");
+  return propsAtCell(map.props, cell).some((p) => PROP_TYPES[p.prop]?.blocks && PROP_TYPES[p.prop].kind !== "fence");
 }

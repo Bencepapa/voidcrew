@@ -1,4 +1,5 @@
 import { ACCENT_UNIFORMS } from "../accent";
+import { editorFrameRendered, editorFrameStarted, isMeasuringEditorFrame, timeEditorDraw } from "../../editor/editPerformance";
 import { actorHeight } from "../../game/actors";
 import {
   AIM_CAMERA_TAU, AIM_FRAMING, AIM_MIN_FOV, type CamTarget, DOWN_EYE, DOWN_FALL_MS, DOWN_LOOK_UP, DOWN_ROLL,
@@ -151,6 +152,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
   // (whether a layer was hidden last frame: showing it again needs one pass)
   let hiddenApplied = false;
   function renderFrame() {
+    editorFrameStarted();
     bakeRuntime.updateProbeDebug();
     updateEventMarkers();
     updateLockMarkers();
@@ -585,8 +587,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       facingSurfaces, propObjects, textured && s.roomMaterialReflections, cam, s.showRoomReflectionCube);
     if (s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
+    const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
     try { postPipeline.renderGeometryView(s.geometryView); }
-    finally { restoreRoomMaterials?.(); }
+    finally { finishDrawTiming?.(); restoreRoomMaterials?.(); }
+    editorFrameRendered();
 
     fpsFrames++;
     if (now - lastStatsAt > 500) {
