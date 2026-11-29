@@ -407,3 +407,26 @@ Az állóképeken a fűfoltok körvonala és sűrűsége hasonló. A jelenet kev
 fénye miatt ebből a próbakörből a LOD-váltás láthatósága mozgás közben nem
 ítélhető meg megbízhatóan. A kisebb háromszögszám ebben a jelenetben nem
 hozott kimutatható képkockaidő-nyereséget.
+
+### Távoli füst sűrűségének csökkentése
+
+A `node scripts/performance-viewport-ab.mjs --smoke` az Engineering
+folyosóján, a (3, 1) cellából öt előre- és öt hátralépést futtat ABBA
+sorrendben. A pályavariáció és a véletlenszám-generátor seedje 12531, a
+füstforrások aktívak, a tükröződés ki van kapcsolva. A mérés RX 580-on,
+800×630 pixeles vásznon, teljes részecskesűrűséggel készült.
+
+| Mérés | Eredeti | Távoli ritkítás |
+| --- | ---: | ---: |
+| Füstpamacs a kezdő- és végnézetben | 136 | 118 |
+| Viewport GPU-medián | 1,76–1,77 ms | 1,61 ms |
+| Viewport GPU p95 | 2,66–5,78 ms | 2,82–3,05 ms |
+| Képkockaköz mediánja | 16,7 ms | 16,7 ms |
+| Képkockaköz p95 | 66,7 ms | 66,6–66,7 ms |
+
+A `smokeDistanceLod=1` fejlesztői opció három és öt cella között
+fokozatosan halványítja a pamacsok felét, majd kihagyja őket a
+rajzolásból. A másik felének opacitása enyhén nő. A GPU-medián körülbelül
+9%-kal csökkent, a teljes képkockaköz stabil maradt. Az összehasonlító
+állóképen a ritkított füst valamivel kevésbé tömör. A GPU p95 két
+ismétléssel zajos, az opció fejlesztői próbában marad.

@@ -284,6 +284,8 @@ const CORNERS: [number, number][] = [
 // (`fire`: flames instead - see FIRE_PUFFS)
 // (`quality`: how many puffs, relative to the full amount - the player's graphics setting)
 export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, world?: SmokeWorld, { fire = false, quality = 1 } = {}): Smoke {
+  const distanceLod = import.meta.env.DEV && !fire && typeof location !== "undefined" &&
+    new URLSearchParams(location.search).get("smokeDistanceLod") === "1";
   const puffs: Puff[] = [];
   const perEmitter = fire ? FIRE_PUFFS : PUFFS;
   const count = Math.min(MAX_PUFFS, emitters.reduce((n, e) => n + Math.max(1, Math.round(perEmitter * e.density * quality)), 0));
@@ -547,7 +549,7 @@ void main() {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;
-  const order: { puff: Puff; depth: number }[] = [];
+  const order: { puff: Puff; depth: number; opacityScale: number }[] = [];
   const smooth = (t: number) => t * t * (3 - 2 * t);
   const view = new THREE.Vector3();
   const flame = new THREE.Color();
@@ -667,11 +669,18 @@ void main() {
         p.jz *= left;
         p.turn += p.spin * dt;
         if (!visible.has(e.cell) || (few && i % FEW_EVERY)) continue;
-        order.push({ puff: p, depth: (p.x - view.x) ** 2 + (p.y - view.y) ** 2 + (p.z - view.z) ** 2 });
+        const depth = (p.x - view.x) ** 2 + (p.y - view.y) ** 2 + (p.z - view.z) ** 2;
+        let opacityScale = 1;
+        if (distanceLod && !few && depth > 9) {
+          const transition = smooth(Math.min(1, (Math.sqrt(depth) - 3) / 2));
+          opacityScale = i % 2 ? 1 - transition : 1 + 0.5 * transition;
+          if (!opacityScale) continue;
+        }
+        order.push({ puff: p, depth, opacityScale });
       }
       // the farthest first, so the nearer ones blend over them
       order.sort((a, b) => b.depth - a.depth);
-      order.forEach(({ puff: p }, n) => {
+      order.forEach(({ puff: p, opacityScale }, n) => {
         const e = emitters[p.emitter];
         const t = p.age / p.life;
         // it comes up quickly, and thins away over the end of its life
@@ -714,7 +723,7 @@ void main() {
         }
         if (e.standing) width = e.size * (0.8 + 0.3 * Math.sin(t * Math.PI));
         centers.setXYZ(n, p.x, p.y, p.z);
-        params.setXYZW(n, width, Math.min(1.5, (e.standing ? STANDING_OPACITY : fire ? FIRE_OPACITY : OPACITY) * (e.opacity ?? 1) * (few ? FEW_OPACITY : 1)) * fade, turn, tile);
+        params.setXYZW(n, width, Math.min(1.5, (e.standing ? STANDING_OPACITY : fire ? FIRE_OPACITY : OPACITY) * (e.opacity ?? 1) * (few ? FEW_OPACITY : 1) * opacityScale) * fade, turn, tile);
         darks.setX(n, e.opacityDark ?? DARK_OPACITY);
         // (a flame's color by its age, tinted by its fire's)
         const c = fire ? tintFlame(fireColor(t, flame), e.color) : e.color;

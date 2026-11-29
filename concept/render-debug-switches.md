@@ -17,6 +17,13 @@ scripts set that option in their own browser contexts.
 [Crate fixture](http://localhost:3000/voidcrew/?world=scifi&map=instancing-test&play=off&shared=none&crateInstances=1) ·
 [Grass fixture with early LOD](http://localhost:3000/voidcrew/?world=fantasy&map=grass-instancing-test&play=off&shared=none&earlyGrassLod=1)
 
+## Particles
+
+Use `smokeDistanceLod=1` to fade out alternate smoke puffs between 3 and 5
+cells from the camera. The remaining puffs get a modest opacity increase.
+Fire and already-thinned smoke styles keep their usual particle counts.
+Compare both modes with `node scripts/performance-viewport-ab.mjs --smoke`.
+
 ## Reflections
 
 The capture and profiling switches below apply in Vite development builds.

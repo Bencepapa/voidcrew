@@ -38,7 +38,9 @@ export function createFrameDebug(deps: FrameDebugDeps) {
   // dev-only: render a frame on demand and report what it drew
   const renderInfo = () => {
     snapshot();
-    return { ...renderer.info.render, cellsInSight: getSightCells().size, objects: group.children.length };
+    const smoke = smokeFire.getSmoke().mesh.geometry;
+    return { ...renderer.info.render, cellsInSight: getSightCells().size, objects: group.children.length,
+      smokePuffs: smoke instanceof THREE.InstancedBufferGeometry ? smoke.instanceCount : 0 };
   };
   // dev-only: how long a frame takes (ms; the median of `frames`, each
   // waited out on the graphics card) at a given size, with the smoke drawn

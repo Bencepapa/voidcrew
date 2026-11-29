@@ -12,9 +12,10 @@ const matrixReuse = process.argv[2] === "--crate-matrices";
 const crates = matrixReuse || process.argv[2] === "--crates";
 const earlyGrassLod = process.argv[2] === "--grass-lod";
 const grass = earlyGrassLod || process.argv[2] === "--grass";
-const propTrial = crates || grass;
+const smoke = process.argv[2] === "--smoke";
+const propTrial = crates || grass || smoke;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
-assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash, --crates, --crate-matrices, --grass or --grass-lod");
+assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash, --crates, --crate-matrices, --grass, --grass-lod or --smoke");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -25,7 +26,7 @@ for (const file of changed) {
   }
 }
 
-const map = grass ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
+const map = smoke ? "deck2-engineering" : grass ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
 const grassFixture = earlyGrassLod ? {
   ...JSON.parse(readFileSync("src/maps/fantasy/grass-instancing-test.json", "utf8")),
@@ -34,6 +35,11 @@ const grassFixture = earlyGrassLod ? {
   textures: { wall: "fantasywall1", floor: "fantasyfloor1", ceiling: "sky" },
   render: { ambientIntensity: 1.3, skyDomeIntensity: 2, bobEnabled: false, reliefMode: "smooth" },
 } : undefined;
+const engineering = smoke ? JSON.parse(readFileSync("src/maps/scifi/deck2-engineering.json", "utf8")) : undefined;
+const smokeFixture = engineering && {
+  ...engineering, start: { x: 3, y: 1, facing: "E" }, showTitle: false,
+  smokes: engineering.smokes.map(({ chance, ...emitter }) => emitter),
+};
 const round = value => Math.round(value * 100) / 100;
 const quantiles = values => {
   const sorted = values.toSorted((a, b) => a - b);
@@ -71,18 +77,25 @@ function walkProbe() {
 async function walk(origin, variant, run) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
-    const context = await browser.newContext({ viewport: { width: 800, height: 560 }, serviceWorkers: "block" });
+    const context = await browser.newContext({ viewport: smoke ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
     await context.addInitScript(walkProbe);
-    await context.addInitScript(earlyLod => localStorage.setItem("voidcrew.graphics", JSON.stringify({
-      particleQuality: 0, wallDetail: earlyLod ? 32 : 16, pixelRatioCap: earlyLod ? 1 : 0.5, particleEvery: 3,
-      viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "off",
-    })), earlyGrassLod);
+    await context.addInitScript(({ earlyLod, smokeTrial }) => {
+      if (smokeTrial) {
+        let state = 12531;
+        Math.random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+      }
+      localStorage.setItem("voidcrew.graphics", JSON.stringify({
+        particleQuality: smokeTrial ? 1 : 0, wallDetail: earlyLod ? 32 : 16,
+        pixelRatioCap: smokeTrial ? 1.5 : earlyLod ? 1 : 0.5, particleEvery: smokeTrial ? 1 : 3,
+        viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "off",
+      }));
+    }, { earlyLod: earlyGrassLod, smokeTrial: smoke });
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return route.abort();
       const fixturePath = `/${grass ? "fantasy" : "scifi"}/${map}.json`;
-      if ((propTrial && !earlyGrassLod) || !url.pathname.endsWith(fixturePath)) return route.continue();
-      const level = grassFixture ?? fixture;
+      if ((propTrial && !earlyGrassLod && !smoke) || !url.pathname.endsWith(fixturePath)) return route.continue();
+      const level = smokeFixture ?? grassFixture ?? fixture;
       const value = url.searchParams.has("raw") ? JSON.stringify(level) : level;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
     });
@@ -90,26 +103,32 @@ async function walk(origin, variant, run) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=${grass ? "fantasy" : "scifi"}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    if (smoke) {
+      url.searchParams.set("seed", "12531");
+      if (variant === "after") url.searchParams.set("smokeDistanceLod", "1");
+    }
     if (grass && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "grassInstances", "1");
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
     if (matrixReuse && variant === "before") url.searchParams.set("crateInstances", "always-upload");
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
-    const shots = earlyGrassLod && process.env.VOID_GRASS_SHOTS;
-    if (shots) await page.screenshot({ path: join(shots, `grass-lod-${run}-start.png`) });
+    const shots = smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
+    const shotName = smoke ? "smoke-lod" : "grass-lod";
+    if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-start.png`) });
     const startDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
       window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
     });
-    const route = propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
+    const route = smoke ? [...Array(5).fill("w"), ...Array(5).fill("s")]
+      : propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
     for (const key of route) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
     }
-    if (earlyGrassLod) await page.waitForTimeout(450);
+    if (earlyGrassLod || smoke) await page.waitForTimeout(450);
     const result = await page.evaluate(() => {
       const { frames, cpu, gpu, gl, pending } = window.__walk;
       delete window.__walk;
@@ -122,7 +141,7 @@ async function walk(origin, variant, run) {
     assert(result.frames.length >= 30 && result.gpu.length >= 30, "Expected at least 30 frame and GPU samples");
     assert(!/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer));
     const endDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
-    if (shots) await page.screenshot({ path: join(shots, `grass-lod-${run}-end.png`) });
+    if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-end.png`) });
     const grassDistances = earlyGrassLod ? await page.evaluate(() => [...new Set(window.__voidcrewScene.children
       .flatMap(root => root.children.filter(child => child.userData.foliageMesh && child.isLOD))
       .flatMap(lod => lod.levels.map(level => level.distance)))].sort((a, b) => a - b)) : undefined;
