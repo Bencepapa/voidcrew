@@ -328,3 +328,26 @@ Az instancing-próbához érdemes nagy, ismétlődő propokat tartalmazó jelene
 mérni draw call számmal és CPU-idővel. Ebből a futásból a renderciklus CPU-
 és GPU-költsége külön látható, a propok draw calljainak önálló költsége még
 nem ismert.
+
+### Láda-instancing a raktárpályán
+
+A `node scripts/performance-viewport-ab.mjs --crates` a 425 ládás
+`instancing-test` pályát futtatja ABBA sorrendben. Hardveres Chrome, RX 580,
+160×195 pixeles vászon, kikapcsolt tükröződés és 14 előrelépés. A kísérleti
+`crateInstances=1` mód a ládák épp látható, azonos geometriájú és anyagú
+mesheit csoportosítja a főnézethez. A ládák eredeti objektumain marad a
+kijelölés és a szerkesztés.
+
+| Mérés | Alap | Instancing |
+| --- | ---: | ---: |
+| Draw call az útvonal végén | 259 | 159 |
+| Háromszög az útvonal végén | 400 074 | 400 074 |
+| Renderciklus CPU-medián | 5,5–6,1 ms | 6,0–6,1 ms |
+| Képkockaköz mediánja | 17,9–18,1 ms | 18,1 ms |
+
+A draw call 39%-kal csökkent, a teljesítménymérés ebben a változatban nem
+igazolt CPU- vagy képkockaidő-nyereséget. Az előkészítés minden képkockán
+bejárja a ládákat és frissíti a példánymátrixokat. A mód egy fejlesztői
+kapcsoló mögött marad. A LOD-váltást és a transzformációt automatizált
+teszt, a minimapból való kijelölést és egy láda szerkesztését Chrome
+ellenőrizte.

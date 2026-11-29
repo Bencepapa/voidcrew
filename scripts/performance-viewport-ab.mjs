@@ -6,8 +6,9 @@ import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
 
 // Overlay historical source in Vite so both variants share the fixture,
 // dependencies and assets without altering the working tree.
-const revision = process.argv[2] ?? "60141d3";
-assert(/^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash");
+const crates = process.argv[2] === "--crates";
+const revision = crates ? "HEAD" : process.argv[2] ?? "60141d3";
+assert(crates || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash or --crates");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -18,7 +19,7 @@ for (const file of changed) {
   }
 }
 
-const map = "reflectiontest-room1";
+const map = crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
 const round = value => Math.round(value * 100) / 100;
 const quantiles = values => {
@@ -54,7 +55,7 @@ function walkProbe() {
   });
 }
 
-async function walk(origin) {
+async function walk(origin, variant) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
     const context = await browser.newContext({ viewport: { width: 800, height: 560 }, serviceWorkers: "block" });
@@ -66,22 +67,26 @@ async function walk(origin) {
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return route.abort();
-      if (!url.pathname.endsWith(`/scifi/${map}.json`)) return route.continue();
+      if (crates || !url.pathname.endsWith(`/scifi/${map}.json`)) return route.continue();
       const value = url.searchParams.has("raw") ? JSON.stringify(fixture) : fixture;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
     });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(new URL(`/voidcrew/?world=scifi&map=${map}&play=off&shared=none&reflectionTest=0`, origin).href);
+    const url = new URL(`/voidcrew/?world=scifi&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
+    await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
+    const startDraw = crates ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
       window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
     });
-    for (const key of ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"]) {
+    const route = crates ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
+    for (const key of route) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
     }
@@ -96,8 +101,10 @@ async function walk(origin) {
     assert.deepEqual(errors, []);
     assert(result.frames.length >= 30 && result.gpu.length >= 30, "Expected at least 30 frame and GPU samples");
     assert(!/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer));
+    const endDraw = crates ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
-      gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects };
+      gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
+      startDraw, endDraw };
   } finally {
     await browser.close();
   }
@@ -138,8 +145,8 @@ for (const [index, variant] of ["before", "after", "after", "before"].entries())
   try {
     await server.listen();
     const origin = server.resolvedUrls.local[0];
-    console.log(JSON.stringify({ run: index + 1, variant, scenario: "walk", ...(await walk(origin)) }));
-    console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
+    console.log(JSON.stringify({ run: index + 1, variant, scenario: "walk", ...(await walk(origin, variant)) }));
+    if (!crates) console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
   } finally {
     await server.close();
   }

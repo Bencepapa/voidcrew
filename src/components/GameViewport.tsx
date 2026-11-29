@@ -2,6 +2,7 @@ import { createPropModels } from "../render/viewport/propModels";
 import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
+import { createCrateInstances } from "../render/viewport/crateInstances";
 import { createLootChalk } from "../render/viewport/lootChalk";
 import { createTrim } from "../render/viewport/trim";
 import { createSightView } from "../render/viewport/sightView";
@@ -1218,6 +1219,9 @@ export function GameViewport({
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
     });
     const { propObjects, markedProps, billboardProps, applyProps } = propScene;
+    const crateInstances = import.meta.env.DEV && !doorPreview &&
+      new URLSearchParams(location.search).get("crateInstances") === "1"
+      ? createCrateInstances(scene, propObjects) : undefined;
 
     // the robots as the smoke feels them (see updateActors)
     const smokeBodies: SmokeBody[] = [];
@@ -1405,7 +1409,7 @@ export function GameViewport({
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
-      ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, getReliefStats: () => reliefStats,
+      ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, crateInstances, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef,
       selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
@@ -1443,6 +1447,7 @@ export function GameViewport({
       lootChalk.dispose();
       offEmitters();
       propScene.dispose();
+      crateInstances?.dispose();
       propModels.dispose();
       fences.dispose();
       for (const geo of geometries) geo.dispose();

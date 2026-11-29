@@ -598,7 +598,12 @@ export function useLightGrid(material: THREE.Material, uniforms: LightGridUnifor
     Object.assign(shader.uniforms, material.userData.accentUniforms ?? ACCENT_UNIFORMS);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vLgWorld;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvLgWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      .replace("#include <project_vertex>", `#include <project_vertex>
+vec4 lgWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  lgWorld = instanceMatrix * lgWorld;
+#endif
+vLgWorld = (modelMatrix * lgWorld).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
