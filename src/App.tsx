@@ -11,6 +11,7 @@ import { editorPerformanceEnabled, markEditorPerformance, startEditorPerformance
 import { FloatToolbar } from "./editor/FloatToolbar";
 import { useEditorSearch } from "./search/useEditorSearch";
 import { isSearchControl } from "./search/searchKeyboard";
+import { nudgePropElevation, PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } from "./editor/propElevation";
 import { ShortcutHelp } from "./editor/ShortcutHelp";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { InteractionPopup } from "./components/InteractionPopup";
@@ -933,7 +934,7 @@ export default function App() {
     } else if (keyTool === "prop" && selectedProp !== null) {
       const spec = map.props?.[selectedProp];
       if (!spec) return;
-      if (adjust.what === "height") changeProp({ elevation: round(Math.max(-0.5, (spec.elevation ?? 0) + adjust.delta)) || undefined }, "wheel-height");
+      if (adjust.what === "height") changeProp({ elevation: nudgePropElevation(spec.elevation ?? 0, adjust.delta) || undefined }, "wheel-height");
       else if (adjust.what === "scale") changeProp({ scale: round(Math.min(4, Math.max(0.25, (spec.scale ?? 1) + adjust.delta))) === 1 ? undefined : round(Math.min(4, Math.max(0.25, (spec.scale ?? 1) + adjust.delta))) }, "wheel-scale");
       else changeProp({ rotation: (((spec.rotation ?? 0) + adjust.delta) % 360 + 360) % 360 || undefined }, "wheel-rotate");
     } else if (keyTool === "decal" && selectedDecal !== null) {
@@ -2483,8 +2484,9 @@ export default function App() {
         change({ offset: offset[0] || offset[1] ? offset : undefined }, "offset");
       } else if (e.key === "PageUp" || e.key === "PageDown") {
         stop();
-        const up = e.key === "PageUp" ? step : -step;
-        const elevation = round(Math.min(info.roomHeight - 0.05, Math.max(-0.5, info.elevation + up)));
+        const heightStep = e.shiftKey ? PROP_ELEVATION_FINE_STEP : PROP_ELEVATION_STEP;
+        const up = e.key === "PageUp" ? heightStep : -heightStep;
+        const elevation = nudgePropElevation(info.elevation, up, info.roomHeight - 0.05);
         change({ elevation: elevation || undefined }, "elevation");
       }
     }

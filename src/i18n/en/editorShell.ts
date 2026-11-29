@@ -52,6 +52,7 @@ export const editorShellEn = {
   "editorShell.scCopyDrag": "Drag a copy",
   "editorShell.scAltDrag": "Raise / lower it (prop, item, light)",
   "editorShell.scWheelSel": "Raise / lower it (prop, item, light)",
+  "editorShell.scFinePropHeight": "Adjust selected prop height by 0.005",
   "editorShell.scScaleRotate": "Scale / rotate it (prop, decal)",
   "editorShell.scDig": "Dig out a wall / fill a floor in",
   "editorShell.scHeight": "Raise / lower the floor or ceiling (Ctrl: a whole block)",

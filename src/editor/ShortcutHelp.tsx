@@ -50,6 +50,7 @@ const SELECTION: Group = {
     ["Ctrl + drag", "editorShell.scCopyDrag"],
     ["Shift + drag", "editorShell.scAltDrag"],
     ["Wheel", "editorShell.scWheelSel"],
+    ["Shift + Wheel / Page Up / Down", "editorShell.scFinePropHeight"],
     ["Ctrl / Alt + wheel", "editorShell.scScaleRotate"],
   ],
 };

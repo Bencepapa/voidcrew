@@ -53,6 +53,7 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.scCopyDrag": "Húzás másolat készítésével",
   "editorShell.scAltDrag": "Emelés / süllyesztés (prop, tárgy, fény)",
   "editorShell.scWheelSel": "Emelés / süllyesztés (prop, tárgy, fény)",
+  "editorShell.scFinePropHeight": "A kijelölt prop emelése vagy süllyesztése 0,005-ös lépéssel",
   "editorShell.scScaleRotate": "Méretezés / forgatás (prop, matrica)",
   "editorShell.scDig": "Fal kiásása / padló betömése",
   "editorShell.scHeight": "Padló vagy plafon emelése / süllyesztése (Ctrl: egész blokk)",

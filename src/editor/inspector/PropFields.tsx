@@ -6,6 +6,7 @@ import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle } f
 import { PROP_TYPES, propEditable } from "../../game/props";
 import { PUDDLE_PROP, PUDDLE_RIPPLE, readPuddleRipple } from "../../game/puddle";
 import { propEdit } from "../propEditState";
+import { PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_MIN } from "../propElevation";
 import { useTextureVersion } from "../textureLibrary";
 import { useSharedPropVersion } from "../sharedProps";
 import { textureSetsOfKind } from "../../render/textureSets";
@@ -28,7 +29,7 @@ return <>
 <Section kind="prop" section="transform">
 {!p.prop.fence && slider(t("editorBar.turn"), p.prop.rotation, 0, 345, 15, (v) => p.onPropChange({ rotation: v || undefined }))}
 {!p.prop.fence && slider(t("editorBar.scale"), p.prop.scale, 0.25, 4, 0.05, (v) => p.onPropChange({ scale: v === 1 ? undefined : v }))}
-{slider(t("editorBar.height"), p.prop.elevation, -0.5, Math.max(0, p.prop.roomHeight - 0.05), 0.05, (v) =>
+{slider(t("editorBar.height"), p.prop.elevation, PROP_ELEVATION_MIN, Math.max(0, p.prop.roomHeight - 0.05), PROP_ELEVATION_FINE_STEP, (v) =>
                   p.onPropChange({ elevation: v || undefined }),
                 )}
 </Section>

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { beginWorldDrag, justDragged } from "../../components/slotDrag";
 import type { ActorState } from "../../game/actors";
 import type { EditTool } from "../../editor/mapEdits";
+import { PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } from "../../editor/propElevation";
 import { ownCeilingLight } from "../../game/lights";
 import { DOOR_EDGE_OFFSET, doorAt, doorFacingAt, doorFits } from "../../game/map";
 import { DIR_VECTOR } from "../../game/movement";
@@ -381,12 +382,16 @@ export function createPointerInput(ctx: PointerInputContext) {
     const sel = tool === "select";
     const pointLight = (tool === "light" || sel) && selectedLightRef.current !== null && !!latestMapRef.current.lights?.[selectedLightRef.current]?.pos;
     const selected = (kind: EditTool, picked: number | null) => tool === kind || (sel && picked !== null);
-    if (!selected("prop", selectedPropRef.current) && !selected("decal", selectedDecalRef.current) && !selected("item", selectedItemRef.current) && !pointLight) return;
+    const prop = selected("prop", selectedPropRef.current);
+    if (!prop && !selected("decal", selectedDecalRef.current) && !selected("item", selectedItemRef.current) && !pointLight) return;
+    const fineHeight = prop && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
+    const amount = e.deltaY || (fineHeight ? e.deltaX : 0);
+    if (!amount) return;
     e.preventDefault();
-    const dir = e.deltaY < 0 ? 1 : -1;
+    const dir = amount < 0 ? 1 : -1;
     if (e.ctrlKey || e.metaKey) onEditAdjustRef.current({ what: "scale", delta: dir * 0.05 });
     else if (e.altKey) onEditAdjustRef.current({ what: "rotate", delta: dir * 15 });
-    else onEditAdjustRef.current({ what: "height", delta: dir * 0.05 });
+    else onEditAdjustRef.current({ what: "height", delta: dir * (fineHeight ? PROP_ELEVATION_FINE_STEP : PROP_ELEVATION_STEP) });
   };
   canvas.addEventListener("wheel", onWheel, { passive: false });
   // a point of the view in normalized device coordinates - its center
