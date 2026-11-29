@@ -22,13 +22,13 @@ bool puddleRayDepth(vec3 point, out vec2 uv, out float gap) {
   return true;
 }
 
-vec4 puddleScreenReflection(vec3 origin, vec3 direction) {
+vec4 screenReflection(vec3 origin, vec3 direction, float rayStart) {
   if (!uPuddleSsrReady) return vec4(0.0);
-  float previousDistance = 0.025;
+  float previousDistance = rayStart;
   float previousGap = -1.0;
   for (int i = 1; i <= 32; i++) {
     float f = float(i) / 32.0;
-    float distance = 0.025 + 9.0 * f * f;
+    float distance = rayStart + 9.0 * f * f;
     vec2 uv;
     float gap;
     if (!puddleRayDepth(origin + direction * distance, uv, gap)) break;
@@ -52,6 +52,10 @@ vec4 puddleScreenReflection(vec3 origin, vec3 direction) {
     previousGap = gap;
   }
   return vec4(0.0);
+}
+
+vec4 puddleScreenReflection(vec3 origin, vec3 direction) {
+  return screenReflection(origin, direction, 0.025);
 }`;
 
 export function createPuddleSsr(mode: PuddleSsrMode) {
@@ -68,16 +72,17 @@ export function createPuddleSsr(mode: PuddleSsrMode) {
     uPuddleClip: { value: new Vector2() },
   };
 
-  function prepare(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, puddles: Iterable<Mesh>) {
+  function prepare(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, puddles: Iterable<Mesh>, surfaces: Iterable<Mesh> = []) {
     uniforms.uPuddleSsrReady.value = false;
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const visible = [...puddles].filter(mesh => {
-      if (!mesh.visible || !mesh.parent?.visible) return false;
+    const isVisible = (mesh: Mesh) => {
+      if (!mesh.visible || !mesh.parent?.visible || !mesh.layers.test(camera.layers)) return false;
       mesh.updateWorldMatrix(true, false);
       return !mesh.frustumCulled || frustum.intersectsObject(mesh);
-    });
-    if (!visible.length) return;
+    };
+    const visible = [...puddles].filter(isVisible);
+    if (!visible.length && !Array.from(surfaces).some(isVisible)) return;
     renderer.getDrawingBufferSize(size);
     const width = Math.max(1, Math.floor(size.x / 2));
     const height = Math.max(1, Math.floor(size.y / 2));

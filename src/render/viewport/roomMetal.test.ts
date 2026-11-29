@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { MeshStandardMaterial, ShaderLib, Texture } from "three";
 import { setTextureTuning } from "../textureTuning";
-import { hasRoomMetal, syncRoomMetal } from "./roomMetal";
+import { hasRoomMetal, supportsSurfaceSsr, syncRoomMetal } from "./roomMetal";
+import { createPuddleSsr } from "./puddleSsr";
 
 const texture = new Texture();
 const surface = new MeshStandardMaterial({ metalness: 1, roughness: 1, emissiveMap: texture });
@@ -66,3 +67,14 @@ assert.equal(reflectiveGlass.roughness, 0.085);
 const glassFragment = compiledFragment(reflectiveGlass);
 assert.doesNotMatch(glassFragment, /iblIrradiance\s*\+=|roomReflectionWeight/);
 assert.match(glassFragment, /radiance \+= iblRadiance;/);
+assert.equal(supportsSurfaceSsr(glass, true), false);
+assert.equal(supportsSurfaceSsr(glossy, false), false);
+assert.equal(supportsSurfaceSsr(glossy, true), true);
+
+const polished = syncRoomMetal(surface, capture, { origin: [0, 1, 0] }, new Map(), { polish: true });
+const hybrid = syncRoomMetal(surface, capture, { origin: [0, 1, 0] }, new Map(), { polish: true, uniforms: createPuddleSsr("hybrid").uniforms });
+assert.equal(polished.roughness, hybrid.roughness);
+assert.equal(hybrid.roughnessMap, null);
+assert.equal(hybrid.envMap, capture);
+assert.doesNotMatch(compiledFragment(polished), /ssrGloss/);
+assert.match(compiledFragment(hybrid), /iblRadiance = mix\(iblRadiance, ssrHit\.rgb/);

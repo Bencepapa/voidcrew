@@ -1,6 +1,7 @@
 import { Mesh, NormalBlending, ShaderChunk, Vector3, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import { textureTuning } from "../textureTuning";
 import { BOX_PROJECT_REFLECTION, type ReflectionRoom } from "./reflectionRooms";
+import { mixSurfaceSsr, SURFACE_SSR_RADIANCE, type SurfaceSsr } from "./surfaceSsr";
 
 export function hasRoomMetal(material: Material): material is MeshStandardMaterial {
   const standard = material as MeshStandardMaterial;
@@ -13,13 +14,19 @@ export function hasRoomMetal(material: Material): material is MeshStandardMateri
   return tune?.roomReflection ?? (!!standard.metalnessMap || tunedGloss);
 }
 
-export function roomMetalMeshes(root: Object3D): Mesh[] {
+export function roomMetalMeshes(root: Object3D, matches: (material: Material) => boolean = hasRoomMetal): Mesh[] {
   const meshes: Mesh[] = [];
   root.traverse(object => {
     const mesh = object as Mesh;
-    if (mesh.isMesh && (Array.isArray(mesh.material) ? mesh.material.some(hasRoomMetal) : hasRoomMetal(mesh.material))) meshes.push(mesh);
+    if (mesh.isMesh && (Array.isArray(mesh.material) ? mesh.material.some(matches) : matches(mesh.material))) meshes.push(mesh);
   });
   return meshes;
+}
+
+export function supportsSurfaceSsr(material: Material, polish: boolean): material is MeshStandardMaterial {
+  const standard = material as MeshStandardMaterial;
+  return !standard.transparent && standard.depthWrite && !material.userData.roomWindowReflection && !!material.userData.roomReflectionTexture &&
+    (polish ? standard.isMeshStandardMaterial && !standard.envMap : hasRoomMetal(material));
 }
 
 export interface RoomMetalMaterial {
@@ -51,14 +58,16 @@ const WINDOW_ROOM_REFLECTION = `
 #endif
 #include <opaque_fragment>`;
 
-export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, room: ReflectionRoom, variants: Map<Material, RoomMetalMaterial>) {
+export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, room: ReflectionRoom, variants: Map<Material, RoomMetalMaterial>, ssr?: SurfaceSsr) {
   const window = source.userData.roomWindowReflection === true;
   let variant = variants.get(source);
   if (!variant) {
     const material = source.clone();
-    const reflectionLightChunk = roomReflectionLightChunk(window);
+    const lightChunk = roomReflectionLightChunk(window);
+    const reflectionLightChunk = ssr?.uniforms ? lightChunk.replace("float roomReflectionWeight", `${SURFACE_SSR_RADIANCE}\nfloat roomReflectionWeight`) : lightChunk;
     material.onBeforeCompile = (shader, renderer) => {
       source.onBeforeCompile.call(source, shader, renderer);
+      if (ssr?.uniforms) mixSurfaceSsr(shader, ssr.uniforms);
       shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_maps>", reflectionLightChunk);
       if (room.bounds && shader.uniforms.uLgReflectionMask) {
         shader.uniforms.uRoomMin = { value: new Vector3(...room.bounds.min) };
@@ -72,13 +81,14 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, roo
       }
       if (window) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", WINDOW_ROOM_REFLECTION);
     };
-    material.customProgramCacheKey = () => `${source.customProgramCacheKey()}|room-reflection:${!!room.bounds}:${window}`;
+    material.customProgramCacheKey = () => `${source.customProgramCacheKey()}|room-reflection:${!!room.bounds}:${window}${ssr?.uniforms ? ":ssr" : ""}`;
     variant = { material, version: -1 };
     variants.set(source, variant);
   }
   const { material } = variant;
   if (variant.version !== source.version) {
     material.copy(source);
+    if (ssr?.polish) material.roughnessMap = material.metalnessMap = null;
     if (window) material.blending = NormalBlending;
     material.needsUpdate = true;
     variant.version = source.version;
@@ -90,8 +100,8 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, roo
   material.color.copy(source.color);
   material.emissive.copy(source.emissive);
   material.normalScale.copy(source.normalScale);
-  material.metalness = source.metalness;
-  material.roughness = window ? 0.085 : source.roughness;
+  material.metalness = ssr?.polish ? 0.85 : source.metalness;
+  material.roughness = ssr?.polish ? 0.12 : window ? 0.085 : source.roughness;
   material.emissiveIntensity = source.emissiveIntensity;
   material.aoMapIntensity = source.aoMapIntensity;
   material.opacity = source.opacity;
