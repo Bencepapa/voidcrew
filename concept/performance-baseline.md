@@ -298,3 +298,33 @@ kapcsolt váltakozva automatikus és rögzített lokális mátrixra. Hat, egyenk
 300 frissítéses ismétlésben a `group.updateMatrixWorld(true)` hívás átlagos
 idejének mediánja 7,34 ms-ról 5,94 ms-ra csökkent. A mérés kizárólag a
 jelenet mátrixfrissítését fedi le.
+
+### Teljes viewport A/B a minimap-, raycast- és mátrixjavítás után
+
+A `node scripts/performance-viewport-ab.mjs 60141d3` a három javítás előtti
+forrásfájlokat Vite-on keresztül helyettesíti, majd a változatokat ABBA
+sorrendben futtatja. A két változat ugyanazt a 48×48-as pályát kapja 180
+proppal és 72 lámpával. A tükröződés ki van kapcsolva. Mozgáskor ugyanazt a
+billentyűsort játssza le, szerkesztéskor futásonként és műveletenként négy
+mért mintát vesz. A hardveres Chrome-mérés RX 580-on készült. A vászon
+mozgáskor 160×195, szerkesztéskor 176×241 képpont volt.
+
+| Mérés | Előtte p50 | Utána p50 | Előtte p95 | Utána p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Propmozgatás, első friss kép | 145,8–148,3 | 97,3–98,4 | 159,3–166,4 | 101,0–102,5 |
+| Lámpaszín, első friss kép | 89,7–91,3 | 74,3–75,5 | 100,0–106,0 | 77,1–86,9 |
+| Mozgás, képkockaköz | 17,5–18,1 | 17,6–17,7 | 71,4–88,5 | 70,3–70,5 |
+| Mozgás, renderciklus CPU | 8,3–8,4 | 7,1–7,6 | 10,3–10,8 | 9,3–9,8 |
+| Mozgás, renderciklus GPU | 0,72–0,74 | 0,71–0,72 | 1,29–1,30 | 1,28–1,29 |
+
+Az idők ezredmásodpercben értendők, a tartományok a két futás
+kvantiliseiből adódnak. A szerkesztői p95 négy mintánál a leglassabb eset.
+A mozgás CPU-időzítése a viewport renderciklusára vonatkozik, a React és
+az egyéb főszálas munka hatása a képkockaközben látszik. A mozgás
+képkockaközének mediánja gyakorlatilag azonos. A p95 irányából a szórás és
+a két ismétlés miatt csak előzetes következtetés vonható le.
+
+Az instancing-próbához érdemes nagy, ismétlődő propokat tartalmazó jelenetet
+mérni draw call számmal és CPU-idővel. Ebből a futásból a renderciklus CPU-
+és GPU-költsége külön látható, a propok draw calljainak önálló költsége még
+nem ismert.
