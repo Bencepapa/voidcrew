@@ -154,6 +154,15 @@ async function smokeMap(context, url, name, { interact, shots }) {
       await saveShot(page, name);
       checkErrors();
     }
+    if (interact) {
+      check = "opening the editor from compact Debug";
+      await page.evaluate(() => { window.__smokePlayBuild = window.__voidcrewBuild; });
+      await page.getByRole("button", { name: "Pályaszerkesztés (Tab)", exact: true }).click({ timeout });
+      await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0
+        && window.__voidcrewBuild !== window.__smokePlayBuild, undefined, { timeout: 90_000 });
+      await canvas.waitFor({ state: "visible", timeout });
+      checkErrors();
+    }
     return { Map: name, Result: "PASS", Seconds: ((performance.now() - start) / 1_000).toFixed(2) };
   } catch (error) {
     console.error(`${url} — ${check} failed: ${error.message}`);

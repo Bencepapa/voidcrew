@@ -198,14 +198,6 @@ export function GameViewport({
     grids: new Map(),
     reliefs: new Map(),
   });
-  useEffect(
-    () => () => {
-      clearSceneCache(cacheRef.current);
-      cacheRef.current.renderer?.dispose();
-      cacheRef.current.renderer = null;
-    },
-    [],
-  );
   const actorsRef = useRef(actors ?? []);
   actorsRef.current = actors ?? [];
   const aimingRef = useRef(aiming ?? null);
@@ -1515,6 +1507,15 @@ export function GameViewport({
     settings.aoRadius,
     textureVersion,
   ]);
+
+  // On unmount, the scene effect above must release its render targets
+  // before WebGLRenderer.dispose() clears their framebuffer properties.
+  useEffect(() => () => {
+    const cache = cacheRef.current;
+    clearSceneCache(cache);
+    cache.renderer?.dispose();
+    cache.renderer = null;
+  }, []);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-black">
