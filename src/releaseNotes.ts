@@ -28,7 +28,7 @@ export const RELEASES: Release[] = [
       { title: "Egyenletesebb szobafelvétel", text: "A szoba-cubemap oldalai több képkockán készülnek el. A régi tükröződést egyszerre váltja le a teljes új felvétel." },
       { title: "Helyi tükröződések a folyosókon", text: "A keskeny folyosók rövidebb szakaszokra oszlanak, az ablakok és hidak környéke helyi szobafelvételt kap." },
       { title: "Finomabb propmagasság", text: "A kijelölt prop magassága Shift+görgővel és Shift+Page Up/Down billentyűvel 0,005-ös lépésekben állítható. Az Inspektorban negatív érték is megadható." },
-      { title: "Kísérleti SSR falon, plafonon és padlón", text: "A surfaceSSR URL-paraméterrel a tükröződő környezeti felületeken is kipróbálható a képernyőtéri és cubemap tükröződés együtt." },
+      { title: "Külön SSR a tükröződő falakon, padlókon és plafonokon", text: "A Grafika panelen külön kapcsolható a képernyőtéri tükröződés azokon a felületeken, amelyeknél az Eszközkezelő anyagbeállítása engedi a szobatükröződést. A Magas és az Ultra profilban alapból aktív." },
       { title: "Gyorsabb pályaellenőrzés sok tárgynál", text: "Az útvonalak ellenőrzése az adott cella tárgyait keresi ki, ami nagy, sok tárgyat tartalmazó pályán gyorsítja a szerkesztő frissítését." },
       { title: "Végleges fények szerkesztés után", text: "Lámpaszín és árnyékot vető tárgy mozgatása után a gyors fényelőnézetet ismét a pályán beállított felbontású előszámítás váltja fel." },
       { title: "Tócsa élő előnézete", text: "Az újonnan lerakott tócsa azonnal átveszi a szoba meglévő tükröződését, a három fodrozódási beállítás pedig szerkesztés közben is érvényesül." },

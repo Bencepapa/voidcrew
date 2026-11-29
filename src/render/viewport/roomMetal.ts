@@ -62,12 +62,20 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, roo
   const window = source.userData.roomWindowReflection === true;
   let variant = variants.get(source);
   if (!variant) {
+    const sharesSurfaceSampler = () => Boolean(ssr?.uniforms && !ssr.polish &&
+      source.metalnessMap && source.metalnessMap === source.roughnessMap);
     const material = source.clone();
     const lightChunk = roomReflectionLightChunk(window);
     const reflectionLightChunk = ssr?.uniforms ? lightChunk.replace("float roomReflectionWeight", `${SURFACE_SSR_RADIANCE}\nfloat roomReflectionWeight`) : lightChunk;
     material.onBeforeCompile = (shader, renderer) => {
       source.onBeforeCompile.call(source, shader, renderer);
       if (ssr?.uniforms) mixSurfaceSsr(shader, ssr.uniforms);
+      if (sharesSurfaceSampler()) {
+        // The packed map supplies roughness and metalness. Use one texture
+        // unit for both so the two SSR samplers fit on WebGL2 hardware.
+        shader.fragmentShader = shader.fragmentShader.replace("#include <metalnessmap_fragment>",
+          ShaderChunk.metalnessmap_fragment.replace("metalnessMap, vMetalnessMapUv", "roughnessMap, vMetalnessMapUv"));
+      }
       shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_maps>", reflectionLightChunk);
       if (room.bounds && shader.uniforms.uLgReflectionMask) {
         shader.uniforms.uRoomMin = { value: new Vector3(...room.bounds.min) };
@@ -81,7 +89,7 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, roo
       }
       if (window) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", WINDOW_ROOM_REFLECTION);
     };
-    material.customProgramCacheKey = () => `${source.customProgramCacheKey()}|room-reflection:${!!room.bounds}:${window}${ssr?.uniforms ? ":ssr" : ""}`;
+    material.customProgramCacheKey = () => `${source.customProgramCacheKey()}|room-reflection:${!!room.bounds}:${window}${sharesSurfaceSampler() ? ":packed" : ""}${ssr?.uniforms ? ":ssr" : ""}`;
     variant = { material, version: -1 };
     variants.set(source, variant);
   }

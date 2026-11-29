@@ -123,6 +123,7 @@ export interface ViewportSettings extends PostProcessSettings {
   lightPool: number;
   normalMaps: number;
   reflectionMode: ReflectionMode;
+  surfaceSsr: boolean;
   mapLightIntensity: number;
   // Directional sunlight and diffuse sky illumination in the bake.
   skyLightIntensity: number;

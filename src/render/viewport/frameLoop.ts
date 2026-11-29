@@ -594,6 +594,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canCaptureReflection,
       facingSurfaces, propObjects, reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode, {
         editing: editModeRef.current,
+        surfaceSsr: s.surfaceSsr,
         pendingWork: bakeRuntime.hasPendingBake() || hasPendingSceneWork(),
         previewBase: liveMap.structureKey !== map.structureKey ? map : undefined,
       });

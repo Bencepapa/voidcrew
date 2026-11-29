@@ -12,9 +12,11 @@ surface.metalnessMap = surface.roughnessMap = texture;
 assert.equal(hasRoomMetal(surface), true);
 setTextureTuning("room_metal_test", { roomReflection: false });
 assert.equal(hasRoomMetal(surface), false);
+assert.equal(supportsSurfaceSsr(surface, false), false);
 setTextureTuning("room_metal_test", { roomReflection: true });
 surface.metalnessMap = null;
 assert.equal(hasRoomMetal(surface), true);
+assert.equal(supportsSurfaceSsr(surface, false), true);
 
 const capture = new Texture();
 const variants = new Map();
@@ -78,3 +80,9 @@ assert.equal(hybrid.roughnessMap, null);
 assert.equal(hybrid.envMap, capture);
 assert.doesNotMatch(compiledFragment(polished), /ssrGloss/);
 assert.match(compiledFragment(hybrid), /iblRadiance = mix\(iblRadiance, ssrHit\.rgb/);
+
+surface.metalnessMap = texture;
+const packed = syncRoomMetal(surface, capture, { origin: [0, 1, 0] }, new Map(), { polish: false, uniforms: createPuddleSsr("hybrid").uniforms });
+assert.equal(packed.metalnessMap, packed.roughnessMap);
+assert.match(compiledFragment(packed), /texture2D\( roughnessMap, vMetalnessMapUv \)/);
+assert.doesNotMatch(compiledFragment(packed), /texture2D\( metalnessMap, vMetalnessMapUv \)/);

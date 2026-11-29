@@ -124,6 +124,7 @@ export const debugHu = {
   "debug.reflectionMode.off": "Ki",
   "debug.reflectionMode.cubemap": "Cubemap",
   "debug.reflectionMode.hybrid": "Cubemap + SSR",
+  "debug.graphicsSurfaceSsr": "SSR a tükröződő falakon, padlókon és plafonokon",
   "debug.forAWeakerDeviceFewerParticlesCoarser": "Gyengébb eszközre: kevesebb részecske, durvább falak, kisebb felbontás, rövidebb látótáv. Ezen az eszközön tárolva. Egyes beállítások újraépítik a jelenetet.",
   "debug.preset": "Beállításminta",
   "debug.custom": "Egyéni",

@@ -124,6 +124,7 @@ export const debugEn = {
   "debug.reflectionMode.off": "Off",
   "debug.reflectionMode.cubemap": "Cubemap",
   "debug.reflectionMode.hybrid": "Cubemap + SSR",
+  "debug.graphicsSurfaceSsr": "SSR on reflective walls, floors and ceilings",
   "debug.forAWeakerDeviceFewerParticlesCoarser": "For a weaker device: fewer particles, coarser walls, a lower resolution, a shorter view. Kept on this device. Some of these rebuild the scene.",
   "debug.preset": "Preset",
   "debug.custom": "Custom",

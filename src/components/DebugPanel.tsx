@@ -626,6 +626,11 @@ export function DebugPanel({
               {REFLECTION_MODES.map(mode => <option key={mode} value={mode}>{t(`debug.reflectionMode.${mode}`)}</option>)}
             </select>,
           )}
+          <label className="flex items-center gap-2">
+            <input type="checkbox" {...searchAnchor("debug.graphics.surfaceSsr")} checked={settings.surfaceSsr}
+              disabled={settings.reflectionMode === "off"} onChange={(e) => set("surfaceSsr", e.target.checked)} />
+            {t("debug.graphicsSurfaceSsr")}
+          </label>
           {/* (past VIEW_DISTANCE_HIGH only when the limit above allows) */}
           {slider({
             key: "viewDistance",
