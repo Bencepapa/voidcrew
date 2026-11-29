@@ -248,3 +248,21 @@ A szűrő két shaderének előfordítása 3 ms alatt indult el. Az indulás kö
 a felvétel kezdete előtt továbbra is jelentkezett egy 1,7–1,8 másodperces
 képkockaköz. A felvételi shaderek korábban külön kapcsolható előfordítása
 alapból aktív az ezt támogató böngészőkben.
+
+## Szerkesztési alapmérés kikapcsolt tükröződésekkel
+
+A `node scripts/performance-editor-browser.mjs http://127.0.0.1:3199 48 6 chrome no-reflections`
+48×48-as pályát, 180 propot és 72 lámpát használt az RX 580-on. Műveletenként
+hat mért minta készült, a Vite fejlesztői buildben. Az értékek p50 / p95
+ezredmásodpercben.
+
+| Mérés | Lámpaszín | Propmozgatás |
+| --- | ---: | ---: |
+| Szerkesztési tranzakció | 2,2 / 2,4 | 2,2 / 2,6 |
+| React-frissítéstől a viewportig | 78,6 / 86,7 | 146,5 / 150,1 |
+| Első friss képkocka | 101,7 / 111,7 | 166,0 / 167,3 |
+| GPU-rajzolás | 0,5 / 0,7 | 0,5 / 0,5 |
+
+A következő profil a propmozgatás React-frissítéseit bontsa komponensenként.
+Ebben a mérésben sem az assetfa, sem a terep újraépítése nem futott a mért
+módosítások alatt.

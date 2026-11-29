@@ -6,8 +6,9 @@ const size = Number(process.argv[3] ?? 24);
 const samples = Number(process.argv[4] ?? 8);
 const mode = process.argv[5] ?? "software";
 const captures = process.argv[6] === "captures";
-if (![24, 48, 96].includes(size) || !Number.isInteger(samples) || samples < 2 || samples > 30 || !["software", "chrome"].includes(mode) || (process.argv[6] && !captures)) {
-  throw new Error("Usage: node scripts/performance-editor-browser.mjs [origin] [24|48|96] [2–30 samples per edit] [software|chrome] [captures]");
+const reflections = process.argv[6] === "no-reflections" ? "off" : "cubemap";
+if (![24, 48, 96].includes(size) || !Number.isInteger(samples) || samples < 2 || samples > 30 || !["software", "chrome"].includes(mode) || (process.argv[6] && !captures && reflections !== "off")) {
+  throw new Error("Usage: node scripts/performance-editor-browser.mjs [origin] [24|48|96] [2–30 samples per edit] [software|chrome] [captures|no-reflections]");
 }
 
 const viewport = { width: 800, height: 560 };
@@ -22,10 +23,10 @@ const browser = await chromium.launch(mode === "chrome" ? { channel: "chrome", h
 
 try {
   const context = await browser.newContext({ viewport, locale: "hu-HU", serviceWorkers: "block" });
-  await context.addInitScript(() => localStorage.setItem("voidcrew.graphics", JSON.stringify({
+  await context.addInitScript(reflectionMode => localStorage.setItem("voidcrew.graphics", JSON.stringify({
     particleQuality: 0, wallDetail: 16, pixelRatioCap: 0.5, particleEvery: 3,
-    viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "cubemap",
-  })));
+    viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode,
+  })), reflections);
   // The two Vite imports are used separately by the game and the map store.
   // Serve the same fixture to both without modifying any saved map.
   await context.route(url => url.pathname.endsWith(`/scifi/${mapId}.json`), route => {
@@ -56,7 +57,7 @@ try {
     throw new Error(`Hardware WebGL required, got ${graphics.renderer ?? "unknown renderer"}`);
   }
 
-  console.log(JSON.stringify({ type: "environment", mode, ...graphics, browser: browser.version(), viewport, size, samples, lights: fixture.lights.length, props: fixture.props.length }));
+  console.log(JSON.stringify({ type: "environment", mode, reflections, ...graphics, browser: browser.version(), viewport, size, samples, lights: fixture.lights.length, props: fixture.props.length }));
   const rows = { light: [], prop: [] };
   for (let sample = 0; sample <= samples; sample++) {
     for (const kind of (sample % 2 ? ["prop", "light"] : ["light", "prop"])) {
