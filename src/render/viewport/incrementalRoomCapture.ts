@@ -3,11 +3,12 @@ import type { LightGridUniforms } from "../lightGrid";
 import { createReflectionCube, withReflectionScene, withReflectionTarget } from "./reflectionCapture";
 import { timeRoomCapture } from "./roomCaptureTiming";
 import { startRoomShaderPrecompile } from "./roomShaderPrecompile";
+import { precompileRoomFilter } from "./roomFilterPrecompile";
 
 const MAX_PRECOMPILE_WAIT_MS = 5000;
 type PreparePresentation = (texture: WebGLRenderTarget["texture"]) => ReturnType<typeof startRoomShaderPrecompile>;
 
-export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number, precompile = false, deferPublication = true) {
+export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number, precompile = false, deferPublication = true, prepareFilter = true) {
   const finishCapture = timeRoomCapture("total", size);
   const cube = createReflectionCube(renderer, size);
   const camera = new CubeCamera(0.04, 24, cube);
@@ -23,6 +24,7 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
   let filtered: WebGLRenderTarget | undefined;
   let presentationPending: ReturnType<PreparePresentation>;
   let presentationDeadline = 0;
+  let filterPending: ReturnType<typeof precompileRoomFilter>;
 
   function publish(target: WebGLRenderTarget) {
     filtered = undefined;
@@ -64,6 +66,17 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
       finishPrecompileWait?.();
       precompilePending = undefined;
     }
+    if (prepareFilter) {
+      prepareFilter = false;
+      const finish = timeRoomCapture("filter-compile", size);
+      try {
+        filterPending = precompileRoomFilter(renderer, filter, size);
+      } catch (error) {
+        console.warn("Room filter preparation failed:", error);
+      }
+      finish?.({ programsAdded: filterPending?.programs ?? 0 });
+      if (filterPending?.programs) return;
+    }
     const side = camera.children[face];
     if (side instanceof Camera) {
       const finish = timeRoomCapture("face", size);
@@ -77,6 +90,7 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
       return;
     }
 
+    if (filterPending && !filterPending.ready()) return;
     const finishFilter = timeRoomCapture("filter", size);
     cube.texture.needsPMREMUpdate = true;
     const target = withReflectionTarget(renderer, () => filter.fromCubemap(cube.texture));

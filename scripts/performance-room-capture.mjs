@@ -4,8 +4,8 @@ import { chromium } from "playwright-core";
 const origin = process.argv[2] ?? "http://127.0.0.1:3199";
 const samples = Number(process.argv[3] ?? 3);
 const mode = process.argv[4] ?? "baseline";
-if (!Number.isInteger(samples) || samples < 1 || samples > 15 || !["baseline", "precompile", "ab", "publish-ab", "presentation-ab"].includes(mode)) {
-  throw new Error("Usage: node scripts/performance-room-capture.mjs [origin] [1–15 cold Chrome runs] [baseline|precompile|ab|publish-ab|presentation-ab]");
+if (!Number.isInteger(samples) || samples < 1 || samples > 15 || !["baseline", "precompile", "ab", "publish-ab", "presentation-ab", "filter-ab"].includes(mode)) {
+  throw new Error("Usage: node scripts/performance-room-capture.mjs [origin] [1–15 cold Chrome runs] [baseline|precompile|ab|publish-ab|presentation-ab|filter-ab]");
 }
 
 const map = "reflectiontest-room1";
@@ -16,12 +16,14 @@ const round = ms => Math.round(ms * 10) / 10;
 const rows = new Map();
 
 for (let sample = 1; sample <= samples; sample++) {
-  const variant = mode === "presentation-ab" ? (sample % 2 ? "on-demand" : "prepared")
+  const variant = mode === "filter-ab" ? (sample % 2 ? "cold-filter" : "prepared-filter")
+    : mode === "presentation-ab" ? (sample % 2 ? "on-demand" : "prepared")
     : mode === "publish-ab" ? (sample % 2 ? "same-frame" : "next-frame")
     : mode === "ab" ? (sample % 2 ? "baseline" : "precompile") : mode;
-  url.searchParams.set("roomCapturePrecompile", mode === "presentation-ab" || mode === "publish-ab" || variant === "precompile" ? "1" : "0");
-  url.searchParams.set("roomCaptureDeferPublish", mode === "presentation-ab" || variant === "next-frame" ? "1" : "0");
-  url.searchParams.set("roomCapturePreparePresentation", variant === "prepared" ? "1" : "0");
+  url.searchParams.set("roomCapturePrecompile", mode === "filter-ab" || mode === "presentation-ab" || mode === "publish-ab" || variant === "precompile" ? "1" : "0");
+  url.searchParams.set("roomCaptureDeferPublish", mode === "filter-ab" || mode === "presentation-ab" || variant === "next-frame" ? "1" : "0");
+  url.searchParams.set("roomCapturePreparePresentation", mode === "filter-ab" || variant === "prepared" ? "1" : "0");
+  url.searchParams.set("roomCapturePrepareFilter", variant === "prepared-filter" ? "1" : "0");
   const browser = await chromium.launch({ channel: "chrome", headless: false, args: ["--mute-audio"] });
   try {
     const context = await browser.newContext({ viewport, serviceWorkers: "block" });
@@ -72,6 +74,8 @@ for (let sample = 1; sample <= samples; sample++) {
         faceSize: first("total").detail.faceSize,
         faces: faces.map(entry => ({ index: entry.detail.face, ms: entry.duration, programs: entry.detail.programsAdded })),
         filter: filter.duration,
+        filterCompile: first("filter-compile")?.duration ?? 0,
+        filterPrograms: first("filter-compile")?.detail.programsAdded ?? 0,
         filteredAt: filter.startTime + filter.duration,
         present: present.duration,
         presentAt: presentEnd,
@@ -104,7 +108,8 @@ for (let sample = 1; sample <= samples; sample++) {
       afterReady: round(result.captureAt - result.readyAt),
       faces: round(result.faces.reduce((total, face) => total + face.ms, 0)),
       maxSlice: round(Math.max(result.precompile, result.filter, ...result.faces.map(face => face.ms))),
-      filter: round(result.filter), total: round(result.total), present: round(result.present),
+      filter: round(result.filter), filterCompile: round(result.filterCompile), filterPrograms: result.filterPrograms,
+      total: round(result.total), present: round(result.present),
       longestGap: round(result.longestGap),
       captureGap: round(result.captureGap),
       gapStartAfterReady: round(result.gapStartAfterReady),

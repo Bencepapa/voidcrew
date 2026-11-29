@@ -226,3 +226,25 @@ A szűrés és az első kirajzolás mindkét változatban külön képkockára k
 
 A három főnézeti program fordítását 12–15 ms alatt adta át a renderer a
 böngészőnek. A PMREM-szűrés továbbra is körülbelül 1,05–1,09 másodpercbe telt.
+
+### A PMREM-szűrő előfordítása
+
+A szűrés előtt a cubemap-konverzió és a GGX-szűrés két programját a renderer
+aszinkron fordításra küldi, ha a böngésző támogatja. A szoba hat oldalának
+felvétele közben a fordítás haladhat. A szűrő előkészítése a Three.js 0.186
+méretfüggő belső anyagait használja, és a normál szűrési útvonalra hagyatkozik,
+ha ezek a belépési pontok nem elérhetők.
+
+A `node scripts/performance-room-capture.mjs http://127.0.0.1:3199 4 filter-ab`
+négy váltakozó, hideg Chrome-futásban mérte az RX 580-at, Közepes profillal.
+Mindkét oldalon futott a felvételi és a főnézeti shaderek előfordítása.
+
+| Mérés | Hideg szűrő | Előfordított szűrő |
+| --- | ---: | ---: |
+| Első PMREM-szűrés | 1 004–1 051 ms | 18–27 ms |
+| Leghosszabb képkockaköz a felvétel indulásától | 992–1 054 ms | 105–124 ms |
+
+A szűrő két shaderének előfordítása 3 ms alatt indult el. Az indulás közben,
+a felvétel kezdete előtt továbbra is jelentkezett egy 1,7–1,8 másodperces
+képkockaköz. A felvételi shaderek korábban külön kapcsolható előfordítása
+alapból aktív az ezt támogató böngészőkben.

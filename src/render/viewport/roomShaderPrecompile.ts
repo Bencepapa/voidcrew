@@ -1,13 +1,18 @@
 import { Camera, Frustum, Group, Matrix4, type CubeCamera, type Object3D, type Scene, type WebGLRenderer } from "three";
 
 export function precompileReflectionMaterials(renderer: WebGLRenderer, scene: Scene, camera: Camera, visible: Object3D[]) {
-  const gl = renderer.getContext();
-  const extension = gl.getExtension("KHR_parallel_shader_compile");
-  if (!extension || !visible.length) return;
+  if (!visible.length) return;
   const drawables = new Group();
   drawables.traverse = callback => { visible.forEach(callback); };
+  return trackShaderCompilation(renderer, () => renderer.compile(drawables, camera, scene));
+}
+
+export function trackShaderCompilation(renderer: WebGLRenderer, submit: () => void) {
+  const gl = renderer.getContext();
+  const extension = gl.getExtension("KHR_parallel_shader_compile");
+  if (!extension) return;
   const previous = new Set(renderer.info.programs);
-  renderer.compile(drawables, camera, scene);
+  submit();
   const programs = (renderer.info.programs ?? [])
     .filter(program => !previous.has(program))
     .map(program => program.program as WebGLProgram);
