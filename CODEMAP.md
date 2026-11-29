@@ -19,6 +19,8 @@ Voidcrew is a React 19, TypeScript, three.js and Vite game with an in-game grid 
 | `?story=on` or `?story=off` | Forces the bundled test campaign on or off ahead of its stored preference and the implicit `tesztsztori` map-prefix trigger. See `src/story/tesztsztori-switch.ts`. |
 
 ## Modules
+See [render experiments and profiling switches](concept/render-debug-switches.md) for the development URLs and A/B overrides.
+
 
 | Path | Start here for |
 | --- | --- |
