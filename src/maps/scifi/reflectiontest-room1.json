@@ -4,9 +4,11 @@
   "deck": 2,
   "start": { "x": 2, "y": 2, "facing": "S" },
   "props": [
-    { "prop": "puddle_prop", "x": 2, "y": 3, "at": "center", "scale": 1.6 },
-    { "prop": "puddle_prop", "x": 3, "y": 3, "at": "center", "scale": 0.7 },
-    { "prop": "crate1", "x": 1, "y": 3, "at": "center", "texture": "bridgewall1" }
+    { "prop": "puddle_prop", "x": 3, "y": 0, "at": "S" },
+    { "prop": "puddle_prop", "x": 1, "y": 1, "at": "NW" },
+    { "prop": "puddle_prop", "x": 3, "y": 2, "at": "N" },
+    { "prop": "puddle_prop", "x": 2, "y": 4, "at": "N" },
+    { "prop": "puddle_prop", "x": 2, "y": 2, "at": "SW" }
   ],
   "layout": [
     ".....WWWWW",
@@ -55,7 +57,7 @@
       "rows": [
         "..........",
         "..........",
-        "..a.......",
+        "..........",
         "..........",
         "..........",
         "..........",

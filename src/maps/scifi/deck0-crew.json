@@ -207,7 +207,9 @@
     { "prop": "blinds1", "x": 6, "y": 6, "at": "E", "offset": [0.05, 0], "chance": 0.65 },
     { "prop": "blinds1", "x": 8, "y": 6, "at": "W", "offset": [-0.05, 0] },
     { "prop": "blinds1", "x": 8, "y": 2, "at": "W", "offset": [-0.05, 0], "chance": 0.6 },
-    { "prop": "blinds1", "x": 6, "y": 2, "at": "E", "offset": [0.05, 0], "chance": 0.75 }
+    { "prop": "blinds1", "x": 6, "y": 2, "at": "E", "offset": [0.05, 0], "chance": 0.75 },
+    { "prop": "puddle_prop", "x": 5, "y": 4, "at": "E" },
+    { "prop": "puddle_prop", "x": 6, "y": 7, "at": "center" }
   ],
   "doors": [
     { "x": 2, "y": 4, "kind": "lift", "facing": "E", "label": "CREW", "labelVertical": true, "offset": -0.42 },
