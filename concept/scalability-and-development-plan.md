@@ -13,6 +13,8 @@ Kapcsolódó tervek:
 - [Kódtérkép](../CODEMAP.md)
 - [Viewport szétválasztás](gameviewport-split.md)
 - [RPG ruleset integráció](rpg-ruleset-integration-plan.md)
+- [2026-11-27-i teljesítmény-alapmérés](performance-baseline.md)
+- [Az önálló RPG-mag integrációs auditja](rpg-core-integration-audit.md)
 - [Szerkesztői kereső](editor-ui/global-editor-search-plan.md)
 - [Asset manager és tartalom](editor-ui/asset-manager-content-plan.md)
 - [Tokenmérések](token-ledger.md)

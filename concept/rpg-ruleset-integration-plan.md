@@ -1,5 +1,7 @@
 # RPG ruleset (AD&D) beemelése a voidcrew-ba (terv, 2026-11-17)
 
+A 2026-11-27-i [Balzaali felülvizsgálat és próbaterv](rpg/BALZAALI_REVIEW_AND_TRIAL_PLAN.hu.md) az önálló, egyedi mana-, komponens- és cooldown-rendszer aktuális kiindulópontja. Az alábbi terv a korábbi VoidCrew-integrációs elképzelést rögzíti.
+
 Forrás: github.com/Bencepapa/rpg_ruleset_editor (React 19, zustand, zod; `src/rpg-core/`: `engine/` kockák, THAC0, XP, morál,
 validátor; `runtime/RpgRuntime` eseménybusz + `reloadRuleset()`; `editor/StatsEditorModal` teljes képernyős szerkesztő).
 

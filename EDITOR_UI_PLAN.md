@@ -457,3 +457,272 @@ Nyitott:
 7. **Világ-specifikus paletták** (sci-fi / fantasy): a fa mindig csak az aktív
    világot mutassa (ma így van), vagy kapcsolóval mindkettőt?
 8. **Magyar szakszótár** (a 15. pont) jóváhagyása a szerkesztőkkel.
+
+## 17. Területek és entitások másolása és mozgatása
+
+Tervezett bővítés, egyeztetve 2026. november 20-án. Célja teljes
+szobák, emelvények és megemelt padlóval épített házak áthelyezése,
+valamint több kijelölt entitás együttes kezelése. A következő szabályok
+a megvalósítás specifikációját adják.
+
+### 17.1 Kijelölési módok
+
+| Mód | Tartalom | Nézet |
+| --- | --- | --- |
+| Entitások | A kijelölt propok, itemek, NPC-k, fények, részecskék, decalok és hozzájuk tartozó helyi logika | FPS, minimap és top-down |
+| Terület | Cellák szerkezete, magasságai, textúrái, felületei és teljes helyi tartalma | Minimap és top-down |
+
+A minimap és top-down fejlécében látható **Entitások / Terület**
+kapcsoló választja a kijelölési módot. Az entitások Ctrl+kattintással
+hozzáadhatók a kijelöléshez vagy kivehetők belőle, üres helyről húzva
+csoportosan kijelölhetők. FPS-ben a keret a látható elemeket jelöli,
+a fal mögötti elemek elérésére a felülnézet szolgál.
+
+A terület cellahalmaz. A téglalapos húzás mellett **Ctrl+kattintás**
+egy cellát hozzáad vagy kivesz. Így L alak, lyukas alakzat és több
+sziget is kijelölhető. A befoglaló téglalap üres részei kimaradnak
+a másolásból és a cél felülírásából.
+
+Rejtett vagy zárolt rétegek entitáskijelöléskor kimaradnak.
+Területmásolás minden tartalmat magával visz, a rejtett tartalmat is.
+Zárolt célréteg érintésekor az előnézet jelzi a konfliktust, a művelet
+a zárolás feloldásáig nem véglegesíthető.
+
+### 17.2 Parancsok és vágólap
+
+| Parancs | Hatás |
+| --- | --- |
+| Ctrl+C / Ctrl+X | A kijelölt entitások másolása / kivágása |
+| Ctrl+Alt+C / Ctrl+Alt+X | Felülnézetben a kijelölt cellahalmaz és teljes tartalma |
+| Ctrl+V | A vágólap tartalmának elhelyezési előnézete |
+| Delete | Entitáskijelölésnél a kijelölt entitások törlése |
+| Kijelölés húzása | Mozgatási előnézet |
+| Esc | A folyamatban lévő elhelyezés megszakítása |
+
+Területkijelölés mellett a sima Ctrl+C/X a terület entitásait kezeli.
+A terület keretén **Másolás / Kivágás / Mozgatás / Törlés** gombok is
+vannak, ezek a teljes területre vonatkoznak. A felirat és az előnézet
+egyértelműen mutatja a művelet hatókörét. Szövegmezőben a megszokott
+szövegszerkesztő parancsok érvényesülnek.
+
+A vágólap önálló, verziózott pillanatkép. Tartalmazza a cellamaszkot,
+a relatív koordinátákat, a kijelölt elemeket és belső kapcsolataikat.
+Az alap horgonypont a befoglaló téglalap bal felső cellája, húzáskor
+a megfogott ponthoz viszonyított eltolás megmarad. A horgonypont és
+a célmaszk látszik az előnézetben.
+
+A teljes terület a layoutot, a padló és plafon tényleges magasságát,
+a padló-, plafon- és faltextúrát, a részletes felületfelülírásokat,
+ajtókat, ablakokat, létrákat, hidakat, lifteket, kijáratokat, tiltott
+területeket, esélyfalakat, entitásokat és helyi interakciókat is viszi.
+A pályaszintű időjárás és renderbeállítás a célpályához tartozik.
+
+### 17.3 Beillesztés és célhely
+
+**Entitások beillesztése összeadó.** A cél meglévő entitásai,
+eseményei és geometriája megmaradnak. A másolt elemek hozzáadódnak.
+Mozgatáskor a kijelölt forráselemek eltűnnek a régi helyükről.
+Az entitások egymáshoz viszonyított helyzete megmarad, a teljes csoport
+egy közös eltolást kap. Felületre illesztéskor az előnézet jelzi a
+magassági és támasztási konfliktusokat.
+
+**Teljes terület beillesztése felülíró.** Kizárólag a cellamaszk
+célcelláinak teljes helyi tartalma és szerkezete cserélődik le.
+A maszk lyukai és a szigetek közötti terület érintetlen marad.
+A forrás üres cellái is felülírják a célcellákat.
+
+Felülírás előtt kötelező az összegző figyelmeztetés és jóváhagyás.
+Az előnézet pirosan jelöli az eltűnő elemeket, és megmutatja a
+cserélődő cellák, entitások és helyi események számát.
+A mozgatás saját átfedő elemei nem számítanak idegen törlendő tartalomnak.
+
+A pályán kívüli vagy érvénytelen cél az egész tranzakciót blokkolja.
+Részleges, csendes levágás nincs. A kezdőpont egyedi pályaelem,
+felülírásakor a véglegesítés előtt rendezni kell az új helyét.
+Másolása külön, látható választás.
+
+### 17.4 Kivágás, átfedés és szintkiegyenlítés
+
+Húzás közben a forrás az eredeti állapotban marad, a célon szellemkép
+látszik. A véglegesítés a művelet előtti pillanatképből dolgozik.
+Átfedő mozgatásnál kizárólag a forráshalmaz célhalmazon kívül maradó
+része ürül és simul ki.
+
+Entitáskivágás kizárólag a kijelölt entitásokat és saját helyi logikájukat
+veszi ki. Teljes terület kivágásakor a forrás helyén nyitott,
+kiürített cellák maradnak, a vágólapon megőrződik az eredeti tartalom.
+
+A kisimítás a módosítás előtti külső járható szomszédokból indul.
+Minden kiürült cella a legközelebbi külső mintából kap padló–plafon
+magasságpárt és alaptextúrákat. A távolság a kijelölt összefüggő
+részen belüli rácstávolság, azonos távolságnál rögzített koordinátasorrend
+dönt. A maszk lyukainak járható cellái is külső mintának számítanak.
+Külső minta hiányában a pálya alapértékei érvényesülnek.
+
+A magasságpár együtt öröklődik, a minimális belmagasságot validáljuk.
+Az eltérő külső szintek között kialakuló lépcsőhatár már az előnézetben
+látszik. A kiürült rész saját régi faloldal-felülírásai törlődnek.
+
+### 17.5 Azonosítók, történeti logika és undo
+
+Másolatonként minden entitás új stabil példányazonosítót kap.
+A belső hivatkozások, terminálok, helyi triggerek és helyi flagek az
+új példányokra kötődnek. Mozgatáskor az eredeti azonosítók megmaradnak.
+Az NPC-útvonalak és koordinátás műveletek belső pontjai ugyanazzal
+az eltolással kerülnek át. A kívülre mutató kapcsolatok külön
+figyelmeztetést kapnak az elhelyezési előnézetben.
+
+A jelenlegi történeti adatok részben cellához, részben terminálhoz,
+itemtípushoz vagy globális flaghez kapcsolódnak. A megvalósítás előtt
+explicit helyi tulajdonost és globális hatókört kell definiálni.
+Egy közösen hivatkozott terminál vagy globális esemény törlése
+nem következhet automatikusan egy cella kiürítéséből. A régi, kétértelmű
+kapcsolatokat a felülírási figyelmeztetésben rendezni kell.
+
+Egy beillesztés és egy lezárt mozgatás egy-egy undo-lépés. A kivágás
+és a későbbi beillesztés két lépés. A törölt céltartalom és minden
+kapcsolatmódosítás ugyanabban a tranzakcióban állítható vissza.
+Undo nem módosítja a vágólap pillanatképét. Cut után minden paste új
+példányokat hoz létre, így az ismételt paste és a cut visszavonása
+sem eredményez azonosítóütközést.
+
+## 18. Opcionális részletes faltextúrázás
+
+### 18.1 Egyszerű alapműködés és festési hatókör
+
+A textúra asset-fa falpalettáján, közvetlenül a kiválasztott anyag
+felett legyen **Festési hatókör** választó három rövid gombbal.
+
+| Hatókör | A kattintás eredménye | Hover-előnézet |
+| --- | --- | --- |
+| Cella | A jelenlegi cellaszintű falanyag beállítása | Az érintett cella falai |
+| Faloldal | Az eltalált függőleges felület teljes magasságának anyaga | Csak az adott oldal |
+| Falszakasz | Az eltalált oldal egy magassági sávjának anyaga | Csak az adott sáv körvonala és áttetsző kitöltése |
+
+Alapértelmezés a **Cella**, a megszokott gyors munkamenettel.
+A hatókör a festőeszköz beállítása, az asset kiválasztásakor megmarad.
+Padló és plafon festésénél a cellafelület az alap, a függőleges
+padló- és plafonoldalak a falpalettán kezelhetők.
+
+A **Faloldal** és **Falszakasz** gombokhoz rövid tooltip és az
+állapotsorban konkrét célleírás tartozik, például
+„Északi oldal · 1–2 cellamagasság”. A 3D előnézet az összes és csak
+azokat a felületrészeket emeli ki, amelyekre a kattintás hat.
+Az egyértelmű visszajelzés a nézet elfordításakor is megmarad.
+
+Az első változatban a látható hatókörválasztó az elsődleges vezérlés.
+A Ctrl+kattintás a minimapon a cellahalmaz bővítéséhez tartozik.
+Opcionális ideiglenes festési módosítót a meglévő Ctrl/Alt/Shift
+egérműveletek teljes ütközésvizsgálata után érdemes hozzárendelni.
+Az ideiglenes módnak ugyanazt a gombot és célkiemelést kell aktiválnia.
+
+### 18.2 Magassági sávok és kétszintes házak
+
+**Falszakasz** módban alapból egy cellamagasságú sávok jelennek meg.
+A sávok az adott faloldal alsó pontjához igazodnak, az utolsó sáv a
+felület tetején levágódik. A hover mindig a kurzor alatti sávot választja.
+Az Inspector Haladó részében az alsó és felső magasság átírható,
+a pálya támogatott magassági lépésére illesztve.
+
+Példa egy két cellamagas, megemelt padlóval épített házra.
+
+- Az alsó, 0–1 magasságú sáv ajtós homlokzatot kap.
+- Az 1–2 sávra ablakos vagy vakolt anyag kerül.
+- A további faloldalak külön festhetők.
+- A teljes ház területmásolásakor mindkét sáv anyaga együtt utazik.
+
+A sávon belüli UV-kezdőpont rögzített. Az alap textúraméret egy
+cellaszélesség és egy cellamagasság, részleges sáv ennek megfelelő
+kivágást mutat. Egy több cellamagas egyetlen sávon az anyag ismétlődik.
+Külön sávokkal szabályozható, hogy az ajtós kép csak a földszinten jelenjen
+meg. Egyedi nyújtás és textúraméret későbbi opcionális bővítés.
+
+### 18.3 Felületazonosság és öröklés
+
+A faloldal saját anyaga a cellaszintű alapot felülírja. A prioritás
+magassági sáv, teljes faloldal, cellaszintű anyag, majd pályaalap és
+annak variációja. A régi pályák a meglévő alapértékeikkel nyílnak meg.
+
+Egy faloldal egy rácsélen, egy nézési irányban és egy függőleges
+felületrészen azonosítható. Ugyanazon rácsél két oldala, valamint
+a padlóoldal és a plafon alatti sáv eltérő anyagot kaphat.
+A konkrét tárolási séma a megvalósításkor készül, ezek az azonossági
+és tulajdonlási szabályok kötelezőek.
+
+| Felület | Tulajdonos a másoláshoz |
+| --- | --- |
+| Tömör falcella látható oldala | A falcella |
+| Megemelt padló függőleges oldala | A magasabb padlójú cella |
+| Leengedett plafon oldalsó sávja | Az alacsonyabb plafonú cella |
+
+Így az emelt padlóból készült ház a saját homlokzatával másolható,
+a körülötte lévő járható cellák bevonása nélkül.
+Másoláskor a vágólap az örökölt és variációból származó, ténylegesen
+látható határfelületi anyagokat is rögzíti. A felület saját magassági
+sávjai ugyanazzal a magassági eltolással utaznak, mint a test.
+
+A célon az érkező test saját határfelületei frissülnek. A kívül maradó
+szomszéd cella többi felülete és tartalma megmarad. Ez a felületváltozás
+a célcellamaszkon túl is látható lehet, ezért a felülírási előnézet
+az érintett határfelületeket is kiemeli.
+
+### 18.4 Részletes felülírások szerkesztése
+
+A felülírt faloldal vagy sáv kijelölésekor az Inspector mutatja az
+anyagát, magassági tartományát és az öröklés forrását.
+**Alapanyag öröklése** eltávolítja az adott felülírást.
+Cellaszintű újrafestéskor a részletes felülírások megmaradnak,
+az állapotsor jelzi a számukat. Külön **Részletes festés törlése**
+művelet állítja vissza az egész kijelölt területet az egyszerű alapra.
+
+Átfedő sávfestés az érintett részen felváltja a korábbi anyagot.
+A maradék intervallumokat megtartjuk, az azonos anyagú szomszédos
+sávokat összevonjuk. Az eredmény egy faloldalon rendezett,
+nem átfedő sávlista.
+
+Magasságváltozáskor az alsó ponthoz rögzített sávok a felülettel
+mozognak, a látható tartományra vágódnak, újonnan szabaddá váló részen
+az alapanyag érvényesül. A geometria miatt teljesen megszűnő
+felülethez tartozó adatok sorsát a művelet előnézete mutatja, és
+az undo a geometriával együtt visszaállítja őket.
+
+### 18.5 Tárolás és teljesítmény
+
+A felülírás ritka adat, csak a külön festett oldalak és sávok kapnak
+bejegyzést. Betöltéskor index készül rácsél, irány és felületrész szerint.
+A textúrák és anyagok továbbra is megosztott erőforrások.
+
+A teljes faloldal külön textúrázása önmagában főként anyagválasztási
+többlet. A magassági sávok határán szükség lehet a reliefháló és az UV-k
+felosztására, ami növelheti a háromszögszámot, anyagcsoportok számát
+és a draw callokat. A szakaszhatáron a két oldal geometriájának és
+LOD-változatainak résmentesen kell találkoznia.
+Ezt nagy, sokféle homlokzattal festett pályán mérjük.
+
+## 19. A másolás és részletes festés megvalósítási sorrendje
+
+1. Cellahalmaz-kijelölés, csoportos entitáskijelölés és stabil azonosítók.
+2. Faloldalak tulajdonlása és a határfelületek anyagának rögzítése.
+3. Verziózott vágólap, belső és külső hivatkozások kezelése.
+4. Entitások összeadó beillesztése és csoportos törlése.
+5. Teljes terület előnézete, felülírási figyelmeztetés és atomi undo.
+6. Kivágás, kisimítás és átfedést kezelő drag-mozgatás.
+7. Opcionális Faloldal festés és felülírás-visszaállítás.
+8. Opcionális Falszakasz festés, sávhatárok és reliefillesztések.
+
+A részletes festés UI-ja opcionális bővítés. A házak meglévő anyagának
+megőrzéséhez a felülettulajdonlás és a vágólap határfelületi adatai
+már a területmásoláskor szükségesek.
+
+Elfogadási esetek mindkét világban, magyar és angol felülettel.
+
+- L alak és lyukas kijelölés beillesztése megőrzi a célon a lyukak tartalmát.
+- Entitásbeillesztés és mozgatás minden meglévő célelemet megtart.
+- Felülírás, kivágás és átfedő mozgatás undo/redo után pontosan visszaáll.
+- Cut, undo és ismételt paste után sincs azonosítóütközés.
+- Két megmásolt ház saját NPC-vel és helyi terminállogikával független.
+- Megemelt ház a környező cellák nélkül is megőrzi külső anyagát.
+- Az ajtós földszint fölött más anyagú emelet jelenik meg.
+- Hover és tényleges festési hatókör minden nézetben egyezik.
+- Sávhatár, sarok és LOD-váltás mellett nincs rés vagy egymásba forduló háló.
+- A régi, részletes felülírás nélküli pályák megjelenése megmarad.
