@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
+import { join } from "node:path";
 
 // Overlay historical source in Vite so both variants share the fixture,
 // dependencies and assets without altering the working tree.
 const matrixReuse = process.argv[2] === "--crate-matrices";
 const crates = matrixReuse || process.argv[2] === "--crates";
-const grass = process.argv[2] === "--grass";
+const earlyGrassLod = process.argv[2] === "--grass-lod";
+const grass = earlyGrassLod || process.argv[2] === "--grass";
 const propTrial = crates || grass;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
-assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash, --crates, --crate-matrices or --grass");
+assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash, --crates, --crate-matrices, --grass or --grass-lod");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -24,6 +27,13 @@ for (const file of changed) {
 
 const map = grass ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
+const grassFixture = earlyGrassLod ? {
+  ...JSON.parse(readFileSync("src/maps/fantasy/grass-instancing-test.json", "utf8")),
+  start: { x: 16, y: 20, facing: "N" },
+  showTitle: false,
+  textures: { wall: "fantasywall1", floor: "fantasyfloor1", ceiling: "sky" },
+  render: { ambientIntensity: 1.3, skyDomeIntensity: 2, bobEnabled: false, reliefMode: "smooth" },
+} : undefined;
 const round = value => Math.round(value * 100) / 100;
 const quantiles = values => {
   const sorted = values.toSorted((a, b) => a - b);
@@ -58,32 +68,36 @@ function walkProbe() {
   });
 }
 
-async function walk(origin, variant) {
+async function walk(origin, variant, run) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
     const context = await browser.newContext({ viewport: { width: 800, height: 560 }, serviceWorkers: "block" });
     await context.addInitScript(walkProbe);
-    await context.addInitScript(() => localStorage.setItem("voidcrew.graphics", JSON.stringify({
-      particleQuality: 0, wallDetail: 16, pixelRatioCap: 0.5, particleEvery: 3,
+    await context.addInitScript(earlyLod => localStorage.setItem("voidcrew.graphics", JSON.stringify({
+      particleQuality: 0, wallDetail: earlyLod ? 32 : 16, pixelRatioCap: earlyLod ? 1 : 0.5, particleEvery: 3,
       viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "off",
-    })));
+    })), earlyGrassLod);
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return route.abort();
-      if (propTrial || !url.pathname.endsWith(`/scifi/${map}.json`)) return route.continue();
-      const value = url.searchParams.has("raw") ? JSON.stringify(fixture) : fixture;
+      const fixturePath = `/${grass ? "fantasy" : "scifi"}/${map}.json`;
+      if ((propTrial && !earlyGrassLod) || !url.pathname.endsWith(fixturePath)) return route.continue();
+      const level = grassFixture ?? fixture;
+      const value = url.searchParams.has("raw") ? JSON.stringify(level) : level;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
     });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=${grass ? "fantasy" : "scifi"}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
-    if (grass && variant === "after") url.searchParams.set("grassInstances", "1");
+    if (grass && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "grassInstances", "1");
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
     if (matrixReuse && variant === "before") url.searchParams.set("crateInstances", "always-upload");
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
+    const shots = earlyGrassLod && process.env.VOID_GRASS_SHOTS;
+    if (shots) await page.screenshot({ path: join(shots, `grass-lod-${run}-start.png`) });
     const startDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
@@ -95,6 +109,7 @@ async function walk(origin, variant) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
     }
+    if (earlyGrassLod) await page.waitForTimeout(450);
     const result = await page.evaluate(() => {
       const { frames, cpu, gpu, gl, pending } = window.__walk;
       delete window.__walk;
@@ -107,9 +122,13 @@ async function walk(origin, variant) {
     assert(result.frames.length >= 30 && result.gpu.length >= 30, "Expected at least 30 frame and GPU samples");
     assert(!/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer));
     const endDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
+    if (shots) await page.screenshot({ path: join(shots, `grass-lod-${run}-end.png`) });
+    const grassDistances = earlyGrassLod ? await page.evaluate(() => [...new Set(window.__voidcrewScene.children
+      .flatMap(root => root.children.filter(child => child.userData.foliageMesh && child.isLOD))
+      .flatMap(lod => lod.levels.map(level => level.distance)))].sort((a, b) => a - b)) : undefined;
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
       gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
-      startDraw, endDraw };
+      startDraw, endDraw, grassDistances };
   } finally {
     await browser.close();
   }
@@ -150,7 +169,7 @@ for (const [index, variant] of ["before", "after", "after", "before"].entries())
   try {
     await server.listen();
     const origin = server.resolvedUrls.local[0];
-    console.log(JSON.stringify({ run: index + 1, variant, scenario: "walk", ...(await walk(origin, variant)) }));
+    console.log(JSON.stringify({ run: index + 1, variant, scenario: "walk", ...(await walk(origin, variant, index + 1)) }));
     if (!propTrial) console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
   } finally {
     await server.close();

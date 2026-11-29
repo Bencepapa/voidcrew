@@ -45,6 +45,7 @@ export function createPropModels(deps: {
   cavity: { value: number };
 }) {
   const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
+  const earlyGrassLod = import.meta.env.DEV && new URLSearchParams(location.search).get("earlyGrassLod") === "1";
 
   // A fence or block piece's model: its faces - upright relief cutouts, as the panels' (front and mirrored
   // back, so it looks the same from both sides; a block's outer sides only), and flat caps - laid out round
@@ -64,7 +65,8 @@ export function createPropModels(deps: {
     // foliage (layers, an X): the planes' panels merged into one model (see render/viewport/foliageMesh.ts)
     if (isFoliageSpec(spec)) {
       const foliage = await buildFoliage(
-        { wallHeight, relief, coarse: PROP_COARSE, panel: buildPropRelief, far: farReliefLevels, geometries },
+        { wallHeight, relief, coarse: PROP_COARSE, panel: buildPropRelief, far: farReliefLevels, geometries,
+          lodDistanceScale: earlyGrassLod && (sets.main === "fantasygrass_mid" || sets.main === "fantasygrass_tall") ? 0.65 : 1 },
         kitOf(sets.main),
         spec,
       );

@@ -386,3 +386,24 @@ a köteg visszavált az egyedi rajzolásra.
 A köteg közös befoglaló gömbje miatt egyes, képen kívüli tagok is
 kirajzolhatók. A változatok és a külön LOD-ok szétaprózzák a kötegeket.
 Ebben a formában a tartós kötegelés teljesítményelőnyét a próba nem igazolta.
+
+### Korábbi fű-LOD
+
+A `node scripts/performance-viewport-ab.mjs --grass-lod` a raktárpálya
+425 fűfoltját nyitott ég alatt, a fű melletti folyosón méri. Az A/B futások
+sorrendje ABBA, RX 580, 320×345 pixeles vászon és kikapcsolt tükröződés.
+Az `earlyGrassLod=1` fejlesztői opció a fű első LOD-váltását ebben a
+beállításban 2,20-ról 1,43 cellára hozza előre. A meglévő geometriát használja.
+
+| Mérés | Eredeti LOD | Korábbi LOD |
+| --- | ---: | ---: |
+| Háromszög a kezdőnézetben | 133 096 | 114 804 |
+| Háromszög az útvonal végén | 147 520 | 129 196 |
+| Draw call a kezdő- és végnézetben | 66 / 82 | 66 / 82 |
+| GPU-idő mediánja | 0,60–0,65 ms | 0,61 ms |
+| Képkockaköz mediánja | 16,7 ms | 16,7 ms |
+
+Az állóképeken a fűfoltok körvonala és sűrűsége hasonló. A jelenet kevés
+fénye miatt ebből a próbakörből a LOD-váltás láthatósága mozgás közben nem
+ítélhető meg megbízhatóan. A kisebb háromszögszám ebben a jelenetben nem
+hozott kimutatható képkockaidő-nyereséget.
