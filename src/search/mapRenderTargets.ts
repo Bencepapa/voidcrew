@@ -5,6 +5,8 @@ const m = (id: string, titleKey: Key, synonyms: readonly string[], keywords: rea
   ({ id, kind: "mapRender", titleKey, synonyms, keywords });
 
 export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
+  m("setting.map.weather", "effects.weather", ["időjárás", "eső", "hó", "weather", "rain", "snow"]),
+
   m("setting.walls.profile", "debug.wallType", ["fal típus", "wall type", "wall profile"]),
   m("setting.walls.reliefMode", "debug.reliefShapePropsFollowTheWallType", ["relief forma", "relief shape", "relief mode"]),
   m("setting.walls.reliefDepth", "debug.reliefDepthUnlessTheMapSetsIt", ["relief mélység", "relief depth"]),

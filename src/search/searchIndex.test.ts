@@ -3,13 +3,18 @@ import { debugEn } from "../i18n/en/debug";
 import { debugHu } from "../i18n/hu/debug";
 import { editorShellEn } from "../i18n/en/editorShell";
 import { editorShellHu } from "../i18n/hu/editorShell";
+import { effectsEn } from "../i18n/en/effects";
+import { effectsHu } from "../i18n/hu/effects";
 import { normalizeSearch } from "./normalizeSearch";
 import { buildSearchIndex } from "./searchIndex";
 import { SEARCH_TARGETS, type SearchTarget } from "./targets";
 
 assert.equal(normalizeSearch("  TETŐ\t és Égbolt "), "teto es egbolt");
-for (const dictionary of [{ ...debugEn, ...editorShellEn }, { ...debugHu, ...editorShellHu }]) {
+for (const dictionary of [{ ...debugEn, ...editorShellEn, ...effectsEn }, { ...debugHu, ...editorShellHu, ...effectsHu }]) {
   const index = buildSearchIndex(SEARCH_TARGETS, target => dictionary[target.titleKey as keyof typeof dictionary] ?? target.titleKey);
+  for (const query of ["időjárás", "eső", "hó", "idojaras", "eso", "ho", "weather", "rain", "snow"]) {
+    assert.equal(index.query(query)[0]?.id, "setting.map.weather", query);
+  }
   for (const query of ["tükröződés", "reflection", "cubemap ssr"]) {
     assert.ok(index.query(query).slice(0, 3).some(target => target.id === "debug.graphics.reflections"), query);
   }

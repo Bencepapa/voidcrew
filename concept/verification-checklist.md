@@ -3,6 +3,7 @@
 Ezeket a Pages-es buildben vagy a helyi szerveren kell kipróbálni; a kód- és típusellenőrzés már lefutott, de futás közben nem volt tesztelve.
 Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lépésnél, mit láttál, a böngésző konzolja).
 
+- [x] **Időjárás keresése.** Szerkesztés közben keress rá az `eső` vagy a `snow` szóra, majd válaszd az Időjárás találatot. Az Inspektor megnyitja a pálya beállításait, és kiemeli a Nincs / Eső / Hó sort.
 - [ ] **Kísérleti probe-tükröződés.** Nyiss meg egy pályát irányított sütött világítással, és keress rá a `tükröződés` szóra. Kapcsold be a Debug panelen, mozgasd a kamerát egy fényes fémfelületnél, majd állítsd az erősséget és a mintasűrűséget. Az erősség azonnal változik, a sűrűség újrasütés után, kikapcsolva pedig az eredeti világítás látszik.
 - [ ] **Probe-tükröződés új propokon.** Bekapcsolt tükröződés mellett tegyél le egy lapos fém propot. Mozgasd a kamerát a lap előtt, majd töltsd újra a pályát. A csillogás már lerakás után megjelenik, és két tengely közti nézetből is látszik.
 - [ ] **32×32-es cubemap.** A `reflectiontest-room1` pályán keresd meg a `cubemap` kapcsolót. Bekapcsolva a megvilágított falburkolat színei és nagyobb részletei jelennek meg a tesztgömbön. Kikapcsolva újra a probe csillogása látszik, visszakapcsolva új felvétel készül.
