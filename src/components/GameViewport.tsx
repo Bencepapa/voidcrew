@@ -1219,9 +1219,10 @@ export function GameViewport({
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
     });
     const { propObjects, markedProps, billboardProps, applyProps } = propScene;
-    const crateInstances = import.meta.env.DEV && !doorPreview &&
-      new URLSearchParams(location.search).get("crateInstances") === "1"
-      ? createCrateInstances(scene, propObjects) : undefined;
+    const crateMode = import.meta.env.DEV && !doorPreview
+      ? new URLSearchParams(location.search).get("crateInstances") : null;
+    const crateInstances = crateMode === "1" || crateMode === "always-upload"
+      ? createCrateInstances(scene, propObjects, crateMode === "1") : undefined;
 
     // the robots as the smoke feels them (see updateActors)
     const smokeBodies: SmokeBody[] = [];

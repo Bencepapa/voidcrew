@@ -1,8 +1,8 @@
 import { Frustum, InstancedMesh, LOD, Matrix4, Mesh, Sphere, type Object3D, type PerspectiveCamera, type Scene } from "three";
 
 /** Experimental batching of the main view. The original crate meshes remain the picking and editing objects. */
-export function createCrateInstances(scene: Scene, props: ReadonlyMap<number, Object3D>) {
-  const batches = new Map<string, { draw: InstancedMesh; capacity: number }>();
+export function createCrateInstances(scene: Scene, props: ReadonlyMap<number, Object3D>, reuseMatrices = true) {
+  const batches = new Map<string, { draw: InstancedMesh; capacity: number; matrices: Matrix4[] }>();
   const frustum = new Frustum();
   const projection = new Matrix4();
   const bounds = new Sphere();
@@ -49,17 +49,23 @@ export function createCrateInstances(scene: Scene, props: ReadonlyMap<number, Ob
         const draw = new InstancedMesh(geometry, material, capacity);
         draw.frustumCulled = false; // Each source has already passed the camera frustum.
         scene.add(draw);
-        batch = { draw, capacity };
+        batch = { draw, capacity, matrices: [] };
         batches.set(key, batch);
       }
       batch.draw.visible = true;
       batch.draw.count = sources.length;
-      sources.forEach((source, index) => {
-        batch.draw.setMatrixAt(index, source.matrixWorld);
+      let changed = false;
+      for (const [index, source] of sources.entries()) {
+        const previous = batch.matrices[index];
+        if (!reuseMatrices || !previous?.equals(source.matrixWorld)) {
+          if (reuseMatrices) (batch.matrices[index] ??= new Matrix4()).copy(source.matrixWorld);
+          batch.draw.setMatrixAt(index, source.matrixWorld);
+          changed = true;
+        }
         source.visible = false;
         hidden.push(source);
-      });
-      batch.draw.instanceMatrix.needsUpdate = true;
+      }
+      if (changed) batch.draw.instanceMatrix.needsUpdate = true;
     }
   }
 

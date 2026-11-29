@@ -32,6 +32,18 @@ instances.restore();
 assert.equal(lod.levels[0].object.visible, true);
 assert.equal(lod.autoUpdate, true);
 assert.equal(currentBatch(), undefined);
+instances.prepare(camera);
+const unchanged = currentBatch();
+const version = unchanged.instanceMatrix.version;
+instances.restore();
+instances.prepare(camera);
+assert.equal(currentBatch(), unchanged);
+assert.equal(unchanged.instanceMatrix.version, version);
+instances.restore();
+props.get(1)!.position.x = 1.5;
+instances.prepare(camera);
+assert.equal(unchanged.instanceMatrix.version, version + 1);
+instances.restore();
 
 props.get(1)!.position.x = 2;
 camera.position.z = 15;

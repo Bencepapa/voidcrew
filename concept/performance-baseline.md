@@ -351,3 +351,17 @@ bejárja a ládákat és frissíti a példánymátrixokat. A mód egy fejlesztő
 kapcsoló mögött marad. A LOD-váltást és a transzformációt automatizált
 teszt, a minimapból való kijelölést és egy láda szerkesztését Chrome
 ellenőrizte.
+
+#### Változatlan példánymátrixok újrahasznosítása
+
+A `node scripts/performance-viewport-ab.mjs --crate-matrices` mindkét
+változatban bekapcsolja az instancinget. ABBA sorrendben hasonlítja össze
+az állandó feltöltést azzal, amely csak a változó mátrixhelyeket írja át,
+és teljesen kihagyja a feltöltést, ha a köteg változatlan.
+
+Az útvonal végén mindkét módban 159 draw call és 400 074 háromszög volt.
+A viewport CPU-mediánja állandó feltöltéssel 5,6–6,2 ms, újrahasznosítással
+6,2 ms volt. A képkockaköz mediánja 18,0–18,1 ms, illetve 18,1 ms.
+A per-frame láthatósági bejárás és a kötegek összeállítása mindkét módban fut.
+A következő statikus növényzetpróbában a térbeli kötegek megtartásával
+lehet ezt az előkészítést kihagyni a legtöbb képkockán.

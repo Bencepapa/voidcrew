@@ -6,9 +6,10 @@ import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
 
 // Overlay historical source in Vite so both variants share the fixture,
 // dependencies and assets without altering the working tree.
-const crates = process.argv[2] === "--crates";
+const matrixReuse = process.argv[2] === "--crate-matrices";
+const crates = matrixReuse || process.argv[2] === "--crates";
 const revision = crates ? "HEAD" : process.argv[2] ?? "60141d3";
-assert(crates || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash or --crates");
+assert(crates || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash, --crates or --crate-matrices");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -76,6 +77,7 @@ async function walk(origin, variant) {
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=scifi&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
+    if (matrixReuse && variant === "before") url.searchParams.set("crateInstances", "always-upload");
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
