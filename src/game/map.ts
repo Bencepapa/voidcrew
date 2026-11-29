@@ -1,4 +1,4 @@
-import { DIR_VECTOR, rightOf } from "./movement";
+import { DIR_VECTOR } from "./movement";
 import type { BridgeSpec, Direction, DoorSpec, GameMap, LadderSpec, LiftSpec, Vec2 } from "./types";
 import { cellAt } from "./mapGeometry";
 import { parseMap } from "./mapFormat";
@@ -80,21 +80,7 @@ export function doorCrossed(map: GameMap, from: Vec2, to: Vec2): Vec2 | null {
   return null;
 }
 
-export { cellAt, ceilingHeight, floorHeight } from "./mapGeometry";
-
-// every wall panel a window takes: its cell, the wall, and where in the
-// window it is (0 = leftmost, seen facing the wall)
-export function windowPanels(map: GameMap): { cell: Vec2; wall: Direction; index: number; width: number }[] {
-  return (map.windows ?? []).flatMap((w) => {
-    const right = DIR_VECTOR[rightOf(w.wall)];
-    return Array.from({ length: w.width }, (_, index) => ({
-      cell: { x: w.cell.x + right.x * index, y: w.cell.y + right.y * index },
-      wall: w.wall,
-      index,
-      width: w.width,
-    }));
-  });
-}
+export { cellAt, ceilingHeight, floorHeight, windowPanels } from "./mapGeometry";
 
 export function bridgeAt(map: GameMap, x: number, y: number): BridgeSpec | undefined {
   return map.bridges?.find((b) => b.cell.x === x && b.cell.y === y);

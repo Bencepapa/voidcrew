@@ -1,7 +1,8 @@
 import { ceilingHeight, floorHeight } from "../../game/mapGeometry";
 import type { GameMap } from "../../game/types";
+import { reflectionCorridors } from "./reflectionCorridors";
 
-type RoomMap = Pick<GameMap, "width" | "height" | "cells" | "floorHeights" | "ceilingHeights" | "textures" | "ceilingTextureAt">;
+type RoomMap = Pick<GameMap, "width" | "height" | "cells" | "floorHeights" | "ceilingHeights" | "textures" | "ceilingTextureAt" | "windows" | "bridges">;
 type Point = [x: number, y: number, z: number];
 
 export interface ReflectionRoom {
@@ -33,10 +34,11 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
   };
   const square = (x: number, z: number) => open(x, z) && open(x + 1, z) && open(x, z + 1) && open(x + 1, z + 1);
   const wide = (x: number, z: number) => square(x, z) || square(x - 1, z) || square(x, z - 1) || square(x - 1, z - 1);
+  const corridors = reflectionCorridors(map, open, wide);
   const connected = (x: number, z: number, nx: number, nz: number) => {
     const broad = wide(x, z);
     if (broad !== wide(nx, nz)) return false;
-    if (!broad) return true;
+    if (!broad) return corridors.segment(x, z) === corridors.segment(nx, nz);
     if (nx === x) return square(x, Math.min(z, nz)) || square(x - 1, Math.min(z, nz));
     return square(Math.min(x, nx), z) || square(Math.min(x, nx), z - 1);
   };
@@ -53,6 +55,8 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
     let x0 = x, x1 = x, z0 = z, z1 = z;
     let sumX = 0, sumZ = 0;
     let flat = true;
+    let openCorridorEnd = false;
+    const narrow = !wide(x, z);
     for (const cell of cells) {
       const cx = cell % map.width, cz = Math.floor(cell / map.width);
       sumX += cx; sumZ += cz;
@@ -61,18 +65,25 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
       if (floorHeight(map, cx, cz) !== floor || ceilingHeight(map, cx, cz) !== ceiling || (map.ceilingTextureAt?.(cx, cz) ?? map.textures?.ceiling) === "sky") flat = false;
       for (const [nx, nz] of [[cx - 1, cz], [cx + 1, cz], [cx, cz - 1], [cx, cz + 1]]) {
         const next = nz * map.width + nx;
-        if (!open(nx, nz) || rooms.has(next) || !connected(cx, cz, nx, nz)) continue;
+        if (!open(nx, nz)) continue;
+        if (!connected(cx, cz, nx, nz)) {
+          if (narrow) openCorridorEnd = true;
+          continue;
+        }
+        if (rooms.has(next)) continue;
         rooms.set(next, room);
         cells.push(next);
       }
     }
-    if (flat && ceiling > floor && cells.length === (x1 - x0 + 1) * (z1 - z0 + 1)) {
+    const windowCells = narrow ? cells.filter(cell => corridors.windows.has(cell)) : [];
+    const hasBridge = narrow && cells.some(cell => corridors.bridges.has(cell));
+    if (flat && !openCorridorEnd && !hasBridge && !windowCells.length && ceiling > floor && cells.length === (x1 - x0 + 1) * (z1 - z0 + 1)) {
       room.bounds = { min: [x0 - 0.5, floor * wallHeight, z0 - 0.5], max: [x1 + 0.5, ceiling * wallHeight, z1 + 0.5] };
       room.origin = [(x0 + x1) / 2, room.origin[1], (z0 + z1) / 2];
     } else {
       const midX = sumX / cells.length, midZ = sumZ / cells.length;
       let closest = start, distance = Infinity;
-      for (const cell of cells) {
+      for (const cell of windowCells.length ? windowCells : cells) {
         const dx = cell % map.width - midX, dz = Math.floor(cell / map.width) - midZ;
         const nextDistance = dx * dx + dz * dz;
         if (nextDistance < distance || (nextDistance === distance && cell < closest)) {
@@ -81,7 +92,9 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
         }
       }
       const cx = closest % map.width, cz = Math.floor(closest / map.width);
-      room.origin = [cx, captureY(floorHeight(map, cx, cz), ceilingHeight(map, cx, cz)), cz];
+      const base = floorHeight(map, cx, cz), top = ceilingHeight(map, cx, cz);
+      const deck = narrow ? corridors.bridges.get(closest)?.height : undefined;
+      room.origin = [cx, captureY(deck !== undefined && deck > base && deck < top ? deck : base, top), cz];
     }
     return room;
   };

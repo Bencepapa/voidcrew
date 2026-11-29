@@ -1,5 +1,16 @@
-import { DIR_VECTOR } from "./movement";
+import { DIR_VECTOR, rightOf } from "./movement";
 import type { CellType, Direction, GameMap, Vec2 } from "./types";
+
+// Every wall panel a window takes, from left to right when facing the wall.
+export function windowPanels(map: Pick<GameMap, "windows">): { cell: Vec2; wall: Direction; index: number; width: number }[] {
+  return (map.windows ?? []).flatMap(w => {
+    const right = DIR_VECTOR[rightOf(w.wall)];
+    return Array.from({ length: w.width }, (_, index) => ({
+      cell: { x: w.cell.x + right.x * index, y: w.cell.y + right.y * index },
+      wall: w.wall, index, width: w.width,
+    }));
+  });
+}
 
 export function cellAt(map: Pick<GameMap, "width" | "height" | "cells">, x: number, y: number): CellType {
   if (y < 0 || y >= map.height || x < 0 || x >= map.width) return "wall";

@@ -36,9 +36,9 @@ const fromLayout = (layout: string[]) => reflectionRooms({
 }, 2);
 
 // A corridor and room connected via a one-cell gap have separate captures.
-const cabin = fromLayout([".......", "WWW.WWW", "WW...WW", "WW...WW"]);
-assert.equal(cabin(0, 0), cabin(6, 0));
-assert.equal(cabin(3, 1), cabin(3, 0));
+const cabin = fromLayout(["W.....W", "WWW.WWW", "WW...WW", "WW...WW"]);
+assert.equal(cabin(1, 0), cabin(5, 0));
+assert.notEqual(cabin(3, 1), cabin(3, 0));
 assert.notEqual(cabin(3, 1), cabin(3, 2));
 assert.deepEqual(cabin(3, 2)?.origin, [3, 1, 2.5]);
 
@@ -47,3 +47,29 @@ assert.notEqual(narrowEdge(1, 1), narrowEdge(2, 1));
 
 const irregular = ["...", "...", "..W"];
 assert.deepEqual(fromLayout(irregular)(2, 0)?.origin, fromLayout(irregular)(0, 2)?.origin);
+
+const long = fromLayout(["............"]);
+assert.equal(long(0, 0), long(3, 0));
+assert.notEqual(long(3, 0), long(4, 0));
+assert.notEqual(long(7, 0), long(8, 0));
+assert.equal(long(11, 0)?.bounds, undefined, "a segment boundary is not a physical wall");
+const reverse = fromLayout(["............"]);
+assert.deepEqual(reverse(11, 0), long(11, 0));
+assert.deepEqual(reverse(0, 0), long(0, 0));
+
+const corridorWithWindows = reflectionRooms({
+  width: 10, height: 1,
+  cells: [Array<CellType>(10).fill("floor")],
+  floorHeights: [[0, 0, 0, 0, 0, 0, 0, 0, 0, 1]],
+  ceilingHeights: [Array<number>(10).fill(2)],
+  windows: [
+    { cell: { x: 1, y: 0 }, wall: "N", width: 3, glow: true },
+    { cell: { x: 9, y: 0 }, wall: "E", width: 1, glow: true },
+  ],
+  bridges: [{ cell: { x: 8, y: 0 }, axis: "EW", height: 1 }],
+}, 1);
+assert.equal(corridorWithWindows(1, 0), corridorWithWindows(3, 0));
+assert.deepEqual(corridorWithWindows(1, 0)?.origin, [2, 1, 0]);
+assert.equal(corridorWithWindows(8, 0), corridorWithWindows(9, 0));
+assert.deepEqual(corridorWithWindows(8, 0)?.origin, [9, 1.5, 0]);
+assert.equal(new Set([corridorWithWindows(1, 0), corridorWithWindows(5, 0), corridorWithWindows(9, 0)]).size, 3);
