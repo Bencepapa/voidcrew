@@ -5,8 +5,8 @@ import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { captureReflection } from "./reflectionCapture";
 
 export function addReflectionTestSphere(scene: Scene, lightGrid: LightGridUniforms, map: GameMap, cell: Vec2, wallHeight: number) {
-  const requested = new URLSearchParams(location.search).get("reflectionTest") === "1";
-  if (!requested && map.id !== "reflectiontest-room1") return;
+  const requested = new URLSearchParams(location.search).get("reflectionTest");
+  if (requested === "0" || (requested !== "1" && map.id !== "reflectiontest-room1")) return;
 
   const material = new MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.1 });
   const geometry = new SphereGeometry(0.35, 48, 32);

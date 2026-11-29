@@ -12,7 +12,10 @@ export interface ReflectionRoom {
 
 export const BOX_PROJECT_REFLECTION = `
 vec3 roomReflectionDirection(vec3 position, vec3 direction) {
-  if (!uProjectReflection || any(lessThan(position, uRoomMin)) || any(greaterThan(position, uRoomMax))) return direction;
+  if (!uProjectReflection) return direction;
+  // Relief and rotated floor planes can cross the nominal room boundary.
+  // Keep projecting from the assigned room, including at its boundary.
+  position = clamp(position, uRoomMin, uRoomMax);
   vec3 distanceToSide = mix(position - uRoomMin, uRoomMax - position, step(0.0, direction));
   vec3 axis = abs(direction);
   vec3 travel = mix(vec3(100000.0), distanceToSide / max(axis, vec3(0.00001)), step(0.00001, axis));

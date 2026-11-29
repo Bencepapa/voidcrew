@@ -64,6 +64,7 @@ export function createSelectionBox(ctx: SelectionBoxContext) {
     new THREE.LineBasicMaterial({ color: EDIT_DIG_COLOR, depthTest: false, transparent: true }),
   );
   editBox.renderOrder = 10;
+  editBox.userData.excludeFromReflectionCapture = true;
   editBox.visible = false;
   scene.add(editBox);
   geometries.push(editBox.geometry);
