@@ -266,3 +266,13 @@ ezredmásodpercben.
 A következő profil a propmozgatás React-frissítéseit bontsa komponensenként.
 Ebben a mérésben sem az assetfa, sem a terep újraépítése nem futott a mért
 módosítások alatt.
+
+### Minimapjelölők propmozgatáskor
+
+A Chrome CPU-profilban a minimap SVG-jelölőinek létrehozása volt a legnagyobb
+mintázott React-költség. A jelölők memoizált komponensek lettek, így a változatlan
+helyzetű jelölők SVG-je újrahasznosul. Ugyanazon a 48×48-as beállításon, hat
+minta alapján, az első képkocka propmozgatáskor 166,0 / 167,3 ms-ról
+133,7 / 141,3 ms-ra, a React renderideje 96,5 / 101,3 ms-ról 64,5 / 74,5 ms-ra
+csökkent (p50 / p95). A lámpaszín első képkockájának mediánja 101,7 → 104,0 ms
+volt.
