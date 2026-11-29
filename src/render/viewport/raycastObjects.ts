@@ -5,9 +5,21 @@ export const drawnChain = (obj: THREE.Object3D | null) => {
   return true;
 };
 
-// Three.js raycasts hidden objects too, including descendants of hidden editor markers.
+// Skip hidden branches before their meshes run intersection tests.
 export function raycastDrawn(ray: THREE.Raycaster, objects: THREE.Object3D[]) {
-  return ray.intersectObjects(objects, true).filter(hit => drawnChain(hit.object));
+  const hits: THREE.Intersection[] = [];
+  function visit(object: THREE.Object3D) {
+    if (!object.visible) return;
+    if (object.layers.test(ray.layers)) {
+      const propagate: unknown = object.raycast(ray, hits);
+      // Custom raycast methods may stop Three.js from descending into children.
+      if (propagate === false) return;
+    }
+    for (const child of object.children) visit(child);
+  }
+  for (const object of objects) if (drawnChain(object)) visit(object);
+  // A custom raycast can return a hit on a different object, such as an LOD mesh.
+  return hits.filter(hit => drawnChain(hit.object)).sort((a, b) => a.distance - b.distance);
 }
 
 export const seeThrough = (obj: THREE.Object3D) => {

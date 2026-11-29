@@ -9,7 +9,7 @@ import { TOPDOWN_REACH } from "./camera";
 import { LIGHT_SPOT_GAP, ORIGIN_NDC, SURFACE_PIXELS } from "./constants";
 import type { EditTarget, ViewportRef } from "./contracts";
 import { EDIT_REACH, TOOL_LAYER } from "./editor";
-import { drawnChain, passesEditTransparency, seeThrough } from "./raycastObjects";
+import { passesEditTransparency, raycastDrawn, seeThrough } from "./raycastObjects";
 
 // The editor layer a picked object belongs to (a locked one is looked
 // through: what's behind it can still be clicked).
@@ -99,10 +99,10 @@ export function createEditPicking({
     const selecting = editToolRef.current === "select";
     const lightTool = editToolRef.current === "light" || selecting;
     const locked = lockedLayersRef.current;
-    const intersections = editRaycaster.intersectObjects(group.children, true);
+    const intersections = raycastDrawn(editRaycaster, group.children);
     if (updateLamp) {
       for (const hit of intersections) {
-        if (!hit.face || !drawnChain(hit.object) || seeThrough(hit.object)) continue;
+        if (!hit.face || seeThrough(hit.object)) continue;
         const layer = objectLayer(hit.object);
         if (layer === "light" || layer === "smoke" || layer === "sound" || layer === "actor" || layer === "decal") continue;
         // Nudge off vertical faces into the adjacent open cell.
@@ -125,7 +125,6 @@ export function createEditPicking({
         return (
           (h.object.userData.actorId === undefined || editToolRef.current === "robot" || selecting) &&
           (lightTool || h.object.userData.mapLight === undefined) &&
-          drawnChain(h.object) &&
           passesEditTransparency(h.object, editToolRef.current === "item" || selecting || operableLink.active(), editToolRef.current === "prop" || selecting) &&
           // (a fence's floor mark: the Select tool and the fence tools point at it, the others see the floor under it)
           (h.object.parent?.name !== "fenceMarker" || selecting || editToolRef.current.startsWith("fence")) &&

@@ -25,6 +25,19 @@ ring.visible = false;
 assert.equal(raycastDrawn(ray, scene.children)[0]?.object, item);
 item.visible = false;
 assert.equal(raycastDrawn(ray, scene.children).length, 0);
+let hiddenRaycasts = 0;
+ring.raycast = () => { hiddenRaycasts++; };
+ring.visible = true;
+emitterMarker.visible = false;
+assert.equal(raycastDrawn(ray, scene.children).length, 0);
+assert.equal(hiddenRaycasts, 0);
+emitterMarker.visible = true;
+emitterMarker.raycast = () => false;
+assert.equal(raycastDrawn(ray, scene.children).length, 0);
+assert.equal(hiddenRaycasts, 0);
+emitterMarker.layers.set(1);
+raycastDrawn(ray, scene.children);
+assert.equal(hiddenRaycasts, 1); // A non-matching parent layer does not block a matching child.
 
 const transparent = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ transparent: true, depthWrite: false }));
 assert.equal(passesEditTransparency(transparent, true, true), false);

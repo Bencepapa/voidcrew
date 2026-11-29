@@ -276,3 +276,13 @@ minta alapján, az első képkocka propmozgatáskor 166,0 / 167,3 ms-ról
 133,7 / 141,3 ms-ra, a React renderideje 96,5 / 101,3 ms-ról 64,5 / 74,5 ms-ra
 csökkent (p50 / p95). A lámpaszín első képkockájának mediánja 101,7 → 104,0 ms
 volt.
+
+### Rejtett objektumok kiszűrése a metszésvizsgálatból
+
+A minimap javítása utáni Chrome-profilban a viewport rajzolása volt a
+legnagyobb tétel. A kurzor alatti metszésvizsgálat most a rejtett ágakat már
+a geometriai teszt előtt kiszűri. A közvetlen Node-mérés 48×48 dobozt
+használt soronként csoportosítva, nyolc látható sorral. Hat váltakozó
+ismétlésben ezer keresés 460–589 ms helyett 56–112 ms-ot vett igénybe.
+A két változat ugyanazokat a találatokat adta ugyanabban a sorrendben.
+Ez a keresés izolált mérése, a teljes böngészős képkockaidőre külön mérés kell.
