@@ -8,8 +8,10 @@ import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
 // dependencies and assets without altering the working tree.
 const matrixReuse = process.argv[2] === "--crate-matrices";
 const crates = matrixReuse || process.argv[2] === "--crates";
-const revision = crates ? "HEAD" : process.argv[2] ?? "60141d3";
-assert(crates || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash, --crates or --crate-matrices");
+const grass = process.argv[2] === "--grass";
+const propTrial = crates || grass;
+const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
+assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline commit hash, --crates, --crate-matrices or --grass");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -20,7 +22,7 @@ for (const file of changed) {
   }
 }
 
-const map = crates ? "instancing-test" : "reflectiontest-room1";
+const map = grass ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
 const round = value => Math.round(value * 100) / 100;
 const quantiles = values => {
@@ -68,26 +70,27 @@ async function walk(origin, variant) {
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return route.abort();
-      if (crates || !url.pathname.endsWith(`/scifi/${map}.json`)) return route.continue();
+      if (propTrial || !url.pathname.endsWith(`/scifi/${map}.json`)) return route.continue();
       const value = url.searchParams.has("raw") ? JSON.stringify(fixture) : fixture;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
     });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    const url = new URL(`/voidcrew/?world=scifi&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    const url = new URL(`/voidcrew/?world=${grass ? "fantasy" : "scifi"}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    if (grass && variant === "after") url.searchParams.set("grassInstances", "1");
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
     if (matrixReuse && variant === "before") url.searchParams.set("crateInstances", "always-upload");
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
-    const startDraw = crates ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
+    const startDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
       window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
     });
-    const route = crates ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
+    const route = propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
     for (const key of route) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
@@ -103,7 +106,7 @@ async function walk(origin, variant) {
     assert.deepEqual(errors, []);
     assert(result.frames.length >= 30 && result.gpu.length >= 30, "Expected at least 30 frame and GPU samples");
     assert(!/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer));
-    const endDraw = crates ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
+    const endDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
       gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
       startDraw, endDraw };
@@ -148,7 +151,7 @@ for (const [index, variant] of ["before", "after", "after", "before"].entries())
     await server.listen();
     const origin = server.resolvedUrls.local[0];
     console.log(JSON.stringify({ run: index + 1, variant, scenario: "walk", ...(await walk(origin, variant)) }));
-    if (!crates) console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
+    if (!propTrial) console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
   } finally {
     await server.close();
   }

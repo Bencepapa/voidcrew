@@ -69,6 +69,7 @@ export function createPropModels(deps: {
         spec,
       );
       if (!foliage) return null;
+      foliage.userData.foliageMesh = true;
       template.add(foliage);
       template.add(fences.buildFenceMarker(spec));
       return template;

@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { BoxGeometry, Group, InstancedMesh, LOD, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three";
+import type { GameMap } from "../../game/types";
+import { createGrassInstances } from "./grassInstances";
+
+const scene = new Scene();
+const geometry = new BoxGeometry();
+const distant = new BoxGeometry(0.8);
+const material = new MeshBasicMaterial();
+const props = new Map<number, Group>();
+const map = { props: Array.from({ length: 2 }, () => ({ texture: "fantasygrass_mid" })) } as GameMap;
+for (let index = 0; index < 2; index++) {
+  const root = new Group();
+  root.position.set(index, 0, 1);
+  const lod = new LOD();
+  lod.userData.foliageMesh = true;
+  lod.addLevel(new Mesh(geometry, material), 0);
+  lod.addLevel(new Mesh(distant, material), 10);
+  root.add(lod);
+  scene.add(root);
+  props.set(index, root);
+}
+const camera = new PerspectiveCamera(60, 1, 0.1, 100);
+camera.position.z = 5;
+camera.updateMatrixWorld();
+const grass = createGrassInstances(scene, props);
+const visibleBatch = () => scene.children.find((obj): obj is InstancedMesh => obj instanceof InstancedMesh && obj.visible);
+grass.prepare(camera, map);
+const near = visibleBatch();
+assert.equal(near?.geometry, geometry);
+assert.equal(near?.count, 2);
+assert.equal(props.get(0)?.children[0].visible, false);
+grass.restore();
+assert.equal(props.get(0)?.children[0].visible, true);
+grass.prepare(camera, map);
+assert.equal(visibleBatch(), near);
+grass.restore();
+props.get(1)!.visible = false;
+grass.prepare(camera, map);
+assert.equal(visibleBatch(), undefined);
+grass.restore();
+props.get(1)!.visible = true;
+camera.position.z = 20;
+camera.updateMatrixWorld();
+grass.prepare(camera, map);
+assert.equal(visibleBatch()?.geometry, distant);
+grass.dispose();
+assert.equal(scene.children.length, 2);

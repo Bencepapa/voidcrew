@@ -365,3 +365,24 @@ A viewport CPU-mediánja állandó feltöltéssel 5,6–6,2 ms, újrahasznosít�
 A per-frame láthatósági bejárás és a kötegek összeállítása mindkét módban fut.
 A következő statikus növényzetpróbában a térbeli kötegek megtartásával
 lehet ezt az előkészítést kihagyni a legtöbb képkockán.
+
+### Tartós instancing-kötegek fűhöz
+
+A `node scripts/performance-viewport-ab.mjs --grass` a 32×24-es
+`grass-instancing-test` pályán 425 fűfolttal ismétli meg a mozgási mérést.
+ABBA sorrend, RX 580, 160×172 pixeles vászon, kikapcsolt tükröződés. A
+`grassInstances=1` fejlesztői próba 4×4 cellás kötegekben tárolja az azonos
+geometriájú fűpéldányokat és LOD-jaikat. Vegyes láthatóság vagy LOD esetén
+a köteg visszavált az egyedi rajzolásra.
+
+| Mérés | Egyedi fű | Tartós kötegek |
+| --- | ---: | ---: |
+| Draw call a kezdőnézetben | 110 | 110 |
+| Háromszög a kezdőnézetben | 269 124 | 345 224 |
+| Draw call az útvonal végén | 135–147 | 133–135 |
+| Renderciklus CPU-medián | 4,1–4,3 ms | 4,4–4,5 ms |
+| Képkockaköz mediánja | 18,1 ms | 18,1 ms |
+
+A köteg közös befoglaló gömbje miatt egyes, képen kívüli tagok is
+kirajzolhatók. A változatok és a külön LOD-ok szétaprózzák a kötegeket.
+Ebben a formában a tartós kötegelés teljesítményelőnyét a próba nem igazolta.

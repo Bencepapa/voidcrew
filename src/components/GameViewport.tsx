@@ -3,6 +3,7 @@ import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
 import { createCrateInstances } from "../render/viewport/crateInstances";
+import { createGrassInstances } from "../render/viewport/grassInstances";
 import { createLootChalk } from "../render/viewport/lootChalk";
 import { createTrim } from "../render/viewport/trim";
 import { createSightView } from "../render/viewport/sightView";
@@ -1223,6 +1224,8 @@ export function GameViewport({
       ? new URLSearchParams(location.search).get("crateInstances") : null;
     const crateInstances = crateMode === "1" || crateMode === "always-upload"
       ? createCrateInstances(scene, propObjects, crateMode === "1") : undefined;
+    const grassInstances = import.meta.env.DEV && !doorPreview && new URLSearchParams(location.search).get("grassInstances") === "1"
+      ? createGrassInstances(scene, propObjects) : undefined;
 
     // the robots as the smoke feels them (see updateActors)
     const smokeBodies: SmokeBody[] = [];
@@ -1410,7 +1413,7 @@ export function GameViewport({
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
-      ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, crateInstances, getReliefStats: () => reliefStats,
+      ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, crateInstances, grassInstances, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef,
       selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
@@ -1449,6 +1452,7 @@ export function GameViewport({
       offEmitters();
       propScene.dispose();
       crateInstances?.dispose();
+      grassInstances?.dispose();
       propModels.dispose();
       fences.dispose();
       for (const geo of geometries) geo.dispose();

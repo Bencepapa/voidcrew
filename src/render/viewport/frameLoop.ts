@@ -93,6 +93,7 @@ interface FrameLoopDeps {
   pointLight: THREE.PointLight;
   postPipeline: Pick<ReturnType<typeof import("./postPipeline").createPostPipeline>, "renderGeometryView">;
   crateInstances?: ReturnType<typeof import("./crateInstances").createCrateInstances>;
+  grassInstances?: ReturnType<typeof import("./grassInstances").createGrassInstances>;
   propObjects: Map<number, THREE.Object3D>;
   getReliefStats: () => ReliefStats | null;
   reflectionTest?: ReturnType<typeof import("./reflectionTestSphere").addReflectionTestSphere>;
@@ -128,7 +129,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
-    pointLight, postPipeline, propObjects, crateInstances, getReliefStats, reflectionTest, puddles, renderer, rideRef, selectionBox, settings, settingsRef,
+    pointLight, postPipeline, propObjects, crateInstances, grassInstances, getReliefStats, reflectionTest, puddles, renderer, rideRef, selectionBox, settings, settingsRef,
     setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, topdown, topdownControls, transitRef,
     updateActors, updateAimFrame, updateEventMarkers, updateLightPool, updateLockMarkers, updateLoot,
     updatePartyCover, updateTracers, wallHeight } = deps;
@@ -606,10 +607,15 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const programsBeforePresentation = finishRoomPresentation ? renderer.info.programs?.length ?? 0 : 0;
     try {
       if (!reflectionsEnabled && textured) crateInstances?.prepare(camera);
+      if (grassInstances) {
+        if (editModeRef.current || hasPendingSceneWork()) grassInstances.invalidate();
+        else if (!reflectionsEnabled && textured) grassInstances.prepare(camera, liveMap);
+      }
       postPipeline.renderGeometryView(s.geometryView);
     }
     finally {
       crateInstances?.restore();
+      grassInstances?.restore();
       finishRoomPresentation?.({ programsAdded: (renderer.info.programs?.length ?? 0) - programsBeforePresentation });
       finishDrawTiming?.();
       restoreRoomMaterials?.();
