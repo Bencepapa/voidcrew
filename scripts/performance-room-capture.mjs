@@ -4,8 +4,8 @@ import { chromium } from "playwright-core";
 const origin = process.argv[2] ?? "http://127.0.0.1:3199";
 const samples = Number(process.argv[3] ?? 3);
 const mode = process.argv[4] ?? "baseline";
-if (!Number.isInteger(samples) || samples < 1 || samples > 15 || !["baseline", "precompile", "ab"].includes(mode)) {
-  throw new Error("Usage: node scripts/performance-room-capture.mjs [origin] [1–15 cold Chrome runs] [baseline|precompile|ab]");
+if (!Number.isInteger(samples) || samples < 1 || samples > 15 || !["baseline", "precompile", "ab", "publish-ab"].includes(mode)) {
+  throw new Error("Usage: node scripts/performance-room-capture.mjs [origin] [1–15 cold Chrome runs] [baseline|precompile|ab|publish-ab]");
 }
 
 const map = "reflectiontest-room1";
@@ -16,8 +16,10 @@ const round = ms => Math.round(ms * 10) / 10;
 const rows = new Map();
 
 for (let sample = 1; sample <= samples; sample++) {
-  const variant = mode === "ab" ? (sample % 2 ? "baseline" : "precompile") : mode;
-  url.searchParams.set("roomCapturePrecompile", variant === "precompile" ? "1" : "0");
+  const variant = mode === "publish-ab" ? (sample % 2 ? "same-frame" : "next-frame")
+    : mode === "ab" ? (sample % 2 ? "baseline" : "precompile") : mode;
+  url.searchParams.set("roomCapturePrecompile", mode === "publish-ab" || variant === "precompile" ? "1" : "0");
+  url.searchParams.set("roomCaptureDeferPublish", variant === "next-frame" ? "1" : "0");
   const browser = await chromium.launch({ channel: "chrome", headless: false, args: ["--mute-audio"] });
   try {
     const context = await browser.newContext({ viewport, serviceWorkers: "block" });
@@ -68,6 +70,7 @@ for (let sample = 1; sample <= samples; sample++) {
         faceSize: first("total").detail.faceSize,
         faces: faces.map(entry => ({ index: entry.detail.face, ms: entry.duration, programs: entry.detail.programsAdded })),
         filter: filter.duration,
+        filteredAt: filter.startTime + filter.duration,
         present: present.duration,
         presentAt: presentEnd,
         presentationPrograms: present.detail.programsAdded,
@@ -92,7 +95,7 @@ for (let sample = 1; sample <= samples; sample++) {
     }));
     const times = {
       readyAt: result.readyAt,
-      filteredAt: round(result.captureAt + result.total),
+      filteredAt: round(result.filteredAt),
       reflectionAt: round(result.presentAt),
       afterReady: round(result.captureAt - result.readyAt),
       faces: round(result.faces.reduce((total, face) => total + face.ms, 0)),

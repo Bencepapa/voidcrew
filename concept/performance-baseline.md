@@ -197,3 +197,11 @@ A bontás csökkentette a folyamatos megakadást, az új textúra később érke
 Az előkészítő kérés 24 ms körüli idő alatt indította mind a kilenc felvételi shader fordítását. A böngésző 1,47–1,49 másodperc múlva jelezte késznek őket. Az első oldal rajzolásakor már nem jelent meg új program. Egy korábbi, három-három mintás kör ugyanezt a mintát adta.
 
 A legnagyobb megakadás a felvétel végén maradt. A PMREM-szűrés 1,07–1,08 másodperc, utána ugyanazon a képkockán a főnézet rajzolása 2,12–2,20 másodperc volt. Mind a négy futásban három új program jelent meg a főnézetben. A játék alapbeállítása változatlan. A következő kísérletben a kész cubemapot addig érdemes visszatartani, amíg a főnézet tükröződő anyagainak programjai is elkészülnek.
+
+A PMREM-szűrés és az új cubemap alkalmazása külön képkockára került. A
+`node scripts/performance-room-capture.mjs http://127.0.0.1:3199 4 publish-ab`
+váltakozó, hideg Chrome-futásai során az RX 580-on mindkét változatban aktív
+volt a kísérleti shader-előkészítés. A leghosszabb mért képkockaköz
+3,31–3,35 s-ról 2,17–2,19 s-ra csökkent. Az új cubemap első használatakor
+továbbra is három új főnézeti shaderprogram jelent meg. Az első kirajzolás
+így még 2,16–2,17 s-ot vett igénybe.

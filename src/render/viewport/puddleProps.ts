@@ -31,6 +31,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   const polishSurfaces = surfaceTest === "1" || surfaceTest === "cubemap";
   const floorRelativeCapture = query.get("roomCaptureHeight") === "eye";
   let precompileFirst = import.meta.env.DEV && query.get("roomCapturePrecompile") === "1";
+  const deferPublication = !import.meta.env.DEV || query.get("roomCaptureDeferPublish") !== "0";
   let ssrMode: ReturnType<typeof puddleSsrMode>;
   let ssr: ReturnType<typeof createPuddleSsr> | undefined;
   let ssrFailed = false;
@@ -194,7 +195,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
           const current = captureInProgress ??= {
             room: pending,
             local: pending === currentRoom,
-            job: createIncrementalRoomCapture(renderer, new Vector3(...pending.origin), ROOM_FACE_SIZE, precompileFirst),
+            job: createIncrementalRoomCapture(renderer, new Vector3(...pending.origin), ROOM_FACE_SIZE, precompileFirst, deferPublication),
           };
           precompileFirst = false;
           // The generator owns reusable filtering buffers, while each room owns its output.

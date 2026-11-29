@@ -1,4 +1,4 @@
-import { Camera, CubeCamera, type Object3D, type PMREMGenerator, type PointLight, type Scene, type Vector3, type WebGLRenderer } from "three";
+import { Camera, CubeCamera, type Object3D, type PMREMGenerator, type PointLight, type Scene, type Vector3, type WebGLRenderer, type WebGLRenderTarget } from "three";
 import type { LightGridUniforms } from "../lightGrid";
 import { createReflectionCube, withReflectionScene, withReflectionTarget } from "./reflectionCapture";
 import { timeRoomCapture } from "./roomCaptureTiming";
@@ -6,7 +6,7 @@ import { startRoomShaderPrecompile } from "./roomShaderPrecompile";
 
 const MAX_PRECOMPILE_WAIT_MS = 5000;
 
-export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number, precompile = false) {
+export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number, precompile = false, deferPublication = true) {
   const finishCapture = timeRoomCapture("total", size);
   const cube = createReflectionCube(renderer, size);
   const camera = new CubeCamera(0.04, 24, cube);
@@ -19,8 +19,16 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
   let precompilePending: ReturnType<typeof startRoomShaderPrecompile>;
   let finishPrecompileWait: ReturnType<typeof timeRoomCapture>;
   let precompileDeadline = 0;
+  let filtered: WebGLRenderTarget | undefined;
+
+  function publish(target: WebGLRenderTarget) {
+    filtered = undefined;
+    finishCapture?.();
+    return { target, cube };
+  }
 
   function step(scene: Scene, surfaces: Iterable<Object3D>, headlamp: PointLight, grid: LightGridUniforms, filter: PMREMGenerator) {
+    if (filtered) return publish(filtered);
     if (precompile) {
       precompile = false;
       const finish = timeRoomCapture("precompile-submit", size);
@@ -61,9 +69,10 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
     cube.texture.needsPMREMUpdate = true;
     const target = withReflectionTarget(renderer, () => filter.fromCubemap(cube.texture));
     finishFilter?.();
-    finishCapture?.();
-    return { target, cube };
+    if (!deferPublication) return publish(target);
+    // Keep using the previous texture on the frame that runs PMREM.
+    filtered = target;
   }
 
-  return { step, dispose() { cube.dispose(); } };
+  return { step, dispose() { filtered?.dispose(); cube.dispose(); } };
 }
