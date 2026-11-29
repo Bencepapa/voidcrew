@@ -73,6 +73,14 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   // (see cullFacing).
   const facingSurfaces: THREE.Object3D[] = [];
   function markSurface(obj: THREE.Object3D) {
+    // The layout fixes these transforms until the surface is rebuilt.
+    obj.updateMatrix();
+    obj.matrixAutoUpdate = false;
+    if (obj instanceof THREE.LOD) for (const { object } of obj.levels) {
+      object.updateMatrix();
+      object.matrixAutoUpdate = false;
+    }
+    obj.updateMatrixWorld(true);
     const n = new THREE.Vector3(0, 0, 1).applyQuaternion(obj.quaternion);
     obj.userData.cullCell = cellKey(Math.round(obj.position.x + n.x * 0.5), Math.round(obj.position.z + n.z * 0.5));
     // (and the cell behind its plane - see applyStructure)
@@ -102,7 +110,6 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
     obj.position.set(slot.x, slot.y, slot.z);
     orient(obj);
     group.add(obj);
-    obj.updateMatrixWorld(true);
     markSurface(obj);
     decals.registerSurface(slot.key, mesh);
     obj.userData.eventPart = slot.part;
@@ -164,7 +171,6 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
       skirt.position.set(slot.x, slot.y, slot.z);
       skirt.rotation.y = slot.rotY;
       group.add(skirt);
-      skirt.updateMatrixWorld(true);
       markSurface(skirt);
       skirt.userData.eventSurface = slot.key;
       skirt.userData.eventPart = slot.part;

@@ -138,7 +138,6 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       });
       for (const mesh of built.objects) {
         group.add(mesh);
-        mesh.updateMatrixWorld(true);
         markSurface(mesh);
       }
       previewObjects = built.objects;

@@ -286,3 +286,15 @@ használt soronként csoportosítva, nyolc látható sorral. Hat váltakozó
 ismétlésben ezer keresés 460–589 ms helyett 56–112 ms-ot vett igénybe.
 A két változat ugyanazokat a találatokat adta ugyanabban a sorrendben.
 Ez a keresés izolált mérése, a teljes böngészős képkockaidőre külön mérés kell.
+
+### Statikus felületek transzformációja
+
+A fal-, padló- és mennyezeti felületek, illetve LOD-mesheik lokális
+mátrixát a viewport egyszer, elhelyezéskor számítja ki. A Three.js továbbra
+is frissítheti a világmátrixot a szülő alapján.
+
+Az RX 580-as Chrome-mérés a 48×48-as pályán 14 382 felületi objektumot
+kapcsolt váltakozva automatikus és rögzített lokális mátrixra. Hat, egyenként
+300 frissítéses ismétlésben a `group.updateMatrixWorld(true)` hívás átlagos
+idejének mediánja 7,34 ms-ról 5,94 ms-ra csökkent. A mérés kizárólag a
+jelenet mátrixfrissítését fedi le.
