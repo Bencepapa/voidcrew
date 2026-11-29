@@ -2,8 +2,11 @@ import { Camera, CubeCamera, type Object3D, type PMREMGenerator, type PointLight
 import type { LightGridUniforms } from "../lightGrid";
 import { createReflectionCube, withReflectionScene, withReflectionTarget } from "./reflectionCapture";
 import { timeRoomCapture } from "./roomCaptureTiming";
+import { startRoomShaderPrecompile } from "./roomShaderPrecompile";
 
-export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number) {
+const MAX_PRECOMPILE_WAIT_MS = 5000;
+
+export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number, precompile = false) {
   const finishCapture = timeRoomCapture("total", size);
   const cube = createReflectionCube(renderer, size);
   const camera = new CubeCamera(0.04, 24, cube);
@@ -13,8 +16,34 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
   camera.updateMatrixWorld(true);
   const doorStates = new WeakMap<Object3D, boolean>();
   let face = 0;
+  let precompilePending: ReturnType<typeof startRoomShaderPrecompile>;
+  let finishPrecompileWait: ReturnType<typeof timeRoomCapture>;
+  let precompileDeadline = 0;
 
   function step(scene: Scene, surfaces: Iterable<Object3D>, headlamp: PointLight, grid: LightGridUniforms, filter: PMREMGenerator) {
+    if (precompile) {
+      precompile = false;
+      const finish = timeRoomCapture("precompile-submit", size);
+      try {
+        precompilePending = withReflectionScene(scene, surfaces, headlamp, grid, () => withReflectionTarget(renderer, () => {
+          renderer.setRenderTarget(cube, 0);
+          return startRoomShaderPrecompile(renderer, scene, camera);
+        }), doorStates);
+      } catch (error) {
+        console.warn("Room shader preparation failed:", error);
+      }
+      finish?.({ programsAdded: precompilePending?.programs ?? 0 });
+      if (precompilePending) {
+        finishPrecompileWait = timeRoomCapture("precompile-wait", size);
+        precompileDeadline = performance.now() + MAX_PRECOMPILE_WAIT_MS;
+        return;
+      }
+    }
+    if (precompilePending) {
+      if (performance.now() < precompileDeadline && !precompilePending.ready()) return;
+      finishPrecompileWait?.();
+      precompilePending = undefined;
+    }
     const side = camera.children[face];
     if (side instanceof Camera) {
       const finish = timeRoomCapture("face", size);

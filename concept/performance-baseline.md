@@ -182,3 +182,18 @@ A korábbi és az új 48×48-as, bemelegített szerkesztői mérés műveletenk�
 | Indítástól az új textúráig | 96,4 → 170,9 ms | 94,9 → 207,3 ms |
 
 A bontás csökkentette a folyamatos megakadást, az új textúra később érkezik. A hideg shader-előkészítés és a hideg szűrés külön optimalizálási pont maradt.
+
+### Aszinkron előkészítés az első szobafelvételhez
+
+`node scripts/performance-room-capture.mjs http://127.0.0.1:3199 4 ab` két-két váltakozó, külön Chrome-folyamatban indított próba az RX 580-on, a helyi `reflectiontest-room1` pályán. Az előkészítés a kész jelenet után, az első cubemap-felvétel indításakor fut. Fejlesztői buildben a `roomCapturePrecompile=1` URL-paraméter kapcsolja be. A kísérlethez `KHR_parallel_shader_compile` kell.
+
+| Mért idő | Alap | Aszinkron előkészítéssel |
+| --- | ---: | ---: |
+| Jelenet kész a navigációtól | 4,71–5,97 s | 4,76–4,89 s |
+| Első cubemap-oldal | 3 059–3 079 ms | 13,7–14,0 ms |
+| Új tükröződéssel rajzolt első képkocka vége a navigációtól | 13,90–15,10 s | 12,56–12,68 s |
+| Leghosszabb mért képkockaköz a kész jelenet után | 3,19–3,24 s | 3,19–3,26 s |
+
+Az előkészítő kérés 24 ms körüli idő alatt indította mind a kilenc felvételi shader fordítását. A böngésző 1,47–1,49 másodperc múlva jelezte késznek őket. Az első oldal rajzolásakor már nem jelent meg új program. Egy korábbi, három-három mintás kör ugyanezt a mintát adta.
+
+A legnagyobb megakadás a felvétel végén maradt. A PMREM-szűrés 1,07–1,08 másodperc, utána ugyanazon a képkockán a főnézet rajzolása 2,12–2,20 másodperc volt. Mind a négy futásban három új program jelent meg a főnézetben. A játék alapbeállítása változatlan. A következő kísérletben a kész cubemapot addig érdemes visszatartani, amíg a főnézet tükröződő anyagainak programjai is elkészülnek.

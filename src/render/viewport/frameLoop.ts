@@ -1,5 +1,6 @@
 import { ACCENT_UNIFORMS } from "../accent";
 import { editorFrameRendered, editorFrameStarted, isMeasuringEditorFrame, timeEditorDraw } from "../../editor/editPerformance";
+import { timeRoomCapturePresentation } from "./roomCaptureTiming";
 import { actorHeight } from "../../game/actors";
 import {
   AIM_CAMERA_TAU, AIM_FRAMING, AIM_MIN_FOV, type CamTarget, DOWN_EYE, DOWN_FALL_MS, DOWN_LOOK_UP, DOWN_ROLL,
@@ -599,8 +600,14 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     if (reflectionsEnabled && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
+    const finishRoomPresentation = timeRoomCapturePresentation();
+    const programsBeforePresentation = finishRoomPresentation ? renderer.info.programs?.length ?? 0 : 0;
     try { postPipeline.renderGeometryView(s.geometryView); }
-    finally { finishDrawTiming?.(); restoreRoomMaterials?.(); }
+    finally {
+      finishRoomPresentation?.({ programsAdded: (renderer.info.programs?.length ?? 0) - programsBeforePresentation });
+      finishDrawTiming?.();
+      restoreRoomMaterials?.();
+    }
     editorFrameRendered();
 
     fpsFrames++;

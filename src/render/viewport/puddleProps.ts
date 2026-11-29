@@ -9,6 +9,7 @@ import { reflectionRooms, type ReflectionRoom } from "./reflectionRooms";
 import { hasRoomMetal, roomMetalMeshes, syncRoomMetal, type RoomMetalMaterial } from "./roomMetal";
 import { createRoomReflectionDebug } from "./roomReflectionDebug";
 import { createRoomCaptureSchedule } from "./roomCaptureSchedule";
+import { noteRoomCapturePublished } from "./roomCaptureTiming";
 import { renderedSpecs } from "./sceneCache";
 import { createPuddleSsr } from "./puddleSsr";
 import { puddleSsrMode, type ReflectionMode } from "../reflectionMode";
@@ -25,6 +26,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   const query = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
   const ssrOverride = query.get("puddleSSR");
   const floorRelativeCapture = query.get("roomCaptureHeight") === "eye";
+  let precompileFirst = import.meta.env.DEV && query.get("roomCapturePrecompile") === "1";
   let ssrMode: ReturnType<typeof puddleSsrMode>;
   let ssr: ReturnType<typeof createPuddleSsr> | undefined;
   let ssrFailed = false;
@@ -172,8 +174,9 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
           const current = captureInProgress ??= {
             room: pending,
             local: pending === currentRoom,
-            job: createIncrementalRoomCapture(renderer, new Vector3(...pending.origin), ROOM_FACE_SIZE),
+            job: createIncrementalRoomCapture(renderer, new Vector3(...pending.origin), ROOM_FACE_SIZE, precompileFirst),
           };
+          precompileFirst = false;
           // The generator owns reusable filtering buffers, while each room owns its output.
           roomFilter ??= new PMREMGenerator(renderer);
           const output = current.job.step(scene, surfaces, headlamp, lightGrid, roomFilter);
@@ -185,6 +188,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
             previous?.target.dispose();
             previous?.cube?.dispose();
             captures.set(pending, { ...output, metal: previous?.metal ?? new Map(), revision, local: current.local });
+            noteRoomCapturePublished(ROOM_FACE_SIZE);
             if (captures.size > MAX_ROOMS) {
               for (const [room, capture] of captures) {
                 if (activeRooms.includes(room)) continue;
