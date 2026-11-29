@@ -24,6 +24,10 @@ cells from the camera. The remaining puffs get a modest opacity increase.
 Fire and already-thinned smoke styles keep their usual particle counts.
 Compare both modes with `node scripts/performance-viewport-ab.mjs --smoke`.
 
+Use `snowDistanceLod=1` to fade out approximately half of the snowflakes
+between 4 and 6 horizontal cells from the camera. Rain uses its usual
+particle density. Compare both modes with `node scripts/performance-viewport-ab.mjs --snow`.
+
 ## Reflections
 
 The capture and profiling switches below apply in Vite development builds.

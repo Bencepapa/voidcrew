@@ -13,9 +13,10 @@ const crates = matrixReuse || process.argv[2] === "--crates";
 const earlyGrassLod = process.argv[2] === "--grass-lod";
 const grass = earlyGrassLod || process.argv[2] === "--grass";
 const smoke = process.argv[2] === "--smoke";
-const propTrial = crates || grass || smoke;
+const snow = process.argv[2] === "--snow";
+const propTrial = crates || grass || smoke || snow;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
-assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash, --crates, --crate-matrices, --grass, --grass-lod or --smoke");
+assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash, --crates, --crate-matrices, --grass, --grass-lod, --smoke or --snow");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -26,14 +27,16 @@ for (const file of changed) {
   }
 }
 
-const map = smoke ? "deck2-engineering" : grass ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
+const world = grass || snow ? "fantasy" : "scifi";
+const map = smoke ? "deck2-engineering" : grass || snow ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
-const grassFixture = earlyGrassLod ? {
+const grassFixture = earlyGrassLod || snow ? {
   ...JSON.parse(readFileSync("src/maps/fantasy/grass-instancing-test.json", "utf8")),
   start: { x: 16, y: 20, facing: "N" },
   showTitle: false,
   textures: { wall: "fantasywall1", floor: "fantasyfloor1", ceiling: "sky" },
   render: { ambientIntensity: 1.3, skyDomeIntensity: 2, bobEnabled: false, reliefMode: "smooth" },
+  ...(snow ? { weather: { type: "snow", intensity: 2, wind: [0, 0], snowCover: 0.4 } } : {}),
 } : undefined;
 const engineering = smoke ? JSON.parse(readFileSync("src/maps/scifi/deck2-engineering.json", "utf8")) : undefined;
 const smokeFixture = engineering && {
@@ -77,7 +80,8 @@ function walkProbe() {
 async function walk(origin, variant, run) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
-    const context = await browser.newContext({ viewport: smoke ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
+    const particles = smoke || snow;
+    const context = await browser.newContext({ viewport: particles ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
     await context.addInitScript(walkProbe);
     await context.addInitScript(({ earlyLod, smokeTrial }) => {
       if (smokeTrial) {
@@ -89,12 +93,12 @@ async function walk(origin, variant, run) {
         pixelRatioCap: smokeTrial ? 1.5 : earlyLod ? 1 : 0.5, particleEvery: smokeTrial ? 1 : 3,
         viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "off",
       }));
-    }, { earlyLod: earlyGrassLod, smokeTrial: smoke });
+    }, { earlyLod: earlyGrassLod, smokeTrial: particles });
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return route.abort();
-      const fixturePath = `/${grass ? "fantasy" : "scifi"}/${map}.json`;
-      if ((propTrial && !earlyGrassLod && !smoke) || !url.pathname.endsWith(fixturePath)) return route.continue();
+      const fixturePath = `/${world}/${map}.json`;
+      if ((propTrial && !earlyGrassLod && !particles) || !url.pathname.endsWith(fixturePath)) return route.continue();
       const level = smokeFixture ?? grassFixture ?? fixture;
       const value = url.searchParams.has("raw") ? JSON.stringify(level) : level;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
@@ -102,10 +106,10 @@ async function walk(origin, variant, run) {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    const url = new URL(`/voidcrew/?world=${grass ? "fantasy" : "scifi"}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
-    if (smoke) {
+    const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    if (particles) {
       url.searchParams.set("seed", "12531");
-      if (variant === "after") url.searchParams.set("smokeDistanceLod", "1");
+      if (variant === "after") url.searchParams.set(smoke ? "smokeDistanceLod" : "snowDistanceLod", "1");
     }
     if (grass && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "grassInstances", "1");
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
@@ -113,8 +117,8 @@ async function walk(origin, variant, run) {
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
-    const shots = smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
-    const shotName = smoke ? "smoke-lod" : "grass-lod";
+    const shots = snow ? process.env.VOID_SNOW_SHOTS : smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
+    const shotName = snow ? "snow-lod" : smoke ? "smoke-lod" : "grass-lod";
     if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-start.png`) });
     const startDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
@@ -128,7 +132,7 @@ async function walk(origin, variant, run) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
     }
-    if (earlyGrassLod || smoke) await page.waitForTimeout(450);
+    if (earlyGrassLod || particles) await page.waitForTimeout(450);
     const result = await page.evaluate(() => {
       const { frames, cpu, gpu, gl, pending } = window.__walk;
       delete window.__walk;

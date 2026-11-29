@@ -430,3 +430,43 @@ rajzolásból. A másik felének opacitása enyhén nő. A GPU-medián körülbe
 9%-kal csökkent, a teljes képkockaköz stabil maradt. Az összehasonlító
 állóképen a ritkított füst valamivel kevésbé tömör. A GPU p95 két
 ismétléssel zajos, az opció fejlesztői próbában marad.
+
+### Távoli havazás ritkítása
+
+A `node scripts/performance-viewport-ab.mjs --snow` a nyitott Fantasy
+tesztpályán teljes hóintenzitással és rögzített seed mellett fut. Az ABBA
+mérés RX 580-on, 800×630 pixeles vásznon, kikapcsolt tükröződéssel készült.
+A `snowDistanceLod=1` négy és hat cella között elhalványítja a távoli
+pelyhek megközelítőleg felét. A teljesen átlátszó pelyhek lapjai összecsukódnak,
+így nem fednek pixeleket, miközben az instanced vertexmunka megmarad.
+
+| Mérés | Teljes sűrűség | Távoli ritkítás |
+| --- | ---: | ---: |
+| Viewport GPU-medián | 1,20–1,27 ms | 1,23–1,24 ms |
+| Viewport GPU p95 | 9,77–26,53 ms | 12,00–16,89 ms |
+| Képkockaköz mediánja | 16,7 ms | 16,7 ms |
+| Képkockaköz p95 | 150,0–150,2 ms | 116,7–133,2 ms |
+
+A távoli hó ritkább, a közeli havazás megmarad. A GPU-mediánok átfedik
+egymást, a p95 két ismétlésben erősen ingadozott. A próba fejlesztői
+kapcsoló mögött marad.
+
+### Távoli havazás ritkítása
+
+A `node scripts/performance-viewport-ab.mjs --snow` a nyitott Fantasy
+tesztpályán teljes hóintenzitással és rögzített seed mellett fut. Az ABBA
+mérés RX 580-on, 800×630 pixeles vásznon, kikapcsolt tükröződéssel készült.
+A `snowDistanceLod=1` négy és hat cella között elhalványítja a távoli
+pelyhek megközelítőleg felét. A teljesen átlátszó pelyhek lapjai összecsukódnak,
+így nem fednek pixeleket, miközben az instanced vertexmunka megmarad.
+
+| Mérés | Teljes sűrűség | Távoli ritkítás |
+| --- | ---: | ---: |
+| Viewport GPU-medián | 1,20–1,27 ms | 1,23–1,24 ms |
+| Viewport GPU p95 | 9,77–26,53 ms | 12,00–16,89 ms |
+| Képkockaköz mediánja | 16,7 ms | 16,7 ms |
+| Képkockaköz p95 | 150,0–150,2 ms | 116,7–133,2 ms |
+
+A távoli hó ritkább, a közeli havazás megmarad. A GPU-mediánok átfedik
+egymást, a p95 két ismétlésben erősen ingadozott. A próba fejlesztői
+kapcsoló mögött marad.
