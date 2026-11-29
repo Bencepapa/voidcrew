@@ -5,6 +5,7 @@ import { timeRoomCapture } from "./roomCaptureTiming";
 import { startRoomShaderPrecompile } from "./roomShaderPrecompile";
 
 const MAX_PRECOMPILE_WAIT_MS = 5000;
+type PreparePresentation = (texture: WebGLRenderTarget["texture"]) => ReturnType<typeof startRoomShaderPrecompile>;
 
 export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Vector3, size: number, precompile = false, deferPublication = true) {
   const finishCapture = timeRoomCapture("total", size);
@@ -20,6 +21,8 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
   let finishPrecompileWait: ReturnType<typeof timeRoomCapture>;
   let precompileDeadline = 0;
   let filtered: WebGLRenderTarget | undefined;
+  let presentationPending: ReturnType<PreparePresentation>;
+  let presentationDeadline = 0;
 
   function publish(target: WebGLRenderTarget) {
     filtered = undefined;
@@ -27,8 +30,17 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
     return { target, cube };
   }
 
-  function step(scene: Scene, surfaces: Iterable<Object3D>, headlamp: PointLight, grid: LightGridUniforms, filter: PMREMGenerator) {
-    if (filtered) return publish(filtered);
+  function step(scene: Scene, surfaces: Iterable<Object3D>, headlamp: PointLight, grid: LightGridUniforms, filter: PMREMGenerator, preparePresentation?: PreparePresentation) {
+    if (filtered) {
+      if (preparePresentation && !presentationDeadline) {
+        const finish = timeRoomCapture("presentation-compile", size);
+        presentationPending = preparePresentation(filtered.texture);
+        finish?.({ programsAdded: presentationPending?.programs ?? 0 });
+        presentationDeadline = performance.now() + MAX_PRECOMPILE_WAIT_MS;
+      }
+      if (presentationPending && performance.now() < presentationDeadline && !presentationPending.ready()) return;
+      return publish(filtered);
+    }
     if (precompile) {
       precompile = false;
       const finish = timeRoomCapture("precompile-submit", size);

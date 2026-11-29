@@ -4,8 +4,8 @@ import { chromium } from "playwright-core";
 const origin = process.argv[2] ?? "http://127.0.0.1:3199";
 const samples = Number(process.argv[3] ?? 3);
 const mode = process.argv[4] ?? "baseline";
-if (!Number.isInteger(samples) || samples < 1 || samples > 15 || !["baseline", "precompile", "ab", "publish-ab"].includes(mode)) {
-  throw new Error("Usage: node scripts/performance-room-capture.mjs [origin] [1–15 cold Chrome runs] [baseline|precompile|ab|publish-ab]");
+if (!Number.isInteger(samples) || samples < 1 || samples > 15 || !["baseline", "precompile", "ab", "publish-ab", "presentation-ab"].includes(mode)) {
+  throw new Error("Usage: node scripts/performance-room-capture.mjs [origin] [1–15 cold Chrome runs] [baseline|precompile|ab|publish-ab|presentation-ab]");
 }
 
 const map = "reflectiontest-room1";
@@ -16,10 +16,12 @@ const round = ms => Math.round(ms * 10) / 10;
 const rows = new Map();
 
 for (let sample = 1; sample <= samples; sample++) {
-  const variant = mode === "publish-ab" ? (sample % 2 ? "same-frame" : "next-frame")
+  const variant = mode === "presentation-ab" ? (sample % 2 ? "on-demand" : "prepared")
+    : mode === "publish-ab" ? (sample % 2 ? "same-frame" : "next-frame")
     : mode === "ab" ? (sample % 2 ? "baseline" : "precompile") : mode;
-  url.searchParams.set("roomCapturePrecompile", mode === "publish-ab" || variant === "precompile" ? "1" : "0");
-  url.searchParams.set("roomCaptureDeferPublish", variant === "next-frame" ? "1" : "0");
+  url.searchParams.set("roomCapturePrecompile", mode === "presentation-ab" || mode === "publish-ab" || variant === "precompile" ? "1" : "0");
+  url.searchParams.set("roomCaptureDeferPublish", mode === "presentation-ab" || variant === "next-frame" ? "1" : "0");
+  url.searchParams.set("roomCapturePreparePresentation", variant === "prepared" ? "1" : "0");
   const browser = await chromium.launch({ channel: "chrome", headless: false, args: ["--mute-audio"] });
   try {
     const context = await browser.newContext({ viewport, serviceWorkers: "block" });
@@ -74,6 +76,8 @@ for (let sample = 1; sample <= samples; sample++) {
         present: present.duration,
         presentAt: presentEnd,
         presentationPrograms: present.detail.programsAdded,
+        presentationCompile: first("presentation-compile")?.duration ?? 0,
+        precompiledPresentationPrograms: first("presentation-compile")?.detail.programsAdded ?? 0,
         total: total.duration,
         longestGap: maxGap.duration,
         gapStartAfterReady: maxGap.start - readyAt,
@@ -106,6 +110,8 @@ for (let sample = 1; sample <= samples; sample++) {
       gapStartAfterReady: round(result.gapStartAfterReady),
       precompile: round(result.precompile),
       compileWait: round(result.compileWait),
+      presentationCompile: round(result.presentationCompile),
+      precompiledPresentationPrograms: result.precompiledPresentationPrograms,
     };
     const timings = rows.get(variant) ?? [];
     timings.push(times);

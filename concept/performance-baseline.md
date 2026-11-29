@@ -205,3 +205,24 @@ volt a kísérleti shader-előkészítés. A leghosszabb mért képkockaköz
 3,31–3,35 s-ról 2,17–2,19 s-ra csökkent. Az új cubemap első használatakor
 továbbra is három új főnézeti shaderprogram jelent meg. Az első kirajzolás
 így még 2,16–2,17 s-ot vett igénybe.
+
+### A főnézeti tükröződés shadereinek előfordítása
+
+A szobafelvétel első alkalmazása előtt a renderer előfordítja az érintett
+anyagokat, ha elérhető a `KHR_parallel_shader_compile`. A kész cubemap addig
+nem kerül a főnézetbe, amíg a fordítás be nem fejeződik vagy le nem jár az
+öt másodperces várakozás.
+
+A `node scripts/performance-room-capture.mjs http://127.0.0.1:3199 4 presentation-ab`
+négy hideg Chrome-futást váltogatott az RX 580-on, Közepes grafikai profillal.
+A szűrés és az első kirajzolás mindkét változatban külön képkockára került,
+és a felvételi shaderek kísérleti előfordítása is aktív volt.
+
+| Mérés | Előfordítás nélkül | Előfordítással |
+| --- | ---: | ---: |
+| Első tükröződő képkocka rajzolása | 2 293–2 373 ms | 7,7–8,3 ms |
+| Új program az első tükröződő képkockán | 3 | 0 |
+| Leghosszabb képkockaköz a felvétel indulásától | 2 283–2 381 ms | 1 052–1 060 ms |
+
+A három főnézeti program fordítását 12–15 ms alatt adta át a renderer a
+böngészőnek. A PMREM-szűrés továbbra is körülbelül 1,05–1,09 másodpercbe telt.

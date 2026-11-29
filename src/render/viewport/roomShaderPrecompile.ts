@@ -1,10 +1,26 @@
 import { Camera, Frustum, Group, Matrix4, type CubeCamera, type Object3D, type Scene, type WebGLRenderer } from "three";
 
-export function startRoomShaderPrecompile(renderer: WebGLRenderer, scene: Scene, camera: CubeCamera) {
+export function precompileReflectionMaterials(renderer: WebGLRenderer, scene: Scene, camera: Camera, visible: Object3D[]) {
   const gl = renderer.getContext();
   const extension = gl.getExtension("KHR_parallel_shader_compile");
+  if (!extension || !visible.length) return;
+  const drawables = new Group();
+  drawables.traverse = callback => { visible.forEach(callback); };
+  const previous = new Set(renderer.info.programs);
+  renderer.compile(drawables, camera, scene);
+  const programs = (renderer.info.programs ?? [])
+    .filter(program => !previous.has(program))
+    .map(program => program.program as WebGLProgram);
+  return {
+    programs: programs.length,
+    ready: () => gl.isContextLost() || programs.every(program =>
+      !gl.isProgram(program) || gl.getProgramParameter(program, extension.COMPLETION_STATUS_KHR)),
+  };
+}
+
+export function startRoomShaderPrecompile(renderer: WebGLRenderer, scene: Scene, camera: CubeCamera) {
   const side = camera.children[0];
-  if (!extension || !(side instanceof Camera)) return;
+  if (!renderer.getContext().getExtension("KHR_parallel_shader_compile") || !(side instanceof Camera)) return;
 
   const projection = new Matrix4();
   const frustums = camera.children.flatMap(view => view instanceof Camera
@@ -18,16 +34,5 @@ export function startRoomShaderPrecompile(renderer: WebGLRenderer, scene: Scene,
   });
 
   // Use the capture's materials without reparenting objects or changing the scene lights.
-  const drawables = new Group();
-  drawables.traverse = callback => { visible.forEach(callback); };
-  const previous = new Set(renderer.info.programs);
-  renderer.compile(drawables, side, scene);
-  const programs = (renderer.info.programs ?? [])
-    .filter(program => !previous.has(program))
-    .map(program => program.program as WebGLProgram);
-  return {
-    programs: programs.length,
-    ready: () => gl.isContextLost() || programs.every(program =>
-      !gl.isProgram(program) || gl.getProgramParameter(program, extension.COMPLETION_STATUS_KHR)),
-  };
+  return precompileReflectionMaterials(renderer, scene, side, visible);
 }
