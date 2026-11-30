@@ -491,3 +491,25 @@ A teljes effekt GPU-többlete a két mérési párban 1,73 és 1,92 ms volt.
 Az útvonal végén 900 részecske két draw callban rajzolódott ki. A korábbi,
 12 forrásos próba a lángokat önmagukban vizsgálta. A két jelenet eltérő
 sűrűsége miatt az eredményekből nem számítható ki külön a füst költsége.
+
+#### Láng és füst külön, ugyanazon a pályán
+
+A `node scripts/performance-viewport-ab.mjs --fire-split` ugyanazon az
+útvonalon ABBA sorrendben váltja a csak láng és csak füst rajzolását.
+A lángos GPU-p95 1,12–1,18 ms, a füstös 2,98–3,04 ms volt. A mozgó
+füstös GPU-medián 0,57 és 2,48 ms között ingadozott, ezért a rétegek
+költségét külön, álló kamerával is ellenőriztük.
+
+A `--fire-fixed` az útvonal végén egy Chrome-folyamaton belül váltogatja
+a rétegeket, oda-vissza sorrendben, változatlan kamerával és futó
+szimulációval. A mérés ablakonként 55–56 érvényes GPU-mintát gyűjtött.
+
+| Réteg | GPU-medián | GPU p95 |
+| --- | ---: | ---: |
+| Részecskerajzolás nélkül | 0,81 ms | 0,82 ms |
+| Csak láng | 1,10 ms | 1,17–1,19 ms |
+| Csak füst | 2,89–2,95 ms | 2,93–3,10 ms |
+| Láng és füst | 3,19–3,30 ms | 3,33–3,37 ms |
+
+A rögzített nézetben a láng önálló GPU-többlete 0,29 ms, a füsté
+2,08–2,14 ms. Ez az eredmény a sűrű jelenet végpontjára vonatkozik.

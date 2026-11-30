@@ -14,7 +14,9 @@ const earlyGrassLod = process.argv[2] === "--grass-lod";
 const grass = earlyGrassLod || process.argv[2] === "--grass";
 const smoke = process.argv[2] === "--smoke";
 const snow = process.argv[2] === "--snow";
-const fire = process.argv[2] === "--fire";
+const fireSplit = process.argv[2] === "--fire-split";
+const fireFixed = process.argv[2] === "--fire-fixed";
+const fire = fireSplit || fireFixed || process.argv[2] === "--fire";
 const propTrial = crates || grass || smoke || snow || fire;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
 assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash or a named performance scenario");
@@ -162,9 +164,26 @@ async function walk(origin, variant, run) {
     const grassDistances = earlyGrassLod ? await page.evaluate(() => [...new Set(window.__voidcrewScene.children
       .flatMap(root => root.children.filter(child => child.userData.foliageMesh && child.isLOD))
       .flatMap(lod => lod.levels.map(level => level.distance)))].sort((a, b) => a - b)) : undefined;
+    const fixed = [];
+    if (fireFixed) for (const layer of ["none", "flames", "smoke", "both", "both", "smoke", "flames", "none"]) {
+      const samples = await page.evaluate(async layer => {
+        window.__fireDrawLayer = layer;
+        const gl = document.querySelector("canvas").getContext("webgl2");
+        const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+        await new Promise(resolve => setTimeout(resolve, 350));
+        window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const { gpu, pending } = window.__walk;
+        delete window.__walk;
+        pending.forEach(query => gl.deleteQuery(query));
+        return gpu;
+      }, layer);
+      assert(samples.length >= 15, "Expected GPU samples for fixed fire probe");
+      fixed.push({ layer, count: samples.length, gpu: quantiles(samples) });
+    }
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
       gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
-      startDraw, endDraw, grassDistances };
+      startDraw, endDraw, grassDistances, ...(fireFixed ? { fixed } : {}) };
   } finally {
     await browser.close();
   }
@@ -187,7 +206,8 @@ function edits(origin) {
   });
 }
 
-for (const [index, variant] of ["before", "after", "after", "before"].entries()) {
+const variants = fireFixed ? ["fixed"] : fireSplit ? ["flames", "smoke", "smoke", "flames"] : ["before", "after", "after", "before"];
+for (const [index, variant] of variants.entries()) {
   const server = await createServer({
     configLoader: "runner",
     server: { host: "127.0.0.1", port: 0, watch: null },
@@ -195,10 +215,15 @@ for (const [index, variant] of ["before", "after", "after", "before"].entries())
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
-        if (fire && variant === "after" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
+        if (fire && variant !== "before" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
           const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
           assert(source.includes(update), "Fire drawing hook moved");
-          return { code: source.replace(update, update + "\n      fire.mesh.visible = smoke.mesh.visible = false;"), map: null };
+          const hide = fireFixed ? `const layer = (window as Window & { __fireDrawLayer?: string }).__fireDrawLayer ?? "both";
+      fire.mesh.visible = layer === "both" || layer === "flames";
+      smoke.mesh.visible = layer === "both" || layer === "smoke";`
+            : variant === "flames" ? "smoke.mesh.visible = false;"
+            : variant === "smoke" ? "fire.mesh.visible = false;" : "fire.mesh.visible = smoke.mesh.visible = false;";
+          return { code: source.replace(update, update + "\n      " + hide), map: null };
         }
         if (variant !== "before") return;
         for (const [file, content] of historical) {
