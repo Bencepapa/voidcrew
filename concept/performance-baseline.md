@@ -612,3 +612,57 @@ Az együttjárás ellenőrzéséhez külön próba kell, amelyben a viewport a
 futó NPC-szimuláció adatait közvetlenül kapja meg, a teljes App pedig
 külön ütemben kapja az NPC-értesítést. A sprite-mozgás és a játékállapot
 azonosságát ebben a próbában is ellenőrizni kell.
+
+### Vegyes kerítések mobil méretű nézetben
+
+A `node scripts/performance-viewport-ab.mjs --fences` 64×64-es, nyitott
+Fantasy pályát állít elő 1 140 elemmel. Van benne kerítésblokk,
+középső és szélső kerítés, oszlopos szakasz, ötrétegű növényzet és
+átlósan keresztezett növény. Az ABBA kör azonos pályán a kerítésjelölők
+és a prop-szerkesztő segédkeretek teljes listabejárását elhagyó
+`770be00` változtatást méri. Az A változatban csak az érintett két
+renderelési fájl töltődik be a javítás előtti revízióból.
+
+A hardveres asztali Chrome mobil nézetet emulál (360×800, eszköz
+pixelaránya 2, a grafika által korlátozott renderfelbontás 360×800).
+A három ötmásodperces ablak a jelenet elkészülte után indul, majd a
+szintetikus pályán bejárás következik. Az opcionális JSON-argumentum
+egy exportált Fantasy pályát ad a szintetikus helyett, és az álló
+kamerás szakaszt méri. Ebben a módban a konfigurált shared tárból
+érkezhetnek a pálya által hivatkozott assetek.
+
+| Szintetikus pálya, Radeon RX 580 | Javítás előtt | Javítás után |
+| --- | ---: | ---: |
+| Jelenet felépítése | 2,69–2,91 s | 2,48–2,54 s |
+| Első 5 s, képkockaköz p95 | 213,8–216,6 ms | 214,8–226,4 ms |
+| 5–15 s, képkockaköz p95 | 18,2 ms | 18,2 ms |
+| 5–15 s, viewport CPU-medián | 7,6–7,8 ms | 8,1–8,2 ms |
+
+Mind az 1 140 prop felépült mind a négy futásban. A jelenet hamarabb
+készült el, a betöltés utáni hosszú képkockaközök mindkét változatban
+megmaradtak. Öt másodperc után a képkockaköz stabilizálódott.
+WebGL-környezetvesztést egyik futásban sem észleltünk. A próba az
+asztali kártyán a telefon 0 FPS-es állapotát nem idézte elő.
+
+A Supabase-ban a telefonon látott helyi azonosítóhoz nem volt
+közzétett egyezés. A sűrűbb „Temető és erdő” változat
+(`copy-d3379587-aa50-40a2-8e2e-5a4d47ee83d5`, r19) külön ABBA kört
+kapott. A 32×32-es pályán 4 903 propból 594 kerítés, ebből 131
+rétegelt vagy keresztezett növény. A pályafájl egy lámpát tartalmaz.
+
+| Megosztott pálya, álló kamera | Javítás előtt | Javítás után |
+| --- | ---: | ---: |
+| Első jelentett jelenet felépítése | 5,88–7,01 s | 2,37–3,56 s |
+| Első 5 s, medián képkockaköz | 35,7–107,6 ms | 36,4–196,5 ms |
+| 5–10 s, medián képkockaköz | 36,3–231,5 ms | 161,2–165,4 ms |
+| 10–15 s, medián képkockaköz | 35,1–159,8 ms | 35,2–35,3 ms |
+
+Az akadás asztali Chrome-ban is jelentkezett, a javítás után is.
+A kezdő és a végső nézetben 109 cella látszott, a végén 174 draw
+call és kb. 67 ezer háromszög szerepelt. Az egyik alapfutásban
+4 903 → 4 387 → 4 903 propgyökér, illetve 238 → 83 → 244
+egyedi propgeometria volt az egymást követő mintákban. Ez
+jelenet-újraépítésre utal. A mintázott WebGL-környezet élő maradt,
+a böngésző JavaScript-heapbecslése 203–465 MiB között szórt.
+A shared assetek betöltését, a viewport újraépítéseinek okát és
+a böngésző hosszú feladatait egy idővonalon kell ellenőrizni.

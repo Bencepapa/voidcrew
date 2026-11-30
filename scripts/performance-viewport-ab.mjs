@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { createServer } from "vite";
+import { createServer, loadEnv } from "vite";
 import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
 import { actorPerformanceFixture, actorPerformanceOverlay } from "./actor-performance-fixture.mjs";
 import { summarizeActorTimeline } from "./actor-performance-timeline.mjs";
+import { fencePerformanceFixture } from "./fence-performance-fixture.mjs";
 import { join } from "node:path";
 
 // Overlay historical source in Vite so both variants share the fixture,
@@ -22,12 +23,17 @@ const fireSmokeLod = process.argv[2] === "--fire-smoke-lod";
 const fire = fireSplit || fireFixed || fireSmokeLod || process.argv[2] === "--fire";
 const npcTimeline = process.argv[2] === "--npc-timeline";
 const npc = npcTimeline || process.argv[2] === "--npc";
-const propTrial = crates || grass || smoke || snow || fire || npc;
-const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
+const fences = process.argv[2] === "--fences";
+const fenceMapPath = fences ? process.argv[3] : undefined;
+const fenceMap = fences ? fenceMapPath ? JSON.parse(readFileSync(fenceMapPath, "utf8")) : fencePerformanceFixture() : undefined;
+const sharedStoreOrigin = fenceMapPath ? new URL(loadEnv("development", process.cwd()).VITE_SUPABASE_URL).origin : undefined;
+const propTrial = crates || grass || smoke || snow || fire || npc || fences;
+const revision = fences ? "770be00^" : propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
 assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash or a named performance scenario");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
-  .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
+  .filter(file => fences ? ["src/render/viewport/fenceMarkers.ts", "src/render/viewport/propScene.ts"].includes(file)
+    : file.startsWith("src/") && !file.endsWith(".test.ts"));
 const historical = new Map();
 for (const file of changed) {
   if (execFileSync("git", ["ls-tree", "--name-only", baseline, "--", file], { encoding: "utf8" }).trim()) {
@@ -35,7 +41,7 @@ for (const file of changed) {
   }
 }
 
-const world = grass || snow || fire || npc ? "fantasy" : "scifi";
+const world = grass || snow || fire || npc || fences ? "fantasy" : "scifi";
 const map = smoke ? "deck2-engineering" : world === "fantasy" ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
 const grassFixture = earlyGrassLod || snow || fire ? {
@@ -142,30 +148,64 @@ async function measureActors(page, route, actorCount, variant) {
   return { moved, stationary, moving };
 }
 
+async function measureFences(page) {
+  const build = await page.evaluate(() => window.__voidcrewBuild);
+  const windows = [];
+  for (const seconds of [0, 5, 10]) {
+    await page.waitForTimeout(5000);
+    const sample = await page.evaluate(() => {
+      const { frames, cpu, gpu } = window.__walk;
+      const geometries = new Set();
+      for (const root of window.__voidcrewScene.children) {
+        if (root.userData.prop) root.traverse(child => { if (child.geometry) geometries.add(child.geometry); });
+      }
+      return {
+        frames: frames.length, cpu: cpu.length, gpu: gpu.length, geometries: geometries.size,
+        boundsTrees: [...geometries].filter(geometry => geometry.boundsTree).length,
+        propRoots: window.__voidcrewScene.children.filter(root => root.userData.prop).length,
+        heapMb: performance.memory?.usedJSHeapSize / 2 ** 20,
+        contextLost: window.__walk.gl.isContextLost(),
+      };
+    });
+    const previous = windows.at(-1) ?? { frames: 0, cpu: 0, gpu: 0 };
+    const durations = await page.evaluate(({ previous, sample }) => ({
+      frame: window.__walk.frames.slice(previous.frames, sample.frames),
+      cpu: window.__walk.cpu.slice(previous.cpu, sample.cpu),
+      gpu: window.__walk.gpu.slice(previous.gpu, sample.gpu),
+    }), { previous, sample });
+    windows.push({ seconds, ...sample, frameMs: quantiles(durations.frame), cpuMs: quantiles(durations.cpu), gpuMs: quantiles(durations.gpu) });
+  }
+  return { build, windows };
+}
+
 async function walk(origin, variant, run, actorCount) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
     const particles = smoke || snow || fire;
     const fullViewport = particles || npc;
-    const context = await browser.newContext({ viewport: fullViewport ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
+    const context = await browser.newContext({
+      viewport: fences ? { width: 360, height: 800 } : fullViewport ? { width: 1280, height: 800 } : { width: 800, height: 560 },
+      ...(fences && { deviceScaleFactor: 2, isMobile: true, hasTouch: true }),
+      serviceWorkers: "block",
+    });
     await context.addInitScript(walkProbe);
-    await context.addInitScript(({ earlyLod, smokeTrial }) => {
-      if (smokeTrial) {
+    await context.addInitScript(({ earlyLod, smokeTrial, fenceTrial }) => {
+      if (smokeTrial || fenceTrial) {
         let state = 12531;
         Math.random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32);
       }
       localStorage.setItem("voidcrew.graphics", JSON.stringify({
-        particleQuality: smokeTrial ? 1 : 0, wallDetail: earlyLod ? 32 : 16,
-        pixelRatioCap: smokeTrial ? 1.5 : earlyLod ? 1 : 0.5, particleEvery: smokeTrial ? 1 : 3,
-        viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "off",
+        particleQuality: smokeTrial ? 1 : fenceTrial ? 0.25 : 0, wallDetail: earlyLod ? 32 : 16,
+        pixelRatioCap: smokeTrial ? 1.5 : earlyLod || fenceTrial ? 1 : 0.5, particleEvery: smokeTrial ? 1 : 3,
+        viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: fenceTrial ? 0 : 1, reflectionMode: "off",
       }));
-    }, { earlyLod: earlyGrassLod, smokeTrial: fullViewport });
+    }, { earlyLod: earlyGrassLod, smokeTrial: fullViewport, fenceTrial: fences });
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
-      if (url.origin !== new URL(origin).origin) return route.abort();
+      if (url.origin !== new URL(origin).origin) return url.origin === sharedStoreOrigin ? route.continue() : route.abort();
       const fixturePath = `/${world}/${map}.json`;
-      if ((propTrial && !earlyGrassLod && !fullViewport) || !url.pathname.endsWith(fixturePath)) return route.continue();
-      const level = npc ? actorPerformanceFixture(actorCount, variant === "after") : smokeFixture ?? grassFixture ?? fixture;
+      if ((propTrial && !earlyGrassLod && !fullViewport && !fences) || !url.pathname.endsWith(fixturePath)) return route.continue();
+      const level = npc ? actorPerformanceFixture(actorCount, variant === "after") : fenceMap ?? smokeFixture ?? grassFixture ?? fixture;
       const value = url.searchParams.has("raw") ? JSON.stringify(level) : level;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
     });
@@ -173,6 +213,7 @@ async function walk(origin, variant, run, actorCount) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    if (fenceMapPath) url.searchParams.set("shared", "off");
     if (npc) {
       url.searchParams.set("play", "on");
       url.searchParams.set("seed", "12531");
@@ -187,7 +228,7 @@ async function walk(origin, variant, run, actorCount) {
     if (matrixReuse && variant === "before") url.searchParams.set("crateInstances", "always-upload");
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
-    await page.waitForTimeout(1_500);
+    if (!fences) await page.waitForTimeout(1_500);
     const shots = fire ? process.env.VOID_FIRE_SHOTS : snow ? process.env.VOID_SNOW_SHOTS : smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
     const shotName = fireSmokeLod ? "fire-smoke-lod" : fire ? "fire-cost" : snow ? "snow-lod" : smoke ? "smoke-lod" : "grass-lod";
     if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-start.png`) });
@@ -201,7 +242,8 @@ async function walk(origin, variant, run, actorCount) {
       : smoke ? [...Array(5).fill("w"), ...Array(5).fill("s")]
       : propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
     const actorTrial = npc ? await measureActors(page, route, actorCount, variant) : undefined;
-    for (const key of npc ? [] : route) {
+    const fenceTrial = fences ? await measureFences(page) : undefined;
+    for (const key of npc || (fences && fenceMapPath) ? [] : route) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
     }
@@ -215,7 +257,7 @@ async function walk(origin, variant, run, actorCount) {
         canvas: [gl.drawingBufferWidth, gl.drawingBufferHeight], objects: group.children.length };
     });
     assert.deepEqual(errors, []);
-    assert(result.frames.length >= 30 && result.gpu.length >= 30, "Expected at least 30 frame and GPU samples");
+    if (!fences) assert(result.frames.length >= 30 && result.gpu.length >= 30, "Expected at least 30 frame and GPU samples");
     assert(!/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer));
     const endDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-end.png`) });
@@ -242,7 +284,7 @@ async function walk(origin, variant, run, actorCount) {
     }
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
       gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
-      startDraw, endDraw, grassDistances, actorTrial, ...(fireFixed || fireSmokeLod ? { fixed } : {}) };
+      startDraw, endDraw, grassDistances, actorTrial, fenceTrial, ...(fireFixed || fireSmokeLod ? { fixed } : {}) };
   } finally {
     await browser.close();
   }
@@ -296,7 +338,7 @@ for (const [index, { actorCount, variant }] of cases.entries()) {
   try {
     await server.listen();
     const origin = server.resolvedUrls.local[0];
-    console.log(JSON.stringify({ run: index + 1, variant, actorCount, scenario: npc ? "npc" : "walk", ...(await walk(origin, variant, index + 1, actorCount)) }));
+    console.log(JSON.stringify({ run: index + 1, variant, actorCount, scenario: npc ? "npc" : fences ? "fences" : "walk", ...(await walk(origin, variant, index + 1, actorCount)) }));
     if (!propTrial) console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
   } finally {
     await server.close();
