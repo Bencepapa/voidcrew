@@ -147,9 +147,8 @@ export function paintTexture(file: MapFile, layer: TextureLayer, cell: Vec2, set
   return setLayerCell(file, layer, cell, setId);
 }
 
-// Paints one step face - a riser (a higher floor's side) or a header (a lower
-// ceiling's strip) - of the open cell it's seen from, toward `side`, with a
-// texture set; `setId` null: back to the cell's own wall texture.
+// Paints a wall or step face, addressed by the open cell and its side.
+// A null set id restores the cell's wall texture.
 export function paintFace(file: MapFile, cell: Vec2, side: Direction, setId: string | null): MapFile {
   const list = (file.faceTextures ?? []).filter((f) => !(f.x === cell.x && f.y === cell.y && f.face === side));
   if (setId) list.push({ x: cell.x, y: cell.y, face: side, texture: setId });

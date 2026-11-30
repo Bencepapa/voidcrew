@@ -1,6 +1,5 @@
 import { buildEditPreview, changedCells } from "../editPreview";
 import { editorViewportUpdated, markEditorPerformance } from "../../editor/editPerformance";
-import { cellAt } from "../../game/map";
 import { DIR_VECTOR } from "../../game/movement";
 import { type GameMap } from "../../game/types";
 import { isTextureSetId, type TextureSetId } from "../textureSets";
@@ -124,7 +123,7 @@ export function createLiveEdits(deps: LiveEditsDeps) {
         wall: (x, y, side) => {
           const v = DIR_VECTOR[side];
           const override = next.wallTextureAt?.(x, y);
-          const own = cellAt(next, x + v.x, y + v.y) !== "wall" ? next.faceTextureAt?.(x, y, side) : undefined;
+          const own = next.faceTextureAt?.(x, y, side);
           const faceSet: string = isTextureSetId(own)
             ? own
             : isTextureSetId(override)

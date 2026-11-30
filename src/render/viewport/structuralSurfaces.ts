@@ -298,9 +298,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
         if (!spans.length) return;
 
         const face = { x: x + v.x * 0.5, z: y + v.y * 0.5, rotY: WALL_ROTATION[d], key: surfaceKey({ x, y }, d) };
-        // (a step face or header can have a set of its own - see
-        // GameMap.faceTextureAt; a face against a wall cell can't)
-        const faceOverride = cellAt(map, nx, ny) !== "wall" ? map.faceTextureAt?.(x, y, d) : undefined;
+        const faceOverride = map.faceTextureAt?.(x, y, d);
         const faceSet: string = isTextureSetId(faceOverride)
           ? faceOverride
           : isTextureSetId(wallOverride)

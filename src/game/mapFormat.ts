@@ -125,12 +125,8 @@ export interface MapFile {
     with?: string;
     without?: string;
   }[];
-  // Texture sets of single step faces: the side face of a raised floor
-  // (a "riser") or a lowered ceiling's strip (a "header"). x, y: the open cell
-  // the face is seen from (the LOWER one of a riser: the lower floor, the
-  // higher ceiling); face: its side toward the higher floor / lower
-  // ceiling; texture: a texture set id. Beats the cell's wallTexture on that
-  // face; a face with no entry (or no step there any more) uses the cell's.
+  // The open cell and its side identify a solid wall, riser or header.
+  // The texture overrides the cell's wallTexture on that side.
   faceTextures?: { x: number; y: number; face: Direction; texture: string }[];
   // ways off the ship (see ExitSpec); with a `to`, a gate to another map:
   //   { "x": 5, "y": 0, "name": "North gate", "to": { "map": "forest", "arrival": "Town road" } }

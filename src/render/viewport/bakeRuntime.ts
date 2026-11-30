@@ -1,6 +1,5 @@
 import type { LightSpec } from "../../game/lights";
 import type { Scene } from "three";
-import { cellAt } from "../../game/mapGeometry";
 import { DIR_VECTOR } from "../../game/movement";
 import { isSharedPropId, PROP_TYPES } from "../../game/props";
 import type { GameMap } from "../../game/types";
@@ -24,7 +23,7 @@ function skyWallOf(map: GameMap, settings: ViewportSettings): SkyWall {
   const hasAccent = accent !== "none" && accent !== "sky" && accent !== primary && settings.accentRatio > 0;
   return (x, z, direction) => {
     const offset = DIR_VECTOR[direction];
-    const face = cellAt(map, x + offset.x, z + offset.y) !== "wall" ? map.faceTextureAt?.(x, z, direction) : undefined;
+    const face = map.faceTextureAt?.(x, z, direction);
     if (isTextureSetId(face)) return face === "sky";
     const wall = map.wallTextureAt?.(x, z);
     if (isTextureSetId(wall)) return wall === "sky";

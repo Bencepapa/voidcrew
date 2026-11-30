@@ -56,7 +56,7 @@ export const editorShellEn = {
   "editorShell.scScaleRotate": "Scale / rotate it (prop, decal)",
   "editorShell.scDig": "Dig out a wall / fill a floor in",
   "editorShell.scHeight": "Raise / lower the floor or ceiling (Ctrl: a whole block)",
-  "editorShell.scTexture": "Paint the picked set / the map's own texture",
+  "editorShell.scTexture": "Paint the clicked wall face, floor or ceiling / restore its default texture",
   "editorShell.scLightClick": "Place or pick a ceiling light; right click removes it",
   "editorShell.scLightShift": "Place a free-standing light",
   "editorShell.scLadder": "Add or remove a ladder / bridge",

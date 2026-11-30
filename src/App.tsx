@@ -1179,10 +1179,12 @@ export default function App() {
       }
       return;
     }
-    if (editTool === "texture" && target.face) {
-      // a step face (a riser or header) has a texture of its own: the open cell
-      // it's seen from and its side (the right button: back to the cell's)
-      const { cell, side } = target.face;
+    const surfacePoint = target.kind === "wall" ? target.surfacePoint : undefined;
+    const paintSide = target.face ?? (surfacePoint && surfacePoint.surface !== "floor" && surfacePoint.surface !== "ceiling"
+      ? { cell: surfacePoint.cell, side: surfacePoint.surface }
+      : undefined);
+    if (editTool === "texture" && paintSide) {
+      const { cell, side } = paintSide;
       const setId = alt ? null : paint.wall;
       result = applyEdit(map.id, (file) => paintFace(file, cell, side, setId));
       if (!("error" in result)) {

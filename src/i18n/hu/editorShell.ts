@@ -57,7 +57,7 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.scScaleRotate": "Méretezés / forgatás (prop, matrica)",
   "editorShell.scDig": "Fal kiásása / padló betömése",
   "editorShell.scHeight": "Padló vagy plafon emelése / süllyesztése (Ctrl: egész blokk)",
-  "editorShell.scTexture": "A kiválasztott készlet festése / a pálya saját textúrája",
+  "editorShell.scTexture": "A kattintott faloldal, padló vagy mennyezet festése / az alaptextúra visszaállítása",
   "editorShell.scLightClick": "Plafonlámpa elhelyezése vagy kijelölése; jobb kattintás: eltávolítás",
   "editorShell.scLightShift": "Szabadon álló fény elhelyezése",
   "editorShell.scLadder": "Létra / híd hozzáadása vagy eltávolítása",

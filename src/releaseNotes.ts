@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 5,
     date: "2026-11-28",
     items: [
+      { title: "Faloldalankénti textúrafestés", text: "Egy cella különböző falaira külön textúrát festhetsz. Jobb kattintással az adott oldal alaptextúrája áll vissza." },
       { title: "Kísérleti grafika és FPS-számláló", text: "A Hibakeresés Kísérleti részében kapcsolhatók a renderelési próbák és a játéktér FPS-számlálója." },
       { title: "Összecsukott assetfa", text: "Az assetfa zárt csoportokkal indul, és keresésen kívül egyszerre egy csoportot tart nyitva." },
       { title: "Kevesebb megakadás megosztott pályákon", text: "Az egyszerre készülő automatikus textúratérképek együtt frissítik a jelenetet." },
