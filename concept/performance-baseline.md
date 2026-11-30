@@ -666,3 +666,38 @@ jelenet-újraépítésre utal. A mintázott WebGL-környezet élő maradt,
 a böngésző JavaScript-heapbecslése 203–465 MiB között szórt.
 A shared assetek betöltését, a viewport újraépítéseinek okát és
 a böngésző hosszú feladatait egy idővonalon kell ellenőrizni.
+
+#### A megosztott pálya akadásainak idővonala
+
+A `node scripts/performance-viewport-ab.mjs --shared-timeline <pálya.json>`
+ugyanazt a mobil méretű, Alacsony beállítású Chrome-nézetet használja.
+Az első jelenet elkészülte után 15 másodpercet mér a kezdőhelyen, majd
+8 másodperc későbbi álló nézetet és egy rögzített billentyűs bejárást.
+A viewport képkockái közti legalább 50 ms-os szüneteket, a böngésző
+hosszú feladatait, a shared hálózati erőforrásokat és a jelenet
+újraépítését ugyanazon az oldali órán jegyzi fel. A prop- és
+textúraeseményeket darabszámmal naplózza, az assetcímeket kihagyja.
+
+A mód a JSON után adható meg (`off`, `cubemap` vagy `hybrid`).
+Bekapcsolt tükröződésnél a próba a meglévő `roomCaptureHeight=eye`
+URL-beállítást használja. A „Temető és erdő” r19 pálya két külön
+futásának eredménye Radeon RX 580-on:
+
+| Mérőszám | Tükröződés ki | Félblokkos cubemap |
+| --- | ---: | ---: |
+| Az első kész jelenet után indult újraépítések | 6 | 3 |
+| Az első ablak képkockaközének p95-e | 1 325 ms | 1 146 ms |
+| Későbbi álló ablak képkockaközének p95-e | 966 ms | 1 647 ms |
+| Bejárás képkockaközének p95-e | 882 ms | 190 ms |
+| Leghosszabb képkockaköz | 2 580 ms | 3 235 ms |
+
+Az első kész jelenetet követő újraépítések előtt a viewport használt
+megosztott textúrát érintő eseményt kapott és nőtt a textúraverzió.
+Az újraépítés és az akadás hálózati kérések nélküli ablakban is
+megjelent. A jelenlegi textúrabetöltő az elkészült automatikus térképeket
+egyenként teszi közzé, a viewport ezekre 800 ms-os késleltetéssel teljes
+jelenetfrissítést kér. A következő kontroll az egy betöltési hullámhoz
+tartozó textúraesemények közös közzétételét mérheti. Módonként egy
+futás készült, és a bejárás a pálya kezdőpontja körül zajlott.
+A táblázatból ezért a tócsánál jelentkező tükröződési költség és a
+mobilos összeomlás oka külön nem állapítható meg.

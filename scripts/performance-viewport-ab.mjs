@@ -7,6 +7,7 @@ import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
 import { actorPerformanceFixture, actorPerformanceOverlay } from "./actor-performance-fixture.mjs";
 import { summarizeActorTimeline } from "./actor-performance-timeline.mjs";
 import { fencePerformanceFixture } from "./fence-performance-fixture.mjs";
+import { installSharedMapTimeline, measureSharedMapTimeline, sharedMapTimelineOverlay } from "./shared-map-timeline.mjs";
 import { join } from "node:path";
 
 // Overlay historical source in Vite so both variants share the fixture,
@@ -23,8 +24,12 @@ const fireSmokeLod = process.argv[2] === "--fire-smoke-lod";
 const fire = fireSplit || fireFixed || fireSmokeLod || process.argv[2] === "--fire";
 const npcTimeline = process.argv[2] === "--npc-timeline";
 const npc = npcTimeline || process.argv[2] === "--npc";
-const fences = process.argv[2] === "--fences";
+const sharedTimeline = process.argv[2] === "--shared-timeline";
+const fences = sharedTimeline || process.argv[2] === "--fences";
 const fenceMapPath = fences ? process.argv[3] : undefined;
+assert(!sharedTimeline || fenceMapPath, "Expected a Fantasy map JSON for --shared-timeline");
+const fenceReflections = sharedTimeline ? process.argv[4] ?? "off" : "off";
+assert(["off", "cubemap", "hybrid"].includes(fenceReflections), "Expected off, cubemap, or hybrid");
 const fenceMap = fences ? fenceMapPath ? JSON.parse(readFileSync(fenceMapPath, "utf8")) : fencePerformanceFixture() : undefined;
 const sharedStoreOrigin = fenceMapPath ? new URL(loadEnv("development", process.cwd()).VITE_SUPABASE_URL).origin : undefined;
 const propTrial = crates || grass || smoke || snow || fire || npc || fences;
@@ -77,6 +82,7 @@ const quantiles = values => {
 function walkProbe() {
   const original = window.requestAnimationFrame;
   window.requestAnimationFrame = callback => original.call(window, time => {
+    if (callback.name === "animate") window.__sharedMapTimeline?.frames.push(performance.now());
     const run = window.__walk;
     if (!run || callback.name !== "animate") return callback(time);
     const { gl, ext } = run;
@@ -189,7 +195,8 @@ async function walk(origin, variant, run, actorCount) {
       serviceWorkers: "block",
     });
     await context.addInitScript(walkProbe);
-    await context.addInitScript(({ earlyLod, smokeTrial, fenceTrial }) => {
+    if (sharedTimeline) await context.addInitScript(installSharedMapTimeline);
+    await context.addInitScript(({ earlyLod, smokeTrial, fenceTrial, reflectionMode }) => {
       if (smokeTrial || fenceTrial) {
         let state = 12531;
         Math.random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32);
@@ -197,9 +204,9 @@ async function walk(origin, variant, run, actorCount) {
       localStorage.setItem("voidcrew.graphics", JSON.stringify({
         particleQuality: smokeTrial ? 1 : fenceTrial ? 0.25 : 0, wallDetail: earlyLod ? 32 : 16,
         pixelRatioCap: smokeTrial ? 1.5 : earlyLod || fenceTrial ? 1 : 0.5, particleEvery: smokeTrial ? 1 : 3,
-        viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: fenceTrial ? 0 : 1, reflectionMode: "off",
+        viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: fenceTrial ? 0 : 1, reflectionMode,
       }));
-    }, { earlyLod: earlyGrassLod, smokeTrial: fullViewport, fenceTrial: fences });
+    }, { earlyLod: earlyGrassLod, smokeTrial: fullViewport, fenceTrial: fences, reflectionMode: fenceReflections });
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return url.origin === sharedStoreOrigin ? route.continue() : route.abort();
@@ -214,6 +221,7 @@ async function walk(origin, variant, run, actorCount) {
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
     if (fenceMapPath) url.searchParams.set("shared", "off");
+    if (fenceReflections !== "off") url.searchParams.set("roomCaptureHeight", "eye");
     if (npc) {
       url.searchParams.set("play", "on");
       url.searchParams.set("seed", "12531");
@@ -242,7 +250,7 @@ async function walk(origin, variant, run, actorCount) {
       : smoke ? [...Array(5).fill("w"), ...Array(5).fill("s")]
       : propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
     const actorTrial = npc ? await measureActors(page, route, actorCount, variant) : undefined;
-    const fenceTrial = fences ? await measureFences(page) : undefined;
+    const fenceTrial = sharedTimeline ? await measureSharedMapTimeline(page) : fences ? await measureFences(page) : undefined;
     for (const key of npc || (fences && fenceMapPath) ? [] : route) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
@@ -307,7 +315,7 @@ function edits(origin) {
   });
 }
 
-const variants = fireFixed ? ["fixed"] : fireSplit ? ["flames", "smoke", "smoke", "flames"] : ["before", "after", "after", "before"];
+const variants = sharedTimeline ? ["after"] : fireFixed ? ["fixed"] : fireSplit ? ["flames", "smoke", "smoke", "flames"] : ["before", "after", "after", "before"];
 const cases = (npcTimeline ? [80] : npc ? [8, 80] : [undefined]).flatMap(actorCount => variants.map(variant => ({ actorCount, variant })));
 for (const [index, { actorCount, variant }] of cases.entries()) {
   const server = await createServer({
@@ -317,6 +325,7 @@ for (const [index, { actorCount, variant }] of cases.entries()) {
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
+        if (sharedTimeline) return sharedMapTimelineOverlay(source, id);
         if (npc) return actorPerformanceOverlay(source, id, npcTimeline);
         if (fire && !fireSmokeLod && variant !== "before" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
           const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
