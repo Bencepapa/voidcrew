@@ -453,7 +453,7 @@ kapcsoló mögött marad.
 
 ### A lángok kirajzolásának költsége
 
-A `node scripts/performance-viewport-ab.mjs --fire` a nyitott Fantasy
+A `720114a` commitban lévő `node scripts/performance-viewport-ab.mjs --fire` a nyitott Fantasy
 tesztpályán 12 tűzforrást használ, rögzített seeddel. Azonos, 14 lépéses
 útvonal, ABBA sorrend, hardveres Chrome, RX 580 és 800×630 pixeles vászon.
 A benchmark a tűzből képződő füstöt mindkét ágban kikapcsolja. A kontrollban
@@ -469,3 +469,25 @@ a lángok láthatósága ki van kapcsolva, a fények és a részecskeszimuláci�
 A lángok egy draw callt és a rögzített nézetekben 784–832 háromszöget
 adtak hozzá. A 0,11–0,12 ms-os GPU-többlet ezen a jeleneten nem indokol
 látható sűrűségcsökkentést.
+
+### Teljes tűzeffekt egy sűrű jelenetben
+
+A jelenlegi `node scripts/performance-viewport-ab.mjs --fire` egy 10×10-es
+bejárható Fantasy terület minden cellájába tűzforrást helyez. Forrásonként
+hat lángpamacs tölti meg egyenletesen a meglévő 600-as keretet. A tűz
+összesen 300 füstpamacsot is előállít. Azonos seeddel, ABBA sorrendben,
+nyolc előre- és hat hátralépéssel mértünk RX 580-on, 800×630-as vásznon.
+A kontrollágban mindkét részecskeréteg láthatatlanná válik. A szimuláció
+és a tűz fénye mindkét ágban fut.
+
+| Mérés | Tűz és füst | Részecskerajzolás kikapcsolva |
+| --- | ---: | ---: |
+| Viewport GPU-medián | 2,50–2,71 ms | 0,77–0,79 ms |
+| Viewport GPU p95 | 3,22–3,32 ms | 0,82–0,83 ms |
+| Képkockaköz mediánja | 16,7 ms | 16,7 ms |
+| Képkockaköz p95 | 50,1 ms | 50,0 ms |
+
+A teljes effekt GPU-többlete a két mérési párban 1,73 és 1,92 ms volt.
+Az útvonal végén 900 részecske két draw callban rajzolódott ki. A korábbi,
+12 forrásos próba a lángokat önmagukban vizsgálta. A két jelenet eltérő
+sűrűsége miatt az eredményekből nem számítható ki külön a füst költsége.

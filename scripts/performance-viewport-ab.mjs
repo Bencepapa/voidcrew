@@ -39,9 +39,15 @@ const grassFixture = earlyGrassLod || snow || fire ? {
   render: { ambientIntensity: 1.3, skyDomeIntensity: 2, bobEnabled: false, reliefMode: "smooth" },
   ...(snow ? { weather: { type: "snow", intensity: 2, wind: [0, 0], snowCover: 0.4 } } : {}),
   ...(fire ? {
+    name: "Dense fire benchmark",
+    start: { x: 5, y: 10, facing: "N" },
+    layout: ["W".repeat(12), ...Array(10).fill("W..........W"), "W".repeat(12)],
     props: [],
-    smokes: [8, 10, 12, 14, 16, 18].flatMap(y => [14, 18].map(x =>
-      ({ x, y, pos: [0, 0.15, 0], fire: true, density: 2, size: 1.5 }))),
+    // Six flames per source fill the stock 600-puff budget evenly.
+    smokes: Array.from({ length: 100 }, (_, index) => ({
+      x: index % 10 + 1, y: Math.floor(index / 10) + 1, pos: [0, 0.15, 0],
+      fire: true, density: 0.23, size: 1.5,
+    })),
   } : {}),
 } : undefined;
 const engineering = smoke ? JSON.parse(readFileSync("src/maps/scifi/deck2-engineering.json", "utf8")) : undefined;
@@ -132,7 +138,8 @@ async function walk(origin, variant, run) {
       const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
       window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
     });
-    const route = smoke ? [...Array(5).fill("w"), ...Array(5).fill("s")]
+    const route = fire ? [...Array(8).fill("w"), ...Array(6).fill("s")]
+      : smoke ? [...Array(5).fill("w"), ...Array(5).fill("s")]
       : propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
     for (const key of route) {
       await page.keyboard.press(key);
@@ -188,13 +195,10 @@ for (const [index, variant] of ["before", "after", "after", "before"].entries())
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
-        if (fire && id.endsWith("/src/render/viewport/smokeFire.ts")) {
-          const fireSmoke = /(fireEmitters\.set\(index, \{ \.\.\.emitter, \.\.\.fireLight\(spec\) \}\);\s*)return \[\{[^]*?\}\];/;
-          assert(fireSmoke.test(source), "Fire smoke hook moved");
-          const withoutSmoke = source.replace(fireSmoke, "$1return [];");
+        if (fire && variant === "after" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
           const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
-          assert(withoutSmoke.includes(update), "Fire drawing hook moved");
-          return { code: variant === "after" ? withoutSmoke.replace(update, update + "\n      fire.mesh.visible = false;") : withoutSmoke, map: null };
+          assert(source.includes(update), "Fire drawing hook moved");
+          return { code: source.replace(update, update + "\n      fire.mesh.visible = smoke.mesh.visible = false;"), map: null };
         }
         if (variant !== "before") return;
         for (const [file, content] of historical) {
