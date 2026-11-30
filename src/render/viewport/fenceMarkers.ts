@@ -52,12 +52,16 @@ export function createFenceMarkers({ geometries, reliefDepth, editModeRef }: Fen
   // The floor marks of the pieces built (by prop index), and the piece each belongs to: in the scene only
   // while editing (a hidden mesh would still be hit by the shots' rays)
   const fenceMarkers = new Map<number, { marker: THREE.Object3D; owner: THREE.Object3D }>();
+  let editing = editModeRef.current;
+  function syncMarker(marker: THREE.Object3D, owner: THREE.Object3D, want: boolean) {
+    if (want && marker.parent !== owner) owner.add(marker);
+    else if (!want && marker.parent) marker.parent.remove(marker);
+  }
   function syncFenceMarkers() {
     const want = editModeRef.current;
-    for (const { marker, owner } of fenceMarkers.values()) {
-      if (want && marker.parent !== owner) owner.add(marker);
-      else if (!want && marker.parent) marker.parent.remove(marker);
-    }
+    if (want === editing) return;
+    editing = want;
+    for (const { marker, owner } of fenceMarkers.values()) syncMarker(marker, owner, want);
   }
 
   function buildFenceMarker(spec: FenceModelSpec) {
@@ -79,9 +83,11 @@ export function createFenceMarkers({ geometries, reliefDepth, editModeRef }: Fen
 
   function syncFenceMarker(index: number, prop: THREE.Object3D) {
     const marker = prop.getObjectByName("fenceMarker");
-    if (marker) fenceMarkers.set(index, { marker, owner: prop });
+    if (marker) {
+      fenceMarkers.set(index, { marker, owner: prop });
+      syncMarker(marker, prop, editModeRef.current);
+    }
     else fenceMarkers.delete(index);
-    syncFenceMarkers();
   }
 
   function dispose() {

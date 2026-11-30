@@ -130,6 +130,7 @@ export function createPropScene(deps: {
       const old = propObjects.get(index);
       if (old) {
         propShadowMesh(old)?.material.dispose();
+        removePropWires(old);
         group.remove(old);
         const at = billboardProps.indexOf(old);
         if (at >= 0) billboardProps.splice(at, 1);
@@ -143,7 +144,7 @@ export function createPropScene(deps: {
       if (PROP_TYPES[now.prop].kind === "operable") syncOperables(false);
       // (a fence's floor mark: shown while editing)
       fences.syncFenceMarker(index, prop);
-      refreshPropWires();
+      addCurrentPropWires(prop);
     }).catch((err) => console.error("Prop build failed:", err));
   }
   function buildProps(m: GameMap) {
@@ -168,6 +169,7 @@ export function createPropScene(deps: {
     propsVersion++;
     for (const obj of propObjects.values()) {
       propShadowMesh(obj)?.material.dispose();
+      removePropWires(obj);
       group.remove(obj);
     }
     propObjects.clear();
@@ -212,33 +214,39 @@ export function createPropScene(deps: {
     picked: new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }),
     extent: new THREE.LineBasicMaterial({ color: 0x8a8f99, depthTest: false, transparent: true, opacity: 0.5 }),
   };
+  function removePropWires(prop: THREE.Object3D) {
+    const wires = prop.getObjectByName("propEditWires");
+    if (!wires) return;
+    prop.remove(wires);
+    wires.traverse((obj) => (obj as THREE.LineSegments).geometry?.dispose());
+  }
   function refreshPropWires() {
     for (const prop of propObjects.values()) {
-      const old = prop.getObjectByName("propEditWires");
-      if (!old) continue;
-      prop.remove(old);
-      old.traverse((o) => (o as THREE.LineSegments).geometry?.dispose());
+      removePropWires(prop);
+      addCurrentPropWires(prop);
     }
+  }
+  function addCurrentPropWires(prop: THREE.Object3D) {
+    if (!editModeRef.current) return;
     const { name, part } = propEdit.get();
     const type = name ? PROP_TYPES[name] : undefined;
-    if (!editModeRef.current || !type) return;
+    if (!type || prop.userData.propType !== name) return;
     const lift = (type.kind === "views" || type.kind === "panel" ? (type.elevation ?? 0) : 0) * wallHeight;
     const box = (min: number[], max: number[], mat: THREE.LineBasicMaterial) => {
-      const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(max[0] - min[0], (max[1] - min[1]) * wallHeight, max[2] - min[2]));
+      const bounds = new THREE.BoxGeometry(max[0] - min[0], (max[1] - min[1]) * wallHeight, max[2] - min[2]);
+      const geo = new THREE.EdgesGeometry(bounds);
+      bounds.dispose();
       const lines = new THREE.LineSegments(geo, mat);
       lines.position.set((min[0] + max[0]) / 2, ((min[1] + max[1]) / 2) * wallHeight + lift, (min[2] + max[2]) / 2);
       lines.renderOrder = 10;
       return lines;
     };
     const [length, height, depth] = type.size;
-    for (const prop of propObjects.values()) {
-      if (prop.userData.propType !== name) continue;
-      const wires = new THREE.Group();
-      wires.name = "propEditWires";
-      wires.add(box([-length / 2, 0, -depth / 2], [length / 2, height, depth / 2], wireMats.extent));
-      if (type.kind === "views") type.parts.forEach((p, i) => wires.add(box(p.min, p.max, i === part ? wireMats.picked : wireMats.part)));
-      prop.add(wires);
-    }
+    const wires = new THREE.Group();
+    wires.name = "propEditWires";
+    wires.add(box([-length / 2, 0, -depth / 2], [length / 2, height, depth / 2], wireMats.extent));
+    if (type.kind === "views") type.parts.forEach((p, i) => wires.add(box(p.min, p.max, i === part ? wireMats.picked : wireMats.part)));
+    prop.add(wires);
   }
   propWiresRef.current = refreshPropWires;
 
@@ -248,7 +256,7 @@ export function createPropScene(deps: {
     if (propWiresRef.current === refreshPropWires) propWiresRef.current = null;
     for (const prop of propObjects.values()) {
       propShadowMesh(prop)?.material.dispose();
-      prop.getObjectByName("propEditWires")?.traverse((o) => (o as THREE.LineSegments).geometry?.dispose());
+      removePropWires(prop);
     }
     for (const mat of Object.values(wireMats)) mat.dispose();
   }

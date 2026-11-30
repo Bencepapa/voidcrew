@@ -128,4 +128,5 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 ## Következő kérések / megjegyzések
 - Törlés (Supabase) és automatikus mentés visszaállítása, a bolt/közzététel (H4/H5) még nincs tesztelve.
 - Lehetséges utómunka: az Asset Manager bezárási figyelmeztetése csak a textúra-piszkozatokat számolja; a `bolt-ablak.svg` az egyszerű bolt-módra.
+- [ ] **Kerítések és növényzet mobilon.** Chrome-ban, Alacsony grafikán nyisd meg a sok kerítést és rétegelt kerítésnövényt tartalmazó pályát. A kezdőnézetben figyeld egy percig az FPS-t, majd járd be a növényes részt. Várt eredmény: a betöltés után nem esik tartósan nullára az FPS, a vezérlés reagál. Szerkesztőben ellenőrizd, hogy a kerítésjelölők belépéskor megjelennek, áthelyezés után követik az elemet, kilépéskor eltűnnek.
 - [x] **Sokszög/csillag: textúra átfutása.** Asset Manager → saját prop → Forma: Sokszög / csillag, 6 oldal, 40% behúzás, „Textúra átfutása” = 3. Várt: egy kép három oldalon fut át (a behúzás miatti fél lapok egy oldalnak számítanak), a B textúra a következő három oldalon; 0-nál minden lapon a teljes kép, mint eddig; a pályára rakott példány ugyanígy néz ki.
