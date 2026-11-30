@@ -14,9 +14,10 @@ const earlyGrassLod = process.argv[2] === "--grass-lod";
 const grass = earlyGrassLod || process.argv[2] === "--grass";
 const smoke = process.argv[2] === "--smoke";
 const snow = process.argv[2] === "--snow";
-const propTrial = crates || grass || smoke || snow;
+const fire = process.argv[2] === "--fire";
+const propTrial = crates || grass || smoke || snow || fire;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
-assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash, --crates, --crate-matrices, --grass, --grass-lod, --smoke or --snow");
+assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash or a named performance scenario");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
 const changed = execFileSync("git", ["diff", "--name-only", baseline, "HEAD"], { encoding: "utf8" }).trim().split(/\r?\n/)
   .filter(file => file.startsWith("src/") && !file.endsWith(".test.ts"));
@@ -27,16 +28,21 @@ for (const file of changed) {
   }
 }
 
-const world = grass || snow ? "fantasy" : "scifi";
-const map = smoke ? "deck2-engineering" : grass || snow ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
+const world = grass || snow || fire ? "fantasy" : "scifi";
+const map = smoke ? "deck2-engineering" : world === "fantasy" ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
-const grassFixture = earlyGrassLod || snow ? {
+const grassFixture = earlyGrassLod || snow || fire ? {
   ...JSON.parse(readFileSync("src/maps/fantasy/grass-instancing-test.json", "utf8")),
   start: { x: 16, y: 20, facing: "N" },
   showTitle: false,
   textures: { wall: "fantasywall1", floor: "fantasyfloor1", ceiling: "sky" },
   render: { ambientIntensity: 1.3, skyDomeIntensity: 2, bobEnabled: false, reliefMode: "smooth" },
   ...(snow ? { weather: { type: "snow", intensity: 2, wind: [0, 0], snowCover: 0.4 } } : {}),
+  ...(fire ? {
+    props: [],
+    smokes: [8, 10, 12, 14, 16, 18].flatMap(y => [14, 18].map(x =>
+      ({ x, y, pos: [0, 0.15, 0], fire: true, density: 2, size: 1.5 }))),
+  } : {}),
 } : undefined;
 const engineering = smoke ? JSON.parse(readFileSync("src/maps/scifi/deck2-engineering.json", "utf8")) : undefined;
 const smokeFixture = engineering && {
@@ -80,7 +86,7 @@ function walkProbe() {
 async function walk(origin, variant, run) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
-    const particles = smoke || snow;
+    const particles = smoke || snow || fire;
     const context = await browser.newContext({ viewport: particles ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
     await context.addInitScript(walkProbe);
     await context.addInitScript(({ earlyLod, smokeTrial }) => {
@@ -109,7 +115,7 @@ async function walk(origin, variant, run) {
     const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
     if (particles) {
       url.searchParams.set("seed", "12531");
-      if (variant === "after") url.searchParams.set(smoke ? "smokeDistanceLod" : "snowDistanceLod", "1");
+      if (variant === "after" && !fire) url.searchParams.set(smoke ? "smokeDistanceLod" : "snowDistanceLod", "1");
     }
     if (grass && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "grassInstances", "1");
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
@@ -117,8 +123,8 @@ async function walk(origin, variant, run) {
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
-    const shots = snow ? process.env.VOID_SNOW_SHOTS : smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
-    const shotName = snow ? "snow-lod" : smoke ? "smoke-lod" : "grass-lod";
+    const shots = fire ? process.env.VOID_FIRE_SHOTS : snow ? process.env.VOID_SNOW_SHOTS : smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
+    const shotName = fire ? "fire-cost" : snow ? "snow-lod" : smoke ? "smoke-lod" : "grass-lod";
     if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-start.png`) });
     const startDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
@@ -182,6 +188,14 @@ for (const [index, variant] of ["before", "after", "after", "before"].entries())
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
+        if (fire && id.endsWith("/src/render/viewport/smokeFire.ts")) {
+          const fireSmoke = /(fireEmitters\.set\(index, \{ \.\.\.emitter, \.\.\.fireLight\(spec\) \}\);\s*)return \[\{[^]*?\}\];/;
+          assert(fireSmoke.test(source), "Fire smoke hook moved");
+          const withoutSmoke = source.replace(fireSmoke, "$1return [];");
+          const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
+          assert(withoutSmoke.includes(update), "Fire drawing hook moved");
+          return { code: variant === "after" ? withoutSmoke.replace(update, update + "\n      fire.mesh.visible = false;") : withoutSmoke, map: null };
+        }
         if (variant !== "before") return;
         for (const [file, content] of historical) {
           if (id.endsWith(`/${file}`)) return { code: content, map: null };

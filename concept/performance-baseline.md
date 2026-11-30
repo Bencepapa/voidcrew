@@ -450,3 +450,22 @@ pelyhek megközelítőleg felét. A teljesen átlátszó pelyhek lapjai összecs
 A távoli hó ritkább, a közeli havazás megmarad. A GPU-mediánok átfedik
 egymást, a p95 két ismétlésben erősen ingadozott. A próba fejlesztői
 kapcsoló mögött marad.
+
+### A lángok kirajzolásának költsége
+
+A `node scripts/performance-viewport-ab.mjs --fire` a nyitott Fantasy
+tesztpályán 12 tűzforrást használ, rögzített seeddel. Azonos, 14 lépéses
+útvonal, ABBA sorrend, hardveres Chrome, RX 580 és 800×630 pixeles vászon.
+A benchmark a tűzből képződő füstöt mindkét ágban kikapcsolja. A kontrollban
+a lángok láthatósága ki van kapcsolva, a fények és a részecskeszimuláció futnak.
+
+| Mérés | Lángokkal | Lángok nélkül |
+| --- | ---: | ---: |
+| Viewport GPU-medián | 0,80–0,81 ms | 0,69 ms |
+| Viewport GPU p95 | 0,91 ms | 0,82 ms |
+| Képkockaköz mediánja | 16,7 ms | 16,7 ms |
+| Képkockaköz p95 | 50,1 ms | 50,0 ms |
+
+A lángok egy draw callt és a rögzített nézetekben 784–832 háromszöget
+adtak hozzá. A 0,11–0,12 ms-os GPU-többlet ezen a jeleneten nem indokol
+látható sűrűségcsökkentést.
