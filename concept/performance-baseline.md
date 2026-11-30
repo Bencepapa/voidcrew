@@ -721,3 +721,60 @@ A kötegelt futásban hét textúra érkezett a közös frissítésben. A
 későbbi álló ablakban egyetlen 50 ms-os képkockaköz sem volt, mozgáskor
 22 ilyen szünet maradt. Változatonként egy hardveres asztali Chrome-futás
 készült mobil méretű nézetben. A telefonos ellenőrzés külön lépés.
+
+## Az optimalizálási kör visszamérése
+
+### Együttes fejlesztői kapcsolók
+
+Indulhat a visszamérés a már elkészült javításokkal és a kísérleti
+kapcsolókkal. Két összevetés kell ugyanazon a beállításon és útvonalon:
+
+1. Rögzített korábbi commit → jelenlegi commit, minden kísérleti kapcsoló
+   kikapcsolva. A pályaadatokat és a megosztott assetek revízióit rögzítsük.
+   A korábbi viewport-összevetés hivatkozási pontja `60141d3`.
+2. Jelenlegi commit, kapcsolók kikapcsolva → ugyanaz a commit, kapcsolók
+   bekapcsolva. Ez adja a fejlesztői kísérletek együttes hatását.
+
+Az együttes próba kapcsolói:
+
+```text
+crateInstances=1&grassInstances=1&earlyGrassLod=1&smokeDistanceLod=1&fireSmokeDistanceLod=1&snowDistanceLod=1
+```
+
+A terhelést legalább két rögzített jelenet adja. A raktárban az ismételt
+ládák az instancinget terhelik. A Fantasy jelenetben egyszerre legyen
+sűrű fű, havazás, önálló füst és füstölő tűz. A láng mindkét változatban
+maradjon látható. Az önálló füst ritkítása a tűz füstjét is lefedi, ezért
+a külön tűzfüstkapcsoló hatását csak elkülönített futásból lehet kiolvasni.
+A füves és ládás instancinghez a tükröződést ki kell kapcsolni.
+
+Az indulást, a bemelegedett álló nézetet és a bejárást külön mérjük.
+Jelenetenként váltakozó ABBA sorrend, azonos Chrome, GPU, seed, felbontás
+és bejárás. Rögzítendő a képkockaköz p50/p95, az 50 ms fölötti szünetek
+száma, a viewport CPU- és GPU-ideje, a draw call és a háromszögszám.
+A fű LOD-váltását és a részecskék láthatóságát mozgás közben is
+ellenőrizzük. A kiadási alapbeállítás döntéséhez a mobilos eredmény is kell.
+
+### Ház melletti tócsa a „Temető és erdő” pályán
+
+Rögzített nézőpontból és rövid, azonos útvonalon mérjük a **Ki**,
+**Cubemap** és **Cubemap + SSR** módot. Az első felvétel és szűrés
+tüskéit külön jegyezzük fel a már kész cubemap mellett futó képkockáktól.
+Számoljuk az újrafelvételeket, és külön mérjük az SSR szín- és
+mélység-előmenetét. Mobilon a képkockaköz mellett a WebGL-környezet
+elvesztését is jegyezzük fel.
+
+A meglévő `roomCaptureHeight=eye` félblokkos magasság legyen az első
+vizuális összevetés. Ha a vízszintes távolság miatt továbbra is pontatlan
+a tükörkép, nyílt terepen próbáljunk egy félblokkos felvételi pontot
+a tócsa közelében, közös cubemappel az egymáshoz közeli tócsákhoz.
+Mérjük meg, változik-e a felvételek száma és a képkockaidő.
+
+### Későbbi célzott vizsgálatok
+
+Az NPC-próba nyitott kérdése, hogy mennyit tesz hozzá a teljes App
+frissítése az aktív NPC-k okozta tüskékhez. A szimuláció változatlan
+futtatása mellett külön mérhető a React-értesítés ritkítása. A közeli
+NPC-k térbeli indexét és a relief előállításának leválasztását akkor
+vegyük elő, ha az új visszamérés ezeken az útvonalakon mutat számottevő
+költséget.
