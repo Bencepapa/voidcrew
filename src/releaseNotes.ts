@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     version: 5,
     date: "2026-11-28",
     items: [
+      { title: "Kísérleti grafika és FPS-számláló", text: "A Hibakeresés Kísérleti részében kapcsolhatók a renderelési próbák és a játéktér FPS-számlálója." },
+      { title: "Összecsukott assetfa", text: "Az assetfa zárt csoportokkal indul, és keresésen kívül egyszerre egy csoportot tart nyitva." },
       { title: "Kevesebb megakadás megosztott pályákon", text: "Az egyszerre készülő automatikus textúratérképek együtt frissítik a jelenetet." },
       { title: "Tükröződés a másolt statisztikában", text: "A másolt teljesítményadatokban a grafikai tükröződés és a tócsák SSR-módja is szerepel." },
       { title: "Tükröződés a grafikai beállításokban", text: "Az Alacsony profil kikapcsolja a tükröződést, a Közepes cubemapot, a Magas és az Ultra cubemapot és képernyőtéri tócsatükröződést használ. A mód külön is választható." },

@@ -1,5 +1,9 @@
 # Render experiments and profiling switches
 
+**Debug → Experimental** exposes the six render experiments and the FPS
+overlay. The controls apply to the current page session. Changing a render
+experiment rebuilds the viewport so it can update its geometry and effects.
+
 Append these query parameters to a local development URL. Use `&` to combine
 them. Each link below uses the default Vite port. Set **Debug → Graphics →
 Reflections** to **Off** for the crate and grass A/B trials. The benchmark

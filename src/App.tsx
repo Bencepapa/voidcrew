@@ -99,6 +99,7 @@ import { DIR_VECTOR, behindOf, rightOf } from "./game/movement";
 import { fireLightColor, generateLights, ownCeilingLight } from "./game/lights";
 import type { EditSurface, EditTool, Rect, TextureLayer } from "./editor/mapEdits";
 import { paintFace } from "./editor/mapEdits";
+import { FpsCounter } from "./components/RenderExperimentControls";
 import { doorTextureIds } from "./game/doorTextures";
 import { isTextureSetId } from "./render/textureSets";
 import { eraseRoof, eraseRoofGroup, paintRoof, roofFootprint, roofGroupFor, setRoofDetached } from "./editor/roofEdits";
@@ -3279,6 +3280,7 @@ export default function App() {
           {(phase === "run" || editMode) && viewport}
           {joysticks}
           {overlays}
+          <FpsCounter fps={stats?.fps} />
         </div>
 
         <div className="absolute top-2 left-2 flex gap-1 pointer-events-none portrait:right-12 landscape:w-52 landscape:max-w-[48vw] landscape:flex-col">
@@ -3418,6 +3420,7 @@ export default function App() {
           {(phase === "run" || editMode) && viewport}
           {joysticks}
           {overlays}
+          <FpsCounter fps={stats?.fps} />
           {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap} onMapProps={() => selectOnly(null)} shared={<div className="flex flex-wrap gap-2">{sharedConfigured && <SharedEditor key={map.world} map={map} openMap={openMap} changed={() => setEdits(n => n + 1)} />}<AssetManager reliefMode={settings.reliefMode} reliefDepth={map.reliefDepth ?? settings.reliefDepth} wallDetail={settings.wallDetail} /></div>} compact={compact} hint={areaClip.hint} />}
         </div>
 

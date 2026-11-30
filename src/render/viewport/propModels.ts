@@ -10,6 +10,7 @@ import type { ReliefUvWindow } from "../reliefUvWindow";
 import { buildRoofGeometry } from "../roofMesh";
 import { isTextureSetId, TEXTURE_SETS, textureFolder, type TextureSetId } from "../textureSets";
 import { textureTuning } from "../textureTuning";
+import { experimentMode } from "../renderExperiments";
 import { PROP_COARSE } from "./constants";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { buildFoliage } from "./foliageMesh";
@@ -45,7 +46,7 @@ export function createPropModels(deps: {
   cavity: { value: number };
 }) {
   const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
-  const earlyGrassLod = import.meta.env.DEV && new URLSearchParams(location.search).get("earlyGrassLod") === "1";
+  const earlyGrassLod = experimentMode("earlyGrassLod") === "1";
 
   // A fence or block piece's model: its faces - upright relief cutouts, as the panels' (front and mirrored
   // back, so it looks the same from both sides; a block's outer sides only), and flat caps - laid out round

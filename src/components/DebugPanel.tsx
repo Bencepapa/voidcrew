@@ -17,6 +17,7 @@ import { storyEnabled } from "../game/story/storyRuntime";
 import { PlayToggle } from "./PlayToggle";
 import { StoryDebugSection } from "./StoryDebugSection";
 import { AudioProbeSection } from "./AudioProbeSection";
+import { RenderExperimentControls } from "./RenderExperimentControls";
 import { parsePostText, postToText } from "../render/postSettingsStore";
 import { SoundSection } from "./SoundSection";
 import { SharedCacheDebugSection } from "./SharedCacheDebugSection";
@@ -777,6 +778,7 @@ export function DebugPanel({
           </>,
         )}
 
+      {section(t("debug.experiments"), <RenderExperimentControls />)}
       {stats &&
         section(
           t("debug.stats"),

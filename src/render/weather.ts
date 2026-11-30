@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Weather } from "../game/types";
+import { experimentMode } from "./renderExperiments";
 
 export interface WeatherColumn { floor: number; ceiling: number; open: boolean; valid: boolean }
 const SIZE = 32;
@@ -62,8 +63,7 @@ metalnessFactor = mix(metalnessFactor, max(metalnessFactor, 0.18), weatherWet);
 }
 
 export function createWeather(quality = 1, surface = createWeatherUniforms()) {
-  const snowDistanceLod = import.meta.env.DEV && typeof location !== "undefined" &&
-    new URLSearchParams(location.search).get("snowDistanceLod") === "1";
+  const snowDistanceLod = experimentMode("snowDistanceLod") === "1";
   const capacity = Math.round(12000 * Math.max(0, Math.min(2, quality)));
   const geometry = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(1, 1);

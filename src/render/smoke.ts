@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { LightGridUniforms } from "./lightGrid";
+import { experimentMode } from "./renderExperiments";
 
 // Smoke: each emitter lets out soft puffs that rise, widen and fade - a
 // leaking pipe, a smouldering console - or blows them out some way first (a
@@ -285,10 +286,8 @@ const CORNERS: [number, number][] = [
 // (`fire`: flames instead - see FIRE_PUFFS)
 // (`quality`: how many puffs, relative to the full amount - the player's graphics setting)
 export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, world?: SmokeWorld, { fire = false, quality = 1 } = {}): Smoke {
-  const distanceLod = import.meta.env.DEV && !fire && typeof location !== "undefined" &&
-    new URLSearchParams(location.search).get("smokeDistanceLod") === "1";
-  const fireSmokeLod = import.meta.env.DEV && !fire && typeof location !== "undefined" &&
-    new URLSearchParams(location.search).get("fireSmokeDistanceLod") === "1";
+  const distanceLod = !fire && experimentMode("smokeDistanceLod") === "1";
+  const fireSmokeLod = !fire && experimentMode("fireSmokeDistanceLod") === "1";
   const puffs: Puff[] = [];
   const perEmitter = fire ? FIRE_PUFFS : PUFFS;
   const count = Math.min(MAX_PUFFS, emitters.reduce((n, e) => n + Math.max(1, Math.round(perEmitter * e.density * quality)), 0));

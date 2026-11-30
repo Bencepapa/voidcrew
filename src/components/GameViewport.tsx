@@ -20,7 +20,8 @@ import { createPointerInput } from "../render/viewport/pointerInput";
 import { createSelectionBox } from "../render/viewport/selectionBox";
 import { createTopdownControls } from "../render/viewport/topdownControls";
 import { observeViewportSize } from "../render/viewport/viewportResize";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { experimentMode, renderExperimentVersion, subscribeRenderExperiments } from "../render/renderExperiments";
 import * as THREE from "three";
 import { prepareRaycastsGradually } from "../render/bvh";
 import type { SmokeBody } from "../render/smoke";
@@ -185,6 +186,7 @@ export function GameViewport({
   takenItems,
   spills,
 }: GameViewportProps) {
+  const experiments = useSyncExternalStore(subscribeRenderExperiments, renderExperimentVersion);
   const lootRef = useRef({ lootedProps, takenItems, spills });
   lootRef.current = { lootedProps, takenItems, spills };
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1220,11 +1222,10 @@ export function GameViewport({
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
     });
     const { propObjects, markedProps, billboardProps, applyProps } = propScene;
-    const crateMode = import.meta.env.DEV && !doorPreview
-      ? new URLSearchParams(location.search).get("crateInstances") : null;
+    const crateMode = !doorPreview ? experimentMode("crateInstances") : null;
     const crateInstances = crateMode === "1" || crateMode === "always-upload"
       ? createCrateInstances(scene, propObjects, crateMode === "1") : undefined;
-    const grassInstances = import.meta.env.DEV && !doorPreview && new URLSearchParams(location.search).get("grassInstances") === "1"
+    const grassInstances = !doorPreview && experimentMode("grassInstances") === "1"
       ? createGrassInstances(scene, propObjects) : undefined;
 
     // the robots as the smoke feels them (see updateActors)
@@ -1513,6 +1514,7 @@ export function GameViewport({
     settings.lightPool,
     settings.normalMaps,
     settings.particleQuality,
+    experiments,
     settings.floorReliefDepth,
     settings.aoRadius,
     textureVersion,
