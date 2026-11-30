@@ -583,3 +583,32 @@ nagyobbak a mért AI- és GPU-különbségnél. A következő profilban a
 szimulációs tick utáni React-frissítést és a képkockák ütemezését
 érdemes időben egymás mellé tenni, majd bontani az AI-ticken belül a
 közeli NPC-k keresését és a látóvonal-vizsgálatokat.
+
+#### NPC-tick, React és képkockák közös idővonala
+
+A `node scripts/performance-viewport-ab.mjs --npc-timeline` csak a
+80 goblinos ABBA kört futtatja, nyolc másodperces álló kamerás ablakkal.
+A futás időbélyeget rögzít az AI-tick elejére és végére, az NPC-állapot
+Reactnek átadására, a React commitra, illetve a viewport képkocka
+elejére és végére. A 40 ms-os vagy hosszabb képkockaközöknél külön
+jelzi, hány közbe esett tick, állapotátadás vagy commit. A React Profiler renderideje
+az effektek és a böngésző megjelenítési munkája nélkül értendő.
+
+| Nyolc másodperc, álló kamera | Alvó NPC-k | Aktív NPC-k |
+| --- | ---: | ---: |
+| Képkockaköz p95 | 18,3 ms | 53,3 ms |
+| GPU-idő p95 | 2,56–2,57 ms | 2,92 ms |
+| React-commit | 33–34 | 86–88 |
+| Reactnek átadott NPC-állapot | 0 | 68 |
+| Legalább 40 ms-os képkockaköz | 14 | 34–36 |
+| Ebből NPC-állapot átadásával | 0 | 16–17 |
+| Ebből React-committal | 0–2 | 3–4 |
+
+Aktív NPC-knél a hosszú képkockaközökbe eső AI-idő legfeljebb 3,7–5,0 ms,
+az őket megelőző viewport-callback ideje legfeljebb 7,1–13,3 ms volt.
+A React időben széthúzhatja a renderelést, ezért a commit időpontja
+önmagában nem mutatja, melyik képkockák között futott a render munkája.
+Az együttjárás ellenőrzéséhez külön próba kell, amelyben a viewport a
+futó NPC-szimuláció adatait közvetlenül kapja meg, a teljes App pedig
+külön ütemben kapja az NPC-értesítést. A sprite-mozgás és a játékállapot
+azonosságát ebben a próbában is ellenőrizni kell.

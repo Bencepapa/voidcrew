@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
 import { actorPerformanceFixture, actorPerformanceOverlay } from "./actor-performance-fixture.mjs";
+import { summarizeActorTimeline } from "./actor-performance-timeline.mjs";
 import { join } from "node:path";
 
 // Overlay historical source in Vite so both variants share the fixture,
@@ -19,7 +20,8 @@ const fireSplit = process.argv[2] === "--fire-split";
 const fireFixed = process.argv[2] === "--fire-fixed";
 const fireSmokeLod = process.argv[2] === "--fire-smoke-lod";
 const fire = fireSplit || fireFixed || fireSmokeLod || process.argv[2] === "--fire";
-const npc = process.argv[2] === "--npc";
+const npcTimeline = process.argv[2] === "--npc-timeline";
+const npc = npcTimeline || process.argv[2] === "--npc";
 const propTrial = crates || grass || smoke || snow || fire || npc;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
 assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash or a named performance scenario");
@@ -83,7 +85,9 @@ function walkProbe() {
     const start = performance.now();
     try { callback(time); }
     finally {
-      run.cpu.push(performance.now() - start);
+      const end = performance.now();
+      window.__actorPerf?.timeline?.push({ time, start, end });
+      run.cpu.push(end - start);
       if (query) {
         gl.endQuery(ext.TIME_ELAPSED_EXT);
         run.pending.push(query);
@@ -101,23 +105,27 @@ async function measureActors(page, route, actorCount, variant) {
   assert.equal(start.length, actorCount);
   assert.equal(start.filter(actor => actor.dormant).length, active ? 0 : actorCount);
   const position = await page.evaluate(() => window.__voidcrewPos());
-  const reset = () => page.evaluate(() => {
-    window.__actorPerf = { tick: [], visual: [], navigationChecks: 0, navigationMs: 0 };
+  const reset = () => page.evaluate(timeline => {
+    window.__actorPerf = {
+      tick: [], visual: [], navigationChecks: 0, navigationMs: 0,
+      ...(timeline && { timeline: [], ticks: [], commits: [], publications: [] }),
+    };
     const { gl, pending } = window.__walk;
     pending.forEach(query => gl.deleteQuery(query));
     Object.assign(window.__walk, { pending: [], frames: [], cpu: [], gpu: [], last: undefined });
-  });
+  }, npcTimeline);
   const collect = () => page.evaluate(() => ({
     ...window.__actorPerf, frames: window.__walk.frames, gpu: window.__walk.gpu,
   }));
-  const summarize = ({ tick, visual, navigationChecks, navigationMs, frames, gpu }) => {
+  const summarize = ({ tick, visual, navigationChecks, navigationMs, frames, gpu, ...timeline }) => {
     assert(tick.length >= 20 && visual.length >= 30 && gpu.length >= 30, "Expected actor and GPU samples");
     assert(active ? navigationChecks > 0 : navigationChecks === 0, "Expected the selected navigation workload");
     return { ticks: tick.length, tick: quantiles(tick), visual: quantiles(visual),
-      navigationChecks, navigationMs: round(navigationMs), frame: quantiles(frames), gpu: quantiles(gpu) };
+      navigationChecks, navigationMs: round(navigationMs), frame: quantiles(frames), gpu: quantiles(gpu),
+      ...(npcTimeline && { timeline: summarizeActorTimeline(timeline) }) };
   };
   await reset();
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(npcTimeline ? 8000 : 4000);
   const stationary = summarize(await collect());
   await reset();
   for (const key of route) {
@@ -258,7 +266,7 @@ function edits(origin) {
 }
 
 const variants = fireFixed ? ["fixed"] : fireSplit ? ["flames", "smoke", "smoke", "flames"] : ["before", "after", "after", "before"];
-const cases = (npc ? [8, 80] : [undefined]).flatMap(actorCount => variants.map(variant => ({ actorCount, variant })));
+const cases = (npcTimeline ? [80] : npc ? [8, 80] : [undefined]).flatMap(actorCount => variants.map(variant => ({ actorCount, variant })));
 for (const [index, { actorCount, variant }] of cases.entries()) {
   const server = await createServer({
     configLoader: "runner",
@@ -267,7 +275,7 @@ for (const [index, { actorCount, variant }] of cases.entries()) {
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
-        if (npc) return actorPerformanceOverlay(source, id);
+        if (npc) return actorPerformanceOverlay(source, id, npcTimeline);
         if (fire && !fireSmokeLod && variant !== "before" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
           const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
           assert(source.includes(update), "Fire drawing hook moved");

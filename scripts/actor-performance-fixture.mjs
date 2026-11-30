@@ -26,18 +26,29 @@ export function actorPerformanceFixture(count, active) {
 }
 
 // Insert probes in the benchmark server only. Assert every hook still matches.
-export function actorPerformanceOverlay(source, id) {
+export function actorPerformanceOverlay(source, id, timeline = false) {
   function replace(needle, replacement) {
     assert.equal(source.split(needle).length, 2, `Expected one benchmark hook in ${id}: ${needle}`);
     source = source.replace(needle, replacement);
   }
-  if (id.endsWith("/src/App.tsx")) {
+  if (timeline && id.endsWith("/src/main.tsx")) {
+    replace('{editorPerformanceEnabled ? <Profiler id="Editor" onRender={recordEditorReactRender}>{app}</Profiler> : app}',
+      '<Profiler id="NPC" onRender={(_, phase, duration, _base, start, commit) => window.__actorPerf?.commits.push({ phase, duration, start, commit })}>{app}</Profiler>');
+  } else if (id.endsWith("/src/App.tsx")) {
     replace("setImmortalCrew(settings.immortalCrew)", "setImmortalCrew(true)");
     replace("setNoclip(viewSettings.noclip)", "setNoclip(true)");
   } else if (id.endsWith("/src/game/useGameState.ts")) {
     replace("variationRef.current === null, stanceRef.current ?? variationRef.current?.mood.robots).map", 'variationRef.current === null, "hostile").map');
     replace("const stepResult = stepActors(", "const actorTickStart = performance.now();\n      const stepResult = stepActors(");
     replace("// testing: \"Enemies inactive\"", "window.__actorPerf?.tick.push(performance.now() - actorTickStart);\n      // testing: \"Enemies inactive\"");
+    if (timeline) {
+      replace("      setActors(next);", "      window.__actorPerf?.publications.push(performance.now());\n      setActors(next);");
+      replace("window.__actorPerf?.tick.push(performance.now() - actorTickStart);", `if (window.__actorPerf) {
+        const end = performance.now();
+        window.__actorPerf.tick.push(end - actorTickStart);
+        window.__actorPerf.ticks.push({ start: actorTickStart, end });
+      }`);
+    }
   } else if (id.endsWith("/src/game/actors.ts")) {
     replace("const stepY = (to: Vec2, dir: Direction): number | null => {", "const stepYImpl = (to: Vec2, dir: Direction): number | null => {");
     replace("const canStep = (to: Vec2, dir: Direction)", `const stepY = (to: Vec2, dir: Direction) => {
