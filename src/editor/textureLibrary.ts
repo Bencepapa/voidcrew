@@ -14,6 +14,7 @@ import { sharedTexturesChanged } from "../render/sharedTextureEvents";
 import { setSharedTuning, textureTuning, type TextureTuning } from "../render/textureTuning";
 import { autoRecipe, generateAutoMaps } from "./autoMaps";
 import { upgradeCacheKey } from "./derivedCache";
+import { createSharedTextureUpgradeBatch } from "./sharedTextureUpgradeBatch";
 import { idb } from "./idb";
 import { applyTransparency, composeSurface, decode, encode, hasAlpha, splitSurface, type Transparency } from "./imageTools";
 import { draftById, draftId, getDrafts, saveDraft, subscribeDrafts, type MapKey, type MapMode, type MapSlot, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
@@ -346,6 +347,7 @@ interface Upgraded { rev: number; diffuse?: string; normal?: string; depth?: str
 const upgrades = new Map<string, Upgraded>();
 const wanted = new Set<string>();
 const started = new Map<string, number>();
+const publishUpgrades = createSharedTextureUpgradeBatch(bump);
 // the plain diffuse URL of every texture that needs the step, to the texture's id
 const needing = new Map<string, string>();
 
@@ -382,9 +384,10 @@ export function wantSharedUrl(url: string) {
 }
 
 function startUpgrade(info: SharedInfo) {
+  if (!upgradeAuto(info)) return;
   if (started.get(info.id) === info.rev || upgrades.get(info.id)?.rev === info.rev) return;
   started.set(info.id, info.rev);
-  void upgradeShared(info);
+  void publishUpgrades(() => upgradeShared(info));
 }
 
 async function upgradeShared(info: SharedInfo) {
@@ -395,25 +398,36 @@ async function upgradeShared(info: SharedInfo) {
     const key = upgradeCacheKey({ id: info.id, rev: info.rev, transparency: meta.transparency, auto, recipe: autoRecipe.version });
     let derived = await idb.get<Derived>("auto", key).catch(() => undefined);
     if (!derived) {
-      const response = await fetch(fileUrls(info).diffuse);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      derived = await derive(await response.blob(), meta.transparency, auto, `${info.id}:r${info.rev}`);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30_000);
+      let raw: Blob;
+      try {
+        const response = await fetch(fileUrls(info).diffuse, { signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        raw = await response.blob();
+      } finally {
+        clearTimeout(timeout);
+      }
+      derived = await derive(raw, meta.transparency, auto, `${info.id}:r${info.rev}`);
       void idb.put("auto", { diffuse: derived.diffuse, normal: derived.normal, depth: derived.depth }, key).catch(() => {});
     }
-    const current = infos.get(info.id);
-    if (!current || current.rev !== info.rev) return;
-    const url = (b: Blob) => URL.createObjectURL(b);
-    upgrades.set(info.id, {
-      rev: info.rev,
-      ...(derived.diffuse ? { diffuse: url(derived.diffuse) } : {}),
-      ...(auto.normal && derived.normal ? { normal: url(derived.normal) } : {}),
-      ...(auto.depth && derived.depth ? { depth: url(derived.depth) } : {}),
-    });
-    needing.delete(fileUrls(current).diffuse);
-    const base = withUpgrade(current, sharedBaseline(current));
-    baselines.set(info.id, base);
-    if (!draftById(info.id)) registry[info.id] = base;
-    bump();
+    const maps = derived;
+    return () => {
+      const current = infos.get(info.id);
+      if (!current || current.rev !== info.rev) return false;
+      const url = (b: Blob) => URL.createObjectURL(b);
+      upgrades.set(info.id, {
+        rev: info.rev,
+        ...(maps.diffuse ? { diffuse: url(maps.diffuse) } : {}),
+        ...(auto.normal && maps.normal ? { normal: url(maps.normal) } : {}),
+        ...(auto.depth && maps.depth ? { depth: url(maps.depth) } : {}),
+      });
+      needing.delete(fileUrls(current).diffuse);
+      const base = withUpgrade(current, sharedBaseline(current));
+      baselines.set(info.id, base);
+      if (!draftById(info.id)) registry[info.id] = base;
+      return true;
+    };
   } catch {
     // the plain files stay in place; a later want tries again
     if (started.get(info.id) === info.rev) started.delete(info.id);

@@ -701,3 +701,23 @@ tartozó textúraesemények közös közzétételét mérheti. Módonként egy
 futás készült, és a bejárás a pálya kezdőpontja körül zajlott.
 A táblázatból ezért a tócsánál jelentkező tükröződési költség és a
 mobilos összeomlás oka külön nem állapítható meg.
+
+#### Automatikus textúratérképek kötegelt közzététele
+
+Az átfedésben futó feladatok a kész térképeket együtt teszik közzé.
+Az egyik letöltés hibája mellett a többi eredménye közzétehető, és amíg
+a köteg készül, a pálya a már elérhető textúrákkal fut.
+
+Azonos r19-es pályán, útvonalon és kikapcsolt tükröződéssel:
+
+| Mérőszám | Egyedi közzététel | Kötegelt közzététel |
+| --- | ---: | ---: |
+| Első elkészülés utáni újraépítések | 6 | 1 |
+| Első ablak képkockaközének p95-e | 1 325 ms | 104 ms |
+| Későbbi álló ablak képkockaközének p95-e | 966 ms | 22 ms |
+| Bejárás képkockaközének p95-e | 882 ms | 70 ms |
+
+A kötegelt futásban hét textúra érkezett a közös frissítésben. A
+későbbi álló ablakban egyetlen 50 ms-os képkockaköz sem volt, mozgáskor
+22 ilyen szünet maradt. Változatonként egy hardveres asztali Chrome-futás
+készült mobil méretű nézetben. A telefonos ellenőrzés külön lépés.
