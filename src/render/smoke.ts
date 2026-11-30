@@ -10,6 +10,7 @@ import type { LightGridUniforms } from "./lightGrid";
 // light, thin in the dark, shading from one to the other across a puff.
 
 export interface SmokeEmitter {
+  fireSource?: boolean;
   standing?: boolean;
   // opacity in strong light (a factor, 1: as drawn) and what part of it is left in weak light (default DARK_OPACITY)
   opacity?: number;
@@ -286,6 +287,8 @@ const CORNERS: [number, number][] = [
 export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, world?: SmokeWorld, { fire = false, quality = 1 } = {}): Smoke {
   const distanceLod = import.meta.env.DEV && !fire && typeof location !== "undefined" &&
     new URLSearchParams(location.search).get("smokeDistanceLod") === "1";
+  const fireSmokeLod = import.meta.env.DEV && !fire && typeof location !== "undefined" &&
+    new URLSearchParams(location.search).get("fireSmokeDistanceLod") === "1";
   const puffs: Puff[] = [];
   const perEmitter = fire ? FIRE_PUFFS : PUFFS;
   const count = Math.min(MAX_PUFFS, emitters.reduce((n, e) => n + Math.max(1, Math.round(perEmitter * e.density * quality)), 0));
@@ -671,7 +674,7 @@ void main() {
         if (!visible.has(e.cell) || (few && i % FEW_EVERY)) continue;
         const depth = (p.x - view.x) ** 2 + (p.y - view.y) ** 2 + (p.z - view.z) ** 2;
         let opacityScale = 1;
-        if (distanceLod && !few && depth > 9) {
+        if ((distanceLod || (fireSmokeLod && e.fireSource)) && !few && depth > 9) {
           const transition = smooth(Math.min(1, (Math.sqrt(depth) - 3) / 2));
           opacityScale = i % 2 ? 1 - transition : 1 + 0.5 * transition;
           if (!opacityScale) continue;

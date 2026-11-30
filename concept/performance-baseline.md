@@ -513,3 +513,31 @@ szimulációval. A mérés ablakonként 55–56 érvényes GPU-mintát gyűjtöt
 
 A rögzített nézetben a láng önálló GPU-többlete 0,29 ms, a füsté
 2,08–2,14 ms. Ez az eredmény a sűrű jelenet végpontjára vonatkozik.
+
+#### Távolsági ritkítás a tűzből keletkező füstnél
+
+A `node scripts/performance-viewport-ab.mjs --fire-smoke-lod` ugyanazon
+a száz tűzforrásos pályán, ABBA sorrendben méri a ritkítást. Mindkét
+változatban látszanak a lángok és a füst, a fények is aktívak. A
+`fireSmokeDistanceLod=1` kapcsoló három és öt cella között fokozatosan
+ritkítja a tűzből származó füstpamacsokat, öt cellán túl minden második
+pamacsot kihagy a rajzolásból. Az önálló füst megtartja a saját
+beállítását. A bejárás végén két álló kamerás ablak egyenként legalább
+45 érvényes GPU-mintát gyűjt.
+
+Hardveres Chrome, Radeon RX 580, 800 × 630. A GPU-idők a teljes
+jelenet kirajzolására vonatkoznak.
+
+| Mérőszám | Alap | Csak a tűz füstje ritkítva |
+| --- | ---: | ---: |
+| Bejárás, GPU-medián | 2,68–2,73 ms | 2,54–2,55 ms |
+| Bejárás, GPU p95 | 3,26–3,41 ms | 3,03–3,17 ms |
+| Álló kamera, GPU-medián | 3,08–3,34 ms | 2,99–3,11 ms |
+| Álló kamera, GPU p95 | 3,17–3,40 ms | 3,06–3,15 ms |
+| Kirajzolt füstpamacsok a bejárás elején / végén | 297 / 300 | 206 / 234 |
+
+A bejárás GPU-mediánja 0,13–0,19 ms-ot javult. A teljes
+képkockaidő p95-ében nem volt következetes javulás. A végponti képeken
+mindkét módban látszanak a közeli füstpamacsok és a távoli lángok. A
+részecskeanimáció eltérő fázisban volt, ezért a képek vizuális
+tájékozódásra alkalmasak. A ritkítás kísérleti fejlesztői kapcsoló marad.

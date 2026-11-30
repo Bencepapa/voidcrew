@@ -16,7 +16,8 @@ const smoke = process.argv[2] === "--smoke";
 const snow = process.argv[2] === "--snow";
 const fireSplit = process.argv[2] === "--fire-split";
 const fireFixed = process.argv[2] === "--fire-fixed";
-const fire = fireSplit || fireFixed || process.argv[2] === "--fire";
+const fireSmokeLod = process.argv[2] === "--fire-smoke-lod";
+const fire = fireSplit || fireFixed || fireSmokeLod || process.argv[2] === "--fire";
 const propTrial = crates || grass || smoke || snow || fire;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
 assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash or a named performance scenario");
@@ -124,6 +125,7 @@ async function walk(origin, variant, run) {
     if (particles) {
       url.searchParams.set("seed", "12531");
       if (variant === "after" && !fire) url.searchParams.set(smoke ? "smokeDistanceLod" : "snowDistanceLod", "1");
+      if (variant === "after" && fireSmokeLod) url.searchParams.set("fireSmokeDistanceLod", "1");
     }
     if (grass && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "grassInstances", "1");
     if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
@@ -132,7 +134,7 @@ async function walk(origin, variant, run) {
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     await page.waitForTimeout(1_500);
     const shots = fire ? process.env.VOID_FIRE_SHOTS : snow ? process.env.VOID_SNOW_SHOTS : smoke ? process.env.VOID_SMOKE_SHOTS : earlyGrassLod && process.env.VOID_GRASS_SHOTS;
-    const shotName = fire ? "fire-cost" : snow ? "snow-lod" : smoke ? "smoke-lod" : "grass-lod";
+    const shotName = fireSmokeLod ? "fire-smoke-lod" : fire ? "fire-cost" : snow ? "snow-lod" : smoke ? "smoke-lod" : "grass-lod";
     if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-start.png`) });
     const startDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     await page.evaluate(() => {
@@ -165,25 +167,26 @@ async function walk(origin, variant, run) {
       .flatMap(root => root.children.filter(child => child.userData.foliageMesh && child.isLOD))
       .flatMap(lod => lod.levels.map(level => level.distance)))].sort((a, b) => a - b)) : undefined;
     const fixed = [];
-    if (fireFixed) for (const layer of ["none", "flames", "smoke", "both", "both", "smoke", "flames", "none"]) {
-      const samples = await page.evaluate(async layer => {
+    if (fireFixed || fireSmokeLod) for (const layer of fireSmokeLod ? ["both", "both"] : ["none", "flames", "smoke", "both", "both", "smoke", "flames", "none"]) {
+      await page.evaluate(async layer => {
         window.__fireDrawLayer = layer;
         const gl = document.querySelector("canvas").getContext("webgl2");
         const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
         await new Promise(resolve => setTimeout(resolve, 350));
         window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        const { gpu, pending } = window.__walk;
+      }, layer);
+      await page.waitForFunction(() => window.__walk.gpu.length >= 45, undefined, { timeout: 20_000 });
+      const samples = await page.evaluate(() => {
+        const { gl, gpu, pending } = window.__walk;
         delete window.__walk;
         pending.forEach(query => gl.deleteQuery(query));
         return gpu;
-      }, layer);
-      assert(samples.length >= 15, "Expected GPU samples for fixed fire probe");
+      });
       fixed.push({ layer, count: samples.length, gpu: quantiles(samples) });
     }
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
       gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
-      startDraw, endDraw, grassDistances, ...(fireFixed ? { fixed } : {}) };
+      startDraw, endDraw, grassDistances, ...(fireFixed || fireSmokeLod ? { fixed } : {}) };
   } finally {
     await browser.close();
   }
@@ -215,7 +218,7 @@ for (const [index, variant] of variants.entries()) {
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
-        if (fire && variant !== "before" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
+        if (fire && !fireSmokeLod && variant !== "before" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
           const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
           assert(source.includes(update), "Fire drawing hook moved");
           const hide = fireFixed ? `const layer = (window as Window & { __fireDrawLayer?: string }).__fireDrawLayer ?? "both";
