@@ -796,3 +796,27 @@ a 48×48-as tesztpálya és az erőforrások közösek.
 A próbában a szerkesztési visszajelzés ideje csökkent. A bejárás
 képkockaközének p95-e hasonló maradt. A mérés tükröződés nélküli,
 asztali környezetben készült.
+
+### Fejlesztői kapcsolók együtt
+
+A `--combined-crates` és `--combined-fantasy` mód ABBA
+sorrendben futtatja a raktárat és a füves pályát havazással,
+24 tűz- és 24 önálló füstforrással. Hardveres Chrome, RX 580,
+800×630, kikapcsolt tükröződés, azonos billentyűs bejárás.
+
+| Mutató | Kapcsolók ki | Kapcsolók be |
+| --- | ---: | ---: |
+| Raktár, draw call az útvonal végén | 394–398 | 222 |
+| Raktár, viewport CPU p50 | 8,6–8,7 ms | 7,7–8,1 ms |
+| Raktár, képkockaköz p95 | 88,2–88,4 ms | 72,5–88,8 ms |
+| Fantasy, füstpamacs az útvonal végén | 123 | 83–84 |
+| Fantasy, háromszög az útvonal végén | 209 924 | 260 994–260 998 |
+| Fantasy, GPU-idő p95 | 29,35–30,09 ms | 26,97–27,05 ms |
+| Fantasy, képkockaköz p95 | 141,4–157,9 ms | 159,1–161,5 ms |
+
+A képkockaköz mediánja mind a nyolc futásban 18,0–18,1 ms.
+A raktárban csökkent a CPU-idő, de a képkockaköz p95 nyeresége
+nem ismétlődött meg. Fantasyban csökkent a GPU p95 és nőtt a teljes
+képkockaköz p95. A mért csomag egyelőre fejlesztői kapcsolókon marad.
+Ez a kör a bejárást mérte. Mozgás közbeni vizuális és telefonos
+ellenőrzés külön szükséges az alapbeállítás módosításához.

@@ -13,9 +13,11 @@ import { join } from "node:path";
 // Overlay historical source in Vite so both variants share the fixture,
 // dependencies and assets without altering the working tree.
 const matrixReuse = process.argv[2] === "--crate-matrices";
-const crates = matrixReuse || process.argv[2] === "--crates";
+const combinedGrass = process.argv[2] === "--combined-fantasy";
+const combinedCrates = process.argv[2] === "--combined-crates";
+const crates = matrixReuse || combinedCrates || process.argv[2] === "--crates";
 const earlyGrassLod = process.argv[2] === "--grass-lod";
-const grass = earlyGrassLod || process.argv[2] === "--grass";
+const grass = combinedGrass || earlyGrassLod || process.argv[2] === "--grass";
 const smoke = process.argv[2] === "--smoke";
 const snow = process.argv[2] === "--snow";
 const fireSplit = process.argv[2] === "--fire-split";
@@ -49,13 +51,20 @@ for (const file of changed) {
 const world = grass || snow || fire || npc || fences ? "fantasy" : "scifi";
 const map = smoke ? "deck2-engineering" : world === "fantasy" ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
-const grassFixture = earlyGrassLod || snow || fire ? {
+const combined = combinedGrass || combinedCrates;
+const grassFixture = earlyGrassLod || snow || fire || combinedGrass ? {
   ...JSON.parse(readFileSync("src/maps/fantasy/grass-instancing-test.json", "utf8")),
   start: { x: 16, y: 20, facing: "N" },
   showTitle: false,
   textures: { wall: "fantasywall1", floor: "fantasyfloor1", ceiling: "sky" },
   render: { ambientIntensity: 1.3, skyDomeIntensity: 2, bobEnabled: false, reliefMode: "smooth" },
-  ...(snow ? { weather: { type: "snow", intensity: 2, wind: [0, 0], snowCover: 0.4 } } : {}),
+  ...(snow || combinedGrass ? { weather: { type: "snow", intensity: 2, wind: [0, 0], snowCover: 0.4 } } : {}),
+  ...(combinedGrass ? {
+    smokes: Array.from({ length: 48 }, (_, i) => ({
+      x: 10 + i % 12, y: 8 + Math.floor(i / 12) * 3, pos: [0, 0.15, 0],
+      fire: i % 2 === 0, density: 0.23, size: 1.5,
+    })),
+  } : {}),
   ...(fire ? {
     name: "Dense fire benchmark",
     start: { x: 5, y: 10, facing: "N" },
@@ -188,7 +197,7 @@ async function walk(origin, variant, run, actorCount) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
     const particles = smoke || snow || fire;
-    const fullViewport = particles || npc;
+    const fullViewport = particles || npc || combined;
     const context = await browser.newContext({
       viewport: fences ? { width: 360, height: 800 } : fullViewport ? { width: 1280, height: 800 } : { width: 800, height: 560 },
       ...(fences && { deviceScaleFactor: 2, isMobile: true, hasTouch: true }),
@@ -211,7 +220,7 @@ async function walk(origin, variant, run, actorCount) {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return url.origin === sharedStoreOrigin ? route.continue() : route.abort();
       const fixturePath = `/${world}/${map}.json`;
-      if ((propTrial && !earlyGrassLod && !fullViewport && !fences) || !url.pathname.endsWith(fixturePath)) return route.continue();
+      if (combinedCrates || (propTrial && !earlyGrassLod && !fullViewport && !fences) || !url.pathname.endsWith(fixturePath)) return route.continue();
       const level = npc ? actorPerformanceFixture(actorCount, variant === "after") : fenceMap ?? smokeFixture ?? grassFixture ?? fixture;
       const value = url.searchParams.has("raw") ? JSON.stringify(level) : level;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
@@ -221,6 +230,11 @@ async function walk(origin, variant, run, actorCount) {
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
     if (fenceMapPath) url.searchParams.set("shared", "off");
+    if (combined && variant === "after") {
+      for (const key of ["crateInstances", "grassInstances", "earlyGrassLod", "smokeDistanceLod", "fireSmokeDistanceLod", "snowDistanceLod"]) {
+        url.searchParams.set(key, "1");
+      }
+    }
     if (fenceReflections !== "off") url.searchParams.set("roomCaptureHeight", "eye");
     if (npc) {
       url.searchParams.set("play", "on");
