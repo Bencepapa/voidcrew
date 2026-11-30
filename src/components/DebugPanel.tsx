@@ -10,7 +10,7 @@ import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../re
 import { LOCKED_WORLD, WORLDS, switchWorld } from "../game/worlds";
 import { setAutoLoadShared, useAutoLoadShared } from "../editor/autoSharedPrefs";
 import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, effectiveViewDistance, presetOf } from "../render/graphics";
-import { REFLECTION_MODES, isReflectionMode } from "../render/reflectionMode";
+import { REFLECTION_MODES, isReflectionMode, puddleSsrMode } from "../render/reflectionMode";
 import type { WorldId } from "../game/worlds";
 import { LangSwitch } from "../i18n/LangSwitch";
 import { storyEnabled } from "../game/story/storyRuntime";
@@ -793,9 +793,14 @@ export function DebugPanel({
               {...searchAnchor("debug.stats.copy")}
               className={`${button} mt-1 self-start`}
               onClick={() => {
+                const puddleMode = puddleSsrMode(settings.reflectionMode, new URLSearchParams(window.location.search).get("puddleSSR"));
                 const lines = [
                   t("debug.statsGraphics", { v1: String(mapId), v2: t(GRAPHICS_LABELS[presetOf(settings)]), v3: settings.particleQuality, v4: settings.particleEvery, v5: settings.wallDetail, v6: settings.lodScale, v7: settings.pixelRatioCap, v8: settings.antialias, v9: settings.lightPool, v10: settings.normalMaps, v11: settings.viewDistance }),
                   t("debug.statsScreen", { v1: window.innerWidth, v2: window.innerHeight, v3: window.devicePixelRatio }),
+                  t("debug.statsReflections", {
+                    v1: t(`debug.reflectionMode.${settings.reflectionMode}`),
+                    v2: puddleMode === "only" ? t("debug.statsSsrOnly") : t(`debug.reflectionMode.${puddleMode ?? "off"}`),
+                  }),
                   t("debug.fpsMs", { v1: formatNumber(stats.fps, 0), v2: formatNumber(stats.frameMs, 1) }),
                   t("debug.renderedTriangles", { v1: stats.renderedTriangles }),
                   t("debug.drawCalls", { v1: stats.drawCalls }),

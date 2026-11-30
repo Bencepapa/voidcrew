@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 5,
     date: "2026-11-28",
     items: [
+      { title: "Tükröződés a másolt statisztikában", text: "A másolt teljesítményadatokban a grafikai tükröződés és a tócsák SSR-módja is szerepel." },
       { title: "Tükröződés a grafikai beállításokban", text: "Az Alacsony profil kikapcsolja a tükröződést, a Közepes cubemapot, a Magas és az Ultra cubemapot és képernyőtéri tócsatükröződést használ. A mód külön is választható." },
       { title: "Finomabb tócsafodrozódás", text: "A tócsákon sűrűbb, enyhén ívelt hullámok futnak végig. A sebesség, az amplitúdó és a sűrűség továbbra is állítható." },
       { title: "Kísérleti cubemap szemmagasságban", text: "A `roomCaptureHeight=eye` URL-paraméterrel a szobafelvétel a padló közelében készül, így magas helyiségekben összevethető a középmagasságú felvétellel." },

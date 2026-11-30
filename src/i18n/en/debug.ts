@@ -203,6 +203,8 @@ export const debugEn = {
   "debug.rolled": "{v1}: {v2} (rolled)",
   "debug.stats": "Stats",
   "debug.fpsMs": "FPS: {v1} ({v2} ms)",
+  "debug.statsReflections": "Reflections: {v1} | Puddle SSR: {v2}",
+  "debug.statsSsrOnly": "SSR only",
   "debug.renderedTriangles": "Rendered triangles: {v1}",
   "debug.drawCalls": "Draw calls: {v1}",
   "debug.cellsInSight": "Cells in sight: {v1}",

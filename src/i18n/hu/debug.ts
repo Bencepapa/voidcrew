@@ -203,6 +203,8 @@ export const debugHu = {
   "debug.rolled": "{v1}: {v2} (sorsolt)",
   "debug.stats": "Statisztika",
   "debug.fpsMs": "FPS: {v1} ({v2} ms)",
+  "debug.statsReflections": "Tükröződés: {v1} | Tócsa SSR: {v2}",
+  "debug.statsSsrOnly": "Csak SSR",
   "debug.renderedTriangles": "Kirajzolt háromszögek: {v1}",
   "debug.drawCalls": "Rajzolási hívások: {v1}",
   "debug.cellsInSight": "Látható mezők: {v1}",
