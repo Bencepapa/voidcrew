@@ -778,3 +778,21 @@ futtatása mellett külön mérhető a React-értesítés ritkítása. A közeli
 NPC-k térbeli indexét és a relief előállításának leválasztását akkor
 vegyük elő, ha az új visszamérés ezeken az útvonalakon mutat számottevő
 költséget.
+
+### Lezáró alapmérés fejlesztői kapcsolók nélkül
+
+A `node scripts/performance-viewport-ab.mjs 60141d3` ABBA kör a
+`7878a09` állapottal ismét lefutott hardveres Chrome-ban, RX 580-on.
+A mérőszkript a korábbi render- és alkalmazásfájlokat helyettesíti;
+a 48×48-as tesztpálya és az erőforrások közösek.
+
+| Mutató | Korábbi | Jelenlegi |
+| --- | ---: | ---: |
+| Propmozgatás, első friss kép p50 | 147,0–149,6 ms | 98,7–99,5 ms |
+| Lámpaszín, első friss kép p50 | 89,2–92,0 ms | 74,5–76,6 ms |
+| Bejárás, viewport CPU p50 | 8,1–8,9 ms | 7,5 ms |
+| Bejárás, képkockaköz p95 | 70,2–71,4 ms | 70,4–70,6 ms |
+
+A próbában a szerkesztési visszajelzés ideje csökkent. A bejárás
+képkockaközének p95-e hasonló maradt. A mérés tükröződés nélküli,
+asztali környezetben készült.
