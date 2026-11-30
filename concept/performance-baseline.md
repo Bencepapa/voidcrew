@@ -541,3 +541,45 @@ képkockaidő p95-ében nem volt következetes javulás. A végponti képeken
 mindkét módban látszanak a közeli füstpamacsok és a távoli lángok. A
 részecskeanimáció eltérő fázisban volt, ezért a képek vizuális
 tájékozódásra alkalmasak. A ritkítás kísérleti fejlesztői kapcsoló marad.
+
+### Álló és járőröző NPC-k Fantasy világban
+
+A `node scripts/performance-viewport-ab.mjs --npc` egy nyílt, 36×24-es
+Fantasy tesztpályát tölt be 8, majd 80 goblinnal. Mindkét létszámnál
+ABBA sorrendben fut az álló és a járőröző változat, azonos NPC-kkel és
+kezdőpontokkal. A teszt játék módban fut rögzített seeddel,
+halhatatlansággal, noclippel és kikapcsolt tükröződéssel. Az alapváltozat
+látható, alvó NPC-ket használ, ugyanabban a futásidejű állapotban,
+amelyben a kikapcsolt robotok várnak. A másik változatban járőröznek,
+és normálisan reagálnak a játékosra.
+
+A mérés külön rögzíti a négy másodperces álló kamerát és a nyolc
+előre-, majd hat hátralépésből álló bejárást. Az AI-tick tartalmazza
+a mozgási döntéseket, az érzékelést és a támadási döntéseket. Külön
+számoljuk a szomszédos cellába lépés vizsgálatait. A sprite-frissítésben
+az interpoláció, a pózválasztás és a mesh frissítése együtt szerepel.
+A GPU-idő a teljes jelenethez tartozik. A pályát és a mérőpontokat
+kizárólag a teljesítménymérő szkript tölti be.
+
+Hardveres Chrome, Radeon RX 580, 800 × 630. Mind a nyolc futásban
+azonos cellában végződött a bejárás. A járőröző futásokban minden
+NPC megmozdult, az alvó futásokban egyik sem.
+
+| Mérőszám | 8 alvó | 8 járőröző | 80 alvó | 80 járőröző |
+| --- | ---: | ---: | ---: | ---: |
+| Álló kamera, AI-tick p95 | 0,1 ms | 0,1–0,2 ms | 0,1 ms | 1,5–2,0 ms |
+| Bejárás, AI-tick p95 | 0,1 ms | 0,3 ms | 0,1 ms | 0,5–0,7 ms |
+| Bejárás, sprite-frissítés mediánja | 0,1 ms | 0,1 ms | 0,4 ms | 0,4 ms |
+| Bejárás, szomszédos cella vizsgálatai | 0 | 50 | 0 | 375–379 |
+| Bejárás, GPU-medián | 2,51 ms | 2,50–2,53 ms | 2,61 ms | 2,65–2,69 ms |
+| Álló kamera, teljes képkockaidő p95 | 18,3 ms | 35,3–35,5 ms | 18,3 ms | 53,4–53,9 ms |
+| Bejárás, teljes képkockaidő p95 | 53,0–54,0 ms | 53,7–53,8 ms | 53,1–53,2 ms | 53,6–54,6 ms |
+
+A 80 járőröző NPC-nél az álló kamerás AI-tick p95-je megugrott,
+miközben a bejárás alatti sprite-frissítés mediánja változatlan volt.
+A jelenlegi mozgás helyi lépésválasztás, ezért ez a nyílt pályás próba
+nem ad mérést összetett útvonalakra. Az álló kamerás képkockatüskék
+nagyobbak a mért AI- és GPU-különbségnél. A következő profilban a
+szimulációs tick utáni React-frissítést és a képkockák ütemezését
+érdemes időben egymás mellé tenni, majd bontani az AI-ticken belül a
+közeli NPC-k keresését és a látóvonal-vizsgálatokat.

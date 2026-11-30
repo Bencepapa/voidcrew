@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { editorPerformanceFixture } from "./editor-performance-fixture.mjs";
+import { actorPerformanceFixture, actorPerformanceOverlay } from "./actor-performance-fixture.mjs";
 import { join } from "node:path";
 
 // Overlay historical source in Vite so both variants share the fixture,
@@ -18,7 +19,8 @@ const fireSplit = process.argv[2] === "--fire-split";
 const fireFixed = process.argv[2] === "--fire-fixed";
 const fireSmokeLod = process.argv[2] === "--fire-smoke-lod";
 const fire = fireSplit || fireFixed || fireSmokeLod || process.argv[2] === "--fire";
-const propTrial = crates || grass || smoke || snow || fire;
+const npc = process.argv[2] === "--npc";
+const propTrial = crates || grass || smoke || snow || fire || npc;
 const revision = propTrial ? "HEAD" : process.argv[2] ?? "60141d3";
 assert(propTrial || /^[0-9a-f]{7,40}$/i.test(revision), "Expected a baseline hash or a named performance scenario");
 const baseline = execFileSync("git", ["rev-parse", "--verify", revision], { encoding: "utf8" }).trim();
@@ -31,7 +33,7 @@ for (const file of changed) {
   }
 }
 
-const world = grass || snow || fire ? "fantasy" : "scifi";
+const world = grass || snow || fire || npc ? "fantasy" : "scifi";
 const map = smoke ? "deck2-engineering" : world === "fantasy" ? "grass-instancing-test" : crates ? "instancing-test" : "reflectiontest-room1";
 const fixture = { ...editorPerformanceFixture(48), lightGridDensity: 3 };
 const grassFixture = earlyGrassLod || snow || fire ? {
@@ -92,11 +94,52 @@ function walkProbe() {
   });
 }
 
-async function walk(origin, variant, run) {
+async function measureActors(page, route, actorCount, variant) {
+  const active = variant === "after";
+  const readActors = () => window.__voidcrewActors().map(({ id, dormant, moveStart }) => ({ id, dormant, moveStart }));
+  const start = await page.evaluate(readActors);
+  assert.equal(start.length, actorCount);
+  assert.equal(start.filter(actor => actor.dormant).length, active ? 0 : actorCount);
+  const position = await page.evaluate(() => window.__voidcrewPos());
+  const reset = () => page.evaluate(() => {
+    window.__actorPerf = { tick: [], visual: [], navigationChecks: 0, navigationMs: 0 };
+    const { gl, pending } = window.__walk;
+    pending.forEach(query => gl.deleteQuery(query));
+    Object.assign(window.__walk, { pending: [], frames: [], cpu: [], gpu: [], last: undefined });
+  });
+  const collect = () => page.evaluate(() => ({
+    ...window.__actorPerf, frames: window.__walk.frames, gpu: window.__walk.gpu,
+  }));
+  const summarize = ({ tick, visual, navigationChecks, navigationMs, frames, gpu }) => {
+    assert(tick.length >= 20 && visual.length >= 30 && gpu.length >= 30, "Expected actor and GPU samples");
+    assert(active ? navigationChecks > 0 : navigationChecks === 0, "Expected the selected navigation workload");
+    return { ticks: tick.length, tick: quantiles(tick), visual: quantiles(visual),
+      navigationChecks, navigationMs: round(navigationMs), frame: quantiles(frames), gpu: quantiles(gpu) };
+  };
+  await reset();
+  await page.waitForTimeout(4000);
+  const stationary = summarize(await collect());
+  await reset();
+  for (const key of route) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(240);
+  }
+  const moving = summarize(await collect());
+  const end = await page.evaluate(readActors);
+  const moved = end.filter(actor => actor.moveStart > start.find(initial => initial.id === actor.id)?.moveStart).length;
+  const endPosition = await page.evaluate(() => window.__voidcrewPos());
+  assert.equal(endPosition.x, position.x);
+  assert.equal(endPosition.y, position.y - 2, "Noclip route must complete in both variants");
+  assert(active ? moved >= actorCount / 2 : moved === 0, "Expected the selected actor movement workload");
+  return { moved, stationary, moving };
+}
+
+async function walk(origin, variant, run, actorCount) {
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
     const particles = smoke || snow || fire;
-    const context = await browser.newContext({ viewport: particles ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
+    const fullViewport = particles || npc;
+    const context = await browser.newContext({ viewport: fullViewport ? { width: 1280, height: 800 } : { width: 800, height: 560 }, serviceWorkers: "block" });
     await context.addInitScript(walkProbe);
     await context.addInitScript(({ earlyLod, smokeTrial }) => {
       if (smokeTrial) {
@@ -108,13 +151,13 @@ async function walk(origin, variant, run) {
         pixelRatioCap: smokeTrial ? 1.5 : earlyLod ? 1 : 0.5, particleEvery: smokeTrial ? 1 : 3,
         viewDistanceCap: smokeTrial ? 9 : 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 1, reflectionMode: "off",
       }));
-    }, { earlyLod: earlyGrassLod, smokeTrial: particles });
+    }, { earlyLod: earlyGrassLod, smokeTrial: fullViewport });
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(origin).origin) return route.abort();
       const fixturePath = `/${world}/${map}.json`;
-      if ((propTrial && !earlyGrassLod && !particles) || !url.pathname.endsWith(fixturePath)) return route.continue();
-      const level = smokeFixture ?? grassFixture ?? fixture;
+      if ((propTrial && !earlyGrassLod && !fullViewport) || !url.pathname.endsWith(fixturePath)) return route.continue();
+      const level = npc ? actorPerformanceFixture(actorCount, variant === "after") : smokeFixture ?? grassFixture ?? fixture;
       const value = url.searchParams.has("raw") ? JSON.stringify(level) : level;
       return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(value)};` });
     });
@@ -122,6 +165,10 @@ async function walk(origin, variant, run) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
+    if (npc) {
+      url.searchParams.set("play", "on");
+      url.searchParams.set("seed", "12531");
+    }
     if (particles) {
       url.searchParams.set("seed", "12531");
       if (variant === "after" && !fire) url.searchParams.set(smoke ? "smokeDistanceLod" : "snowDistanceLod", "1");
@@ -142,10 +189,11 @@ async function walk(origin, variant, run) {
       const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
       window.__walk = { gl, ext, pending: [], frames: [], cpu: [], gpu: [] };
     });
-    const route = fire ? [...Array(8).fill("w"), ...Array(6).fill("s")]
+    const route = npc || fire ? [...Array(8).fill("w"), ...Array(6).fill("s")]
       : smoke ? [...Array(5).fill("w"), ...Array(5).fill("s")]
       : propTrial ? Array(14).fill("w") : ["w", "w", "w", "e", "w", "w", "e", "w", "w", "w", "e", "w", "w", "e"];
-    for (const key of route) {
+    const actorTrial = npc ? await measureActors(page, route, actorCount, variant) : undefined;
+    for (const key of npc ? [] : route) {
       await page.keyboard.press(key);
       await page.waitForTimeout(240);
     }
@@ -186,7 +234,7 @@ async function walk(origin, variant, run) {
     }
     return { count: result.frames.length, frame: quantiles(result.frames), cpu: quantiles(result.cpu),
       gpu: quantiles(result.gpu), renderer: result.renderer, browser: browser.version(), canvas: result.canvas, objects: result.objects,
-      startDraw, endDraw, grassDistances, ...(fireFixed || fireSmokeLod ? { fixed } : {}) };
+      startDraw, endDraw, grassDistances, actorTrial, ...(fireFixed || fireSmokeLod ? { fixed } : {}) };
   } finally {
     await browser.close();
   }
@@ -210,7 +258,8 @@ function edits(origin) {
 }
 
 const variants = fireFixed ? ["fixed"] : fireSplit ? ["flames", "smoke", "smoke", "flames"] : ["before", "after", "after", "before"];
-for (const [index, variant] of variants.entries()) {
+const cases = (npc ? [8, 80] : [undefined]).flatMap(actorCount => variants.map(variant => ({ actorCount, variant })));
+for (const [index, { actorCount, variant }] of cases.entries()) {
   const server = await createServer({
     configLoader: "runner",
     server: { host: "127.0.0.1", port: 0, watch: null },
@@ -218,6 +267,7 @@ for (const [index, variant] of variants.entries()) {
       name: "viewport-ab-baseline",
       enforce: "pre",
       transform(source, id) {
+        if (npc) return actorPerformanceOverlay(source, id);
         if (fire && !fireSmokeLod && variant !== "before" && id.endsWith("/src/render/viewport/smokeFire.ts")) {
           const update = "fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);";
           assert(source.includes(update), "Fire drawing hook moved");
@@ -238,7 +288,7 @@ for (const [index, variant] of variants.entries()) {
   try {
     await server.listen();
     const origin = server.resolvedUrls.local[0];
-    console.log(JSON.stringify({ run: index + 1, variant, scenario: "walk", ...(await walk(origin, variant, index + 1)) }));
+    console.log(JSON.stringify({ run: index + 1, variant, actorCount, scenario: npc ? "npc" : "walk", ...(await walk(origin, variant, index + 1, actorCount)) }));
     if (!propTrial) console.log(JSON.stringify({ run: index + 1, variant, scenario: "edits", results: await edits(origin) }));
   } finally {
     await server.close();
