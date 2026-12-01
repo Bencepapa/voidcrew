@@ -7,82 +7,98 @@ const scene = new Scene();
 const geometry = new BoxGeometry();
 const distant = new BoxGeometry(0.8);
 const material = new MeshBasicMaterial({ alphaTest: 0.5 });
-const props = new Map<number, Group>();
 const blended = new MeshBasicMaterial({ transparent: true });
-for (let index = 0; index < 2; index++) {
+const props = new Map<number, Group>();
+function addProp(x: number, freeze = true) {
   const root = new Group();
-  root.userData.propType = index ? "fence_mid" : "low_bush";
-  root.position.set(index, 0, 1);
+  root.position.set(x, 0, -5);
   const lod = new LOD();
   lod.addLevel(new Mesh(geometry, material), 0);
   lod.addLevel(new Mesh(distant, material), 10);
-  root.add(lod, new Mesh(geometry, blended));
-  scene.add(root);
-  updateStaticPropTransforms(root);
-  props.set(index, root);
-}
-const addUnmatched = (x: number, surface: MeshBasicMaterial, freeze = true) => {
-  const root = new Group();
-  root.position.set(x, 0, 1);
-  const lod = new LOD();
-  lod.addLevel(new Mesh(geometry, surface), 0);
-  lod.addLevel(new Mesh(distant, surface), 10);
-  root.add(lod);
+  const shadow = new Mesh(geometry, blended);
+  root.add(lod, shadow);
   scene.add(root);
   if (freeze) updateStaticPropTransforms(root);
   props.set(props.size, root);
-};
-addUnmatched(4, material); // Different chunk.
-addUnmatched(2, material.clone()); // Different material.
-addUnmatched(3, material, false); // Moving root.
-const camera = new PerspectiveCamera(60, 1, 0.1, 100);
-camera.position.z = 5;
+  return { root, lod, shadow };
+}
+const first = addProp(0);
+const second = addProp(1.5);
+const otherChunk = addProp(4);
+const offscreen = addProp(100);
+const otherLayer = addProp(1);
+otherLayer.lod.layers.set(1);
+for (const { object } of otherLayer.lod.levels) object.layers.set(1);
+const moving = addProp(2, false);
+
+const camera = new PerspectiveCamera(90, 1, 0.1, 200);
 camera.updateMatrixWorld();
 const grass = createGrassInstances(scene, props);
-const visibleBatch = () => scene.children.find((obj): obj is InstancedMesh => obj instanceof InstancedMesh && obj.visible);
+const batchFor = (geo: BoxGeometry) => scene.children.find(
+  (obj): obj is InstancedMesh => obj instanceof InstancedMesh && obj.visible && obj.geometry === geo,
+);
+const matrix = new Matrix4();
+function positions(draw: InstancedMesh) {
+  return Array.from({ length: draw.count }, (_, index) => {
+    draw.getMatrixAt(index, matrix);
+    return matrix.elements[12];
+  });
+}
 grass.prepare(camera);
-const near = visibleBatch();
-assert.equal(near?.geometry, geometry);
-assert.equal(near?.count, 2);
-assert.equal(props.get(0)?.children[0].visible, false);
-assert.equal(props.get(0)?.children[1].visible, true);
-assert.equal(scene.children.filter(obj => obj instanceof InstancedMesh).length, 2);
+const near = batchFor(geometry)!;
+assert.deepEqual(positions(near), [0, 1.5, 4]);
+assert.equal(first.lod.visible, false);
+assert.equal(first.shadow.visible, true);
+assert.equal(offscreen.lod.visible, true);
+assert.equal(otherLayer.lod.visible, true);
+assert.equal(moving.lod.visible, true);
 grass.restore();
-assert.equal(props.get(0)?.children[0].visible, true);
+assert.equal(first.lod.visible, true);
+assert.equal(near.visible, false);
+
+const version = near.instanceMatrix.version;
 grass.prepare(camera);
-assert.equal(visibleBatch(), near);
+assert.equal(batchFor(geometry), near);
+assert.equal(near.instanceMatrix.version, version);
 grass.restore();
-props.get(1)!.visible = false;
-grass.invalidateVisibility();
+
+second.root.visible = false;
+otherChunk.lod.visible = false;
 grass.prepare(camera);
-assert.equal(visibleBatch(), undefined);
+assert.deepEqual(positions(near), [0]);
+assert.ok(near.instanceMatrix.version > version);
 grass.restore();
-props.get(1)!.visible = true;
-grass.invalidateVisibility();
-camera.position.set(0, 0, 10.99);
+assert.equal(second.root.visible, false);
+assert.equal(otherChunk.lod.visible, false);
+
+second.root.visible = true;
+otherChunk.lod.visible = true;
+camera.position.z = 4.9;
 camera.updateMatrixWorld();
 grass.prepare(camera);
-assert.equal(visibleBatch(), undefined); // Different LODs in the same chunk.
+const far = batchFor(distant)!;
+assert.deepEqual(positions(near), [0]);
+assert.deepEqual(positions(far), [1.5, 4]);
+assert.equal(second.lod.visible, false);
 grass.restore();
+
 camera.position.z = 20;
 camera.updateMatrixWorld();
 grass.prepare(camera);
-assert.equal(visibleBatch()?.geometry, distant);
+assert.equal(near.count, 0);
+assert.deepEqual(positions(batchFor(distant)!), [0, 1.5, 4]);
 grass.restore();
 
-const moved = props.get(1)!;
-moved.position.x = 2;
-moved.scale.x = -1;
-const first = props.get(0)!;
-first.scale.x = -1;
-updateStaticPropTransforms(moved);
-updateStaticPropTransforms(first);
+first.root.scale.x = second.root.scale.x = -1;
+updateStaticPropTransforms(first.root);
+updateStaticPropTransforms(second.root);
+otherChunk.root.visible = false;
 grass.invalidate();
 grass.prepare(camera);
-const mirrored = visibleBatch()!;
-const instance = new Matrix4();
-mirrored.getMatrixAt(1, instance);
-assert.ok(instance.determinant() > 0);
-assert.deepEqual(mirrored.matrix.clone().multiply(instance).elements, (moved.children[0] as LOD).levels[1].object.matrixWorld.elements);
+const mirrored = batchFor(distant)!;
+mirrored.getMatrixAt(1, matrix);
+assert.ok(matrix.determinant() > 0);
+assert.deepEqual(mirrored.matrix.clone().multiply(matrix).elements, second.lod.levels[1].object.matrixWorld.elements);
 grass.dispose();
-assert.equal(scene.children.length, 5);
+assert.equal(scene.children.length, props.size);
+assert.equal(first.lod.visible, true);

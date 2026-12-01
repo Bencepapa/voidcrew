@@ -578,7 +578,6 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       smokeFire.setVisible(!hidden.has("smoke"));
       const propsHidden = hidden.has("prop");
       for (const obj of propObjects.values()) obj.visible = !propsHidden;
-      propInstances?.invalidateVisibility();
       // (shown again: the culling pass decides afresh which are in sight)
       if (!propsHidden) invalidateCulling();
       decals.setVisible(!hidden.has("decal"));
@@ -609,16 +608,16 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
     const finishRoomPresentation = timeRoomCapturePresentation();
     const programsBeforePresentation = finishRoomPresentation ? renderer.info.programs?.length ?? 0 : 0;
+    let instanceStats: ReturnType<NonNullable<typeof propInstances>["prepare"]> | undefined;
     try {
-      if (propInstances && !editModeRef.current && textured && !s.backingInspect && !hasPendingSceneWork() &&
-        (!reflectionsEnabled || !s.roomMaterialReflections)) {
+      if (propInstances && !editModeRef.current && textured && !s.backingInspect && !hasPendingSceneWork()) {
         const revision = getPlacementRevision();
         if (revision !== instancePlacementRevision || markedProps.size !== instanceMarkedCount) {
           propInstances.invalidate();
           instancePlacementRevision = revision;
           instanceMarkedCount = markedProps.size;
         }
-        propInstances.prepare(camera);
+        instanceStats = propInstances.prepare(camera);
       }
       postPipeline.renderGeometryView(s.geometryView);
     }
@@ -640,6 +639,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       onStatsRef.current?.({
         renderedTriangles: renderer.info.render.triangles,
         drawCalls: renderer.info.render.calls,
+        instancedDrawCalls: instanceStats?.draws ?? 0,
+        instancesDrawn: instanceStats?.instances ?? 0,
         visibleCells: getSightCells().size,
         fps,
         frameMs: fps > 0 ? 1000 / fps : 0,

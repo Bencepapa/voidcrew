@@ -1,26 +1,24 @@
-import { Box3, Group, InstancedMesh, LOD, Matrix4, Mesh, NoBlending, NormalBlending, Vector3, type Object3D, type PerspectiveCamera, type Scene } from "three";
+import { Frustum, Group, LOD, Matrix4, Mesh, NoBlending, NormalBlending, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Scene } from "three";
+import { PropInstanceBatch, type PropInstanceStats } from "./propInstanceBatch";
 
-type Member = { model: Mesh | LOD; levels: Mesh[] };
-type Bucket = {
-  members: Member[];
-  visible: Member[];
-  draws: InstancedMesh[];
-  origins: Box3;
-  distances: number[];
-};
+type GroupKey = { size: number; batches: Set<PropInstanceBatch> };
+type Level = { mesh: Mesh; bounds: Sphere; group: GroupKey; mirrored: boolean; batch?: PropInstanceBatch };
+type Member = { model: Mesh | LOD; levels: Level[]; distances: number[]; origin: Vector3 };
 type Options = {
   include?: (root: Object3D, index: number) => boolean;
   uploadEveryFrame?: boolean;
 };
 
-const mirrorX = new Matrix4().makeScale(-1, 1, 1);
-const materialsOf = (mesh: Mesh) => Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+function canInstanceMaterial(material: Material) {
+  return !material.transparent && material.depthWrite && material.visible &&
+    (material.blending === NoBlending || material.blending === NormalBlending) &&
+    !("transmission" in material && Number(material.transmission) > 0);
+}
 
 function canInstance(mesh: Object3D): mesh is Mesh {
+  // Off-camera casters and VSM receivers still have to reach the shadow pass.
   return mesh instanceof Mesh && Object.getPrototypeOf(mesh) === Mesh.prototype && !mesh.morphTargetInfluences &&
-    materialsOf(mesh).every(material => !material.transparent && material.depthWrite && material.visible &&
-      (material.blending === NoBlending || material.blending === NormalBlending) &&
-      !("transmission" in material && Number(material.transmission) > 0));
+    mesh.frustumCulled && !mesh.castShadow && !mesh.receiveShadow && !mesh.children.length;
 }
 
 function visibleInTree(object: Object3D) {
@@ -30,142 +28,137 @@ function visibleInTree(object: Object3D) {
 
 /** Static instance data for the main view. The originals still own picking, editing and captures. */
 export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Object3D>, options: Options = {}) {
-  const buckets: Bucket[] = [];
-  const active: { bucket: Bucket; draw: InstancedMesh }[] = [];
+  const members: Member[] = [];
+  const groups = new Map<string, GroupKey>();
+  const batches: { group: GroupKey; batch: PropInstanceBatch }[] = [];
+  const hidden: Object3D[] = [];
   const eye = new Vector3();
-  const origin = new Vector3();
+  const frustum = new Frustum();
   const matrix = new Matrix4();
+  const stats: PropInstanceStats = { draws: 0, instances: 0 };
   let rebuildNeeded = true;
-  let visibilityDirty = true;
+  let frame = 0;
 
   function clear() {
-    for (const { draws } of buckets) for (const draw of draws) {
-      draw.removeFromParent();
-      draw.dispose();
-    }
-    buckets.length = 0;
+    for (const { batch } of batches) batch.dispose();
+    batches.length = 0;
+    groups.clear();
+    members.length = 0;
   }
 
   function rebuild() {
     clear();
-    const groups = new Map<string, Member[]>();
     for (const [index, root] of props) {
       if (options.include && !options.include(root, index)) continue;
       root.updateWorldMatrix(true, true);
-      const { x, z } = origin.setFromMatrixPosition(root.matrixWorld);
-      const chunk = [Math.floor(x / 4), Math.floor(z / 4)];
-      function collect(object: Object3D) {
-        if (object instanceof Group) {
-          if (object.renderOrder === 0) for (const child of object.children) collect(child);
-          return;
-        }
-        // The entire LOD is replaced as a unit.
-        const lod = object instanceof LOD ? object : undefined;
-        const levels = lod ? lod.levels.map(level => level.object) : [object];
-        if (!levels.length || (lod && (!lod.autoUpdate || lod.children.length !== levels.length ||
-          lod.levels.some(level => level.hysteresis !== 0)))) return;
-        if (!levels.every(canInstance) || levels.some(mesh => mesh.children.length || mesh.layers.mask !== object.layers.mask)) return;
-        const key = JSON.stringify([chunk, lod?.levels.map(level => level.distance), ...levels.map(mesh => [
-          mesh.geometry.id, Array.isArray(mesh.material), materialsOf(mesh).map(material => material.uuid),
-          mesh.matrixWorld.determinant() < 0, mesh.layers.mask, mesh.renderOrder, mesh.frustumCulled, mesh.castShadow, mesh.receiveShadow,
-        ])]);
-        const member = { model: lod ?? levels[0], levels };
-        const group = groups.get(key);
-        if (group) group.push(member);
-        else groups.set(key, [member]);
-      }
       collect(root);
     }
-    for (const members of groups.values()) {
-      if (members.length < 2) continue;
-      const { model, levels } = members[0];
-      const draws = levels.map(mesh => {
-        const draw = new InstancedMesh(mesh.geometry, mesh.material, members.length);
-        // Keep instance matrices positive: three.js reverses winding at the draw level.
-        if (mesh.matrixWorld.determinant() < 0) draw.scale.x = -1;
-        draw.updateMatrix();
-        draw.matrixAutoUpdate = false;
-        draw.layers.mask = mesh.layers.mask;
-        draw.renderOrder = mesh.renderOrder;
-        draw.frustumCulled = mesh.frustumCulled;
-        draw.castShadow = mesh.castShadow;
-        draw.receiveShadow = mesh.receiveShadow;
-        draw.visible = false;
-        scene.add(draw);
-        return draw;
-      });
-      const distances = model instanceof LOD ? model.levels.slice(1).map(level => level.distance) : [];
-      buckets.push({ members, visible: [], draws, origins: new Box3(), distances });
+    let retained = 0;
+    for (const member of members) {
+      if (member.levels.some(({ group }) => group.size >= 2)) members[retained++] = member;
     }
+    members.length = retained;
+    groups.clear();
     rebuildNeeded = false;
-    visibilityDirty = true;
   }
 
-  function writeInstances(draw: InstancedMesh, members: Member[], level: number) {
-    for (const [index, member] of members.entries()) {
-      const world = member.levels[level].matrixWorld;
-      draw.setMatrixAt(index, draw.scale.x < 0 ? matrix.multiplyMatrices(mirrorX, world) : world);
+  function collect(object: Object3D) {
+    if (object instanceof Group) {
+      if (object.renderOrder === 0) for (const child of object.children) collect(child);
+      return;
     }
-    draw.instanceMatrix.needsUpdate = true;
-  }
-
-  function syncVisibility() {
-    for (const bucket of buckets) {
-      const visible = bucket.members.filter(({ model }) => visibleInTree(model));
-      if (visible.length === bucket.visible.length && visible.every((member, index) => member === bucket.visible[index])) continue;
-      bucket.visible = visible;
-      if (visible.length < 2) continue;
-      bucket.origins.makeEmpty();
-      for (const { model } of visible) bucket.origins.expandByPoint(origin.setFromMatrixPosition(model.matrixWorld));
-      bucket.draws.forEach((draw, level) => {
-        draw.count = visible.length;
-        writeInstances(draw, visible, level);
-        draw.computeBoundingSphere();
-      });
-    }
-    visibilityDirty = false;
+    const lod = object instanceof LOD ? object : undefined;
+    const meshes = lod ? lod.levels.map(level => level.object) : [object];
+    if (!meshes.length || (lod && (!lod.autoUpdate || lod.children.length !== meshes.length ||
+      lod.levels.some(level => level.hysteresis !== 0)))) return;
+    if (!meshes.every(canInstance)) return;
+    const levels = meshes.map((mesh, index): Level => {
+      const mirrored = mesh.matrixWorld.determinant() < 0;
+      const key = JSON.stringify([index, mesh.geometry.id, mirrored, mesh.layers.mask, mesh.renderOrder]);
+      let group = groups.get(key);
+      if (!group) {
+        group = { size: 0, batches: new Set() };
+        groups.set(key, group);
+      }
+      group.size++;
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const bounds = new Sphere().copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld);
+      return { mesh, bounds, group, mirrored };
+    });
+    members.push({
+      model: lod ?? meshes[0], levels, distances: lod?.levels.slice(1).map(level => level.distance) ?? [],
+      origin: new Vector3().setFromMatrixPosition(object.matrixWorld),
+    });
   }
 
   function prepare(camera: PerspectiveCamera) {
     if (rebuildNeeded) rebuild();
-    if (visibilityDirty) syncVisibility();
+    frame++;
+    stats.draws = stats.instances = 0;
     eye.setFromMatrixPosition(camera.matrixWorld);
-    for (const bucket of buckets) {
-      const { visible, draws, distances, origins } = bucket;
-      if (visible.length < 2 || !draws[0].layers.test(camera.layers)) continue;
-      let level = 0;
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      camera.coordinateSystem, camera.reversedDepth);
+    for (const { model, levels, distances, origin } of members) {
+      if (!model.layers.test(camera.layers) || !visibleInTree(model)) continue;
+      let index = 0;
       if (distances.length) {
-        const near = origins.distanceToPoint(eye) / camera.zoom;
-        const { min, max } = origins;
-        const far = Math.hypot(
-          Math.max(Math.abs(min.x - eye.x), Math.abs(max.x - eye.x)),
-          Math.max(Math.abs(min.y - eye.y), Math.abs(max.y - eye.y)),
-          Math.max(Math.abs(min.z - eye.z), Math.abs(max.z - eye.z)),
-        ) / camera.zoom;
-        while (level < distances.length && near >= distances[level]) level++;
-        // Keep the original per-object LOD at chunk boundaries.
-        if (level < distances.length && far >= distances[level]) continue;
+        const distance = eye.distanceTo(origin) / camera.zoom;
+        while (index < distances.length && distance >= distances[index]) index++;
       }
-      const draw = draws[level];
-      if (options.uploadEveryFrame) writeInstances(draw, visible, level);
-      draw.visible = true;
-      for (const { model } of visible) model.visible = false;
-      active.push({ bucket, draw });
+      const level = levels[index];
+      const { mesh, bounds, group, mirrored } = level;
+      if (group.size < 2 || !mesh.layers.test(camera.layers) || !frustum.intersectsSphere(bounds)) continue;
+      // Auto-updating LODs set their child visibility during projection. A
+      // single-level LOD leaves its child's own visibility alone.
+      if (levels.length === 1 && !mesh.visible) continue;
+      const material = mesh.material;
+      if (Array.isArray(material) ? !material.every(canInstanceMaterial) : !canInstanceMaterial(material)) continue;
+      let batch = level.batch;
+      if (!batch?.matches(material)) {
+        batch = undefined;
+        for (const candidate of group.batches) {
+          if (candidate.matches(material)) {
+            batch = candidate;
+            break;
+          }
+        }
+        if (!batch) {
+          batch = new PropInstanceBatch(scene, mesh, mirrored, group.size, material);
+          group.batches.add(batch);
+          batches.push({ group, batch });
+        }
+        level.batch = batch;
+      }
+      batch.add(mesh, frame);
+      hidden.push(model);
+      model.visible = false;
     }
+    let retained = 0;
+    for (const entry of batches) {
+      const { group, batch } = entry;
+      // Room variants can be replaced when a capture is evicted. Retain the
+      // buffers for brief visibility changes without keeping old variants forever.
+      if (frame - batch.lastUsed > 120) {
+        batch.dispose();
+        group.batches.delete(batch);
+      } else {
+        batch.submit(matrix, stats, options.uploadEveryFrame ?? false);
+        batches[retained++] = entry;
+      }
+    }
+    batches.length = retained;
+    return stats;
   }
 
   function restore() {
-    for (const { bucket, draw } of active) {
-      draw.visible = false;
-      for (const { model } of bucket.visible) model.visible = true;
-    }
-    active.length = 0;
+    for (const model of hidden) model.visible = true;
+    hidden.length = 0;
+    for (const { batch } of batches) batch.restore();
   }
 
   return {
     prepare, restore,
     invalidate() { rebuildNeeded = true; },
-    invalidateVisibility() { visibilityDirty = true; },
     dispose() { restore(); clear(); rebuildNeeded = true; },
   };
 }

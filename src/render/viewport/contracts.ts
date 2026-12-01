@@ -117,6 +117,8 @@ export interface ViewportStats {
   // triangles actually drawn last frame (after culling), and draw calls
   renderedTriangles: number;
   drawCalls: number;
+  instancedDrawCalls: number;
+  instancesDrawn: number;
   // cells in sight (see updateSight)
   visibleCells: number;
   // frames per second, and the milliseconds a frame takes on average (over half a second)

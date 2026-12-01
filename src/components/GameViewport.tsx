@@ -1338,7 +1338,7 @@ export function GameViewport({
       map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
       getActorMeshes: () => actorMeshes, smokeFire, actorsRef,
       refreshSight: (party, range) => {
-        if (applySight(updateSight(party, range))) propInstances?.invalidateVisibility();
+        applySight(updateSight(party, range));
         return getSightCells();
       },
     });
