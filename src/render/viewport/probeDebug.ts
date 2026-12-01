@@ -3,7 +3,9 @@ import { probeColor, probeDirectionOffset, probePosition, type ProbeGrid } from 
 
 function drawProbes(scene: THREE.Scene, grid: ProbeGrid) {
   const count = grid.nx * grid.ny * grid.nz;
-  const geometry = new THREE.SphereGeometry(0.06, 8, 6);
+  // (the sphere shrinks with the probe spacing, so a dense grid stays readable)
+  const spacing = Math.min(grid.size.x / grid.nx, grid.size.y / grid.ny, grid.size.z / grid.nz);
+  const geometry = new THREE.SphereGeometry(Math.min(0.06, Math.max(0.008, spacing * 0.1)), 8, 6);
   const material = new THREE.MeshBasicMaterial({ fog: false });
   material.allowOverride = false;
   const spheres = new THREE.InstancedMesh(geometry, material, count);
