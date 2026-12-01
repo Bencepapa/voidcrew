@@ -81,6 +81,7 @@ import { loadingImagesAhead } from "./game/mapLinks";
 import { MapDialog } from "./editor/MapDialog";
 import type { MapDialogMode, MapDialogValues } from "./editor/MapDialog";
 import { MAPS, START_MAP } from "./game/map";
+import { updateMapUrl } from "./editor/mapUrl";
 import { WORLDS, assetInWorld, setActiveWorld } from "./game/worlds";
 import type { GameMap, Linked } from "./game/types";
 import { blankMap, resizeMap, addDecal, removeDecal, updateDecal, addLight, addProp, anchorAt, dig, fill, paintTexture, removeLight, removeProp, removePropIndex, updateProp, setHeight, toggleBridge, toggleDoor, toggleLadder, updateDoor, addActor, removeActor, updateActor, updateLight, addChanceWall, removeChanceWall, updateChanceWall, addItem, removeItem, updateItem, updateExit, toggleExit, toggleStairs, updateStairs, toggleRestricted, addSmoke, removeSmoke, updateSmoke, addSound, removeSound, updateSound, setStart, digCells, fillCells, rectCells } from "./editor/mapEdits";
@@ -150,13 +151,13 @@ const MINIMAP_COLLAPSE_KEY = "voidcrew-editor-minimap-collapsed";
 // an item's links (see Linked), as the editor's panels show them
 const linksOf = (item: Linked): Linked => ({ id: item.id, with: item.with, without: item.without });
 
-export default function App() {
+export default function App({ initialMap }: { initialMap: GameMap }) {
   const [seed, setSeed] = useState(() => Number(new URLSearchParams(location.search).get("seed")) || newSeed());
   // A direct map/seed link opens a deck. Otherwise only the open world
   // starts in the viewport; Void Crew starts at the base.
   const [phase, setPhase] = useState<"base" | "pick" | "run">(() => {
     const query = new URLSearchParams(location.search);
-    return query.has("map") || query.has("seed") || WORLDS[START_MAP.world].loop === "open" ? "run" : "base";
+    return query.has("map") || query.has("seed") || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
   const [editMode, setEditMode] = useState(false);
   const [eventKind, setEventKind] = useState<Interaction["kind"]>("message");
@@ -236,7 +237,7 @@ export default function App() {
     syncPose,
     openDoorAt,
     faceActor,
-  } = useGameState(variation, interactionBlocksMovement);
+  } = useGameState(initialMap, variation, interactionBlocksMovement);
   // (the interface's language: everything below renders again when it changes)
   useLang();
   // The inventory (I, or the Inventory action): modal like a dialogue - the
@@ -1752,9 +1753,7 @@ export default function App() {
     setSelectedProp(null);
     setSelectedDecal(null);
     enterMap(to);
-    const url = new URL(location.href);
-    url.searchParams.set("map", to.id);
-    history.replaceState(null, "", url);
+    updateMapUrl(to);
   };
   // a shared revision from the Map settings picker (guests may open it too)
   const openSharedMap = (head: SharedMapHead) => {
@@ -2571,6 +2570,7 @@ export default function App() {
     setEditTool(tool);
   };
   const editorSearch = useEditorSearch(editMode, map.world, {
+    openShortcutHelp: () => setShortcutHelp(true),
     openMapRender: () => { setEditorDebug(false); chooseTool("select"); },
     openDebug: () => setEditorDebug(true),
     revealAssetTree: (id) => { setEditorDebug(false); setMiniZoom(false); if (id === "tool.roofAuto") chooseTool("roofauto"); },

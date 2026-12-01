@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { START_MAP } from "./game/map";
 import { WORLDS } from "./game/worlds";
+import { resolveStartupMap, updateMapUrl } from "./editor/mapUrl";
+import { t } from "./i18n";
 import { ActorEditor } from "./editor/ActorEditor";
 import { installBundledDefinitions } from "./editor/bundledDefinitions";
 import { initSharedServiceWorker } from "./editor/sharedServiceWorker";
@@ -38,9 +40,45 @@ for (const type of ["keydown", "keyup", "keypress"] as const) {
   }, true);
 }
 
-const app = new URLSearchParams(location.search).get("editor") === "actors" ? <ActorEditor /> : <App />;
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    {editorPerformanceEnabled ? <Profiler id="Editor" onRender={recordEditorReactRender}>{app}</Profiler> : app}
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById("root")!);
+const query = new URLSearchParams(location.search);
+
+function renderApp(app: React.ReactElement) {
+  root.render(
+    <StrictMode>
+      {editorPerformanceEnabled ? <Profiler id="Editor" onRender={recordEditorReactRender}>{app}</Profiler> : app}
+    </StrictMode>,
+  );
+}
+
+async function start() {
+  if (query.get("editor") === "actors") {
+    renderApp(<ActorEditor />);
+    return;
+  }
+
+  const id = query.get("map");
+  if (id !== null) root.render(<p role="status" className="p-4">{t("app.mapLinkLoading")}</p>);
+  let error: "app.mapLinkMissing" | "app.mapLinkFailed" = "app.mapLinkMissing";
+  try {
+    const map = await resolveStartupMap(query);
+    if (map) {
+      if (id !== null && map.id !== id) updateMapUrl(map);
+      renderApp(<App initialMap={map} />);
+      return;
+    }
+  } catch {
+    error = "app.mapLinkFailed";
+  }
+
+  const home = new URL(location.href);
+  home.searchParams.delete("map");
+  root.render(
+    <main className="space-y-3 p-4">
+      <p role="alert">{t(error, { id: id ?? "" })}</p>
+      <a className="underline" href={home.href}>{t("app.mapLinkHome")}</a>
+    </main>,
+  );
+}
+
+void start();

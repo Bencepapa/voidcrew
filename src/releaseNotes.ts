@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     version: 6,
     date: "2026-12-01",
     items: [
+      { title: "Gyorsbillentyűk keresése", text: "A szerkesztőben műveletre vagy billentyűkombinációra kereshetsz, a találat pedig kiemeli a megfelelő súgósort." },
+      { title: "Megosztott pályalinkek", text: "A megosztott pályák linkje más eszközön is a legújabb változatot nyitja meg, az ismeretlen pályalink pedig hibaüzenetet mutat." },
       { title: "Forgatás 45°-os lépésekben", text: "Propok és matricák: R = 90°, Shift+R = 45°, Alt+görgő = 15°, Alt+Shift+görgő = 45°. Az Inspektor forgatásmezőjén Shift+húzás 45°-ra igazít, Shift+nyíl 45°-ot lép." },
     ],
   },

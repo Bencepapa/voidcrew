@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FIRE_ACTOR_DAMAGE, FIRE_BURN_MS, FIRE_DAMAGE, fireCells } from "./fire";
 import { WORLDS } from "./worlds";
-import { MAPS, START_MAP, cellAt, doorAt, doorCrossed, floorHeight, liftAt, liftDoorOf } from "./map";
+import { MAPS, cellAt, doorAt, doorCrossed, floorHeight, liftAt, liftDoorOf } from "./map";
 import { DIR_VECTOR, behindOf, leftOf, rightOf, stepForward } from "./movement";
 import { CLIMB_MS_PER_HEIGHT, jumpDown, passage } from "./heights";
 import type { Direction, GameMap, MapItem, Vec2, PropSpec } from "./types";
@@ -166,10 +166,10 @@ function directionTo(from: Vec2, to: Vec2): Direction | undefined {
   );
 }
 
-export function useGameState(variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }) {
+export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }) {
   // the deck as its map has it; `map` - what's played - is its variation
   // (see variation.ts), unless there's none (the editor shows everything)
-  const [fullMap, setMap] = useState<GameMap>(START_MAP);
+  const [fullMap, setMap] = useState<GameMap>(initialMap);
   // the ship's power thrown back on: its lights up (only its lights change -
   // see variantOf - so the view relights in place)
   const [lightsUp, setLightsUp] = useState(false);
@@ -213,7 +213,7 @@ export function useGameState(variation: { seed: number; mood: ShipMood } | null,
   const [dir, setDir] = useState<Direction>(map.start.facing);
   // the height the party stands at: the cell's floor, or a bridge above it
   const [elevation, setElevation] = useState(() => floorHeight(map, map.start.cell.x, map.start.cell.y));
-  const [crew, setCrew] = useState(() => crewOf(START_MAP.world));
+  const [crew, setCrew] = useState(() => crewOf(initialMap.world));
   const crewRef = useRef(crew);
   crewRef.current = crew;
   // when each hand's weapon is ready again (game time; per crewmate and hand, see handCooldown.ts)
@@ -253,7 +253,7 @@ export function useGameState(variation: { seed: number; mood: ShipMood } | null,
     editingRef.current = on;
   }, []);
   const [log, setLog] = useState<LogEntry[]>(() => variation === null ? [] : [
-    { id: logId++, text: WORLDS[START_MAP.world].loop === "open" ? `You enter ${START_MAP.name}.` : `You board the USV Horizon, ${START_MAP.name}.` },
+    { id: logId++, text: WORLDS[initialMap.world].loop === "open" ? `You enter ${initialMap.name}.` : `You board the USV Horizon, ${initialMap.name}.` },
   ]);
   const [openingDoor, setOpeningDoor] = useState<Vec2 | null>(null);
   // door cells whose panel is up, keyed "x,y" (see doorCellKey); doors stay

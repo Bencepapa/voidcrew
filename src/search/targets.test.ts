@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ShortcutHelp } from "../editor/ShortcutHelp";
+import { shortcutRowId } from "../editor/shortcutRows";
 import { registerEditorSearchOpeners } from "./editorSearchOpeners";
 import { hasOpener, navigate } from "./openers";
 import { searchAnchor } from "./searchAnchor";
@@ -13,10 +17,14 @@ async function main() {
     const source = readFileSync(new URL(path.replaceAll("\\", "/"), src), "utf8");
     for (const match of source.matchAll(/\bsearchAnchor\(["']([^"']+)["']\)/g)) anchored.add(match[1]);
   }
+  const markup = renderToStaticMarkup(createElement(ShortcutHelp, { open: true, onClose: () => {} }));
+  for (const match of markup.matchAll(/data-search-target="([^"]+)"/g)) anchored.add(match[1]);
+  let openedShortcut: string | undefined;
   const unregister = registerEditorSearchOpeners({
     openMapRender: () => {},
     openAssetTree: () => {},
     openDebug: () => {},
+    openShortcutHelp: id => { openedShortcut = id; },
   });
   const ids = new Set<string>();
   for (const target of SEARCH_TARGETS) {
@@ -31,6 +39,29 @@ async function main() {
   }
   assert.deepEqual(searchAnchor("tool.roofAuto"), { "data-search-target": "tool.roofAuto" });
   await assert.doesNotReject(async () => assert.equal(await navigate("missing"), false));
+  const rotate = shortcutRowId("editorShell.scTurn");
+  const calls: string[] = [];
+  const row = {
+    parentElement: null,
+    getClientRects: () => [{}],
+    scrollIntoView: () => calls.push("scroll"),
+    focus: () => calls.push("focus"),
+    animate: () => { calls.push("highlight"); },
+  };
+  Object.assign(globalThis, {
+    document: {
+      querySelector(selector: string) {
+        assert.equal(openedShortcut, rotate);
+        assert.equal(selector, `[data-search-target="${rotate}"]`);
+        return anchored.has(rotate) ? row : null;
+      },
+    },
+    CSS: { escape: (id: string) => id },
+    requestAnimationFrame: (callback: () => void) => callback(),
+    matchMedia: () => ({ matches: false }),
+  });
+  assert.equal(await navigate(rotate), true);
+  assert.deepEqual(calls, ["scroll", "focus", "highlight"]);
   unregister();
   assert.ok(SEARCH_TARGETS.every(target => !hasOpener(target.kind)));
 }

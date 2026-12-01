@@ -12,7 +12,7 @@ const storage = () => window.localStorage;
 export function useEditorSearch(
   enabled: boolean,
   world: WorldId,
-  openers: { openMapRender: () => void; openDebug: () => void; revealAssetTree: (id: string) => void },
+  openers: { openMapRender: () => void; openDebug: () => void; openShortcutHelp: () => void; revealAssetTree: (id: string) => void },
 ) {
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState(() => readSearchHistory(storage));
@@ -29,6 +29,7 @@ export function useEditorSearch(
     return registerEditorSearchOpeners({
       openMapRender: () => { setAssetRequest(null); panels.current.openMapRender(); },
       openDebug: () => { setAssetRequest(null); panels.current.openDebug(); },
+      openShortcutHelp: () => { setAssetRequest(null); panels.current.openShortcutHelp(); },
       openAssetTree: id => {
         panels.current.revealAssetTree(id);
         setAssetRequest({ id });

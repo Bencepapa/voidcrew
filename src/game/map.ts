@@ -22,11 +22,8 @@ export const MAPS: Record<string, GameMap> = Object.fromEntries(
   }),
 );
 
-// the deck the game starts on: in its lift, (1,1), behind its door at (2,1)
-// the deck the game starts on; ?map=<id> in the URL starts on another
-// (for testing a deck without riding the lifts there)
-const requestedMap = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null;
-export const START_MAP = (requestedMap && MAPS[requestedMap]) || MAPS[WORLDS[startWorld()].startMap] || Object.values(MAPS)[0];
+// The default deck for the selected world.
+export const START_MAP = MAPS[WORLDS[startWorld()].startMap] || Object.values(MAPS)[0];
 
 // the door spec of a door cell; unlisted door cells are standard doors
 // whose front faces along the passage

@@ -4,7 +4,9 @@ import { DEBUG_TARGETS } from "./debugTargets";
 import { MAP_RENDER_TARGETS } from "./mapRenderTargets";
 import { ASSET_TREE_TARGETS } from "./assetTreeTargets";
 
-export type SearchTargetKind = "mapRender" | "assetTree" | "debug";
+import { SHORTCUT_TARGETS } from "./shortcutTargets";
+
+export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut";
 
 export interface SearchTarget {
   id: string;
@@ -12,6 +14,7 @@ export interface SearchTarget {
   titleKey: Key;
   synonyms: readonly string[];
   keywords: readonly string[];
+  detail?: string;
   world?: WorldId;
   oldIds?: readonly string[];
 }
@@ -61,6 +64,7 @@ export const SEARCH_TARGETS: readonly SearchTarget[] = [
   ...MAP_RENDER_TARGETS,
   ...DEBUG_TARGETS,
   ...ASSET_TREE_TARGETS,
+  ...SHORTCUT_TARGETS,
 ];
 
 export const findSearchTarget = (id: string) =>
