@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 6,
     date: "2026-12-01",
     items: [
+      { title: "Kísérleti prop-példányosítás", text: "A korábbi fűkapcsoló a statikus növényzetet, kerítéseket, ládákat és más alkalmas propokat is csoportosan rajzolja." },
       { title: "Forgatás 45°-os lépésekben", text: "Propok és matricák: R = 90°, Shift+R = 45°, Alt+görgő = 15°, Alt+Shift+görgő = 45°. Az Inspektor forgatásmezőjén Shift+húzás 45°-ra igazít, Shift+nyíl 45°-ot lép." },
     ],
   },

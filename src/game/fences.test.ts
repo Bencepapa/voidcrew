@@ -1,5 +1,7 @@
 // Run: npx tsx src/game/fences.test.ts
 import assert from "node:assert/strict";
+import { fenceModelShape } from "../render/viewport/fenceModelShape";
+import { foliagePlanes } from "./fenceLayers";
 import {
   FENCE_PROP,
   cleanFenceStyle,
@@ -33,6 +35,43 @@ const piece = (form: "block" | "edge" | "mid", x: number, y: number, extra: Part
 const edge = (x: number, y: number, side: Direction, fence?: FenceStyle): FenceProp => piece("edge", x, y, { at: side, fence });
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
 const nearAll = (a: readonly number[], b: readonly number[]) => a.forEach((v, i) => near(v, b[i]));
+
+// Cached edge templates still render on the original cell edge, with the
+// same face direction and the same layered offsets and UV variation.
+for (const side of ["N", "E", "S", "W"] as const) {
+  for (const style of [{ thickness: 0.1 }, { thickness: 0.1, top: "paint", deco: { post: true, every: 1 } }, { layers: 3 }]) {
+    const index = fenceIndex([edge(2, 4, side, style)]);
+    const original = fenceModelSpec(index, index.byIndex.get(0)!);
+    const { shape, pose } = fenceModelShape(original, "wall", () => true);
+    const xz = (x: number, z: number) => [
+      pose.x + Math.cos(pose.yaw) * x + Math.sin(pose.yaw) * z,
+      pose.z - Math.sin(pose.yaw) * x + Math.cos(pose.yaw) * z,
+    ];
+    const faces = fenceFaces(shape);
+    assert.equal(faces.length, fenceFaces(original).length);
+    fenceFaces(original).forEach((face, i) => {
+      const { x, z, ...rest } = faces[i];
+      nearAll(xz(x, z), [face.x, face.z]);
+      if (rest.kind === "side" && face.kind === "side") {
+        near(rest.yaw + pose.yaw, face.yaw);
+        const { x: _x, z: _z, ...expected } = face;
+        assert.deepEqual(rest, { ...expected, yaw: rest.yaw });
+      } else {
+        const { x: _x, z: _z, ...expected } = face;
+        assert.deepEqual(rest, expected);
+      }
+    });
+    if (style.layers) {
+      const planes = foliagePlanes(shape);
+      foliagePlanes(original).forEach(({ cx, cz, yaw, sx, sy, shift, flip }, i) => {
+        const plane = planes[i];
+        nearAll(xz(plane.cx, plane.cz), [cx, cz]);
+        near(plane.yaw + pose.yaw, yaw, 1e-4);
+        assert.deepEqual([plane.sx, plane.sy, plane.shift, plane.flip], [sx, sy, shift, flip]);
+      });
+    }
+  }
+}
 
 // ---- ids
 

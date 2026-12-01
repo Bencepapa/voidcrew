@@ -206,7 +206,7 @@ export const debugEn = {
   "debug.fpsCounterValue": "{v1} FPS",
   "debug.experiments": "Experimental",
   "debug.experiment.crateInstances": "Crate instancing",
-  "debug.experiment.grassInstances": "Grass instancing",
+  "debug.experiment.grassInstances": "Static prop instancing",
   "debug.experiment.earlyGrassLod": "Earlier grass LOD",
   "debug.experiment.snowDistanceLod": "Thin distant snow",
   "debug.experiment.smokeDistanceLod": "Thin distant smoke",

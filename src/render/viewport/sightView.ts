@@ -192,7 +192,7 @@ export function createSightView(deps: SightViewDeps) {
   function applySight(changed: boolean) {
     const off = import.meta.env.DEV && !!(window as { __voidcrewNoCull?: boolean }).__voidcrewNoCull;
     // (objects are still being added while the scene builds)
-    if (!changed && group.children.length === culledCount && off === cullingOff) return;
+    if (!changed && group.children.length === culledCount && off === cullingOff) return false;
     culledCount = group.children.length;
     cullingOff = off;
     for (const obj of group.children) {
@@ -219,6 +219,7 @@ export function createSightView(deps: SightViewDeps) {
       else obj.visible = seen;
     }
     cullFacing();
+    return true;
   }
   // Surfaces seen from behind their plane are hidden - by more than a
   // margin: the relief stands out of the plane (up to its depth), and its

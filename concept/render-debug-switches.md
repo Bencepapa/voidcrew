@@ -13,9 +13,9 @@ scripts set that option in their own browser contexts.
 
 | Parameter | Effect |
 | --- | --- |
-| `crateInstances=1` | Batch visible crate meshes and reuse unchanged instance matrices. Available in textured views with reflections off. |
+| `crateInstances=1` | Batch visible crate meshes and reuse unchanged instance matrices. Uses the same batching as the static prop experiment. |
 | `crateInstances=always-upload` | Batch crates and upload their instance matrices every frame. Comparison for the matrix-reuse trial. |
-| `grassInstances=1` | Reuse 4×4-cell batches for matching grass meshes and LODs. Runs in the textured game view with reflections off. Editing uses individual objects. |
+| `grassInstances=1` | Reuse 4×4-cell batches for matching static prop meshes and LODs, including bushes, fences and crates. Runs in the textured game view without per-room material reflections. Editing uses individual objects. |
 | `earlyGrassLod=1` | Multiply the existing medium and tall grass LOD distances by 0.65. |
 
 [Crate fixture](http://localhost:3000/voidcrew/?world=scifi&map=instancing-test&play=off&shared=none&crateInstances=1) ·

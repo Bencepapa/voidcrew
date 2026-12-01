@@ -1,6 +1,7 @@
 import { fenceFormOf, fenceIndex, fenceModelSpec } from "../../game/fences";
 import type { PropType } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
+import { fenceModelShape } from "./fenceModelShape";
 import { retextured } from "./propRetexture";
 
 // a prop type's texture sets: a box's side and top, its views, or a
@@ -22,24 +23,35 @@ export const propSets = (type: PropType, primarySet: string): string[] =>
 // a chamfer its height and the wall texture around it
 type PropModelMap = Pick<GameMap, "props" | "wallTextureAt" | "floorHeights" | "ceilingHeights">;
 
-export function propBuildKey(m: PropModelMap, spec: PropSpec, index: number, deps: {
+type PropModelDeps = {
   wallHeight: number;
   primarySet: string;
   isTextureSetId: (id: string | undefined) => boolean;
   propTypes: Record<string, PropType>;
   propHeight: (map: PropModelMap, spec: PropSpec) => number;
-}): string {
+};
+
+export function propBuildKey(m: PropModelMap, spec: PropSpec, index: number, deps: PropModelDeps) {
+  return propBuildInput(m, spec, index, deps).key;
+}
+
+export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, deps: PropModelDeps): {
+  key: string;
+  fencePose?: ReturnType<typeof fenceModelShape>["pose"];
+} {
   const { wallHeight, primarySet, isTextureSetId, propTypes, propHeight } = deps;
   // a fence or block piece: its settings and what its neighbours make of it (see fenceModelSpec) - a
   // neighbour changing changes this piece's key
   if (fenceFormOf(spec.prop)) {
     const fences = fenceIndex(m.props);
     const piece = fences.byIndex.get(index);
-    return piece ? `fence|${JSON.stringify(fenceModelSpec(fences, piece))}` : `${spec.prop}|`;
+    if (!piece) return { key: `${spec.prop}|` };
+    const { shape, pose } = fenceModelShape(fenceModelSpec(fences, piece), primarySet, isTextureSetId);
+    return { key: `fence|${JSON.stringify(shape)}`, fencePose: pose };
   }
   const texture = spec.texture ?? "";
   const type = retextured(propTypes[spec.prop], texture || undefined, isTextureSetId);
-  if (type.kind !== "pillar" && type.kind !== "chamfer") return `${spec.prop}|${texture}`;
+  if (type.kind !== "pillar" && type.kind !== "chamfer") return { key: `${spec.prop}|${texture}` };
   const h = propHeight(m, spec) * wallHeight;
   // its own texture, else the wall texture painted in its cell or beside it, else the deck's
   const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
@@ -47,5 +59,5 @@ export function propBuildKey(m: PropModelMap, spec: PropSpec, index: number, dep
     .find((id) => isTextureSetId(id));
   const own = texture || near;
   const setId = isTextureSetId(own) ? own : primarySet;
-  return `${spec.prop}|${texture}|${h}|${setId}`;
+  return { key: `${spec.prop}|${texture}|${h}|${setId}` };
 }

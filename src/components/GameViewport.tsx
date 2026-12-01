@@ -1221,12 +1221,12 @@ export function GameViewport({
       buildFence: propModels.buildFence, buildPropTemplate: propModels.buildPropTemplate,
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
     });
-    const { propObjects, markedProps, billboardProps, applyProps } = propScene;
+    const { propObjects, markedProps, billboardProps, applyProps, getPlacementRevision } = propScene;
     const crateMode = !doorPreview ? experimentMode("crateInstances") : null;
-    const crateInstances = crateMode === "1" || crateMode === "always-upload"
-      ? createCrateInstances(scene, propObjects, crateMode === "1") : undefined;
-    const grassInstances = !doorPreview && experimentMode("grassInstances") === "1"
-      ? createGrassInstances(scene, propObjects) : undefined;
+    const propInstances = !doorPreview && experimentMode("grassInstances") === "1"
+      ? createGrassInstances(scene, propObjects, markedProps)
+      : crateMode === "1" || crateMode === "always-upload"
+        ? createCrateInstances(scene, propObjects, crateMode === "1", markedProps) : undefined;
 
     // the robots as the smoke feels them (see updateActors)
     const smokeBodies: SmokeBody[] = [];
@@ -1338,7 +1338,7 @@ export function GameViewport({
       map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
       getActorMeshes: () => actorMeshes, smokeFire, actorsRef,
       refreshSight: (party, range) => {
-        applySight(updateSight(party, range));
+        if (applySight(updateSight(party, range))) propInstances?.invalidateVisibility();
         return getSightCells();
       },
     });
@@ -1414,7 +1414,7 @@ export function GameViewport({
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
-      ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, crateInstances, grassInstances, getReliefStats: () => reliefStats,
+      ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef,
       selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
@@ -1452,8 +1452,7 @@ export function GameViewport({
       lootChalk.dispose();
       offEmitters();
       propScene.dispose();
-      crateInstances?.dispose();
-      grassInstances?.dispose();
+      propInstances?.dispose();
       propModels.dispose();
       fences.dispose();
       for (const geo of geometries) geo.dispose();

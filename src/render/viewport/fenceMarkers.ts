@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { foliageFloorMark } from "../../game/fenceLayers";
 import { fenceFloorMark, isFoliageSpec, type FenceModelSpec } from "../../game/fences";
+import { updateStaticPropTransforms } from "./staticPropTransforms";
 
 // the kinds of floor mark: the three forms, and the foliage pieces (layered, an X)
 type MarkKind = "block" | "edge" | "mid" | "layered" | "cross";
@@ -54,7 +55,10 @@ export function createFenceMarkers({ geometries, reliefDepth, editModeRef }: Fen
   const fenceMarkers = new Map<number, { marker: THREE.Object3D; owner: THREE.Object3D }>();
   let editing = editModeRef.current;
   function syncMarker(marker: THREE.Object3D, owner: THREE.Object3D, want: boolean) {
-    if (want && marker.parent !== owner) owner.add(marker);
+    if (want && marker.parent !== owner) {
+      owner.add(marker);
+      updateStaticPropTransforms(marker);
+    }
     else if (!want && marker.parent) marker.parent.remove(marker);
   }
   function syncFenceMarkers() {
@@ -83,9 +87,10 @@ export function createFenceMarkers({ geometries, reliefDepth, editModeRef }: Fen
 
   function syncFenceMarker(index: number, prop: THREE.Object3D) {
     const marker = prop.getObjectByName("fenceMarker");
-    if (marker) {
-      fenceMarkers.set(index, { marker, owner: prop });
-      syncMarker(marker, prop, editModeRef.current);
+    if (marker?.parent) {
+      const owner = marker.parent;
+      fenceMarkers.set(index, { marker, owner });
+      syncMarker(marker, owner, editModeRef.current);
     }
     else fenceMarkers.delete(index);
   }

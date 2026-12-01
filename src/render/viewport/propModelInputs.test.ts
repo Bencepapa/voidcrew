@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { PropType } from "../../game/props";
 import type { PropSpec } from "../../game/types";
-import { propBuildKey, propSets } from "./propModelInputs";
+import { propBuildInput, propBuildKey, propSets } from "./propModelInputs";
 
 const pillar: PropSpec = { prop: "pillar1", cell: { x: 0, y: 0 }, at: "center" };
 const fence: PropSpec = { ...pillar, prop: "fence_edge" };
@@ -27,4 +27,26 @@ const fenceKey = propBuildKey(map, fence, 1, inputs);
 assert.match(fenceKey, /^fence\|/);
 const paintedFence = { ...fence, texture: "painted" };
 assert.notEqual(propBuildKey({ ...map, props: [pillar, paintedFence] }, paintedFence, 1, inputs), fenceKey);
+const fenceInput = (spec: PropSpec, neighbors: PropSpec[] = []) =>
+  propBuildInput({ ...map, props: [spec, ...neighbors] }, spec, 0, inputs);
+const moved: PropSpec = { ...fence, cell: { x: 8, y: 7 }, at: "E", elevation: 0.1, rotation: 90 };
+assert.deepEqual(fenceInput(moved), { key: fenceKey, fencePose: { x: 0, z: 0, yaw: -Math.PI / 2 } });
+assert.deepEqual(fenceInput({ ...moved, at: "W" }).fencePose, { x: -1, z: 0, yaw: -Math.PI / 2 });
+assert.equal(fenceInput({ ...moved, texture: "missing", fence: { opaque: true, top: "painted" } }).key, fenceKey);
+assert.notEqual(fenceInput({ ...fence, fence: { height: 0.75 } }).key, fenceKey);
+assert.notEqual(fenceInput({ ...fence, fence: { thickness: 0.1, top: "painted" } }).key,
+  fenceInput({ ...fence, fence: { thickness: 0.1 } }).key);
+assert.notEqual(fenceInput({ ...fence, fence: { deco: { every: 1, post: true } } }).key, fenceKey);
+
+const mid: PropSpec = { ...fence, prop: "fence_mid", rotation: 90 };
+const east: PropSpec = { ...mid, cell: { x: 1, y: 0 } };
+const north: PropSpec = { ...mid, cell: { x: 0, y: -1 } };
+assert.equal(fenceInput(mid, [east]).key, fenceInput(mid, [north]).key);
+assert.notEqual(fenceInput(mid, [east]).key, fenceInput(mid, [east, north]).key);
+const block: PropSpec = { ...fence, prop: "fence_block" };
+assert.notEqual(fenceInput(block).key, fenceInput(block, [{ ...block, cell: { x: 1, y: 0 } }]).key);
+
+const shrub: PropSpec = { ...mid, texture: "painted", fence: { cross: "diagonal", layers: 3, jitter: 0 } };
+assert.equal(fenceInput(shrub).key, fenceInput({ ...shrub, rotation: 0, cell: { x: 8, y: 6 } }).key);
+assert.notEqual(fenceInput(shrub).key, fenceInput({ ...shrub, fence: { ...shrub.fence, cross: "axes" } }).key);
 assert.deepEqual(propSets({ kind: "box", size: [1, 1, 1], side: "side", top: "top" }, "deck"), ["side", "top"]);
