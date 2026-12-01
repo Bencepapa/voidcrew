@@ -1,4 +1,4 @@
-import { DEFAULT_RELIEF_SEAM_WIDTH, type ReliefSeamSettings } from "../game/reliefSeamSettings";
+import { DEFAULT_RELIEF_SEAM_WIDTH, MAX_RELIEF_SEAM_WIDTH, type ReliefSeamSettings } from "../game/reliefSeamSettings";
 import { t } from "../i18n";
 
 export function ReliefSeamFields({ value, inherit = false, onChange }: {
@@ -6,7 +6,7 @@ export function ReliefSeamFields({ value, inherit = false, onChange }: {
   inherit?: boolean;
   onChange: (patch: ReliefSeamSettings) => void;
 }) {
-  const width = value.reliefSeamWidth ?? DEFAULT_RELIEF_SEAM_WIDTH;
+  const width = Math.min(MAX_RELIEF_SEAM_WIDTH, value.reliefSeamWidth ?? DEFAULT_RELIEF_SEAM_WIDTH);
   const overrideWidth = value.reliefSeamWidth !== undefined;
   return <>
     <div title={t("assetManager.reliefSeamWidthHint")}>
@@ -17,7 +17,7 @@ export function ReliefSeamFields({ value, inherit = false, onChange }: {
       </label>}
       <label className="my-1 block">
         {t("assetManager.reliefSeamWidth")} {(!inherit || overrideWidth) && <strong>{width.toFixed(2)}</strong>}
-        <input className="block w-full disabled:opacity-50" type="range" min={0} max={1} step={0.01} value={width}
+        <input className="block w-full disabled:opacity-50" type="range" min={0} max={MAX_RELIEF_SEAM_WIDTH} step={0.01} value={width}
           disabled={inherit && !overrideWidth} onChange={event => onChange({ reliefSeamWidth: event.target.valueAsNumber })} />
       </label>
     </div>
