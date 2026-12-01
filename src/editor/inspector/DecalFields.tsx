@@ -2,12 +2,13 @@ import { t } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
 import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle } from "./parts";
 import { OperableFields } from "./OperableFields";
+import { RotationField } from "./RotationField";
 
 export function DecalFields(p: EditorBarProps) {
 if (!p.decal) return null;
 return <>
 <Section kind="decal" section="transform">
-{slider(t("editorBar.turn"), p.decal.rotation, 0, 345, 15, (v) => p.onDecalChange({ rotation: v || undefined }))}
+<RotationField value={p.decal.rotation} onChange={rotation => p.onDecalChange({ rotation })} />
 {slider(t("editorBar.scale"), p.decal.scale, 0.25, 4, 0.05, (v) => p.onDecalChange({ scale: v === 1 ? undefined : v }))}
 </Section>
 <Section kind="decal" section="logic">

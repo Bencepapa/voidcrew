@@ -14,6 +14,7 @@ import { TexturePicker, textureOptions } from "../TexturePicker";
 import { FencePieceFields } from "./FenceFields";
 import { OperableFields } from "./OperableFields";
 import { LockFields } from "./LockFields";
+import { RotationField } from "./RotationField";
 
 export function PropFields(p: EditorBarProps) {
 useTextureVersion();
@@ -27,7 +28,7 @@ return <>
 {/* a container, lever or button can be locked (see game/propLocks.ts) */}
 {p.prop.lock && <div className="px-2 pt-2"><LockFields info={p.prop.lock} onChange={(lock) => p.onPropChange({ lock })}/></div>}
 <Section kind="prop" section="transform">
-{!p.prop.fence && slider(t("editorBar.turn"), p.prop.rotation, 0, 345, 15, (v) => p.onPropChange({ rotation: v || undefined }))}
+{!p.prop.fence && <RotationField value={p.prop.rotation} onChange={rotation => p.onPropChange({ rotation })} />}
 {!p.prop.fence && slider(t("editorBar.scale"), p.prop.scale, 0.25, 4, 0.05, (v) => p.onPropChange({ scale: v === 1 ? undefined : v }))}
 {slider(t("editorBar.height"), p.prop.elevation, PROP_ELEVATION_MIN, Math.max(0, p.prop.roomHeight - 0.05), PROP_ELEVATION_FINE_STEP, (v) =>
                   p.onPropChange({ elevation: v || undefined }),

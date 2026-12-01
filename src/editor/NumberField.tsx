@@ -27,6 +27,8 @@ export interface NumberFieldProps {
   max?: number;
   // the step of the arrows and the grid a drag snaps to
   step?: number;
+  // Optional snapping grid for Shift+drag and step for Shift+arrow/wheel.
+  shiftStep?: number;
   // value per pixel dragged (default: a step every 4 px; a slider: its whole length across the field)
   speed?: number;
   // decimals shown (default: as many as the step has)
@@ -54,6 +56,7 @@ export function NumberField({
   min,
   max,
   step = 1,
+  shiftStep,
   speed,
   digits,
   unit,
@@ -65,7 +68,6 @@ export function NumberField({
 }: NumberFieldProps) {
   const shownDigits = digits ?? decimalsOf(step);
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
-  const snap = (v: number) => clamp(Math.round(v / step) * step);
   // the value as a number with no float noise (0.1 + 0.2)
   const tidy = (v: number) => Number(v.toFixed(Math.max(shownDigits, decimalsOf(step), 4)));
 
@@ -105,8 +107,8 @@ export function NumberField({
     },
     [],
   );
-  const set = (v: number, commit = false) => {
-    const next = tidy(snap(v));
+  const set = (v: number, commit = false, grid = step) => {
+    const next = tidy(clamp(Math.round(v / grid) * grid));
     if (drag.current) drag.current.last = next;
     if (commit) {
       flush();
@@ -143,9 +145,11 @@ export function NumberField({
       d.moved = true;
       setDragging(true);
     }
-    const fine = e.shiftKey ? 0.1 : e.ctrlKey ? 10 : 1;
+    const coarse = e.shiftKey ? shiftStep : undefined;
+    const fine = e.shiftKey ? (coarse ? 1 : 0.1) : e.ctrlKey ? 10 : 1;
     const perPx = speed ?? (slider && min !== undefined && max !== undefined ? (max - min) / d.width : step / 4);
-    set(d.start + dx * perPx * fine);
+    const next = d.start + dx * perPx * fine;
+    set(coarse && max !== undefined ? Math.min(next, Math.floor(max / coarse) * coarse) : next, false, coarse);
   };
   const pointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -178,7 +182,7 @@ export function NumberField({
   };
 
   const stepBy = (direction: number, e: { shiftKey: boolean; ctrlKey?: boolean }) =>
-    set(value + direction * step * (e.shiftKey ? 10 : 1), true);
+    set(value + direction * (e.shiftKey ? shiftStep ?? step * 10 : step), true);
 
   const fill = slider && min !== undefined && max !== undefined && max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : null;
 
@@ -207,6 +211,7 @@ export function NumberField({
         onPointerCancel={() => { const d=drag.current; drag.current=null; setDragging(false); if(d?.moved) onCommit?.(d.last); }}
         onKeyDown={(e) => {
           if (disabled || editing) return;
+          if (shiftStep && ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"].includes(e.key)) e.stopPropagation();
           if (e.key === "ArrowUp" || e.key === "ArrowRight") {
             e.preventDefault();
             stepBy(1, e);

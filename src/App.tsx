@@ -12,6 +12,7 @@ import { FloatToolbar } from "./editor/FloatToolbar";
 import { useEditorSearch } from "./search/useEditorSearch";
 import { isSearchControl } from "./search/searchKeyboard";
 import { nudgePropElevation, PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } from "./editor/propElevation";
+import { EDITOR_ROTATION_SHIFT_STEP } from "./editor/rotationStep";
 import { ShortcutHelp } from "./editor/ShortcutHelp";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { InteractionPopup } from "./components/InteractionPopup";
@@ -2280,7 +2281,7 @@ export default function App() {
   };
   // the selected decal: arrows move it over its surface (4 pixels, Shift:
   // 16 - as seen looking at it; a floor's top is north), R turns it 90
-  // degrees (Shift+R: 15), Delete takes it off; with none selected, R turns
+  // degrees (Shift+R: 45), Delete takes it off; with none selected, R turns
   // the next one
   const decalKeys = useRef({ changeDecal, deleteDecal, decals: map.decals, selectedDecal });
   decalKeys.current = { changeDecal, deleteDecal, decals: map.decals, selectedDecal };
@@ -2289,10 +2290,11 @@ export default function App() {
     function onKey(e: KeyboardEvent) {
       if (isSearchControl(e.target)) return;
       const { changeDecal: change, deleteDecal: remove, decals, selectedDecal: index } = decalKeys.current;
+      if (e.target instanceof Element && e.target.closest('[role="spinbutton"]')) return;
       const spec = index === null ? undefined : decals?.[index];
       const turn = e.key === "r" || e.key === "R";
       if (!spec) {
-        if (turn) setDecalRotation((r) => (r + (e.shiftKey ? 15 : 90)) % 360);
+        if (turn) setDecalRotation((r) => (r + (e.shiftKey ? EDITOR_ROTATION_SHIFT_STEP : 90)) % 360);
         return;
       }
       const stop = () => {
@@ -2304,7 +2306,7 @@ export default function App() {
         remove();
       } else if (turn) {
         stop();
-        change({ rotation: ((spec.rotation ?? 0) + (e.shiftKey ? 15 : 90)) % 360 || undefined });
+        change({ rotation: ((spec.rotation ?? 0) + (e.shiftKey ? EDITOR_ROTATION_SHIFT_STEP : 90)) % 360 || undefined });
       } else {
         const step = e.shiftKey ? 16 : 4;
         const move: Record<string, [number, number]> = {
@@ -2443,7 +2445,7 @@ export default function App() {
     setEdits((n) => n + 1);
   };
   // the selected prop: arrows nudge it (as the party sees it), Page Up /
-  // Page Down raise and lower it, R turns it 90 degrees (Shift+R: 15),
+  // Page Down raise and lower it, R turns it 90 degrees (Shift+R: 45),
   // Delete takes it out
   const propKeys = useRef({ selectedPropInfo, changeProp, deleteProp, props: map.props, selectedProp });
   propKeys.current = { selectedPropInfo, changeProp, deleteProp, props: map.props, selectedProp };
@@ -2452,6 +2454,7 @@ export default function App() {
     function onKey(e: KeyboardEvent) {
       if (isSearchControl(e.target)) return;
       const { selectedPropInfo: info, changeProp: change, deleteProp: remove, props, selectedProp: index } = propKeys.current;
+      if (e.target instanceof Element && e.target.closest('[role="spinbutton"]')) return;
       const spec = index === null ? undefined : props?.[index];
       if (!info || !spec) return;
       const stop = () => {
@@ -2465,7 +2468,7 @@ export default function App() {
       }
       if (e.key === "r" || e.key === "R") {
         stop();
-        change({ rotation: ((spec.rotation ?? 0) + (e.shiftKey ? 15 : 90)) % 360 || undefined });
+        change({ rotation: ((spec.rotation ?? 0) + (e.shiftKey ? EDITOR_ROTATION_SHIFT_STEP : 90)) % 360 || undefined });
         return;
       }
       const step = 0.05;
@@ -2791,7 +2794,7 @@ export default function App() {
   useEffect(() => {
     if (!editMode || editTool !== "prop") return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "r" || e.key === "R") setPropRotation((r) => (r + 90) % 360);
+      if (e.key === "r" || e.key === "R") setPropRotation((r) => (r + (e.shiftKey ? EDITOR_ROTATION_SHIFT_STEP : 90)) % 360);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

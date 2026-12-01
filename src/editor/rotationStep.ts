@@ -1,0 +1,1 @@
+export const EDITOR_ROTATION_SHIFT_STEP = 45;
