@@ -788,6 +788,7 @@ export function DebugPanel({
             <span>{t("debug.drawCalls", { v1: stats.drawCalls })}</span>
             <span>{t("debug.propInstanceStats", { v1: stats.instancedDrawCalls, v2: stats.instancesDrawn })}</span>
             <span>{t("debug.cellsInSight", { v1: stats.visibleCells })}</span>
+            <span>{reflectionFrameText(stats.reflection)}</span>
             {relief && stats.relief && (
               <span>{t("debug.reliefTrianglesWallLevels", { v1: formatNumber(stats.relief.trianglesPerWall, 0), v2: stats.relief.levelCount })}</span>
             )}
@@ -809,6 +810,7 @@ export function DebugPanel({
                   t("debug.drawCalls", { v1: stats.drawCalls }),
                   t("debug.propInstanceStats", { v1: stats.instancedDrawCalls, v2: stats.instancesDrawn }),
                   t("debug.cellsInSight", { v1: stats.visibleCells }),
+                  reflectionFrameText(stats.reflection),
                   ...(stats.relief ? [t("debug.reliefTrianglesWallLevels", { v1: stats.relief.trianglesPerWall, v2: stats.relief.levelCount })] : []),
                 ];
                 copyText(lines.join("\n"));
@@ -818,6 +820,14 @@ export function DebugPanel({
         )}
     </div>
   );
+}
+
+function reflectionFrameText({ ssrRan, roomForMap, roomCapture }: { ssrRan: boolean; roomForMap: boolean; roomCapture: boolean }) {
+  return t("debug.statsReflectionFrame", {
+    v1: t(ssrRan ? "common.on" : "common.off"),
+    v2: t(roomForMap ? "common.on" : "common.off"),
+    v3: t(roomCapture ? "common.on" : "common.off"),
+  });
 }
 
 // copy text to the clipboard - also over plain http (a phone on the LAN), where

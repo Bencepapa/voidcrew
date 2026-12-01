@@ -1,7 +1,7 @@
 import { Mesh, NormalBlending, ShaderChunk, Vector3, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import { textureTuning } from "../textureTuning";
 import { BOX_PROJECT_REFLECTION, type ReflectionRoom } from "./reflectionRooms";
-import { mixSurfaceSsr, SURFACE_SSR_RADIANCE, type SurfaceSsr } from "./surfaceSsr";
+import { mixSurfaceSsr, SURFACE_SSR_RADIANCE, SURFACE_SSR_WITHOUT_CUBEMAP, type SurfaceSsr } from "./surfaceSsr";
 
 export function hasRoomMetal(material: Material): material is MeshStandardMaterial {
   const standard = material as MeshStandardMaterial;
@@ -58,7 +58,7 @@ const WINDOW_ROOM_REFLECTION = `
 #endif
 #include <opaque_fragment>`;
 
-export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, room: ReflectionRoom, variants: Map<Material, RoomMetalMaterial>, ssr?: SurfaceSsr) {
+export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture | null, room: ReflectionRoom | undefined, variants: Map<Material, RoomMetalMaterial>, ssr?: SurfaceSsr) {
   const window = source.userData.roomWindowReflection === true;
   let variant = variants.get(source);
   if (!variant) {
@@ -76,8 +76,9 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, roo
         shader.fragmentShader = shader.fragmentShader.replace("#include <metalnessmap_fragment>",
           ShaderChunk.metalnessmap_fragment.replace("metalnessMap, vMetalnessMapUv", "roughnessMap, vMetalnessMapUv"));
       }
-      shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_maps>", reflectionLightChunk);
-      if (room.bounds && shader.uniforms.uLgReflectionMask) {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_maps>",
+        ssr?.uniforms && !envMap ? `${lightChunk}\n${SURFACE_SSR_WITHOUT_CUBEMAP}` : reflectionLightChunk);
+      if (room?.bounds && shader.uniforms.uLgReflectionMask) {
         shader.uniforms.uRoomMin = { value: new Vector3(...room.bounds.min) };
         shader.uniforms.uRoomMax = { value: new Vector3(...room.bounds.max) };
         shader.uniforms.uRoomCaptureOrigin = { value: new Vector3(...room.origin) };
@@ -89,7 +90,7 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture, roo
       }
       if (window) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", WINDOW_ROOM_REFLECTION);
     };
-    material.customProgramCacheKey = () => `${source.customProgramCacheKey()}|room-reflection:${!!room.bounds}:${window}${sharesSurfaceSampler() ? ":packed" : ""}${ssr?.uniforms ? ":ssr" : ""}`;
+    material.customProgramCacheKey = () => `${source.customProgramCacheKey()}|room-reflection:${!!room?.bounds}:${window}${sharesSurfaceSampler() ? ":packed" : ""}${ssr?.uniforms ? (envMap ? ":hybrid" : ":ssr") : ""}`;
     variant = { material, version: -1 };
     variants.set(source, variant);
   }

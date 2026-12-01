@@ -1,9 +1,9 @@
 import {
-  DepthTexture, Frustum, HalfFloatType, Matrix4, Mesh, UnsignedByteType, Vector2, WebGLRenderTarget,
-  type PerspectiveCamera, type Scene, type Texture, type WebGLRenderer,
+  DepthTexture, HalfFloatType, Matrix4, UnsignedByteType, Vector2, WebGLRenderTarget,
+  type Mesh, type PerspectiveCamera, type Scene, type Texture, type WebGLRenderer,
 } from "three";
 
-export type PuddleSsrMode = "only" | "hybrid";
+import type { PuddleSsrMode } from "../reflectionMode";
 
 export const PUDDLE_SSR = `
 uniform bool uPuddleSsrReady, uPuddleSsrOnly;
@@ -61,8 +61,6 @@ vec4 puddleScreenReflection(vec3 origin, vec3 direction) {
 export function createPuddleSsr(mode: PuddleSsrMode) {
   let target: WebGLRenderTarget | undefined;
   const size = new Vector2();
-  const viewProjection = new Matrix4();
-  const frustum = new Frustum();
   const uniforms = {
     uPuddleSsrReady: { value: false },
     uPuddleSsrOnly: { value: mode === "only" },
@@ -72,17 +70,7 @@ export function createPuddleSsr(mode: PuddleSsrMode) {
     uPuddleClip: { value: new Vector2() },
   };
 
-  function prepare(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, puddles: Iterable<Mesh>, surfaces: Iterable<Mesh> = []) {
-    uniforms.uPuddleSsrReady.value = false;
-    camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const isVisible = (mesh: Mesh) => {
-      if (!mesh.visible || !mesh.parent?.visible || !mesh.layers.test(camera.layers)) return false;
-      mesh.updateWorldMatrix(true, false);
-      return !mesh.frustumCulled || frustum.intersectsObject(mesh);
-    };
-    const visible = [...puddles].filter(isVisible);
-    if (!visible.length && !Array.from(surfaces).some(isVisible)) return;
+  function prepare(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, visiblePuddles: readonly Mesh[]) {
     renderer.getDrawingBufferSize(size);
     const width = Math.max(1, Math.floor(size.x / 2));
     const height = Math.max(1, Math.floor(size.y / 2));
@@ -98,7 +86,7 @@ export function createPuddleSsr(mode: PuddleSsrMode) {
     const previousMip = renderer.getActiveMipmapLevel();
     const autoClear = renderer.autoClear;
     try {
-      for (const mesh of visible) mesh.visible = false;
+      for (const mesh of visiblePuddles) mesh.visible = false;
       renderer.autoClear = true;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
@@ -106,7 +94,7 @@ export function createPuddleSsr(mode: PuddleSsrMode) {
       uniforms.uPuddleClip.value.set(camera.near, camera.far);
       uniforms.uPuddleSsrReady.value = true;
     } finally {
-      for (const mesh of visible) mesh.visible = true;
+      for (const mesh of visiblePuddles) mesh.visible = true;
       renderer.autoClear = autoClear;
       renderer.setRenderTarget(previous, previousFace, previousMip);
     }

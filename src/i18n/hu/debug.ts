@@ -215,6 +215,7 @@ export const debugHu = {
   "debug.experimentHint": "Az általános füstritkítás a tűz füstjére is hat.",
   "debug.statsReflections": "Tükröződés: {v1} | Tócsa SSR: {v2}",
   "debug.statsSsrOnly": "Csak SSR",
+  "debug.statsReflectionFrame": "SSR ebben a képkockában: {v1} | Szoba-cubemap a pályán: {v2} | Szobafelvétel engedélyezve: {v3}",
   "debug.renderedTriangles": "Kirajzolt háromszögek: {v1}",
   "debug.propInstanceStats": "Statikus propok példányosítása: {v1} rajzolási hívás, {v2} kirajzolt példány",
   "debug.drawCalls": "Rajzolási hívások: {v1}",

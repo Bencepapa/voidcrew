@@ -43,6 +43,7 @@ export function createRoomReflectionDebug(scene: Scene) {
       cube?.removeFromParent();
       cube?.geometry.dispose();
       cube?.material.dispose();
+      cube = undefined;
     },
   };
 }

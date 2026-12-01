@@ -98,7 +98,7 @@ interface FrameLoopDeps {
   propObjects: Map<number, THREE.Object3D>;
   getReliefStats: () => ReliefStats | null;
   reflectionTest?: ReturnType<typeof import("./reflectionTestSphere").addReflectionTestSphere>;
-  puddles: Pick<ReturnType<typeof import("./puddleProps").createPuddleProps>, "update" | "showCubeAt" | "invalidateDoor">;
+  puddles: Pick<ReturnType<typeof import("./puddleProps").createPuddleProps>, "update" | "showCubeAt" | "invalidateDoor" | "frameStats">;
   renderer: THREE.WebGLRenderer;
   rideRef: RefObject<LiftRide | null | undefined>;
   selectionBox: Pick<ReturnType<typeof import("./selectionBox").createSelectionBox>, "updateEditHighlight">;
@@ -586,17 +586,21 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     layFlatSprites();
     applyMaterialViews(s);
     const textured = s.geometryView === "textured";
-    const canCaptureReflection = reflectionsEnabled && isReady() && textured;
-    reflectionTest?.update(reflectionsEnabled && s.reflectionTestCubemap, canCaptureReflection, renderer, pointLight, facingSurfaces);
+    const canRenderReflections = isReady() && textured;
     const liveMap = getLiveMap();
-    const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canCaptureReflection,
-      facingSurfaces, propObjects, getVisibleProps(), reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode, {
+    const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canRenderReflections,
+      facingSurfaces, propObjects, getVisibleProps(), textured && s.roomMaterialReflections, cam, s.showRoomReflectionCube, s, {
         editing: editModeRef.current,
-        surfaceSsr: s.surfaceSsr,
         pendingWork: bakeRuntime.hasPendingBake() || hasPendingSceneWork(),
         previewBase: liveMap.structureKey !== map.structureKey ? map : undefined,
+        sightCells: getSightCells(),
+        placementRevision: getPlacementRevision(),
+        materialKey: `${s.roughness}|${s.metalness}|${s.showMetal}|${s.backingInspect}`,
       });
-    if (reflectionsEnabled && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
+    const reflectionStats = puddles.frameStats();
+    reflectionTest?.update(reflectionStats.roomCapture && s.reflectionTestCubemap,
+      canRenderReflections, renderer, pointLight, facingSurfaces);
+    if (reflectionStats.roomCapture && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
     const finishRoomPresentation = timeRoomCapturePresentation();
@@ -635,6 +639,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         instancedDrawCalls: instanceStats?.draws ?? 0,
         instancesDrawn: instanceStats?.instances ?? 0,
         visibleCells: getSightCells().size,
+        reflection: { mapId: liveMap.id, ...reflectionStats },
         fps,
         frameMs: fps > 0 ? 1000 / fps : 0,
         relief: getReliefStats(),

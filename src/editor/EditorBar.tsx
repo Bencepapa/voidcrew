@@ -1,6 +1,7 @@
 import type { SmokeHarm, SmokeSpec, Weather } from "../game/types";
 import type { NoiseColor, SoundKind, SoundPulse, SoundSpec, SoundWave } from "../game/sounds";
 import type { MapFile } from "../game/mapFormat";
+import type { MapReflections } from "../game/mapReflections";
 import type { LookSpec } from "../game/look";
 import type { AcousticsPanel } from "./acousticsPanel";
 import { t, type Key } from "../i18n";
@@ -26,7 +27,7 @@ import type { PropLock } from "../game/propLocks";
 import type { PropLockInfo } from "./lockEdits";
 import type { PuddleRipple } from "../game/puddle";
 
-export interface MapLook {
+export interface MapLook extends MapReflections {
   weather?: Weather;
   lightGridDensity?: number;
   lightGridAmbient?: number;
@@ -132,6 +133,7 @@ export interface EditorBarProps {
   // viewer's default)
   mapLook: MapLook;
   onMapLook: (patch: MapLook, merge?: string) => void;
+  defaultRoomReflections: boolean;
   // the map's sound zones: the picked cells, the zone list and what the panel does with them (see useAcousticsEditor)
   acoustics: AcousticsPanel;
   // the render values saved with the map (see renderLook.ts): the viewer's
