@@ -16,7 +16,7 @@ import { placePropShadow, propShadowMesh } from "./propShadows";
 import { retextured } from "./propRetexture";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { createStructuralProps } from "./structuralProps";
-import { updateStaticPropTransforms } from "./staticPropTransforms";
+import { freezeStaticProp, updateStaticPropTransforms } from "./staticPropTransforms";
 import type { WallKit } from "./walls";
 
 export function createPropScene(deps: {
@@ -43,8 +43,6 @@ export function createPropScene(deps: {
 
   const modelInputs = { wallHeight, primarySet, isTextureSetId, propTypes: PROP_TYPES, propHeight };
 
-  // the billboard props (trees): turned to face the camera every frame
-  const billboardProps: THREE.Object3D[] = [];
   // the props placed, by index in the map's props (the editor's selection)
   const propObjects = new Map<number, THREE.Object3D>();
   const markedProps = new Set<number>();
@@ -101,6 +99,7 @@ export function createPropScene(deps: {
       model.rotation.y = fencePose.yaw;
     }
     placePropShadow(obj, type, elevation, reliefDepth + 0.006 - elevation * wallHeight);
+    obj.userData.propPlacementRevision = (obj.userData.propPlacementRevision ?? 0) + 1;
   }
   // the props as last applied (a build finishing late places its prop where
   // the prop is by then, not where it was when the build began)
@@ -142,21 +141,17 @@ export function createPropScene(deps: {
         propShadowMesh(old)?.material.dispose();
         removePropWires(old);
         group.remove(old);
-        const at = billboardProps.indexOf(old);
-        if (at >= 0) billboardProps.splice(at, 1);
         markedProps.delete(index);
         // (a hidden layer stays hidden)
         prop.visible = old.visible;
       }
-      if (PROP_TYPES[now.prop].kind === "billboard") billboardProps.push(prop);
       propObjects.set(index, prop);
       group.add(prop);
       if (PROP_TYPES[now.prop].kind === "operable") syncOperables(false);
       // (a fence's floor mark: shown while editing)
       fences.syncFenceMarker(index, prop);
       addCurrentPropWires(prop);
-      const kind = PROP_TYPES[now.prop].kind;
-      if (kind !== "operable" && kind !== "billboard" && kind !== "puddle") updateStaticPropTransforms(prop);
+      freezeStaticProp(prop, PROP_TYPES[now.prop].kind);
       placementRevision++;
     }).catch((err) => console.error("Prop build failed:", err));
   }
@@ -187,7 +182,6 @@ export function createPropScene(deps: {
     }
     propObjects.clear();
     fences.clear();
-    billboardProps.length = 0;
     markedProps.clear();
   }
   // The map's props changed (the editor): a prop that's still the same model
@@ -279,5 +273,5 @@ export function createPropScene(deps: {
     for (const mat of Object.values(wireMats)) mat.dispose();
   }
 
-  return { propObjects, markedProps, billboardProps, applyProps, getPlacementRevision: () => placementRevision, dispose };
+  return { propObjects, markedProps, applyProps, getPlacementRevision: () => placementRevision, dispose };
 }

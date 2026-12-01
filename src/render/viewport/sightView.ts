@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { RefObject } from "react";
 import type { GameMap, Vec2 } from "../../game/types";
 import type { DecalLibrary } from "../decals";
+import { expandByPropModel } from "./propShadows";
 
 export interface TopdownState {
   on: boolean;
@@ -35,11 +36,13 @@ interface SightViewDeps {
   topdown: TopdownState;
   topdownToggleRef: RefObject<((on?: boolean) => void) | null>;
   wallHeight: number;
+  getPlacementRevision: () => number;
+  propsHidden: () => boolean;
 }
 
 export function createSightView(deps: SightViewDeps) {
   const { getLiveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips, onTopdownExitRef,
-    openDoorsRef, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef, wallHeight } = deps;
+    openDoorsRef, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef, wallHeight, getPlacementRevision, propsHidden } = deps;
   // The cells seen from the party's cell (see visibility.ts) - from its
   // center and near its corners, so moving about in it (free movement)
   // shows nothing new. Redone when the party changes cell or a door opens
@@ -143,13 +146,26 @@ export function createSightView(deps: SightViewDeps) {
   const cullCenter = new THREE.Vector3();
   const cullSize = new THREE.Vector3();
   const cullCells = new WeakMap<THREE.Object3D, string | null>();
+  const bigPropCells = new WeakMap<THREE.Object3D, string[] | null>();
+  const propBoundRevisions = new WeakMap<THREE.Object3D, number>();
+  const visibleProps = new Map<number, THREE.Object3D>();
   let culledCount = -1;
+  function setCullBox(obj: THREE.Object3D) {
+    if (obj.userData.propBillboard) expandByPropModel(cullBox.makeEmpty(), obj);
+    else cullBox.setFromObject(obj);
+  }
   function cellOf(obj: THREE.Object3D): string | null {
+    const revision = obj.userData.propPlacementRevision as number | undefined;
+    if (revision !== undefined && propBoundRevisions.get(obj) !== revision) {
+      propBoundRevisions.set(obj, revision);
+      cullCells.delete(obj);
+      bigPropCells.delete(obj);
+    }
     let key = cullCells.get(obj);
     if (key === undefined && obj.userData.cullCell) key = obj.userData.cullCell as string;
     if (key === undefined) {
       obj.updateMatrixWorld(true);
-      cullBox.setFromObject(obj);
+      setCullBox(obj);
       cullBox.getSize(cullSize);
       cullBox.getCenter(cullCenter);
       key =
@@ -163,14 +179,13 @@ export function createSightView(deps: SightViewDeps) {
   // A prop bigger than a cell (a tree's crown, a tall pillar) isn't left
   // always drawn: it's seen while any cell under its footprint is (an
   // object that isn't a prop, and has no footprint, still is).
-  const bigPropCells = new WeakMap<THREE.Object3D, string[] | null>();
   function bigPropSeen(obj: THREE.Object3D): boolean {
     let cells = bigPropCells.get(obj);
     if (cells === undefined) {
       cells = null;
       if (obj.userData.prop) {
         obj.updateMatrixWorld(true);
-        cullBox.setFromObject(obj);
+        setCullBox(obj);
         if (!cullBox.isEmpty()) {
           const x0 = Math.round(cullBox.min.x);
           const x1 = Math.round(cullBox.max.x);
@@ -189,12 +204,20 @@ export function createSightView(deps: SightViewDeps) {
   }
   // dev: __voidcrewNoCull = true in the console draws everything, to compare
   let cullingOff = false;
+  let propsWereHidden = false;
+  let lastPlacementRevision = -1;
   function applySight(changed: boolean) {
     const off = import.meta.env.DEV && !!(window as { __voidcrewNoCull?: boolean }).__voidcrewNoCull;
+    const hideProps = propsHidden();
+    const placementRevision = getPlacementRevision();
     // (objects are still being added while the scene builds)
-    if (!changed && group.children.length === culledCount && off === cullingOff) return false;
+    if (!changed && placementRevision === lastPlacementRevision && hideProps === propsWereHidden &&
+      group.children.length === culledCount && off === cullingOff) return false;
+    lastPlacementRevision = placementRevision;
     culledCount = group.children.length;
     cullingOff = off;
+    propsWereHidden = hideProps;
+    visibleProps.clear();
     for (const obj of group.children) {
       // (a decal is culled with the surface it lies on - see cullFacing)
       if (obj.userData.actor || obj.userData.item || obj.userData.decalHost) continue;
@@ -212,8 +235,14 @@ export function createSightView(deps: SightViewDeps) {
         }
         continue;
       }
-      const key = cellOf(obj);
+      const key = off ? null : cellOf(obj);
       const seen = off || (key === null ? bigPropSeen(obj) : sight.cells.has(key));
+      if (obj.userData.prop) {
+        obj.userData.editHidden = hideProps;
+        obj.visible = seen && !hideProps;
+        if (obj.visible) visibleProps.set(obj.userData.propIndex as number, obj);
+        continue;
+      }
       // (a surface's own pass decides, with its facing - every frame)
       if (obj.userData.facing) obj.userData.inSight = seen;
       else obj.visible = seen;
@@ -259,5 +288,6 @@ export function createSightView(deps: SightViewDeps) {
     capGeometry.dispose();
   }
 
-  return { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells: () => sight.cells, invalidateSight, invalidateCulling, dispose };
+  return { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells: () => sight.cells,
+    getVisibleProps: () => visibleProps, invalidateSight, invalidateCulling, dispose };
 }

@@ -42,7 +42,7 @@ import type { LightGridUniforms } from "../lightGrid";
 interface FrameLoopDeps {
   getLiveMap: () => GameMap;
   getSightCells: () => Set<string>;
-  invalidateCulling: () => void;
+  getVisibleProps: () => ReadonlyMap<number, THREE.Object3D>;
   isDisposed: () => boolean;
   isReady: () => boolean;
   hasPendingSceneWork: () => boolean;
@@ -57,7 +57,7 @@ interface FrameLoopDeps {
   applyMaterialViews: (s: ViewportSettings) => void;
   backingMat: THREE.MeshBasicMaterial;
   bakeRuntime: Pick<ReturnType<typeof import("./bakeRuntime").createBakeRuntime>, "hasPendingBake" | "updateProbeDebug">;
-  billboardProps: THREE.Object3D[];
+  billboardView: ReturnType<typeof import("./propBillboard").createPropBillboardView>;
   camera: THREE.PerspectiveCamera;
   cavity: { value: number };
   ceilingY: (x: number, y: number) => number;
@@ -124,9 +124,9 @@ interface FrameLoopDeps {
 }
 
 export function createFrameLoop(deps: FrameLoopDeps) {
-  const { getLiveMap, getSightCells, invalidateCulling, isDisposed, isReady, hasPendingSceneWork, actorMeshes, actorsRef,
+  const { getLiveMap, getSightCells, getVisibleProps, isDisposed, isReady, hasPendingSceneWork, actorMeshes, actorsRef,
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
-    bakeRuntime, billboardProps, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview,
+    bakeRuntime, billboardView, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
@@ -413,11 +413,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     } else if (camera.up.y !== 1) {
       camera.up.set(0, 1, 0);
     }
-    // the billboards (trees) face the eye, turning about the vertical only
-    for (const b of billboardProps) {
-      const billboard = b.getObjectByName("propBillboard");
-      if (billboard) billboard.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z) - b.rotation.y;
-    }
+    if (topdown.on) billboardView.value.set(-Math.sin(topdown.yaw), Math.cos(topdown.yaw), 1);
+    else billboardView.value.z = 0;
 
     ambient.intensity = s.ambientIntensity;
     backingMat.visible = s.wallBacking || s.backingInspect;
@@ -576,10 +573,6 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       if (hidden.has("texture")) for (const obj of facingSurfaces) obj.visible = false;
       backingMat.visible = s.wallBacking && !hidden.has("texture");
       smokeFire.setVisible(!hidden.has("smoke"));
-      const propsHidden = hidden.has("prop");
-      for (const obj of propObjects.values()) obj.visible = !propsHidden;
-      // (shown again: the culling pass decides afresh which are in sight)
-      if (!propsHidden) invalidateCulling();
       decals.setVisible(!hidden.has("decal"));
       if (hidden.has("item")) itemsLoot.hideItems();
       if (hidden.has("robot")) {
@@ -597,7 +590,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     reflectionTest?.update(reflectionsEnabled && s.reflectionTestCubemap, canCaptureReflection, renderer, pointLight, facingSurfaces);
     const liveMap = getLiveMap();
     const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canCaptureReflection,
-      facingSurfaces, propObjects, reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode, {
+      facingSurfaces, propObjects, getVisibleProps(), reflectionsEnabled && textured && s.roomMaterialReflections, cam, reflectionsEnabled && s.showRoomReflectionCube, s.reflectionMode, {
         editing: editModeRef.current,
         surfaceSsr: s.surfaceSsr,
         pendingWork: bakeRuntime.hasPendingBake() || hasPendingSceneWork(),
@@ -617,7 +610,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
           instancePlacementRevision = revision;
           instanceMarkedCount = markedProps.size;
         }
-        instanceStats = propInstances.prepare(camera);
+        instanceStats = propInstances.prepare(camera, getVisibleProps().values());
       }
       postPipeline.renderGeometryView(s.geometryView);
     }

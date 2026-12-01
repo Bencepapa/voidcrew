@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 6,
     date: "2026-12-01",
     items: [
+      { title: "Gyorsabb erdős pályák", text: "A billboard fák és bokrok a GPU-n fordulnak a kamera felé, így kevesebb munka jut a processzorra." },
       { title: "Gyorsbillentyűk keresése", text: "A szerkesztőben műveletre vagy billentyűkombinációra kereshetsz, a találat pedig kiemeli a megfelelő súgósort." },
       { title: "Megosztott pályalinkek", text: "A megosztott pályák linkje más eszközön is a legújabb változatot nyitja meg, az ismeretlen pályalink pedig hibaüzenetet mutat." },
       { title: "Kísérleti prop-példányosítás", text: "A korábbi fűkapcsoló a statikus növényzetet, kerítéseket, ládákat és más alkalmas propokat is csoportosan rajzolja." },

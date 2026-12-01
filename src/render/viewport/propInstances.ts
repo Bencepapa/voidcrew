@@ -1,5 +1,6 @@
 import { Frustum, Group, LOD, Matrix4, Mesh, NoBlending, NormalBlending, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Scene } from "three";
 import { PropInstanceBatch, type PropInstanceStats } from "./propInstanceBatch";
+import { PropBillboard } from "./propBillboard";
 
 type GroupKey = { size: number; batches: Set<PropInstanceBatch> };
 type Level = { mesh: Mesh; bounds: Sphere; group: GroupKey; mirrored: boolean; batch?: PropInstanceBatch };
@@ -17,7 +18,7 @@ function canInstanceMaterial(material: Material) {
 
 function canInstance(mesh: Object3D): mesh is Mesh {
   // Off-camera casters and VSM receivers still have to reach the shadow pass.
-  return mesh instanceof Mesh && Object.getPrototypeOf(mesh) === Mesh.prototype && !mesh.morphTargetInfluences &&
+  return mesh instanceof Mesh && (Object.getPrototypeOf(mesh) === Mesh.prototype || mesh instanceof PropBillboard) && !mesh.morphTargetInfluences &&
     mesh.frustumCulled && !mesh.castShadow && !mesh.receiveShadow && !mesh.children.length;
 }
 
@@ -28,7 +29,7 @@ function visibleInTree(object: Object3D) {
 
 /** Static instance data for the main view. The originals still own picking, editing and captures. */
 export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Object3D>, options: Options = {}) {
-  const members: Member[] = [];
+  const members = new Map<Object3D, Member[]>();
   const groups = new Map<string, GroupKey>();
   const batches: { group: GroupKey; batch: PropInstanceBatch }[] = [];
   const hidden: Object3D[] = [];
@@ -43,7 +44,7 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
     for (const { batch } of batches) batch.dispose();
     batches.length = 0;
     groups.clear();
-    members.length = 0;
+    members.clear();
   }
 
   function rebuild() {
@@ -51,20 +52,22 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
     for (const [index, root] of props) {
       if (options.include && !options.include(root, index)) continue;
       root.updateWorldMatrix(true, true);
-      collect(root);
+      const collected: Member[] = [];
+      collect(root, collected);
+      members.set(root, collected);
     }
-    let retained = 0;
-    for (const member of members) {
-      if (member.levels.some(({ group }) => group.size >= 2)) members[retained++] = member;
+    for (const [root, collected] of members) {
+      const retained = collected.filter(member => member.levels.some(({ group }) => group.size >= 2));
+      if (retained.length) members.set(root, retained);
+      else members.delete(root);
     }
-    members.length = retained;
     groups.clear();
     rebuildNeeded = false;
   }
 
-  function collect(object: Object3D) {
+  function collect(object: Object3D, collected: Member[]) {
     if (object instanceof Group) {
-      if (object.renderOrder === 0) for (const child of object.children) collect(child);
+      if (object.renderOrder === 0) for (const child of object.children) collect(child, collected);
       return;
     }
     const lod = object instanceof LOD ? object : undefined;
@@ -85,53 +88,22 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
       const bounds = new Sphere().copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld);
       return { mesh, bounds, group, mirrored };
     });
-    members.push({
+    collected.push({
       model: lod ?? meshes[0], levels, distances: lod?.levels.slice(1).map(level => level.distance) ?? [],
       origin: new Vector3().setFromMatrixPosition(object.matrixWorld),
     });
   }
 
-  function prepare(camera: PerspectiveCamera) {
+  function prepare(camera: PerspectiveCamera, visibleRoots: Iterable<Object3D> = props.values()) {
     if (rebuildNeeded) rebuild();
     frame++;
     stats.draws = stats.instances = 0;
     eye.setFromMatrixPosition(camera.matrixWorld);
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
       camera.coordinateSystem, camera.reversedDepth);
-    for (const { model, levels, distances, origin } of members) {
-      if (!model.layers.test(camera.layers) || !visibleInTree(model)) continue;
-      let index = 0;
-      if (distances.length) {
-        const distance = eye.distanceTo(origin) / camera.zoom;
-        while (index < distances.length && distance >= distances[index]) index++;
-      }
-      const level = levels[index];
-      const { mesh, bounds, group, mirrored } = level;
-      if (group.size < 2 || !mesh.layers.test(camera.layers) || !frustum.intersectsSphere(bounds)) continue;
-      // Auto-updating LODs set their child visibility during projection. A
-      // single-level LOD leaves its child's own visibility alone.
-      if (levels.length === 1 && !mesh.visible) continue;
-      const material = mesh.material;
-      if (Array.isArray(material) ? !material.every(canInstanceMaterial) : !canInstanceMaterial(material)) continue;
-      let batch = level.batch;
-      if (!batch?.matches(material)) {
-        batch = undefined;
-        for (const candidate of group.batches) {
-          if (candidate.matches(material)) {
-            batch = candidate;
-            break;
-          }
-        }
-        if (!batch) {
-          batch = new PropInstanceBatch(scene, mesh, mirrored, group.size, material);
-          group.batches.add(batch);
-          batches.push({ group, batch });
-        }
-        level.batch = batch;
-      }
-      batch.add(mesh, frame);
-      hidden.push(model);
-      model.visible = false;
+    for (const root of visibleRoots) {
+      const collected = members.get(root);
+      if (collected) for (const member of collected) submitMember(member, camera);
     }
     let retained = 0;
     for (const entry of batches) {
@@ -148,6 +120,42 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
     }
     batches.length = retained;
     return stats;
+  }
+
+  function submitMember({ model, levels, distances, origin }: Member, camera: PerspectiveCamera) {
+    if (!model.layers.test(camera.layers) || !visibleInTree(model)) return;
+    let index = 0;
+    if (distances.length) {
+      const distance = eye.distanceTo(origin) / camera.zoom;
+      while (index < distances.length && distance >= distances[index]) index++;
+    }
+    const level = levels[index];
+    const { mesh, bounds, group, mirrored } = level;
+    if (group.size < 2 || !mesh.layers.test(camera.layers) || !frustum.intersectsSphere(bounds)) return;
+    // Auto-updating LODs set their child visibility during projection. A
+    // single-level LOD leaves its child's own visibility alone.
+    if (levels.length === 1 && !mesh.visible) return;
+    const material = mesh.material;
+    if (Array.isArray(material) ? !material.every(canInstanceMaterial) : !canInstanceMaterial(material)) return;
+    let batch = level.batch;
+    if (!batch?.matches(material)) {
+      batch = undefined;
+      for (const candidate of group.batches) {
+        if (candidate.matches(material)) {
+          batch = candidate;
+          break;
+        }
+      }
+      if (!batch) {
+        batch = new PropInstanceBatch(scene, mesh, mirrored, group.size, material);
+        group.batches.add(batch);
+        batches.push({ group, batch });
+      }
+      level.batch = batch;
+    }
+    batch.add(mesh, frame);
+    hidden.push(model);
+    model.visible = false;
   }
 
   function restore() {

@@ -14,6 +14,7 @@ import type { ViewportSettings } from "./settings";
 
 interface SelectionBoxContext {
   scene: THREE.Scene;
+  camera: THREE.Camera;
   group: THREE.Group;
   geometries: THREE.BufferGeometry[];
   topdown: { readonly on: boolean; readonly x: number; readonly z: number };
@@ -51,7 +52,7 @@ interface SelectionBoxContext {
 
 export function createSelectionBox(ctx: SelectionBoxContext) {
   const {
-    scene, group, geometries, topdown, settingsRef, wallHeight, floorY, ceilingY, pointLight, doorPreview,
+    scene, camera, group, geometries, topdown, settingsRef, wallHeight, floorY, ceilingY, pointLight, doorPreview,
     getEventMarkers, actorMeshes, looseItems, doorGroups, linkPlates, smokeMarkers, soundMarkers, propObjects,
     mapLightState, editModeRef, editToolRef, picking, onEditHoverRef, areaGhostRef, selectedActorRef, selectedDoorRef,
     selectedLinkRef, selectedDecalRef, selectedSmokeRef, selectedSoundRef, selectedItemRef, selectedPropRef,
@@ -128,7 +129,7 @@ export function createSelectionBox(ctx: SelectionBoxContext) {
         if (obj) selectBounds.expandByObject(obj);
       } else if (ev.kind === "prop") {
         const obj = propObjects.get(ev.index);
-        if (obj) expandByPropModel(selectBounds, obj);
+        if (obj) expandByPropModel(selectBounds, obj, camera);
       } else if (ev.kind === "wall") {
         // a wall face: around its marker (the face itself is no object of its own)
         for (const marker of getEventMarkers().children) {
@@ -218,7 +219,7 @@ export function createSelectionBox(ctx: SelectionBoxContext) {
     const propIndex = editModeRef.current ? selectedPropRef.current : null;
     const prop = propIndex === null ? undefined : propObjects.get(propIndex);
     if (prop) {
-      expandByPropModel(selectBounds.makeEmpty(), prop);
+      expandByPropModel(selectBounds.makeEmpty(), prop, camera);
       selectBounds.getCenter(selectCenter);
       selectBounds.getSize(selectSize);
       selectBox.position.copy(selectCenter);
@@ -359,7 +360,7 @@ export function createSelectionBox(ctx: SelectionBoxContext) {
     } else if (mode === "prop") {
       const obj = propObjects.get(target.prop!);
       if (obj) {
-        expandByPropModel(selectBounds.makeEmpty(), obj);
+        expandByPropModel(selectBounds.makeEmpty(), obj, camera);
         selectBounds.getCenter(selectCenter);
         selectBounds.getSize(selectSize);
         editBox.position.copy(selectCenter);

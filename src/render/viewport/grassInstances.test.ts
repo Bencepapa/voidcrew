@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { BoxGeometry, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three";
+import { BoxGeometry, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
 import { createGrassInstances } from "./grassInstances";
-import { updateStaticPropTransforms } from "./staticPropTransforms";
+import { createPropBillboardView, PropBillboard } from "./propBillboard";
+import { freezeStaticProp, updateStaticPropTransforms } from "./staticPropTransforms";
 
 const scene = new Scene();
 const geometry = new BoxGeometry();
@@ -54,6 +55,43 @@ assert.equal(otherLayer.lod.visible, true);
 assert.equal(moving.lod.visible, true);
 grass.restore();
 assert.equal(first.lod.visible, true);
+
+const quad = new PlaneGeometry(1, 2);
+const farQuad = new PlaneGeometry(1, 2);
+const billboardMaterial = new MeshStandardMaterial({ alphaTest: 0.5 });
+const sprite = new PropBillboard(quad, billboardMaterial);
+sprite.configure(createPropBillboardView(), 1);
+const billboardRoots = new Map<number, Group>();
+for (const x of [-1, 0, 1]) {
+  const lod = new LOD();
+  lod.addLevel(sprite.clone(), 0);
+  lod.addLevel(sprite.cloneLevel(farQuad), 10);
+  const root = new Group().add(lod);
+  root.position.set(x, 1, -5);
+  root.rotation.y = x;
+  scene.add(root);
+  freezeStaticProp(root, "billboard");
+  billboardRoots.set(x, root);
+}
+const trees = createGrassInstances(scene, billboardRoots);
+trees.prepare(camera, [billboardRoots.get(-1)!, billboardRoots.get(1)!]);
+const treesBatch = scene.children.find((object): object is InstancedMesh => object instanceof InstancedMesh && object.geometry === quad)!;
+assert.deepEqual(positions(treesBatch), [-1, 1]);
+assert.equal(billboardRoots.get(0)!.children[0].visible, true);
+assert.equal(billboardRoots.get(1)!.children[0].visible, false);
+assert.equal(treesBatch.material, billboardMaterial);
+assert.equal(treesBatch.customDepthMaterial, sprite.customDepthMaterial);
+trees.restore();
+camera.position.z = 10;
+camera.updateMatrixWorld();
+trees.prepare(camera);
+const farTrees = scene.children.find((object): object is InstancedMesh => object instanceof InstancedMesh && object.geometry === farQuad)!;
+assert.deepEqual(positions(farTrees), [-1, 0, 1]);
+assert.equal(farTrees.material, billboardMaterial);
+trees.dispose();
+for (const root of billboardRoots.values()) root.removeFromParent();
+camera.position.z = 0;
+camera.updateMatrixWorld();
 assert.equal(near.visible, false);
 
 const version = near.instanceMatrix.version;

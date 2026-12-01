@@ -43,6 +43,7 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 
 ## Szerkesztő
 
+- [x] **Gyorsabb erdős pályák.** Nyiss meg egy Fantasy pályát billboard fákkal és bokrokkal, mozogj mellettük, majd nyisd meg a pályát a `grassInstances=1` URL-paraméterrel is. A növények a kamera felé fordulnak, az árnyékuk a talajon marad. A szerkesztőben kattints egy bokorra, húzd odébb és forgasd az R billentyűvel. Felülnézetben a növények fekvő ikonként jelennek meg, és ott is kijelölhetők.
 - [x] Helyezz le egy prizma, panel, kereszt és billboard propot, majd emeld meg az egyiket: az árnyékok széle lágy, a panelé látható szélességű, a megemelt propé pedig a padlón marad, összemegy és halványul. Felülnézetben is maradjon a billboard árnyéka a padlón. Kattints csak az árnyékra: a prop ne legyen kijelölve. Az Eszközkezelőben állítsd egy prop árnyékerősségét 0-ra és mentsd el: az árnyék eltűnik.
 - [ ] **Pályaszerkesztő megnyitása telefonon.** Nyisd meg a Fantasy pályát, várd meg, amíg kirajzolódik, majd a kompakt menüben válaszd a Hibakeresés → Pályaszerkesztés (Tab) gombot. A szerkesztő és a 3D nézet betöltődik, a képernyő nem feketedik el.
 
