@@ -1,4 +1,4 @@
-﻿// Release notes (Hungarian only). Newest entry first. Adding an entry IS the version bump: the app's version is the
+// Release notes (Hungarian only). Newest entry first. Adding an entry IS the version bump: the app's version is the
 // highest `version` here, and a user who last saw a lower one gets the newer entries once (see components/ReleaseNotes).
 // To release: add a new object on top with `version` = previous + 1, one line title and one sentence per item.
 
@@ -20,6 +20,7 @@ export const RELEASES: Release[] = [
     items: [
       { title: "Gyorsbillentyűk keresése", text: "A szerkesztőben műveletre vagy billentyűkombinációra kereshetsz, a találat pedig kiemeli a megfelelő súgósort." },
       { title: "Megosztott pályalinkek", text: "A megosztott pályák linkje más eszközön is a legújabb változatot nyitja meg, az ismeretlen pályalink pedig hibaüzenetet mutat." },
+      { title: "Kísérleti prop-példányosítás", text: "A korábbi fűkapcsoló a statikus növényzetet, kerítéseket, ládákat és más alkalmas propokat is csoportosan rajzolja." },
       { title: "Forgatás 45°-os lépésekben", text: "Propok és matricák: R = 90°, Shift+R = 45°, Alt+görgő = 15°, Alt+Shift+görgő = 45°. Az Inspektor forgatásmezőjén Shift+húzás 45°-ra igazít, Shift+nyíl 45°-ot lép." },
     ],
   },

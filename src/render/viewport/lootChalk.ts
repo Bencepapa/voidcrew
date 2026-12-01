@@ -4,6 +4,7 @@ import type { GameMap } from "../../game/types";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { drawChalkCross } from "./markers";
 import { addDirectLightOcclusion } from "./materials";
+import { updateStaticPropTransforms } from "./staticPropTransforms";
 import type { WallKit } from "./walls";
 
 export function createLootChalk(deps: {
@@ -82,6 +83,7 @@ export function createLootChalk(deps: {
         lid.position.y += 0.03;
         lid.position.z -= 0.02;
         lid.rotation.x += 0.12;
+        if (!obj.matrixAutoUpdate) updateStaticPropTransforms(lid);
       }
     }
   }

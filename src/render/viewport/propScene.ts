@@ -10,12 +10,13 @@ import type { LightGridUniforms } from "../lightGrid";
 import { isTextureSetId, type TextureSetId } from "../textureSets";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { lightObjectMaterials } from "./materials";
-import { propBuildKey } from "./propModelInputs";
+import { propBuildInput } from "./propModelInputs";
 import type { createPropModels } from "./propModels";
 import { placePropShadow, propShadowMesh } from "./propShadows";
 import { retextured } from "./propRetexture";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { createStructuralProps } from "./structuralProps";
+import { updateStaticPropTransforms } from "./staticPropTransforms";
 import type { WallKit } from "./walls";
 
 export function createPropScene(deps: {
@@ -49,6 +50,7 @@ export function createPropScene(deps: {
   const markedProps = new Set<number>();
   // (built again, in place, when the props change - see applyProps)
   let propsVersion = 0;
+  let placementRevision = 0;
   // The models, built once per deck and cloned for each prop: a type in a
   // texture, and a pillar or a chamfer per height and texture set too (see
   // propBuildKey). A prop dragged in the editor gets its model from here at
@@ -82,7 +84,7 @@ export function createPropScene(deps: {
     return made;
   }
   // a prop's object where its spec puts it
-  function placeProp(obj: THREE.Object3D, spec: PropSpec) {
+  function placeProp(obj: THREE.Object3D, spec: PropSpec, fencePose: ReturnType<typeof propBuildInput>["fencePose"]) {
     const type = PROP_TYPES[spec.prop];
     const { x, z, yaw } = propPlacement(spec);
     const elevation = spec.elevation ?? 0;
@@ -93,6 +95,11 @@ export function createPropScene(deps: {
     // (a fence or block piece is the size its settings say: its bodies don't scale)
     const scale = type.kind === "fence" ? 1 : spec.scale ?? 1;
     obj.scale.set(scale, type.kind === "pillar" ? 1 : scale, scale);
+    if (fencePose && obj.userData.propKey?.startsWith("fence|")) {
+      const model = obj.children[0];
+      model.position.set(fencePose.x, 0, fencePose.z);
+      model.rotation.y = fencePose.yaw;
+    }
     placePropShadow(obj, type, elevation, reliefDepth + 0.006 - elevation * wallHeight);
   }
   // the props as last applied (a build finishing late places its prop where
@@ -111,22 +118,25 @@ export function createPropScene(deps: {
     // (a fence's top and decoration textures too)
     if (definition.kind === "fence" && [spec.fence?.top, spec.fence?.deco?.texture].some((id) => id && /^(scifi|fantasy)_shared_/.test(id) && !isTextureSetId(id))) return;
     const version = propsVersion;
-    const key = propBuildKey(m, spec, index, modelInputs);
+    const { key } = propBuildInput(m, spec, index, modelInputs);
     track(async () => {
       const made = await propModel(key);
       if (!made || version !== propsVersion) return;
       const now = propSpecs[index];
       // (changed again meanwhile into something else: that build places it)
-      if (!now || !PROP_TYPES[now.prop] || propBuildKey(propsMap, now, index, modelInputs) !== key) return;
-      const prop = made.clone();
+      if (!now || !PROP_TYPES[now.prop]) return;
+      const placement = propBuildInput(propsMap, now, index, modelInputs);
+      if (placement.key !== key) return;
+      const clone = made.clone();
+      const prop = placement.fencePose ? new THREE.Group().add(clone) : clone;
       const shadow = propShadowMesh(prop);
       if (shadow) shadow.material = shadow.material.clone();
-      placeProp(prop, now);
       prop.userData.prop = true;
       // the editor picks it by this (its index in the map's props)
       prop.userData.propIndex = index;
       prop.userData.propType = now.prop;
       prop.userData.propKey = key;
+      placeProp(prop, now, placement.fencePose);
       const old = propObjects.get(index);
       if (old) {
         propShadowMesh(old)?.material.dispose();
@@ -145,6 +155,9 @@ export function createPropScene(deps: {
       // (a fence's floor mark: shown while editing)
       fences.syncFenceMarker(index, prop);
       addCurrentPropWires(prop);
+      const kind = PROP_TYPES[now.prop].kind;
+      if (kind !== "operable" && kind !== "billboard" && kind !== "puddle") updateStaticPropTransforms(prop);
+      placementRevision++;
     }).catch((err) => console.error("Prop build failed:", err));
   }
   function buildProps(m: GameMap) {
@@ -184,6 +197,7 @@ export function createPropScene(deps: {
   // added one is built. Only when props were taken out (the indices shift)
   // are they all built afresh (the models are cached, so it's quick).
   function applyProps(next: GameMap, prev: GameMap) {
+    placementRevision++;
     const a = next.props ?? [];
     const b = prev.props ?? [];
     if (a.length < b.length || a.some((spec, index) => !PROP_TYPES[spec.prop] && propObjects.has(index))) {
@@ -198,10 +212,13 @@ export function createPropScene(deps: {
       // (a fence or block piece is looked at in any case: a neighbour changing changes its model)
       if (i < b.length && JSON.stringify(spec) === JSON.stringify(b[i]) && !fenceFormOf(spec.prop)) return;
       const obj = propObjects.get(i);
-      const key = propBuildKey(next, spec, i, modelInputs);
+      const { key, fencePose } = propBuildInput(next, spec, i, modelInputs);
       // (meanwhile the old one - or, still building, the new one once it's
       // there - stands where the prop is now)
-      if (obj) placeProp(obj, spec);
+      if (obj) {
+        placeProp(obj, spec, obj.userData.propKey === key ? fencePose : undefined);
+        if (!obj.matrixAutoUpdate) updateStaticPropTransforms(obj);
+      }
       if (obj?.userData.propKey !== key) buildProp(next, i);
     });
   }
@@ -247,6 +264,7 @@ export function createPropScene(deps: {
     wires.add(box([-length / 2, 0, -depth / 2], [length / 2, height, depth / 2], wireMats.extent));
     if (type.kind === "views") type.parts.forEach((p, i) => wires.add(box(p.min, p.max, i === part ? wireMats.picked : wireMats.part)));
     prop.add(wires);
+    if (!prop.matrixAutoUpdate) updateStaticPropTransforms(wires);
   }
   propWiresRef.current = refreshPropWires;
 
@@ -261,5 +279,5 @@ export function createPropScene(deps: {
     for (const mat of Object.values(wireMats)) mat.dispose();
   }
 
-  return { propObjects, markedProps, billboardProps, applyProps, dispose };
+  return { propObjects, markedProps, billboardProps, applyProps, getPlacementRevision: () => placementRevision, dispose };
 }

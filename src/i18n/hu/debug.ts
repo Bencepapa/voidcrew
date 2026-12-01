@@ -206,7 +206,7 @@ export const debugHu = {
   "debug.fpsCounterValue": "{v1} FPS",
   "debug.experiments": "Kísérleti",
   "debug.experiment.crateInstances": "Láda-instancing",
-  "debug.experiment.grassInstances": "Fű-instancing",
+  "debug.experiment.grassInstances": "Statikus propok példányosítása",
   "debug.experiment.earlyGrassLod": "Korábbi fű-LOD",
   "debug.experiment.snowDistanceLod": "Távoli hó ritkítása",
   "debug.experiment.smokeDistanceLod": "Távoli füst ritkítása",

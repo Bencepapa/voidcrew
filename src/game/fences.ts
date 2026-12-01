@@ -490,7 +490,7 @@ export function midSegments(arms: readonly Direction[], axis: "x" | "z", thickne
 
 // ---- the model of one piece: what the renderer needs, from the piece and its neighbours
 
-// everything a piece's model depends on, small and in a fixed key order (JSON.stringify is its cache key)
+// A piece's local shape and appearance before the renderer shares equivalent models.
 export interface FenceModelSpec {
   form: FenceForm;
   height: number;

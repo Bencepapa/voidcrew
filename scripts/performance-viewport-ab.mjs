@@ -283,9 +283,15 @@ async function walk(origin, variant, run, actorCount) {
     assert(!/swiftshader|software|warp|basic render|llvmpipe/i.test(result.renderer));
     const endDraw = propTrial ? await page.evaluate(() => window.__voidcrewRenderInfo()) : undefined;
     if (shots) await page.screenshot({ path: join(shots, `${shotName}-${run}-end.png`) });
-    const grassDistances = earlyGrassLod ? await page.evaluate(() => [...new Set(window.__voidcrewScene.children
-      .flatMap(root => root.children.filter(child => child.userData.foliageMesh && child.isLOD))
-      .flatMap(lod => lod.levels.map(level => level.distance)))].sort((a, b) => a - b)) : undefined;
+    const grassDistances = earlyGrassLod ? await page.evaluate(() => {
+      const distances = new Set();
+      window.__voidcrewScene.traverse(object => {
+        if (object.userData.foliageMesh && object.isLOD) {
+          for (const level of object.levels) distances.add(level.distance);
+        }
+      });
+      return [...distances].sort((a, b) => a - b);
+    }) : undefined;
     const fixed = [];
     if (fireFixed || fireSmokeLod) for (const layer of fireSmokeLod ? ["both", "both"] : ["none", "flames", "smoke", "both", "both", "smoke", "flames", "none"]) {
       await page.evaluate(async layer => {
