@@ -6,8 +6,9 @@
 
 import saved from "./textureTuning.json";
 import { bundledTextures } from "../game/sharedBuiltins";
+import { readReliefSeamSettings, type ReliefSeamSettings } from "../game/reliefSeamSettings";
 
-export interface TextureTuning {
+export interface TextureTuning extends ReliefSeamSettings {
   // its normal map's strength
   normal?: number;
   // its relief depth (walls, floors, props: the height map's real depth)
@@ -39,7 +40,7 @@ export function textureTuningSnapshot() {
 // a value equal to the default is dropped, an empty entry with it
 export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   const next = { ...table };
-  const clean: TextureTuning = {};
+  const clean: TextureTuning = readReliefSeamSettings(value ?? {});
   if (typeof value?.roomReflection === "boolean") clean.roomReflection = value.roomReflection;
   for (const key of ["normal", "relief", "rough", "metal"] as const) {
     const v = value?.[key];

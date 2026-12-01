@@ -15,6 +15,7 @@ import { readPropLock, type PropLock } from "./propLocks";
 import type { Lock, Terminal, Trigger } from "./story";
 import { cleanRenderLook } from "./renderLook";
 import { readMapReflections, type MapReflections } from "./mapReflections";
+import { readReliefSeamSettings, type ReliefSeamSettings } from "./reliefSeamSettings";
 import { cleanLook, type LookSpec } from "./look";
 import { cleanSkyGradient, type SkyGradient } from "./skyGradient";
 import { worldOfMap } from "./worlds";
@@ -54,7 +55,7 @@ export function prettifyId(id: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export interface MapFile extends MapReflections {
+export interface MapFile extends MapReflections, ReliefSeamSettings {
   name: string;
   // the place the map is in (a town, a forest, a ship); optional: older maps
   // use their id, prettified
@@ -394,6 +395,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     lightGridDensity: file.lightGridDensity,
     lightGridAmbient: file.lightGridAmbient,
     reliefDepth: file.reliefDepth,
+    ...readReliefSeamSettings(file),
     render: cleanRenderLook(file.render),
     ...readMapReflections(file),
     look: cleanLook(file.look),

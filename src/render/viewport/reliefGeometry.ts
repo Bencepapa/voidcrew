@@ -7,6 +7,7 @@ import { PropBillboard } from "./propBillboard";
 import type { ViewportSettings } from "./settings";
 import { type WallKit, kitMaterials, LOD_DISTANCE, LOD_FACTOR, SMOOTH_LODS, SMOOTH_LOD_MIN_CELLS, type FarLevel } from "./walls";
 import type { SceneCache } from "./sceneCache";
+import type { WallSeam } from "../reliefSeams";
 
 interface ReliefGeometryContext {
   settings: ViewportSettings;
@@ -76,6 +77,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
       floorEdges?: boolean;
       flushRows?: boolean;
       edgeModes?: [number, number];
+      seam?: WallSeam;
     },
   ) {
     type Shape = typeof shape;
@@ -160,11 +162,12 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
           flushRows: shape.flushRows,
           edgeModes: shape.edgeModes,
           edgeProfile,
+          seam: shape.seam,
         });
         tick(shape.lodOnly ? "relief geometry (far versions)" : "relief geometry", reliefFrom);
         // a partial panel or a far version uses its full panel's AO map (a part cut by columns too: its
         // second UV set runs over the whole panel - see reliefMesh)
-        if (shape.rows || shape.cols || shape.lodOnly) made.aoMap.dispose();
+        if (shape.rows || shape.cols || shape.lodOnly || shape.seam) made.aoMap.dispose();
         return made;
       })();
       cache.reliefs.set(key, built);
@@ -175,7 +178,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
     const relief = await built;
     if (context.disposed || !relief) return null;
     if (!shape.lodOnly) reliefSources.set(relief.geometry, { kit, shape });
-    if (shape.rows || shape.cols || shape.lodOnly) return relief;
+    if (shape.rows || shape.cols || shape.lodOnly || shape.seam) return relief;
     for (const mat of kitMaterials(kit)) {
       mat.aoMap = relief.aoMap;
       mat.aoMapIntensity = settingsRef.current.aoIntensity;

@@ -1,4 +1,5 @@
 import type { MapFile } from "../game/mapFormat";
+import { readReliefSeamSettings } from "../game/reliefSeamSettings";
 import { skyTextures, type SkyChoice } from "../game/skyGradient";
 export { skyTextures, type SkyChoice } from "../game/skyGradient";
 import { doorAt } from "../game/map";
@@ -460,6 +461,7 @@ export function blankMap(name: string, deck: number, width: number, height: numb
     ...(like?.lightGridDensity ? { lightGridDensity: like.lightGridDensity } : {}),
     ...(like?.lightGridAmbient ? { lightGridAmbient: like.lightGridAmbient } : {}),
     ...(like?.reliefDepth ? { reliefDepth: like.reliefDepth } : {}),
+    ...readReliefSeamSettings(like ?? {}),
     ...(like?.render ? { render: structuredClone(like.render) } : {}),
     ...(like?.look ? { look: structuredClone(like.look) } : {}),
     start: { x: 3, y: 3, facing: "E" },

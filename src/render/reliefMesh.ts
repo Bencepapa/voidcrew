@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { MAX_BAKED_LEVELS, mostCommonLevel, quantizeHeights, removeSmallIslands } from "./heightLevels";
 import { windowHeightGrid, windowU, type HeightGrid, type ReliefUvWindow } from "./reliefUvWindow";
+import { blendWallSeam, type WallEdges, type WallSeam } from "./reliefSeams";
 
 export type { HeightGrid } from "./reliefUvWindow";
 
@@ -97,6 +98,7 @@ export interface ReliefOptions {
   // lands too: the two meet edge to edge, vertex on vertex, with nothing
   // between them.
   edgeModes?: [number, number];
+  seam?: WallSeam;
 }
 
 // One straight piece of a panel's side edge profile (see joinEdges), in the
@@ -139,6 +141,13 @@ export interface ReliefResult {
   lodRise?: number;
   // the side edges' shared profile, top to bottom (only with joinEdges)
   edge?: EdgeSegment[];
+  seamEdges?: WallEdges<EdgeSegment[]>;
+  hasCutouts?: boolean;
+}
+
+function adjustedEdges(edge: EdgeSegment[] | undefined, seam: WallSeam | undefined): WallEdges<EdgeSegment[]> | undefined {
+  if (!edge || !seam) return;
+  return seam.sides.map((side) => side ? edge.map((segment) => ({ ...segment, z0: side.depth, z1: side.depth })) : edge) as WallEdges<EdgeSegment[]>;
 }
 
 // Relief geometry is built per height-map cell; larger maps are box-filtered
@@ -286,7 +295,7 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   // lowest `holeLevels`). Holes get no front face; the side faces around
   // them reach back to `holeBackZ`.
   const HOLE = -1;
-  const key = new Int16Array(gw * gh);
+  const key = new Int32Array(gw * gh);
   const holeLevels = opts.holeLevels ?? 0;
   for (let i = 0; i < key.length; i++) key[i] = (solid && !solid[i]) || q[i] < holeLevels ? HOLE : q[i];
   const holeBackZ = opts.holeBackZ ?? levelZ(0);
@@ -358,6 +367,26 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   if (opts.flushRows) {
     for (const y of [0, gh - 1]) {
       for (let x = 0; x < gw; x++) if (key[y * gw + x] !== HOLE) key[y * gw + x] = base;
+    }
+  }
+  const seam = opts.seam;
+  if (seam) {
+    const keys = new Map<number, number>();
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x;
+      if (key[i] === HOLE) continue;
+      const original = zOf(key[i]);
+      const px = x === 0 ? 0 : x === gw - 1 ? opts.wallWidth : (x + 0.5) * cellW;
+      const py = y === 0 ? 0 : y === gh - 1 ? opts.wallHeight : (y + 0.5) * cellH;
+      const z = blendWallSeam(original, px, py, opts.wallWidth, opts.wallHeight, seam);
+      if (z === original) continue;
+      let level = keys.get(z);
+      if (level === undefined) {
+        level = levelCount + extraZ.length;
+        extraZ.push(z);
+        keys.set(z, level);
+      }
+      key[i] = level;
     }
   }
   // outside the map counts as base level, so recesses touching the top/bottom
@@ -560,6 +589,8 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
     maxZ: levelZ(levelCount - 1),
     holeBounds,
     edge,
+    seamEdges: adjustedEdges(edge, seam),
+    hasCutouts: !!solid,
   };
 }
 
@@ -785,7 +816,11 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
     }
   }
   // the detailed surface's height at a vertex position (cell corners)
-  const surfaceAt = (fx: number, fy: number) => (edgeZ && (fx <= 0 || fx >= gw) ? edgeZ(fy) : sample(fx, fy));
+  const seam = opts.seam;
+  const surfaceAt = (fx: number, fy: number) => {
+    const z = edgeZ && (fx <= 0 || fx >= gw) ? edgeZ(fy) : sample(fx, fy);
+    return seam ? blendWallSeam(z, fx * cellW, fy * cellH, opts.wallWidth, opts.wallHeight, seam) : z;
+  };
   // (a joined edge lands on its corner's mitre: see ReliefOptions.edgeModes)
   const modes = edgeZ ? (opts.edgeModes ?? [0, 0]) : [0, 0];
 
@@ -839,8 +874,12 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
     const rows = edgeZ && side >= 0 ? fineRows : coarseRows;
     const ids = rows.map((fy) => {
       const fx = i * stepX;
-      const z = side >= 0 ? surfaceAt(side ? gw : 0, fy) : sample(fx, fy);
-      const shift = (edgeZ?.(fy) ?? 0) * ((modes[0] + modes[1]) * fx / gw - modes[0]);
+      const z = surfaceAt(side >= 0 ? side * gw : fx, fy);
+      const originalEdge = edgeZ?.(fy) ?? 0;
+      // Use the surface's depth on a smoothed corner so its triangles stay
+      // on their own side of the mitre, even where the interior protrudes.
+      const shift = modes[1] * (fx / gw) * (seam?.sides[1] ? z : originalEdge)
+        - modes[0] * (1 - fx / gw) * (seam?.sides[0] ? z : originalEdge);
       pos.push(-opts.wallWidth / 2 + fx * cellW + shift, opts.wallHeight / 2 - fy * cellH, z);
       uv.push((fx + c0) / fullW, 1 - (fy + r0) / fullH);
       return pos.length / 3 - 1;
@@ -1128,7 +1167,7 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
       (y) => opts.wallHeight / 2 - (y * opts.wallHeight) / hh,
     );
   }
-  return { geometry, aoMap, triangles: indices.length / 3, levelCount: 0, baked: false, maxZ, holeBounds, lodRise, edge };
+  return { geometry, aoMap, triangles: indices.length / 3, levelCount: 0, baked: false, maxZ, holeBounds, lodRise, edge, seamEdges: adjustedEdges(edge, seam) };
 }
 
 // Horizon-based ambient occlusion over the relief's height field: for each

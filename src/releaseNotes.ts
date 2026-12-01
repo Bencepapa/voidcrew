@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 6,
     date: "2026-12-01",
     items: [
+      { title: "Simuló reliefvarratok", text: "A különböző faltextúrák domborulata a sarkokban és az egyenes falakon is összesimul, a varrat pedig textúránként és pályánként állítható." },
       { title: "Tükröződés pályánként", text: "A szoba-cubemap és a falak, padlók képernyőtéri tükröződése külön állítható és a pályával menthető, az SSR pedig csak akkor fut, ha tükröződő felület van a kamera látóterében." },
       { title: "Gyorsabb erdős pályák", text: "A billboard fák és bokrok a GPU-n fordulnak a kamera felé, így kevesebb munka jut a processzorra." },
       { title: "Gyorsbillentyűk keresése", text: "A szerkesztőben műveletre vagy billentyűkombinációra kereshetsz, a találat pedig kiemeli a megfelelő súgósort." },

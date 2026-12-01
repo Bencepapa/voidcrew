@@ -17,6 +17,8 @@ import { DOOR_FRAME_SET } from "./constants";
 import type { createSkySurface } from "./skySurface";
 import type { DoorCell } from "./structuralDoors";
 import type { BackingPanel } from "./wallBacking";
+import type { WallEdges, WallSeam } from "../reliefSeams";
+import { textureTuning } from "../textureTuning";
 
 interface StructuralSurfacesContext {
   settings: ViewportSettings;
@@ -33,6 +35,7 @@ interface StructuralSurfacesContext {
   floorKitAt: (x: number, y: number, m?: GameMap) => WallKit | null;
   ceilingKitAt: (x: number, y: number, m?: GameMap) => WallKit | null;
   floorDepth: number;
+  reliefDepth: number;
   litCells: Set<string>;
   litColors: Map<string, number>;
   effectCells: Map<string, number>;
@@ -116,64 +119,90 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
     return obj;
   }
 
+  function wallBoundaries(slot: WallSlot) {
+    const height = variantHeight(slot.variant ?? "full") * wallHeight;
+    const x = Math.round(slot.x + Math.sin(slot.rotY) * 0.5);
+    const z = Math.round(slot.z + Math.cos(slot.rotY) * 0.5);
+    return {
+      bottom: Math.abs(slot.y - height / 2 - floorHeight(map, x, z) * wallHeight) < 1e-5,
+      top: Math.abs(slot.y + height / 2 - ceilingHeight(map, x, z) * wallHeight) < 1e-5,
+      x,
+      z,
+    };
+  }
+
   function placeWalls(
     geo: THREE.BufferGeometry,
     far: FarLevel[],
     mat: THREE.Material | THREE.Material[],
     slots: WallSlot[],
+    seam?: WallSeam,
+    modes: WallEdges<number> = [0, 0],
   ) {
     for (const slot of slots) {
-      placeSurface(slot, geo, far, mat, (o) => (o.rotation.y = slot.rotY));
+      const surface = placeSurface(slot, geo, far, mat, (o) => (o.rotation.y = slot.rotY));
       if (settings.wallProfile !== "relief") continue;
       const height = variantHeight(slot.variant ?? "full") * wallHeight;
-      const bottom = -height / 2;
-      const nx = Math.sin(slot.rotY), nz = Math.cos(slot.rotY);
-      const cellX = Math.round(slot.x + nx * 0.5);
-      const cellZ = Math.round(slot.z + nz * 0.5);
-      // Only the panel touching the floor, never internal stacked seams.
-      if (Math.abs(slot.y + bottom - floorHeight(map, cellX, cellZ) * wallHeight) > 1e-5) continue;
-      const positions = geo.getAttribute("position"), uv = geo.getAttribute("uv");
-      const index = geo.index;
-      const out: number[] = [], tex: number[] = [];
-      // Follow the actual detailed edge, including its recessed mortar.
-      // The other edge overlaps the floor below its deepest relief. This
-      // closes the opening with wall texture instead of a black blocker.
-      const emit = (id: number, lower: boolean) => {
-        out.push(positions.getX(id), lower ? bottom - floorDepth - 0.02 : bottom, lower ? floorDepth + 0.02 : positions.getZ(id));
-        const rows = variantRows(slot.variant ?? "full");
-        const vScale = rows ? rows[1] - rows[0] : 1;
-        tex.push(uv.getX(id), uv.getY(id) - (lower ? ((floorDepth + 0.02) / height) * vScale : 0));
-      };
-      const frontGroups = geo.groups.length ? geo.groups.filter((g) => !g.materialIndex) : [{ start: 0, count: index?.count ?? positions.count }];
-      const seen = new Set<string>();
-      for (const g of frontGroups) for (let i = g.start; i < g.start + g.count; i += 3) {
-        const ids = [0, 1, 2].map((k) => index ? index.getX(i + k) : i + k);
-        for (let e = 0; e < 3; e++) {
-          let a = ids[e], b = ids[(e + 1) % 3];
-          if (Math.abs(positions.getY(a) - bottom) > 1e-5 || Math.abs(positions.getY(b) - bottom) > 1e-5) continue;
-          if (positions.getX(a) > positions.getX(b)) [a, b] = [b, a];
-          if (positions.getX(b) - positions.getX(a) < 1e-8) continue;
-          const key = `${positions.getX(a)},${positions.getZ(a)}|${positions.getX(b)},${positions.getZ(b)}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          emit(a, false); emit(a, true); emit(b, true);
-          emit(a, false); emit(b, true); emit(b, false);
+      const bounds = wallBoundaries(slot);
+      if (!bounds.bottom && !(bounds.top && seam?.top)) continue;
+      const ceilingKit = bounds.top && seam?.top ? ceilingKitAt(bounds.x, bounds.z) : null;
+      const ceilingDepth = ceilingKit ? context.reliefDepth * (textureTuning(ceilingKit.id)?.relief ?? 1) : 0;
+      function apron(geometry: THREE.BufferGeometry, direction: -1 | 1, depth: number) {
+        const edgeY = direction * height / 2;
+        const positions = geometry.getAttribute("position"), uv = geometry.getAttribute("uv");
+        const index = geometry.index;
+        const out: number[] = [], tex: number[] = [];
+        // Follow the actual detailed edge, including its recessed mortar.
+        // The other edge overlaps the floor below its deepest relief. This
+        // closes the opening with wall texture instead of a black blocker.
+        const emit = (id: number, outer: boolean) => {
+          const cornerShift = (modes[1] + modes[0]) * uv.getX(id) - modes[0];
+          const x = positions.getX(id) + (outer && seam ? (depth - positions.getZ(id)) * cornerShift : 0);
+          out.push(x, outer ? edgeY + direction * depth : edgeY, outer ? depth : positions.getZ(id));
+          const rows = variantRows(slot.variant ?? "full");
+          const vScale = rows ? rows[1] - rows[0] : 1;
+          tex.push(uv.getX(id), uv.getY(id) + (outer ? direction * depth / height * vScale : 0));
+        };
+        const frontGroups = geometry.groups.length ? geometry.groups.filter((g) => !g.materialIndex) : [{ start: 0, count: index?.count ?? positions.count }];
+        const seen = new Set<string>();
+        for (const g of frontGroups) for (let i = g.start; i < g.start + g.count; i += 3) {
+          const ids = [0, 1, 2].map((k) => index ? index.getX(i + k) : i + k);
+          for (let e = 0; e < 3; e++) {
+            let a = ids[e], b = ids[(e + 1) % 3];
+            if (Math.abs(positions.getY(a) - edgeY) > 1e-5 || Math.abs(positions.getY(b) - edgeY) > 1e-5) continue;
+            if (positions.getX(a) > positions.getX(b)) [a, b] = [b, a];
+            if (positions.getX(b) - positions.getX(a) < 1e-8) continue;
+            const key = `${positions.getX(a)},${positions.getZ(a)}|${positions.getX(b)},${positions.getZ(b)}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            if (direction > 0) [a, b] = [b, a];
+            emit(a, false); emit(a, true); emit(b, true);
+            emit(a, false); emit(b, true); emit(b, false);
+          }
+        }
+        if (!out.length) return;
+        const apron = new THREE.BufferGeometry();
+        apron.setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
+        apron.setAttribute("uv", new THREE.Float32BufferAttribute(tex, 2));
+        apron.setAttribute("uv1", new THREE.Float32BufferAttribute(tex, 2));
+        apron.computeVertexNormals();
+        geometries.push(apron);
+        const skirt = new THREE.Mesh(apron, Array.isArray(mat) ? mat[0] : mat);
+        skirt.userData.eventSurface = slot.key;
+        skirt.userData.eventPart = slot.part;
+        return skirt;
+      }
+      const levels = surface instanceof THREE.LOD ? surface.levels.map(({ object }, i) => ({ object, geometry: i ? far[i - 1].geometry : geo })) : [{ object: surface, geometry: geo }];
+      for (const { object, geometry } of levels) {
+        if (bounds.bottom) {
+          const skirt = apron(geometry, -1, floorDepth + 0.02);
+          if (skirt) object.add(skirt);
+        }
+        if (bounds.top && seam?.top) {
+          const skirt = apron(geometry, 1, ceilingDepth + 0.02);
+          if (skirt) object.add(skirt);
         }
       }
-      if (!out.length) continue;
-      const apron = new THREE.BufferGeometry();
-      apron.setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
-      apron.setAttribute("uv", new THREE.Float32BufferAttribute(tex, 2));
-      apron.setAttribute("uv1", new THREE.Float32BufferAttribute(tex, 2));
-      apron.computeVertexNormals();
-      geometries.push(apron);
-      const skirt = new THREE.Mesh(apron, Array.isArray(mat) ? mat[0] : mat);
-      skirt.position.set(slot.x, slot.y, slot.z);
-      skirt.rotation.y = slot.rotY;
-      group.add(skirt);
-      markSurface(skirt);
-      skirt.userData.eventSurface = slot.key;
-      skirt.userData.eventPart = slot.part;
     }
   }
 
@@ -363,5 +392,5 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   // standing water mirrors the open sky, when there is one
   decals.setWaterSky(sky.getTexture());
 
-  return { facingSurfaces, markSurface, placeWalls, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits };
+  return { facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits };
 }
