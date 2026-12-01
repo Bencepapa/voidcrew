@@ -53,7 +53,7 @@ export function worldOfMap(id: string): WorldId {
 const STORE_KEY = "voidcrew.world";
 
 // Single-world builds always use the packaged world.
-const builtWorld = import.meta.env.VITE_WORLD as string | undefined;
+const builtWorld = import.meta.env?.VITE_WORLD as string | undefined;
 export const LOCKED_WORLD: WorldId | null = isWorldId(builtWorld) ? builtWorld : null;
 
 export function startWorld(): WorldId {

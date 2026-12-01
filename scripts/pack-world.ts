@@ -2,10 +2,13 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { stageRelease } from "./stageRelease";
+import { isWorldId } from "../src/game/worlds";
 
 // Packs one world of the game into a folder (and a zip) someone else can play:
 //
 //   npm run pack -- --world fantasy
+//   npm run pack -- --world fantasy --offline --keep-all
 //
 // It builds the game for that world (only its maps are in the build, the world
 // picker is left out, the game is served from the root), puts the build in
@@ -20,12 +23,13 @@ const { values: args } = parseArgs({
     title: { type: "string" },
     zip: { type: "boolean", default: true },
     offline: { type: "boolean", default: false },
+    "keep-all": { type: "boolean", default: false },
   },
 });
 
 const WORLD_TITLES: Record<string, string> = { fantasy: "VoidFantasy", scifi: "VoidCrew" };
 const world = args.world!;
-if (!Object.hasOwn(WORLD_TITLES, world)) {
+if (!isWorldId(world)) {
   console.error(`Unknown world "${world}" (fantasy or scifi)`);
   process.exit(1);
 }
@@ -45,6 +49,7 @@ fs.mkdirSync(stageRoot, { recursive: true });
 const stage = fs.mkdtempSync(path.join(stageRoot, ".release-stage-"));
 const run = (entry: string, argv: string[], env = process.env) =>
   execFileSync(process.execPath, [path.join(root, entry), ...argv], { cwd: root, stdio: "inherit", env });
+let release: Awaited<ReturnType<typeof stageRelease>>;
 try {
   for (const folder of ["src", "public"]) fs.cpSync(path.join(root, folder), path.join(stage, folder), { recursive: true });
   const htmlFile = path.join(stage, "index.html");
@@ -60,16 +65,14 @@ try {
     console.log(`Refreshing published ${world} content from Supabase...`);
     run("node_modules/tsx/dist/cli.mjs", ["scripts/pull-shared.ts", stage, "--release", `--world=${world}`]);
   }
+  release = await stageRelease(stage, world, args["keep-all"] ?? false);
   console.log(`Building ${world}...`);
   fs.mkdirSync(gameDir, { recursive: true });
-  run("node_modules/vite/bin/vite.js", ["build", stage, "--config", path.join(root, "vite.config.ts"), "--outDir", gameDir], {
+  run("node_modules/vite/bin/vite.js", ["build", stage, "--config", path.join(root, "vite.config.ts"), "--configLoader", "runner", "--outDir", gameDir], {
     ...process.env, VITE_WORLD: world, VOID_BASE: "/", VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: "",
   });
-  const content = JSON.parse(fs.readFileSync(path.join(stage, "src/game/sharedBuiltins.json"), "utf8"));
   fs.writeFileSync(path.join(pkgDir, "release-content.json"), JSON.stringify({
-    world, sharedRefreshed: !args.offline, maps: content.maps?.[world] ?? {},
-    sounds: Object.fromEntries(Object.entries(content.sounds ?? {}).filter(([id]) => id.startsWith(`${world}_`))
-      .map(([id, value]) => [id, (value as { rev: number }).rev])),
+    ...release, sharedRefreshed: !args.offline,
   }, null, 2) + "\n");
 } finally {
   if (path.dirname(stage) === stageRoot && path.basename(stage).startsWith(".release-stage-")) {
@@ -103,7 +106,7 @@ Windows:      double-click Start-Game.bat (it starts a small local server and op
 macOS/Linux:  run ./start.sh (needs python3), then open http://localhost:${port}/
 
 The game runs in your browser (WebGL) from this folder. The release uses its
-bundled copy of the shared content. See release-content.json for map revisions.
+bundled copy of the shared content. See release-content.json for map revisions and the asset inventory.
 Controls: W/S move, A/D strafe, Q/E turn, mouse to look and aim.
 Tab opens the map editor, which can export maps with the Download button.
 
@@ -122,3 +125,9 @@ if (args.zip) {
   console.log(`Zip: ${path.relative(root, zip)} (${(fs.statSync(zip).size / 1048576).toFixed(1)} MiB)`);
 }
 console.log(`Package: ${path.relative(root, pkgDir)}`);
+const totals = Object.entries(release.assets).filter(([kind]) => kind !== "map").reduce((sum, [, row]) => ({
+  kept: sum.kept + row.included.count,
+  dropped: sum.dropped + row.dropped.count,
+  saved: sum.saved + row.dropped.bytes,
+}), { kept: 0, dropped: 0, saved: 0 });
+console.log(`Content: ${release.includedMaps.length} maps, ${totals.kept} asset entries kept, ${totals.dropped} dropped (${(totals.saved / 1048576).toFixed(1)} MiB before compression).`);
