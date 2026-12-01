@@ -18,7 +18,11 @@ interface SearchDialogProps {
 
 export function SearchDialog({ world, history, onHistoryChange, onClose }: SearchDialogProps) {
   const lang = useLang();
-  const index = useMemo(() => buildSearchIndex(SEARCH_TARGETS, target => t(target.titleKey)), [lang]);
+  const index = useMemo(() => buildSearchIndex(
+    SEARCH_TARGETS,
+    target => t(target.titleKey, undefined, lang),
+    target => target.kind === "shortcut" ? t(target.titleKey, undefined, lang === "en" ? "hu" : "en") : "",
+  ), [lang]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const [missing, setMissing] = useState(false);
@@ -148,7 +152,9 @@ export function SearchDialog({ world, history, onHistoryChange, onClose }: Searc
             onClick={() => void choose(i)}
           >
             <span>{t(row.target.titleKey)}</span>
-            {!searching && <span className="break-all text-xs text-neutral-400">{row.query}</span>}
+            {(row.target.detail || !searching) && (
+              <span className="break-all text-xs text-neutral-400">{row.target.detail ?? row.query}</span>
+            )}
           </li>
         ))}
       </ul>

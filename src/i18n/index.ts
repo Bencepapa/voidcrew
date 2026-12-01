@@ -125,8 +125,8 @@ export function useLang(): Lang {
 }
 
 // A string in the language now. `{name}` in it is filled from `values`.
-export function t(key: Key, values?: Record<string, string | number>): string {
-  const text = (lang === "hu" ? hu[key] : undefined) ?? en[key];
+export function t(key: Key, values?: Record<string, string | number>, language = lang): string {
+  const text = (language === "hu" ? hu[key] : undefined) ?? en[key];
   return values ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole)) : text;
 }
 

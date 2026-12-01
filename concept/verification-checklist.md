@@ -3,6 +3,8 @@
 Ezeket a Pages-es buildben vagy a helyi szerveren kell kipróbálni; a kód- és típusellenőrzés már lefutott, de futás közben nem volt tesztelve.
 Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lépésnél, mit láttál, a böngésző konzolja).
 
+- [x] **Gyorsbillentyűk keresése.** A szerkesztő keresőjében keress rá a `Shift+R`, `45` és `forgat` kifejezésekre, majd válaszd a propok és matricák forgatását Enterrel vagy kattintással. A súgó megnyílik és a forgatás sorához gördül, amely röviden kiemelve jelenik meg.
+- [x] **Megosztott pályalink (tesztadattárral).** Nyiss meg egy korábbi helyi másolatazonosítót tartalmazó linket, majd másold át a frissült URL-t egy új böngészőprofilba. Mindkét esetben a legújabb megosztott változat töltődik be. Ismeretlen `map` azonosítóra a „nem található” üzenet jelenik meg.
 - [x] **Időjárás keresése.** Szerkesztés közben keress rá az `eső` vagy a `snow` szóra, majd válaszd az Időjárás találatot. Az Inspektor megnyitja a pálya beállításait, és kiemeli a Nincs / Eső / Hó sort.
 - [ ] **Kísérleti probe-tükröződés.** Nyiss meg egy pályát irányított sütött világítással, és keress rá a `tükröződés` szóra. Kapcsold be a Debug panelen, mozgasd a kamerát egy fényes fémfelületnél, majd állítsd az erősséget és a mintasűrűséget. Az erősség azonnal változik, a sűrűség újrasütés után, kikapcsolva pedig az eredeti világítás látszik.
 - [ ] **Probe-tükröződés új propokon.** Bekapcsolt tükröződés mellett tegyél le egy lapos fém propot. Mozgasd a kamerát a lap előtt, majd töltsd újra a pályát. A csillogás már lerakás után megjelenik, és két tengely közti nézetből is látszik.

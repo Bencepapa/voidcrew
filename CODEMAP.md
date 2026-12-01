@@ -10,7 +10,7 @@ Voidcrew is a React 19, TypeScript, three.js and Vite game with an in-game grid 
 | Query parameter | Effect and source |
 | --- | --- |
 | `?world=fantasy` or `?world=scifi` | Requests the starting world. World selection and build defaults live in `src/game/worlds.ts`. |
-| `?map=tesztsztori` | Starts on a bundled map by filename stem when present. A valid map ID takes precedence over the world's default in `src/game/map.ts`. |
+| `?map=tesztsztori` | Opens a local map or the latest revision of a shared map. Startup resolution and portable editor URLs live in `src/editor/mapUrl.ts`. |
 | `?reflectionTest=1` | Adds a chrome test sphere at the starting position. The `reflectiontest-room1` map shows it by default. |
 | `?play=on` or `?play=off` | Starts in Play or Wander mode. The in-page Play toggle takes precedence after use. See `src/game/playModeLogic.ts`. |
 | `?puddleSSR=off`, `?puddleSSR=only` or `?puddleSSR=hybrid` | Overrides the puddle SSR mode for this page load. The Graphics → Reflections setting controls the default and takes precedence when set to Off. |

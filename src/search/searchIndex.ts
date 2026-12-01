@@ -2,7 +2,7 @@ import MiniSearch from "minisearch";
 import { normalizeSearch } from "./normalizeSearch";
 import type { SearchTarget } from "./targets";
 
-export function buildSearchIndex(targets: readonly SearchTarget[], titleFor: (target: SearchTarget) => string) {
+export function buildSearchIndex(targets: readonly SearchTarget[], titleFor: (target: SearchTarget) => string, alternateTitleFor?: (target: SearchTarget) => string) {
   const byId = new Map(targets.map(target => [target.id, target]));
   const exactPhrases = new Map<string, Set<string>>();
   const index = new MiniSearch({
@@ -16,7 +16,8 @@ export function buildSearchIndex(targets: readonly SearchTarget[], titleFor: (ta
   index.addAll(targets.map(target => {
     const title = normalizeSearch(titleFor(target));
     const synonyms = target.synonyms.map(normalizeSearch);
-    for (const phrase of [title, ...synonyms]) {
+    const alternateTitle = normalizeSearch(alternateTitleFor?.(target) ?? "");
+    for (const phrase of [title, alternateTitle, ...synonyms]) {
       if (!phrase) continue;
       const matches = exactPhrases.get(phrase) ?? new Set<string>();
       matches.add(target.id);
@@ -24,7 +25,7 @@ export function buildSearchIndex(targets: readonly SearchTarget[], titleFor: (ta
     }
     return {
       id: target.id,
-      title,
+      title: [title, alternateTitle].filter(Boolean).join(" "),
       synonyms: synonyms.join(" "),
       oldIds: normalizeSearch(target.oldIds?.join(" ") ?? ""),
       keywords: normalizeSearch(target.keywords.join(" ")),
@@ -39,7 +40,9 @@ export function buildSearchIndex(targets: readonly SearchTarget[], titleFor: (ta
       });
       // A complete title or alias is more useful than a fuzzy or prefix-only hit.
       if (exact) results.sort((a, b) => Number(exact.has(String(b.id))) - Number(exact.has(String(a.id))));
-      return results.map((result: { id: string | number }) => byId.get(String(result.id))!);
+      const ids = new Set(results.map(result => String(result.id)));
+      const exactOnly = [...(exact ?? [])].filter(id => !ids.has(id));
+      return [...exactOnly, ...ids].map(id => byId.get(id)!);
     },
   };
 }

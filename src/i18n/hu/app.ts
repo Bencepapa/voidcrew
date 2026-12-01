@@ -1,4 +1,8 @@
 export const appHu = {
+  "app.mapLinkLoading": "Pálya betöltése…",
+  "app.mapLinkMissing": "A pálya nem található: {id}",
+  "app.mapLinkFailed": "A pálya nem tölthető be: {id}",
+  "app.mapLinkHome": "Alapértelmezett pálya megnyitása",
   "app.ownTexture": "a pálya saját textúrája",
   "app.newId": "Az új pálya azonosítója (fájlnév, pl. derelict1-crew):",
   "app.name": "Neve:",

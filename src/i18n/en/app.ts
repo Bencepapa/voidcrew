@@ -1,4 +1,8 @@
 export const appEn = {
+  "app.mapLinkLoading": "Loading map…",
+  "app.mapLinkMissing": "Map not found: {id}",
+  "app.mapLinkFailed": "Could not load map: {id}",
+  "app.mapLinkHome": "Open the default map",
   "app.ownTexture": "the map's own texture",
   "app.newId": "New map's id (its file name, e.g. derelict1-crew):",
   "app.name": "Its name:",
