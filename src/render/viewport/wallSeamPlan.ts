@@ -1,5 +1,5 @@
 import { DEFAULT_RELIEF_SEAM_WIDTH, readReliefSeamSettings, type ReliefSeamSettings } from "../../game/reliefSeamSettings";
-import { meanEdgeDepth, wallMeetings, type WallEdges, type WallSeam, type WallSide } from "../reliefSeams";
+import { averageEdgeProfile, wallMeetings, type WallSeamDepth, type WallEdges, type WallSeam, type WallSide } from "../reliefSeams";
 import type { ReliefResult } from "../reliefMesh";
 import { textureTuning } from "../textureTuning";
 import { variantHeight, type WallKit, type WallSlot } from "./walls";
@@ -64,14 +64,36 @@ export async function planWallSeams(
     // panel’s edge. In that case the nominal line fits all of its mitres.
     const flat = members.some(({ index }) => tuning[index].depth === "flat")
       || [...group].some(id => nominalEdges.has(id));
-    const depth = flat ? 0 : Math.fround(reliefs.reduce((sum, relief) => sum + meanEdgeDepth(relief!.edge!), 0) / members.length);
+    // Sample both faces' edge profiles at the same world heights and use
+    // their average as the target at each height. A flat neighbour's zero
+    // profile then pulls the band halfway to the plane instead of flattening
+    // it all the way.
+    const target = flat ? [] : averageEdgeProfile(members.map(({ index }, i) => {
+      const { slot } = panels[index];
+      return reliefs[i]!.edge!.map((segment) => ({
+        y0: slot.y + segment.y0,
+        y1: slot.y + segment.y1,
+        z0: segment.z0,
+        z1: segment.z1,
+      }));
+    }));
     for (const { index, side } of members) {
       const { slot } = panels[index];
       const { width } = tuning[index];
+      const height = variantHeight(slot.variant ?? "full") * wallHeight;
+      const top = slot.y + height / 2;
+      const depth: WallSeamDepth = target.length
+        ? target.map((piece) => ({
+          y0: top - piece.y0,
+          y1: top - piece.y1,
+          z0: piece.z0,
+          z1: piece.z1,
+        }))
+        : 0;
       let seam = seams.get(slot);
       if (!seam) {
-        const { top, bottom } = boundaries(slot);
-        seam = { sides: [null, null], top: top ? width * wallHeight : undefined, bottom: bottom ? width * wallHeight : undefined };
+        const { top: atTop, bottom } = boundaries(slot);
+        seam = { sides: [null, null], top: atTop ? width * wallHeight : undefined, bottom: bottom ? width * wallHeight : undefined };
         seams.set(slot, seam);
       }
       seam.sides[side] = { width, depth };

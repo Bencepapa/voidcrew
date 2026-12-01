@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MAX_BAKED_LEVELS, mostCommonLevel, quantizeHeights, removeSmallIslands } from "./heightLevels";
 import { windowHeightGrid, windowU, type HeightGrid, type ReliefUvWindow } from "./reliefUvWindow";
-import { blendWallSeam, type WallEdges, type WallSeam } from "./reliefSeams";
+import { blendWallSeam, seamDepthAt, type WallEdges, type WallSeam } from "./reliefSeams";
 
 export type { HeightGrid } from "./reliefUvWindow";
 
@@ -145,9 +145,14 @@ export interface ReliefResult {
   hasCutouts?: boolean;
 }
 
-function adjustedEdges(edge: EdgeSegment[] | undefined, seam: WallSeam | undefined): WallEdges<EdgeSegment[]> | undefined {
+function adjustedEdges(edge: EdgeSegment[] | undefined, seam: WallSeam | undefined, height: number): WallEdges<EdgeSegment[]> | undefined {
   if (!edge || !seam) return;
-  return seam.sides.map((side) => side ? edge.map((segment) => ({ ...segment, z0: side.depth, z1: side.depth })) : edge) as WallEdges<EdgeSegment[]>;
+  const top = height / 2;
+  return seam.sides.map((side) => side ? edge.map((segment) => ({
+    ...segment,
+    z0: seamDepthAt(side.depth, top - segment.y0),
+    z1: seamDepthAt(side.depth, top - segment.y1),
+  })) : edge) as WallEdges<EdgeSegment[]>;
 }
 
 // Relief geometry is built per height-map cell; larger maps are box-filtered
@@ -589,7 +594,7 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
     maxZ: levelZ(levelCount - 1),
     holeBounds,
     edge,
-    seamEdges: adjustedEdges(edge, seam),
+    seamEdges: adjustedEdges(edge, seam, opts.wallHeight),
     hasCutouts: !!solid,
   };
 }
@@ -1167,7 +1172,7 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
       (y) => opts.wallHeight / 2 - (y * opts.wallHeight) / hh,
     );
   }
-  return { geometry, aoMap, triangles: indices.length / 3, levelCount: 0, baked: false, maxZ, holeBounds, lodRise, edge, seamEdges: adjustedEdges(edge, seam) };
+  return { geometry, aoMap, triangles: indices.length / 3, levelCount: 0, baked: false, maxZ, holeBounds, lodRise, edge, seamEdges: adjustedEdges(edge, seam, opts.wallHeight) };
 }
 
 // Horizon-based ambient occlusion over the relief's height field: for each

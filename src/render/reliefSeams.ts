@@ -1,9 +1,22 @@
 export type WallSide = 0 | 1;
 export type WallEdges<T> = [T, T];
 
+// One height interval of a seam target, from y0 to y1 with z0/z1 at its ends.
+// Like a relief edge profile, y0 may be above or below y1 depending on the
+// coordinate system (world height or distance from a panel's top).
+export interface WallSeamProfilePiece {
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+}
+
+// A constant target ("Sík") or a per-height profile ("Átlag").
+export type WallSeamDepth = number | readonly WallSeamProfilePiece[];
+
 export interface WallSeamEdge {
   width: number;
-  depth: number;
+  depth: WallSeamDepth;
 }
 
 export interface WallSeam {
@@ -19,6 +32,105 @@ export function edgeWeight(distance: number, width: number): number {
   return 1 - t * t * (3 - 2 * t);
 }
 
+export function profileDepthAt(profile: readonly WallSeamProfilePiece[], y: number): number {
+  const count = profile.length;
+  if (!count) return 0;
+  const first = profile[0];
+  const descending = first.y0 > first.y1;
+  let top = 0;
+  let bottom = count - 1;
+  while (top <= bottom) {
+    const index = (top + bottom) >> 1;
+    const piece = profile[index];
+    const pieceTop = Math.min(piece.y0, piece.y1);
+    const pieceBottom = Math.max(piece.y0, piece.y1);
+    if (y > pieceBottom) {
+      if (descending) bottom = index - 1;
+      else top = index + 1;
+    } else if (y < pieceTop) {
+      if (descending) top = index + 1;
+      else bottom = index - 1;
+    } else {
+      const span = piece.y1 - piece.y0;
+      if (Math.abs(span) < 1e-9) return piece.z0;
+      return piece.z0 + (piece.z1 - piece.z0) * ((y - piece.y0) / span);
+    }
+  }
+  // Outside the profile, keep its nearest end.
+  if (descending ? y > first.y0 : y < first.y0) return first.z0;
+  return profile[count - 1].z1;
+}
+
+export function seamDepthAt(depth: WallSeamDepth, y: number): number {
+  return typeof depth === "number" ? depth : profileDepthAt(depth, y);
+}
+
+// Average two or more edge profiles sampled at the same world heights. Every
+// piece boundary becomes a sample; a jump there gets a sample just above and
+// just below it, so the average keeps the step instead of smearing it over
+// the whole feature.
+export function averageEdgeProfile(profiles: readonly (readonly WallSeamProfilePiece[])[]): WallSeamProfilePiece[] {
+  const usable = profiles.filter((profile) => profile.length > 0);
+  if (!usable.length) return [];
+  const ranges = usable.map((profile) => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const piece of profile) {
+      min = Math.min(min, piece.y0, piece.y1);
+      max = Math.max(max, piece.y0, piece.y1);
+    }
+    return { min, max };
+  });
+  const epsilon = 1e-4;
+  const cuts = new Set<number>();
+  for (const profile of usable) for (const piece of profile) {
+    cuts.add(piece.y0);
+    cuts.add(piece.y1);
+  }
+  const averageAt = (y: number) => {
+    let sum = 0;
+    let count = 0;
+    usable.forEach((profile, index) => {
+      const { min, max } = ranges[index];
+      if (y < min - epsilon || y > max + epsilon) return;
+      sum += profileDepthAt(profile, y);
+      count++;
+    });
+    return count ? sum / count : 0;
+  };
+  const jumps = new Set<number>();
+  for (const profile of usable) {
+    for (let index = 1; index < profile.length; index++) {
+      const previous = profile[index - 1];
+      const next = profile[index];
+      if (Math.abs(previous.y1 - next.y0) < 1e-9 && Math.abs(previous.z1 - next.z0) > 1e-9) {
+        jumps.add(previous.y1);
+      }
+    }
+  }
+  const sorted = [...cuts].sort((a, b) => b - a);
+  const samples: number[] = [];
+  sorted.forEach((y, index) => {
+    if (index === 0 || index === sorted.length - 1) {
+      samples.push(y);
+    } else if (jumps.has(y)) {
+      samples.push(y + epsilon);
+      samples.push(y - epsilon);
+    } else {
+      samples.push(y);
+    }
+  });
+  samples.sort((a, b) => b - a);
+  const result: WallSeamProfilePiece[] = [];
+  for (let index = 1; index < samples.length; index++) {
+    const top = samples[index - 1];
+    const bottom = samples[index];
+    if (top - bottom < 1e-9) continue;
+    result.push({ y0: top, y1: bottom, z0: averageAt(top), z1: averageAt(bottom) });
+  }
+  return result;
+}
+
 export function blendWallSeam(z: number, x: number, y: number, width: number, height: number, seam: WallSeam): number {
   const [left, right] = seam.sides;
   const l = left ? edgeWeight(x, left.width) : 0;
@@ -32,7 +144,9 @@ export function blendWallSeam(z: number, x: number, y: number, width: number, he
   // ceiling. The vertical joins then see the same line at every height.
   const horizontal = Math.max(edgeWeight(y, seam.top ?? 0), edgeWeight(height - y, seam.bottom ?? 0));
   const sideClearance = 1 - edgeWeight(Math.min(x, width - x), Math.max(seam.top ?? 0, seam.bottom ?? 0));
-  return z * remaining * (1 - horizontal * sideClearance) + (left?.depth ?? 0) * lw + (right?.depth ?? 0) * rw;
+  const leftDepth = left ? seamDepthAt(left.depth, y) : 0;
+  const rightDepth = right ? seamDepthAt(right.depth, y) : 0;
+  return z * remaining * (1 - horizontal * sideClearance) + leftDepth * lw + rightDepth * rw;
 }
 
 interface Panel {
@@ -103,14 +217,4 @@ export function wallMeetings(panels: readonly Panel[]): WallMeeting[] {
     }
   }
   return meetings;
-}
-
-export function meanEdgeDepth(edge: readonly { y0: number; y1: number; z0: number; z1: number }[]): number {
-  let sum = 0;
-  let height = 0;
-  for (const { y0, y1, z0, z1 } of edge) {
-    sum += (y0 - y1) * (z0 + z1) / 2;
-    height += y0 - y1;
-  }
-  return height > 0 ? sum / height : 0;
 }
