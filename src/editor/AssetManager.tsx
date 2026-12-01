@@ -60,6 +60,7 @@ import { DoorAssemblyPreview, DoorAssetFields } from "./DoorAssetFields";
 import { createDoorDraft, getDoorDrafts, loadSharedDoors, useDoorCatalog, useDoorDrafts } from "./sharedDoorTypes";
 import { textureFolder } from "../render/textureSets";
 import { saveTextureTuning, setTextureTuning, textureTuning, textureTuningJson, type TextureTuning } from "../render/textureTuning";
+import { ReliefSeamFields } from "./ReliefSeamFields";
 const displayKeys: Record<string,
   Key> = {
   "All": "assetManager.all",
@@ -225,7 +226,7 @@ function propImage(id: string) {
   return (catalog[tex] ?? textureFolder(tex)).diffuse;
 }
 // what the tuning sliders change (see textureTuning.ts); every one a multiplier of the game's own value
-const TUNING: { key: Exclude<keyof TextureTuning, "roomReflection">; label: Key; max: number; hint: Key }[] = [
+const TUNING: { key: "normal" | "relief" | "rough" | "metal"; label: Key; max: number; hint: Key }[] = [
   { key: "normal", label: "assetManager.normalForce", max: 3, hint: "assetManager.normalHint" },
   { key: "relief", label: "assetManager.reliefDepth", max: 3, hint: "assetManager.reliefHint" },
   { key: "rough", label: "assetManager.roughness", max: 2, hint: "assetManager.roughHint" },
@@ -652,14 +653,16 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const tune: TextureTuning | undefined = tuneId ? { ...textureTuning(tuneId) } : undefined;
   const tuneRef = useRef(tune);
   tuneRef.current = tune;
-  function changeTune(key: keyof TextureTuning, value: number | boolean | undefined) {
-    const next = { ...tuneRef.current, [key]: value };
-    setTextureTuning(tuneId, next);
+  function patchTune(patch: TextureTuning) {
+    setTextureTuning(tuneId, { ...tuneRef.current, ...patch });
     // a shared texture keeps its tuning with itself (a draft, published with the texture), not in the project file
-    if (tuneEditable) void editor.setTuning(Object.fromEntries(Object.entries(next).filter(([,v]) => typeof v === "boolean" || (typeof v === "number" && v !== 1))) as TextureTuning);
+    if (tuneEditable) void editor.setTuning(textureTuning(tuneId));
     setTuneStamp(n => n + 1);
     setSaveNote("");
     setCopyNote("");
+  }
+  function changeTune<K extends keyof TextureTuning>(key: K, value: TextureTuning[K]) {
+    patchTune({ [key]: value });
   }
   async function saveTune() {
     try { setSaveNote(t("assetManager.saved", { path: await saveTextureTuning() })); }
@@ -1258,6 +1261,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               {tune ? <>
                 <p className="my-1 text-xs text-neutral-400">{t("assetManager.tuningHint")}</p>
                 {TUNING.map(({key,label,max,hint})=><label key={key} className="my-1 block text-sm" title={t(hint)}>{t(label)}: <strong>{(tune[key]??1).toFixed(2)}×</strong><input className="block w-full" type="range" min="0" max={max} step=".05" value={tune[key]??1} onChange={e=>changeTune(key,+e.target.value)}/></label>)}
+                {sample === "material" && [catalog[id]?.kind].flat().includes("wall") && <ReliefSeamFields value={tune} onChange={patchTune} />}
                 {(sample === "material" || sample === "prop") && <label className="my-1 flex items-center justify-between gap-2 text-sm">{t("assetManager.roomReflection")}
                   <select className={selectClass} value={String(tune.roomReflection ?? "auto")} onChange={e=>changeTune("roomReflection", e.target.value === "auto" ? undefined : e.target.value === "true")}>
                     <option value="auto">{display("Auto")}</option><option value="true">{display("On")}</option><option value="false">{display("Off")}</option>

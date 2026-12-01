@@ -1,4 +1,11 @@
 export const assetManagerHu = {
+  "assetManager.reliefSeamWidth": "Varratsimítás",
+  "assetManager.reliefSeamWidthHint": "Az átmeneti sáv szélessége különböző faltextúrák találkozásánál, egy csempe arányában. A 0 megtartja az eredeti illesztést.",
+  "assetManager.reliefSeamOverride": "Varratsimítás felülírása",
+  "assetManager.reliefSeamDepth": "Varrat mélysége",
+  "assetManager.reliefSeamInherit": "Textúra beállításai",
+  "assetManager.reliefSeamFlat": "Sík",
+  "assetManager.reliefSeamAverage": "Átlag",
   "assetManager.image.open": "Portrék és matricák",
   "assetManager.image.back": "Vissza az eszközökhöz",
   "assetManager.image.portrait": "Portrék",

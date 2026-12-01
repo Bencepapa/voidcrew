@@ -2,6 +2,7 @@ import type { SmokeHarm, SmokeSpec, Weather } from "../game/types";
 import type { NoiseColor, SoundKind, SoundPulse, SoundSpec, SoundWave } from "../game/sounds";
 import type { MapFile } from "../game/mapFormat";
 import type { MapReflections } from "../game/mapReflections";
+import type { ReliefSeamSettings } from "../game/reliefSeamSettings";
 import type { LookSpec } from "../game/look";
 import type { AcousticsPanel } from "./acousticsPanel";
 import { t, type Key } from "../i18n";
@@ -27,7 +28,7 @@ import type { PropLock } from "../game/propLocks";
 import type { PropLockInfo } from "./lockEdits";
 import type { PuddleRipple } from "../game/puddle";
 
-export interface MapLook extends MapReflections {
+export interface MapLook extends MapReflections, ReliefSeamSettings {
   weather?: Weather;
   lightGridDensity?: number;
   lightGridAmbient?: number;

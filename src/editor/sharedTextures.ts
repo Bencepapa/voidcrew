@@ -16,6 +16,7 @@ import { readSharedCache, writeSharedCache } from "./sharedCache";
 import { draftId, discardDraft, MAP_KEYS, type MapKey, type MapMode, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
 import { installSharedTexture, setSharedTextures, sharedInfo, sharedInfos, surfaceOf, uploaded, type SharedInfo, type SharedMeta } from "./textureLibrary";
 import { worldOfAssetId } from "../game/mapSharedRefs";
+import { readReliefSeamSettings } from "../game/reliefSeamSettings";
 
 const LIST = "/storage/v1/object/list/void-textures";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -39,7 +40,7 @@ const revNumbers = (entries: { name: string }[]) => entries.map(e => /^r(\d+)$/.
 // (only the four known multipliers, finite numbers)
 function parseTuning(raw: unknown): SharedMeta["tuning"] {
   if (!raw || typeof raw !== "object") return undefined;
-  const out: NonNullable<SharedMeta["tuning"]> = {};
+  const out: NonNullable<SharedMeta["tuning"]> = readReliefSeamSettings(raw as Record<string, unknown>);
   if ("roomReflection" in raw && typeof raw.roomReflection === "boolean") out.roomReflection = raw.roomReflection;
   for (const k of ["normal", "relief", "rough", "metal"] as const) {
     const v = (raw as Record<string, unknown>)[k];

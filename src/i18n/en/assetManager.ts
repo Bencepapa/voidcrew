@@ -1,4 +1,11 @@
 export const assetManagerEn = {
+  "assetManager.reliefSeamWidth": "Seam smoothing",
+  "assetManager.reliefSeamWidthHint": "Width of the falloff at a join between different wall textures, as a fraction of a tile. 0 keeps the original join.",
+  "assetManager.reliefSeamOverride": "Override seam smoothing",
+  "assetManager.reliefSeamDepth": "Seam depth",
+  "assetManager.reliefSeamInherit": "Use texture settings",
+  "assetManager.reliefSeamFlat": "Flat",
+  "assetManager.reliefSeamAverage": "Average",
   "assetManager.image.open": "Portraits and decals",
   "assetManager.image.back": "Back to assets",
   "assetManager.image.portrait": "Portraits",

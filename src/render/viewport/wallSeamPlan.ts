@@ -1,0 +1,81 @@
+import { DEFAULT_RELIEF_SEAM_WIDTH, readReliefSeamSettings, type ReliefSeamSettings } from "../../game/reliefSeamSettings";
+import { meanEdgeDepth, wallMeetings, type WallEdges, type WallSeam, type WallSide } from "../reliefSeams";
+import type { ReliefResult } from "../reliefMesh";
+import { textureTuning } from "../textureTuning";
+import { variantHeight, type WallKit, type WallSlot } from "./walls";
+
+interface Panel {
+  kit: WallKit;
+  slot: WallSlot;
+  modes: WallEdges<number>;
+}
+
+export async function planWallSeams(
+  panels: readonly Panel[],
+  wallHeight: number,
+  override: ReliefSeamSettings | undefined,
+  readRelief: (panel: Panel) => Promise<ReliefResult | null>,
+  boundaries: (slot: WallSlot) => { top: boolean; bottom: boolean },
+): Promise<Map<WallSlot, WallSeam>> {
+  const seams = new Map<WallSlot, WallSeam>();
+  const tuning = panels.map(({ kit }) => {
+    const texture = readReliefSeamSettings(textureTuning(kit.id) ?? {});
+    return {
+      width: override?.reliefSeamWidth ?? texture.reliefSeamWidth ?? DEFAULT_RELIEF_SEAM_WIDTH,
+      depth: override?.reliefSeamDepth ?? texture.reliefSeamDepth ?? "average",
+    };
+  });
+  const meetings = wallMeetings(panels.map(({ slot }) => ({
+    ...slot, width: 1, height: variantHeight(slot.variant ?? "full") * wallHeight,
+  })));
+  // Where a tall edge continues onto more than one short panel, all the
+  // participating edges must agree on one depth for their common line.
+  const groups = new Map<number, Set<number>>();
+  const nominalEdges = new Set<number>();
+  for (const { a, b, mode } of meetings) {
+    const from = a.panel * 2 + a.side;
+    const to = b.panel * 2 + b.side;
+    if (panels[a.panel].modes[a.side] !== mode || panels[b.panel].modes[b.side] !== mode) {
+      nominalEdges.add(from);
+      nominalEdges.add(to);
+    }
+    const group = groups.get(from) ?? new Set([from]);
+    for (const id of groups.get(to) ?? [to]) {
+      group.add(id);
+      groups.set(id, group);
+    }
+    groups.set(from, group);
+  }
+  const profiles = new Map<number, Promise<ReliefResult | null>>();
+  await Promise.all([...new Set(groups.values())].map(async (group) => {
+    const members = [...group].map((id) => ({ index: Math.floor(id / 2), side: (id % 2) as WallSide }));
+    if (new Set(members.map(({ index }) => panels[index].kit.id)).size < 2) return;
+    if (members.some(({ index }) => tuning[index].width === 0)) return;
+    const reliefs = await Promise.all(members.map(({ index }) => {
+      let profile = profiles.get(index);
+      if (!profile) {
+        profile = readRelief(panels[index]).catch(() => null);
+        profiles.set(index, profile);
+      }
+      return profile;
+    }));
+    if (reliefs.some((relief) => !relief?.edge || relief.hasCutouts)) return;
+    // A height transition can change the corner direction along one
+    // panel’s edge. In that case the nominal line fits all of its mitres.
+    const flat = members.some(({ index }) => tuning[index].depth === "flat")
+      || [...group].some(id => nominalEdges.has(id));
+    const depth = flat ? 0 : Math.fround(reliefs.reduce((sum, relief) => sum + meanEdgeDepth(relief!.edge!), 0) / members.length);
+    for (const { index, side } of members) {
+      const { slot } = panels[index];
+      const { width } = tuning[index];
+      let seam = seams.get(slot);
+      if (!seam) {
+        const { top, bottom } = boundaries(slot);
+        seam = { sides: [null, null], top: top ? width * wallHeight : undefined, bottom: bottom ? width * wallHeight : undefined };
+        seams.set(slot, seam);
+      }
+      seam.sides[side] = { width, depth };
+    }
+  }));
+  return seams;
+}

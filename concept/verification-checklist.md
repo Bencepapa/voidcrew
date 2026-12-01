@@ -44,6 +44,8 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 - [ ] **NPC WebP (KÉSŐBB tesztelem, a felhasználó jelezte)** (a `shared-webp-mime.sql` lefutott): NPC közzététele → a revízió mappájában `diffuse.webp` vagy `diffuse.png` (a kisebb) + `normal.png` + `meta.json` (`definition.diffuseFile`); újratöltés, vendégnézet, módosítás + újraközzététel.
 
 ## Szerkesztő
+
+- [ ] **Simuló reliefvarratok**: fess két különböző mélységtérképes faltextúrát egy külső és egy belső sarok két oldalára, majd egymás melletti falszakaszokra. Közelről és távolról nézve a felületek rés és kiálló belső geometria nélkül találkoznak, az azonos textúrájú fal folytatása változatlan. Az Eszközkezelő megjelenési paneljén és a pályabeállításokban próbáld ki a Sík és Átlag módot, valamint a 0 szélességet. A pályabeállítás felülírja a textúrát, 0-nál az eredeti illesztés látszik.
 - [ ] **Pályaszerkesztő megnyitása telefonon.** Nyisd meg a Fantasy pályát, várd meg, amíg kirajzolódik, majd a kompakt menüben válaszd a Hibakeresés → Pályaszerkesztés (Tab) gombot. A szerkesztő és a 3D nézet betöltődik, a képernyő nem feketedik el.
 
 - [x] **Gyorsabb erdős pályák.** Nyiss meg egy Fantasy pályát billboard fákkal és bokrokkal, mozogj mellettük, majd nyisd meg a pályát a `grassInstances=1` URL-paraméterrel is. A növények a kamera felé fordulnak, az árnyékuk a talajon marad. A szerkesztőben kattints egy bokorra, húzd odébb és forgasd az R billentyűvel. Felülnézetben a növények fekvő ikonként jelennek meg, és ott is kijelölhetők.

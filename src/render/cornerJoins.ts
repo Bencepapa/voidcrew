@@ -31,6 +31,7 @@ export interface JoinPanel {
   rotY: number;
   width: number;
   edge: EdgeSegment[];
+  seamEdges?: [EdgeSegment[], EdgeSegment[]];
   // the corner modes it was built with, [left, right] (see edgeModes)
   modes: [number, number];
   // the panel's front material: its texture continues over the strip (the
@@ -267,7 +268,8 @@ export function edgeModes(panels: (PanelPlace & { height: number })[]): [number,
 export function buildCornerJoins(panels: JoinPanel[]): CornerJoin[] {
   const joins: CornerJoin[] = [];
   for (const list of gatherSides(panels, (i, dir) =>
-    panels[i].edge.map((seg) => ({ top: panels[i].y + seg.y0, bottom: panels[i].y + seg.y1, seg, mode: panels[i].modes[dir > 0 ? 1 : 0] })),
+    (panels[i].seamEdges?.[dir > 0 ? 1 : 0] ?? panels[i].edge)
+      .map((seg) => ({ top: panels[i].y + seg.y0, bottom: panels[i].y + seg.y1, seg, mode: panels[i].modes[dir > 0 ? 1 : 0] })),
   )) {
     const { ys, cover, kinds, partner } = meetings(list);
     const at = list.map((side, i) => cover[i].map((p, k) => (p < 0 ? null : edgeAt(side.pieces[p], ys[k], ys[k + 1]))));

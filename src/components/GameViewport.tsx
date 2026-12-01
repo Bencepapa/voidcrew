@@ -1129,11 +1129,11 @@ export function GameViewport({
     let reliefStats: ReliefStats | null = null;
 
     const {
-      facingSurfaces, markSurface, placeWalls, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
+      facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
     } = createStructuralSurfaces({
       settings, doorPreview, map,
       group, lightGrid, wallHeight, primarySet, accentSet, accentKit, wallKits, wallKitFor, floorKitAt,
-      ceilingKitAt, floorDepth, get litCells() { return mapLightState.litCells; }, get litColors() { return mapLightState.litColors; },
+      ceilingKitAt, floorDepth, reliefDepth, get litCells() { return mapLightState.litCells; }, get litColors() { return mapLightState.litColors; },
       get effectCells() { return mapLightState.effectCells; }, effectPanels, deckLampColor, windowFaces, windowKitFor,
       panelSetFor, frameKits, panelKits, doorKitFor, doorCells, ownMaterials, floorMat, ceilMat,
       backingPanels, sky, decals, geometries, floorGeo,
@@ -1159,6 +1159,7 @@ export function GameViewport({
       settings, doorPreview,
       get disposed() { return disposed; }, group, track, wallHeight, primaryKit, geometries, wallGeo,
       set reliefStats(value: ReliefStats | null) { reliefStats = value; }, placeWalls, kits, buildRelief, farReliefLevels,
+      seamOverride: map, boundaries: wallBoundaries,
       invalidateCulling: () => invalidateCulling(),
     });
 
