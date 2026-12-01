@@ -24,7 +24,7 @@ Write-Host "Void Fantasy is running at $url"
 Write-Host "Close this window to stop it."
 if (-not $env:VOID_NO_BROWSER) { Start-Process $url }
 
-$rootFull = [System.IO.Path]::GetFullPath($root)
+$rootFull = [System.IO.Path]::GetFullPath($root) + [System.IO.Path]::DirectorySeparatorChar
 while ($listener.IsListening) {
   $ctx = $listener.GetContext()
   try {
@@ -32,7 +32,7 @@ while ($listener.IsListening) {
     if ($path -eq "") { $path = "index.html" }
     $file = [System.IO.Path]::GetFullPath((Join-Path $root $path))
     # (never outside the game folder)
-    if (-not $file.StartsWith($rootFull) -or -not (Test-Path $file -PathType Leaf)) {
+    if (-not $file.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
       $ctx.Response.StatusCode = 404
     } else {
       $ext = [System.IO.Path]::GetExtension($file).ToLower()

@@ -1,11 +1,13 @@
-// Registers the props, door types and NPCs that `npm run pull:shared` bundled into the release,
+// Registers the definitions and sound samples bundled by `npm run pull:shared`,
 // so a build with no shared store (or a guest who is offline) still has them. Called once at startup.
 import { installBundledActors } from "./sharedActors";
 import { installBundledDoors } from "./sharedDoorTypes";
 import { installBundledProps } from "./sharedProps";
+import { installBundledSounds } from "./sharedSounds";
 
 export function installBundledDefinitions() {
   installBundledProps();
   installBundledDoors();
   installBundledActors();
+  installBundledSounds();
 }

@@ -65,6 +65,7 @@ export const RELEASES: Release[] = [
       { title: "Szoba-cubemap a tesztgömbön", text: "A tesztgömbön kapcsolóval vethető össze a hatirányú fényprobe és a megvilágított szobáról készült 32×32 pixeles cubemap." },
       { title: "Kísérleti probe-tükröződés", text: "Az irányított sütött világítás mellé kapcsolható, propokon is látható csillogás erőssége és mintasűrűsége a Debug panelen és a keresőből érhető el." },
       { title: "Időjárás a szerkesztő keresőjében", text: "Az időjárás, eső és hó keresőszavak a pálya Időjárás mezőjéhez ugranak magyar és angol felületen is." },
+      { title: "Friss tartalom a kiadási ZIP-ben", text: "A csomagolás a közzétett pályák és assetek legújabb változatait építi be, és a Fantasy ZIP már induláskor a saját témáját és a helyes billentyűsúgót adja." },
       { title: "Lágy árnyék a propok alatt", text: "A prizma, panel, kereszt és billboard propok lágy padlóárnyékának erőssége az Eszközkezelőben állítható." },
       { title: "Kereső a szerkesztőben", text: "A nagyítóval, illetve Ctrl+P vagy Ctrl+K billentyűvel nyitható kereső az automata tetőhöz, a napszak és a napfény beállításaihoz, valamint a fényprobe kapcsolóhoz ugrik." },
       { title: "Kiadási jegyzetek", text: "A menüből bármikor megnyithatod a korábbi kiadások jegyzeteit." },

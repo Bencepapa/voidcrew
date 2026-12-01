@@ -22,3 +22,4 @@ export interface BundledDefinition { rev: number; definition: unknown }
 export const bundledDefinitions = (catalog as { definitions?: unknown }).definitions as
   Record<"prop" | "door" | "actor", Record<string, BundledDefinition>> ?? { prop: {}, door: {}, actor: {} };
 export const bundledImages = (catalog.images ?? {}) as Record<string, BundledImageEntry>;
+export const bundledSounds = (catalog as typeof catalog & { sounds?: Record<string, BundledDefinition> }).sounds ?? {};

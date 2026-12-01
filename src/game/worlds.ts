@@ -52,13 +52,14 @@ export function worldOfMap(id: string): WorldId {
 
 const STORE_KEY = "voidcrew.world";
 
-// The world the game opens in: ?world= in the URL, else the build's (a
-// packaged world: VITE_WORLD), else the one played last, else Void Fantasy.
+// Single-world builds always use the packaged world.
+const builtWorld = import.meta.env.VITE_WORLD as string | undefined;
+export const LOCKED_WORLD: WorldId | null = isWorldId(builtWorld) ? builtWorld : null;
+
 export function startWorld(): WorldId {
+  if (LOCKED_WORLD) return LOCKED_WORLD;
   const fromUrl = typeof location !== "undefined" ? new URLSearchParams(location.search).get("world") : null;
   if (isWorldId(fromUrl)) return fromUrl;
-  const built = import.meta.env.VITE_WORLD as string | undefined;
-  if (isWorldId(built)) return built;
   try {
     const stored = localStorage.getItem(STORE_KEY);
     if (isWorldId(stored)) return stored;
@@ -68,11 +69,6 @@ export function startWorld(): WorldId {
   // (nothing asked for: Void Fantasy)
   return "fantasy";
 }
-
-// a build made for one world (the world picker is left out)
-export const LOCKED_WORLD: WorldId | null = isWorldId(import.meta.env.VITE_WORLD as string | undefined)
-  ? (import.meta.env.VITE_WORLD as WorldId)
-  : null;
 
 // remembers the world, and reopens the game in it
 export function switchWorld(world: WorldId) {

@@ -5,22 +5,23 @@ Voidcrew is a React 19, TypeScript, three.js and Vite game with an in-game grid 
 ## Run and launch
 
 - `npm run dev` serves Vite on port **3000**. `npm run build` builds the static app in `dist`. `npm run preview` serves that build locally.
+- `npm run pack -- --world fantasy --out dist-fantasy-release` refreshes published Supabase content in a temporary copy, then builds a standalone ZIP for one world. The ZIP runs from localhost and includes `release-content.json` with bundled shared map revisions. Use a fresh output directory for each release. `--offline` explicitly uses the existing local snapshot.
 - `src/main.tsx` installs bundled definitions, initializes the shared-file service worker and mounts the React shell.
 
 | Query parameter | Effect and source |
 | --- | --- |
-| `?world=fantasy` or `?world=scifi` | Requests the starting world. World selection and build defaults live in `src/game/worlds.ts`. |
+| `?world=fantasy` or `?world=scifi` | Requests the starting world in a multi-world build. A single-world package stays in its packaged world. See `src/game/worlds.ts`. |
 | `?map=tesztsztori` | Opens a local map or the latest revision of a shared map. Startup resolution and portable editor URLs live in `src/editor/mapUrl.ts`. |
 | `?reflectionTest=1` | Adds a chrome test sphere at the starting position. The `reflectiontest-room1` map shows it by default. |
-| `?play=on` or `?play=off` | Starts in Play or Wander mode. The in-page Play toggle takes precedence after use. See `src/game/playModeLogic.ts`. |
 | `?puddleSSR=off`, `?puddleSSR=only` or `?puddleSSR=hybrid` | Overrides the puddle SSR mode for this page load. The Graphics → Reflections setting controls the default and takes precedence when set to Off. |
 | `?roomCaptureHeight=eye` | Captures room cubemaps half a block above the local floor, or halfway up a room shorter than one block. Without it captures use the room's mid-height. |
+| `?play=on` or `?play=off` | Starts in Play or Wander mode. The in-page Play toggle takes precedence after use. See `src/game/playModeLogic.ts`. |
 | `?shared=on` or `?shared=off` | Overrides automatic shared-store loading for this page load. `?shared=none` disables shared-store configuration. See `src/editor/autoSharedPolicy.ts` and `src/editor/sharedAuth.ts`. |
 | `?story=on` or `?story=off` | Forces the bundled test campaign on or off ahead of its stored preference and the implicit `tesztsztori` map-prefix trigger. See `src/story/tesztsztori-switch.ts`. |
 
-## Modules
 See [render experiments and profiling switches](concept/render-debug-switches.md) for the development URLs and A/B overrides.
 
+## Modules
 
 | Path | Start here for |
 | --- | --- |

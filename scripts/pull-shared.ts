@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { loadEnvFile } from "node:process";
 import sharp from "sharp";
 import { readPickupAppearance } from "../src/game/bundledImages";
@@ -9,6 +9,7 @@ import { bundleFileNames, readBundleFiles, type BundleExt, type BundleFiles, typ
 import { actorFiles, bundledActorFolder, COMMON_FOLDER, commonFolder, commonIdOk, readCommonDefinition, revisionNumbers, type CommonKind, type DefinitionKind } from "../src/game/sharedContent";
 import { bakeTexture, type TextureBakeInput } from "./bundleTexture";
 import { encodeSource, type Encoded } from "./imageEncode";
+import { readSoundDefinition } from "../src/audio/sharedSamples";
 
 // npm run pull:shared [outdir] [--list]
 //   --list (alias --dry-run): only says what would be bundled (and what is kept as it is, and which files and formats
@@ -29,8 +30,14 @@ import { encodeSource, type Encoded } from "./imageEncode";
 const flags = process.argv.slice(2).filter(arg => arg.startsWith("--"));
 const [output] = process.argv.slice(2).filter(arg => !arg.startsWith("--"));
 const dryRun = flags.includes("--list") || flags.includes("--dry-run");
-for (const flag of flags) if (!["--list", "--dry-run"].includes(flag)) throw new Error(`Unknown option ${flag} (use --list).`);
+const release = flags.includes("--release");
+const worldFlag = flags.find(flag => flag.startsWith("--world="));
+const worlds = worldFlag === "--world=fantasy" ? ["fantasy"] : worldFlag === "--world=scifi" ? ["scifi"] : ["fantasy", "scifi"];
+for (const flag of flags) if (!["--list", "--dry-run", "--release", "--world=fantasy", "--world=scifi"].includes(flag)) throw new Error(`Unknown option ${flag}.`);
 const root = resolve(output ?? ".");
+if (release && (!output || !/^\.release-stage-[a-zA-Z0-9]+$/.test(basename(root)))) {
+  throw new Error("Release refresh requires a disposable packaging stage.");
+}
 const catalogPath = join(root, "src/game/sharedBuiltins.json");
 const catalog = existsSync(catalogPath)
   ? JSON.parse((await readFile(catalogPath, "utf8")).replace(/^﻿/, "")) // (an editor may have left a BOM)
@@ -46,6 +53,12 @@ const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 // a file watcher (the dev server) or a scanner still holds it: retry a few times, then copy it over and remove the
 // staging folder (a half-written target is never left behind: the copy goes into a new folder that did not exist).
 async function moveFolder(from: string, to: string) {
+  if (release && existsSync(to)) {
+    if (dirname(from) !== dirname(to) || !basename(from).startsWith(".pull-shared-")) throw new Error("Invalid asset staging folder.");
+    await cp(from, to, { recursive: true, force: true });
+    await rm(from, { recursive: true });
+    return;
+  }
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
       await rename(from, to);
@@ -181,7 +194,8 @@ async function pullTexture(world: string, name: string) {
     }
     if (!rev) return;
   }
-  if (existsSync(target) || Object.hasOwn(catalog.textures, id)) {
+  if ((existsSync(target) || Object.hasOwn(catalog.textures, id)) &&
+      (!release || (existsSync(target) && (catalog.textures[id]?.rev ?? -1) >= rev))) {
     if (catalog.textures[id]?.rev !== rev) console.warn(`Kept existing ${id}; shared revision: ${rev}.`);
     return;
   }
@@ -236,7 +250,8 @@ async function pullImages(world: string, type: "portrait" | "decal" | "item" | "
       if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
       const { name, type: savedType, width, height, surface, purpose, hasNormal, pickup, files: storeFiles } = await response.json();
       if (savedType !== type || typeof name !== "string" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) continue;
-      if (exists() || Object.hasOwn(catalog.images, id)) {
+      if ((exists() || Object.hasOwn(catalog.images, id)) &&
+          (!release || (exists() && (catalog.images[id]?.rev ?? -1) >= rev))) {
         if (catalog.images[id]?.rev !== rev) console.warn(`Kept existing ${id}; shared revision: ${rev}.`);
         break;
       }
@@ -272,7 +287,7 @@ async function pullImages(world: string, type: "portrait" | "decal" | "item" | "
       // public/shared-images/<id>.<ext>, <id>.normal.<ext>, <id>.depth.<ext>
       await mkdir(join(root, "public/shared-images"), { recursive: true });
       for (const [key, one] of Object.entries(encoded) as [BundleMapKey, Encoded][]) {
-        await writeFile(join(root, "public/shared-images", key === "diffuse" ? `${id}.${one.ext}` : `${id}.${key}.${one.ext}`), one.bytes, { flag: "wx" });
+        await writeFile(join(root, "public/shared-images", key === "diffuse" ? `${id}.${one.ext}` : `${id}.${key}.${one.ext}`), one.bytes, { flag: release ? "w" : "wx" });
       }
       const validPurpose = type === "portrait" && (purpose === "loading" || purpose === "portrait" || purpose === "room") ? purpose : undefined;
       catalog.images[id] = { world, type, name, width, height, rev, files,
@@ -308,14 +323,14 @@ async function pullDefinitions(world: string, kind: DefinitionKind) {
     const id = `${world}_${kind}_${uuidPart}`;
     const found = await latestMeta(`${world}/${kind}/${uuidPart}`, kind);
     if (!found || !found.meta.definition || typeof found.meta.definition !== "object") continue;
-    if (Object.hasOwn(bundled, id)) {
+    if (Object.hasOwn(bundled, id) && (!release || bundled[id].rev >= found.rev)) {
       if (bundled[id].rev !== found.rev) console.warn(`Kept existing ${kind} ${id}; shared revision: ${found.rev}.`);
       continue;
     }
     const definition = found.meta.definition;
     if (kind === "actor") {
       const target = join(root, "public", bundledActorFolder(id));
-      if (existsSync(target)) { console.warn(`Kept existing NPC files ${id}.`); continue; }
+      if (!release && existsSync(target)) { console.warn(`Kept existing NPC files ${id}.`); continue; }
       if (typeof definition.name !== "string" || !Number.isSafeInteger(definition.width) || !Number.isSafeInteger(definition.height) ||
           (definition.diffuseFile !== undefined && definition.diffuseFile !== "diffuse.png" && definition.diffuseFile !== "diffuse.webp")) {
         console.warn(`Skipped NPC ${id}: invalid definition.`);
@@ -374,7 +389,7 @@ async function pullCommon(kind: CommonKind) {
     if (!found || !definition) continue;
     const target = join(root, kind === "dialogue" ? "src/dialogues" : "src/shops", id + (kind === "dialogue" ? ".twee" : ".json"));
     const mine = Object.hasOwn(tracked, id);
-    if (existsSync(target) && !(mine && tracked[id] < found.rev)) {
+    if (existsSync(target) && !(mine && tracked[id] < found.rev) && !(release && !mine)) {
       if (tracked[id] !== found.rev) console.warn(`Kept existing ${kind} ${id}; shared revision: ${found.rev}.`);
       continue;
     }
@@ -390,13 +405,35 @@ async function pullCommon(kind: CommonKind) {
 await pullCommon("dialogue");
 await pullCommon("shop");
 
-for (const world of ["fantasy", "scifi"]) {
+async function pullSounds(world: string) {
+  const sounds = catalog.sounds ??= {};
+  for (const { name: uuidPart } of await list(`${world}/sound`)) {
+    if (!uuid.test(uuidPart)) continue;
+    const id = `${world}_sound_${uuidPart}`;
+    const found = await latestMeta(`${world}/sound/${uuidPart}`, "sound");
+    const definition = found && readSoundDefinition(found.meta.definition);
+    if (!found || !definition) continue;
+    const target = join(root, "public/shared-sounds", id, `r${found.rev}`, `sound.${definition.format}`);
+    if ((existsSync(target) && sounds[id]?.rev === found.rev) || (sounds[id]?.rev ?? -1) > found.rev) continue;
+    if (dryRun) { console.log(`Would bundle sound ${id} (r${found.rev}).`); continue; }
+    const contents = await file(found.folder + `sound.${definition.format}`);
+    if (contents.length !== definition.bytes) throw new Error(`Invalid sound size for ${id} (r${found.rev}).`);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, contents);
+    sounds[id] = { rev: found.rev, definition };
+    await saveCatalog();
+    console.log(`Bundled sound ${id} (r${found.rev}).`);
+  }
+}
+
+for (const world of worlds) {
   for (const { name } of await list(world)) await pullTexture(world, name);
   await pullImages(world, "portrait");
   await pullImages(world, "decal");
   await pullImages(world, "item");
   await pullImages(world, "sky");
   for (const kind of ["prop", "door", "actor"] as const) await pullDefinitions(world, kind);
+  await pullSounds(world);
   const heads = await pages<{ id: string; revision: number }>(offset =>
     request(`/rest/v1/void_map_heads?select=id,revision&world=eq.${world}&order=id&limit=100&offset=${offset}`));
   const versions = catalog.maps[world] ??= {};
@@ -404,7 +441,9 @@ for (const world of ["fantasy", "scifi"]) {
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) || !Number.isSafeInteger(revision) || revision < 1) continue;
     const target = join(root, "src/maps", world, id + ".json");
     const otherWorld = world === "fantasy" ? "scifi" : "fantasy";
-    if (existsSync(target) || existsSync(join(root, "src/maps", otherWorld, id + ".json")) || Object.hasOwn(versions, id)) {
+    const otherExists = existsSync(join(root, "src/maps", otherWorld, id + ".json"));
+    if (otherExists && release) throw new Error(`Map ID ${id} is already used in ${otherWorld}.`);
+    if (otherExists || (release ? (versions[id] ?? 0) > revision : existsSync(target) || Object.hasOwn(versions, id))) {
       if (versions[id] !== revision) console.warn(`Kept existing map ${world}/${id}; shared revision: ${revision}.`);
       continue;
     }
@@ -414,7 +453,7 @@ for (const world of ["fantasy", "scifi"]) {
     const [row] = await response.json();
     if (!Array.isArray(row?.body?.layout)) throw new Error(`Invalid map ${id} (r${revision}).`);
     await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, json(row.body), { flag: "wx" });
+    await writeFile(target, json(row.body), { flag: release ? "w" : "wx" });
     Object.defineProperty(versions, id, { value: revision, enumerable: true, writable: true, configurable: true });
     await saveCatalog();
     console.log(`Bundled map ${world}/${id} (r${revision}).`);
