@@ -55,6 +55,8 @@ export function placePropShadow(root: THREE.Object3D, type: PropType, elevation:
   shadow.visible = !!appearance;
   if (!appearance) return;
   shadow.position.y = floorOffset / root.scale.y;
+  // (a billboard always faces the eye, so its turn must not turn the shadow)
+  shadow.rotation.y = type.kind === "billboard" ? -root.rotation.y : 0;
   shadow.scale.set(appearance.width, 1, appearance.depth);
   shadow.material.opacity = appearance.opacity;
 }
