@@ -17,6 +17,7 @@ import { TexturePicker, textureOptions } from "../TexturePicker";
 import { SkyFields } from "./SkyFields";
 import { LookFields } from "./LookFields";
 import { AcousticsFields } from "./AcousticsFields";
+import { MapReflectionFields } from "./MapReflectionFields";
 
 import { WeatherFields } from "../WeatherFields";
 import { MapRenderSettings } from "../../components/MapRenderSettings";
@@ -84,6 +85,7 @@ return <>
   </select></label>
 <LoadingImageField value={p.mapLook.loadingImage} world={world} label="link.mapLoadingImage" hint="link.mapLoadingImageHint" onChange={(loadingImage) => p.onMapLook({ loadingImage })} />
 <WeatherFields onCommit={commit} value={p.mapLook.weather} onChange={weather=>p.onMapLook({weather})}/>
+<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} />
 <OptionalNumber label={t("editorBar.bakedLight")} title={t("editorBar.fewSofterLightSpillsToTheCells")} value={p.mapLook.lightGridDensity} min={2} max={12} step={1} defaultValue={3} onChange={v=>p.onMapLook({lightGridDensity:v})}/>
 <OptionalNumber label={t("editorBar.ambient")} title={t("editorBar.theAmbientPartOfTheBakedLight")} value={p.mapLook.lightGridAmbient} min={2} max={4} step={1} defaultValue={3} onChange={v=>p.onMapLook({lightGridAmbient:v})}/>
 <label className="flex items-center gap-1" title={t("editorBar.theHueTheDeckSTrimIs")}>

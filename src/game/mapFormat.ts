@@ -14,6 +14,7 @@ import { readOperable, type OperableSpec } from "./operables";
 import { readPropLock, type PropLock } from "./propLocks";
 import type { Lock, Terminal, Trigger } from "./story";
 import { cleanRenderLook } from "./renderLook";
+import { readMapReflections, type MapReflections } from "./mapReflections";
 import { cleanLook, type LookSpec } from "./look";
 import { cleanSkyGradient, type SkyGradient } from "./skyGradient";
 import { worldOfMap } from "./worlds";
@@ -53,7 +54,7 @@ export function prettifyId(id: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export interface MapFile {
+export interface MapFile extends MapReflections {
   name: string;
   // the place the map is in (a town, a forest, a ship); optional: older maps
   // use their id, prettified
@@ -394,6 +395,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     lightGridAmbient: file.lightGridAmbient,
     reliefDepth: file.reliefDepth,
     render: cleanRenderLook(file.render),
+    ...readMapReflections(file),
     look: cleanLook(file.look),
     name: file.name,
     place: file.place?.trim() || prettifyId(id),
@@ -461,6 +463,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
       doors: file.doors?.map(({ interaction: _interaction, ...door }) => door),
       items: undefined,
       render: undefined,
+      roomReflections: undefined,
+      surfaceSsr: undefined,
       // (the colour look is a pass over the finished picture: no scene change)
       look: undefined,
       // (only where an exit's plate stands, and whether it's a gate, matters to the scene - not its name or target)

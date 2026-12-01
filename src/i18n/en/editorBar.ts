@@ -118,6 +118,8 @@ export const editorBarEn = {
   "editorBar.saveAs": "Save as…",
   "editorBar.fewSofterLightSpillsToTheCells": "Few: softer, light spills to the cells around. Many: sharper shadows.",
   "editorBar.bakedLight": "Baked light",
+  "editorBar.roomReflections": "Room reflections (cubemap)",
+  "editorBar.surfaceSsr": "Screen-space reflections (SSR) on walls and floors",
   "editorBar.defaultLower": "default",
   "editorBar.perCell": "{v1} per cell",
   "editorBar.theAmbientPartOfTheBakedLight": "The ambient part of the baked light from a coarser grid: a lit room's light spreads into the cells around it, the main light keeps the sharp shadows",

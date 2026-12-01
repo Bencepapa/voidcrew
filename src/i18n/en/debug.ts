@@ -215,6 +215,7 @@ export const debugEn = {
   "debug.experimentHint": "General smoke thinning also affects smoke from fires.",
   "debug.statsReflections": "Reflections: {v1} | Puddle SSR: {v2}",
   "debug.statsSsrOnly": "SSR only",
+  "debug.statsReflectionFrame": "SSR this frame: {v1} | Room cubemap on map: {v2} | Room capture enabled: {v3}",
   "debug.renderedTriangles": "Rendered triangles: {v1}",
   "debug.propInstanceStats": "Static prop draw calls: {v1} instanced, {v2} instances drawn",
   "debug.drawCalls": "Draw calls: {v1}",

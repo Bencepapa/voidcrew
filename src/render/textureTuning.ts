@@ -32,6 +32,10 @@ export function textureTuning(id: string): TextureTuning | undefined {
   return table[id];
 }
 
+export function textureTuningSnapshot() {
+  return table as Readonly<TextureTuningTable>;
+}
+
 // a value equal to the default is dropped, an empty entry with it
 export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   const next = { ...table };

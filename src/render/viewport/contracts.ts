@@ -121,6 +121,7 @@ export interface ViewportStats {
   instancesDrawn: number;
   // cells in sight (see updateSight)
   visibleCells: number;
+  reflection: { mapId: string; roomForMap: boolean; roomCapture: boolean; ssrRan: boolean };
   // frames per second, and the milliseconds a frame takes on average (over half a second)
   fps: number;
   frameMs: number;

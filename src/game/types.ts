@@ -1,5 +1,6 @@
 import type { Lock, Terminal, Trigger } from "./story";
 import type { RenderLook } from "./renderLook";
+import type { MapReflections } from "./mapReflections";
 import type { LookSpec } from "./look";
 import type { WorldId } from "./worlds";
 import type { Interaction, WallInteractionTarget } from "./interactions";
@@ -24,7 +25,7 @@ export interface MapCell {
   type: CellType;
 }
 
-export interface GameMap {
+export interface GameMap extends MapReflections {
   // the map file's name (src/maps/<id>.json)
   id: string;
   // deck number: lower decks are higher up the ship (deck 1 above deck 2)

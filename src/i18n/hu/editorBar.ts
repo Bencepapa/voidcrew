@@ -118,6 +118,8 @@ export const editorBarHu = {
   "editorBar.saveAs": "Mentés másként…",
   "editorBar.fewSofterLightSpillsToTheCells": "Kevés: lágyabb, a fény átterjed a környező mezőkre. Sok: élesebb árnyékok.",
   "editorBar.bakedLight": "Előszámított fény",
+  "editorBar.roomReflections": "Szobatükröződés (cubemap)",
+  "editorBar.surfaceSsr": "Képernyőtéri tükröződés (SSR) falakon/padlón",
   "editorBar.defaultLower": "alapérték",
   "editorBar.perCell": "{v1} mezőnként",
   "editorBar.theAmbientPartOfTheBakedLight": "Az előszámított környezeti fény durvább rácsból: a megvilágított szoba fénye átterjed a környező mezőkre, a főfény árnyékai élesek maradnak",

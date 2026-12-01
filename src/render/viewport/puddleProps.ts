@@ -6,22 +6,28 @@ import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { createPuddleMaterial } from "./puddleMaterial";
 import { createIncrementalRoomCapture } from "./incrementalRoomCapture";
 import { reflectionRooms, type ReflectionRoom } from "./reflectionRooms";
-import { hasRoomMetal, roomMetalMeshes, supportsSurfaceSsr, syncRoomMetal, type RoomMetalMaterial } from "./roomMetal";
+import { hasRoomMetal, supportsSurfaceSsr, syncRoomMetal, type RoomMetalMaterial } from "./roomMetal";
 import { createRoomReflectionDebug } from "./roomReflectionDebug";
 import { createRoomCaptureSchedule } from "./roomCaptureSchedule";
 import { noteRoomCapturePublished } from "./roomCaptureTiming";
 import { renderedSpecs } from "./sceneCache";
 import { createPuddleSsr } from "./puddleSsr";
-import { puddleSsrMode, surfaceSsrScope, type ReflectionMode } from "../reflectionMode";
-import { surfaceSsrKind } from "./surfaceSsr";
+import { effectiveReflectionModes } from "../reflectionMode";
 import { precompileReflectionMaterials } from "./roomShaderPrecompile";
+import { createReflectionReceivers, PUDDLE_MESH } from "./reflectionReceivers";
 
-const PUDDLE_MESH = "reflectivePuddle";
 const MAX_ROOMS = 4;
 const ROOM_FACE_SIZE = 64;
 
 type RoomCapture = { target: WebGLRenderTarget; cube?: WebGLCubeRenderTarget; metal: Map<Material, RoomMetalMaterial>; screenMetal: Map<Material, RoomMetalMaterial>; revision: number; local: boolean };
-type CaptureState = { editing: boolean; pendingWork: boolean; surfaceSsr: boolean; previewBase?: GameMap };
+type CaptureState = {
+  editing: boolean;
+  pendingWork: boolean;
+  previewBase?: GameMap;
+  sightCells: ReadonlySet<string>;
+  placementRevision: number;
+  materialKey: string;
+};
 
 export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wallHeight: number, loadMask: () => Texture) {
   const time = { value: 0 };
@@ -35,12 +41,15 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   const deferPublication = !import.meta.env.DEV || query.get("roomCaptureDeferPublish") !== "0";
   const precompilePresentation = !import.meta.env.DEV || query.get("roomCapturePreparePresentation") !== "0";
   const prepareFilter = !import.meta.env.DEV || query.get("roomCapturePrepareFilter") !== "0";
-  let ssrMode: ReturnType<typeof puddleSsrMode>;
+  let ssrMode: ReturnType<typeof effectiveReflectionModes>["puddleSsr"];
+  let ssrPassMode: ReturnType<typeof effectiveReflectionModes>["puddleSsr"];
   let ssr: ReturnType<typeof createPuddleSsr> | undefined;
   let ssrFailed = false;
   const debug = createRoomReflectionDebug(scene);
   const captures = new Map<ReflectionRoom, RoomCapture>();
   const failedRooms = new Set<ReflectionRoom>();
+  const screenOnly = new Map<Material, RoomMetalMaterial>();
+  const receiverCache = createReflectionReceivers();
   const puddleMaterials = new Map<Mesh, { room?: ReflectionRoom; ripple: Vector3; material: MeshPhysicalMaterial }>();
   let mask: Texture | undefined;
   let base: MeshPhysicalMaterial | undefined;
@@ -50,12 +59,11 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   let rooms: ReturnType<typeof reflectionRooms> | undefined;
   let roomStructureKey: GameMap["structureKey"];
   let previousMap: GameMap | undefined;
-  let puddleSpecs: GameMap["props"];
-  let puddleIndices: number[] = [];
   let captureInputs: string | undefined;
   let grid = lightGrid.faces[0].value;
   let revision = 0;
-  const schedule = createRoomCaptureSchedule();
+  let schedule: ReturnType<typeof createRoomCaptureSchedule> | undefined;
+  let frameStats = { roomForMap: false, roomCapture: false, ssrRan: false };
 
   function build(width: number, depth: number) {
     if (!geometry) {
@@ -93,15 +101,20 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
 
   function update(
     map: GameMap, renderer: WebGLRenderer, headlamp: PointLight, camera: PerspectiveCamera, now: number, elapsed: number,
-    canCapture: boolean, surfaces: Iterable<Object3D>, objects: ReadonlyMap<number, Object3D>,
+    canRender: boolean, surfaces: readonly Object3D[], objects: ReadonlyMap<number, Object3D>,
     visibleObjects: ReadonlyMap<number, Object3D>, metalEnabled: boolean,
-    viewer: { x: number; z: number }, showDebug: boolean, mode: ReflectionMode, captureState: CaptureState,
+    viewer: { x: number; z: number }, showDebug: boolean,
+    graphics: Parameters<typeof effectiveReflectionModes>[2], captureState: CaptureState,
   ) {
-    const enabled = mode !== "off";
-    const requestedSsr = puddleSsrMode(mode, ssrOverride);
-    const surfaceScope = metalEnabled && surfaceSsrScope(mode, captureState.surfaceSsr, surfaceOverride);
+    const scanRoom = map.roomReflections === undefined || (map.roomReflections && graphics.reflectionMode !== "off" && metalEnabled);
+    const { surfaceSsr: surfaceScope } = effectiveReflectionModes(map, false, graphics, ssrOverride, surfaceOverride);
+    const receivers = receiverCache.update(map, surfaces, objects, captureState.placementRevision, captureState.materialKey,
+      scanRoom, Boolean(surfaceScope), polishSurfaces);
+    const { roomForMap, roomCapture: enabled, puddleSsr: requestedSsr } =
+      effectiveReflectionModes(map, receivers.hasRoomReceiver, graphics, ssrOverride, surfaceOverride);
+    frameStats = { roomForMap, roomCapture: enabled, ssrRan: false };
     const passMode = requestedSsr ?? (surfaceScope && surfaceTest !== "cubemap" ? "hybrid" : undefined);
-    if (ssrMode !== requestedSsr || Boolean(ssr) !== Boolean(passMode)) {
+    if (ssrMode !== requestedSsr || ssrPassMode !== passMode) {
       cancelCapture();
       for (const capture of captures.values()) {
         for (const { material } of capture.screenMetal.values()) material.dispose();
@@ -109,8 +122,11 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       }
       ssr?.dispose();
       ssrMode = requestedSsr;
+      ssrPassMode = passMode;
       ssr = passMode ? createPuddleSsr(passMode) : undefined;
       ssrFailed = false;
+      for (const { material } of screenOnly.values()) material.dispose();
+      screenOnly.clear();
       for (const { material } of puddleMaterials.values()) material.dispose();
       puddleMaterials.clear();
     }
@@ -123,9 +139,11 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       failedRooms.clear();
       rooms = previousMap = undefined;
       captureInputs = undefined;
+      schedule = undefined;
+      debug.dispose();
     }
-    if (!base && !metalEnabled && !showDebug) return;
     if (ssr) ssr.uniforms.uPuddleSsrReady.value = false;
+    if (!base && !(enabled && (metalEnabled || showDebug)) && !surfaceScope) return;
     time.value = elapsed;
     const roomMap = captureState.previewBase ?? map;
     if (enabled && (!rooms || roomStructureKey !== roomMap.structureKey)) {
@@ -145,63 +163,54 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       captureInputs = JSON.stringify([map.structureKey, renderedSpecs(solidProps), renderedSpecs(map.decals), map.lights]);
     }
     const sceneChanged = captureInputs !== previousInputs;
-    if (sceneChanged || grid !== lightGrid.faces[0].value) {
+    if (enabled && (sceneChanged || grid !== lightGrid.faces[0].value)) {
       cancelCapture();
       grid = lightGrid.faces[0].value;
       revision++;
       failedRooms.clear();
-      schedule.invalidate(now, sceneChanged, captureState.editing);
+      (schedule ??= createRoomCaptureSchedule()).invalidate(now, sceneChanged, captureState.editing);
     }
     const nearest = new Map<ReflectionRoom, number>();
     const puddles = new Map<Mesh, { room?: ReflectionRoom; ripple?: PuddleRipple }>();
     const metals = new Map<Mesh, ReflectionRoom>();
-    const screenReceivers = new Set<Mesh>();
+    const screenReceivers = new Map<Mesh, string>();
     const surfaceTrace = surfaceTest === "cubemap" ? undefined : ssr;
     const addCandidate = (room: ReflectionRoom, position: Vector3) => {
       nearest.set(room, Math.min(position.distanceToSquared(camera.position), nearest.get(room) ?? Infinity));
     };
     const currentRoom = rooms?.(Math.round(viewer.x), Math.round(viewer.z));
-    if (currentRoom && (metalEnabled || showDebug)) nearest.set(currentRoom, -1);
-    if (puddleSpecs !== map.props) {
-      puddleSpecs = map.props;
-      puddleIndices = [];
-      puddleSpecs?.forEach((spec, index) => {
-        if (spec.prop === PUDDLE_PROP) puddleIndices.push(index);
-      });
-    }
-    if (metalEnabled) for (const [index, object] of visibleObjects) {
-      const spec = map.props?.[index];
-      if (!spec || spec.prop === PUDDLE_PROP) continue;
+    if (enabled && metalEnabled) for (const [index, meshes] of receivers.roomProps) {
+      const object = visibleObjects.get(index);
+      const spec = map.props![index];
+      if (!object) continue;
       const room = rooms?.(spec.cell.x, spec.cell.y);
       if (!room) continue;
-      for (const mesh of roomMetalMeshes(object)) { metals.set(mesh, room); addCandidate(room, object.position); }
+      for (const mesh of meshes) metals.set(mesh, room);
+      addCandidate(room, object.position);
     }
-    for (const index of puddleIndices) {
+    for (const { index, mesh } of receivers.puddles) {
       const spec = map.props![index];
-      const object = objects.get(index);
-      const mesh = object?.getObjectByName(PUDDLE_MESH) as Mesh | undefined;
-      if (!object || !mesh) continue;
+      const object = objects.get(index)!;
       const room = rooms?.(spec.cell.x, spec.cell.y);
       puddles.set(mesh, { room, ripple: spec.ripple });
       if (room && object.visible && ssrMode !== "only") addCandidate(room, object.position);
     }
-    if (metalEnabled) {
-      const matches = (material: Material) => hasRoomMetal(material) || supportsSurfaceSsr(material, polishSurfaces);
-      for (const surface of surfaces) {
-        const normal = surface.userData.facing?.n as Vector3 | undefined;
-        if (!surface.visible || !normal) continue;
-        const room = rooms?.(Math.round(surface.position.x + normal.x * 0.5), Math.round(surface.position.z + normal.z * 0.5));
-        if (!room) continue;
-        const useScreen = (surfaceTrace || polishSurfaces) && (surfaceScope === "all" || surfaceScope === surfaceSsrKind(normal.y));
-        for (const mesh of roomMetalMeshes(surface, useScreen ? matches : undefined)) {
-          metals.set(mesh, room);
-          if (useScreen && (Array.isArray(mesh.material) ? mesh.material : [mesh.material])
-            .some(material => supportsSurfaceSsr(material, polishSurfaces))) screenReceivers.add(mesh);
-          addCandidate(room, surface.position);
-        }
+    if ((enabled && metalEnabled) || surfaceScope) for (const { root, cell, kind, metal, screen } of receivers.surfaces) {
+      if (!root.visible || !captureState.sightCells.has(cell)) continue;
+      const useScreen = (surfaceTrace || polishSurfaces) &&
+        (surfaceScope === "all" || surfaceScope === kind || (surfaceScope === "wallsAndFloors" && kind !== "ceiling"));
+      const normal = root.userData.facing.n as Vector3;
+      const room = enabled && (metalEnabled || useScreen) ?
+        rooms?.(Math.round(root.position.x + normal.x * 0.5), Math.round(root.position.z + normal.z * 0.5)) : undefined;
+      if (useScreen) for (const mesh of screen) screenReceivers.set(mesh, cell);
+      if (room && ((metalEnabled && metal.length) || (useScreen && screen.length))) {
+        if (metalEnabled) for (const mesh of metal) metals.set(mesh, room);
+        if (useScreen) for (const mesh of screen) metals.set(mesh, room);
+        addCandidate(room, root.position);
       }
     }
-    if (canCapture && schedule.canCapture(now, !!captureState.previewBase, captureState.pendingWork)) {
+    if (currentRoom && (showDebug || nearest.has(currentRoom))) nearest.set(currentRoom, -1);
+    if (enabled && canRender && schedule?.canCapture(now, !!captureState.previewBase, captureState.pendingWork)) {
       const activeRooms = [...nearest].sort((a, b) => a[1] - b[1]).slice(0, MAX_ROOMS).map(([room]) => room);
       if (captureInProgress && !activeRooms.includes(captureInProgress.room)) cancelCapture();
       const pending = captureInProgress?.room ?? activeRooms.find(room => {
@@ -308,10 +317,25 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       }
       mesh.material = entry.material;
     }
-    if (ssr && !ssrFailed && canCapture && ((ssrMode && puddles.size) || (surfaceTrace && screenReceivers.size))) {
-      const readyReceivers = surfaceTrace ? [...screenReceivers].filter(mesh => captures.has(metals.get(mesh)!)) : [];
-      try { ssr.prepare(renderer, scene, camera, puddles.keys(), readyReceivers); }
-      catch (error) { ssrFailed = true; console.warn("Puddle SSR prepass failed:", error); }
+    if (ssr && !ssrFailed && canRender && ((ssrMode && puddles.size) || (surfaceTrace && screenReceivers.size))) {
+      const inView = receiverCache.visibility(camera, captureState.sightCells);
+      const visiblePuddles = receivers.puddles.filter(({ mesh, cell }) => inView(mesh, cell)).map(({ mesh }) => mesh);
+      let needed = !!ssrMode && visiblePuddles.length > 0;
+      if (!needed && surfaceTrace) for (const [mesh, cell] of screenReceivers) {
+        if (inView(mesh, cell)) {
+          needed = true;
+          break;
+        }
+      }
+      if (needed) {
+        try {
+          ssr.prepare(renderer, scene, camera, visiblePuddles);
+          frameStats.ssrRan = true;
+        } catch (error) {
+          ssrFailed = true;
+          console.warn("Reflection SSR prepass failed:", error);
+        }
+      }
     }
     const bindings: [Mesh, Material | Material[]][] = [];
     for (const [mesh, room] of metals) {
@@ -320,6 +344,15 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       const source = mesh.material;
       bindings.push([mesh, source]);
       mesh.material = bindRoomMaterial(mesh, room, capture.target.texture, capture);
+    }
+    if (frameStats.ssrRan && surfaceTrace) for (const mesh of screenReceivers.keys()) {
+      const room = metals.get(mesh);
+      if (room && captures.has(room)) continue;
+      const source = mesh.material;
+      const bind = (material: Material) => supportsSurfaceSsr(material, polishSurfaces)
+        ? syncRoomMetal(material, null, undefined, screenOnly, { uniforms: surfaceTrace.uniforms, polish: polishSurfaces }) : material;
+      bindings.push([mesh, source]);
+      mesh.material = Array.isArray(source) ? source.map(bind) : bind(source);
     }
     return () => { for (const [mesh, source] of bindings) mesh.material = source; };
 
@@ -330,7 +363,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
         if (screen && supportsSurfaceSsr(material, polishSurfaces)) {
           return syncRoomMetal(material, texture, room, variants.screenMetal, screen);
         }
-        return hasRoomMetal(material) ? syncRoomMetal(material, texture, room, variants.metal) : material;
+        return metalEnabled && hasRoomMetal(material) ? syncRoomMetal(material, texture, room, variants.metal) : material;
       };
       return Array.isArray(source) ? source.map(bind) : bind(source);
     }
@@ -352,10 +385,11 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     }
   }
 
-  return { build, update, showCubeAt, invalidateDoor, dispose() {
+  return { build, update, showCubeAt, invalidateDoor, frameStats: () => frameStats, dispose() {
     debug.dispose();
     cancelCapture();
     ssr?.dispose();
+    for (const { material } of screenOnly.values()) material.dispose();
     roomFilter?.dispose();
     geometry?.dispose();
     base?.dispose();
