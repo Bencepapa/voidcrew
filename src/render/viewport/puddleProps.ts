@@ -50,6 +50,8 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
   let rooms: ReturnType<typeof reflectionRooms> | undefined;
   let roomStructureKey: GameMap["structureKey"];
   let previousMap: GameMap | undefined;
+  let puddleSpecs: GameMap["props"];
+  let puddleIndices: number[] = [];
   let captureInputs: string | undefined;
   let grid = lightGrid.faces[0].value;
   let revision = 0;
@@ -91,7 +93,8 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
 
   function update(
     map: GameMap, renderer: WebGLRenderer, headlamp: PointLight, camera: PerspectiveCamera, now: number, elapsed: number,
-    canCapture: boolean, surfaces: Iterable<Object3D>, objects: ReadonlyMap<number, Object3D>, metalEnabled: boolean,
+    canCapture: boolean, surfaces: Iterable<Object3D>, objects: ReadonlyMap<number, Object3D>,
+    visibleObjects: ReadonlyMap<number, Object3D>, metalEnabled: boolean,
     viewer: { x: number; z: number }, showDebug: boolean, mode: ReflectionMode, captureState: CaptureState,
   ) {
     const enabled = mode !== "off";
@@ -159,18 +162,25 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     };
     const currentRoom = rooms?.(Math.round(viewer.x), Math.round(viewer.z));
     if (currentRoom && (metalEnabled || showDebug)) nearest.set(currentRoom, -1);
-    for (const [index, object] of objects) {
+    if (puddleSpecs !== map.props) {
+      puddleSpecs = map.props;
+      puddleIndices = [];
+      puddleSpecs?.forEach((spec, index) => {
+        if (spec.prop === PUDDLE_PROP) puddleIndices.push(index);
+      });
+    }
+    if (metalEnabled) for (const [index, object] of visibleObjects) {
       const spec = map.props?.[index];
-      if (!spec) continue;
-      if (spec.prop !== PUDDLE_PROP) {
-        if (!metalEnabled || !object.visible) continue;
-        const room = rooms?.(spec.cell.x, spec.cell.y);
-        if (!room) continue;
-        for (const mesh of roomMetalMeshes(object)) { metals.set(mesh, room); addCandidate(room, object.position); }
-        continue;
-      }
-      const mesh = object.getObjectByName(PUDDLE_MESH) as Mesh | undefined;
-      if (!mesh) continue;
+      if (!spec || spec.prop === PUDDLE_PROP) continue;
+      const room = rooms?.(spec.cell.x, spec.cell.y);
+      if (!room) continue;
+      for (const mesh of roomMetalMeshes(object)) { metals.set(mesh, room); addCandidate(room, object.position); }
+    }
+    for (const index of puddleIndices) {
+      const spec = map.props![index];
+      const object = objects.get(index);
+      const mesh = object?.getObjectByName(PUDDLE_MESH) as Mesh | undefined;
+      if (!object || !mesh) continue;
       const room = rooms?.(spec.cell.x, spec.cell.y);
       puddles.set(mesh, { room, ripple: spec.ripple });
       if (room && object.visible && ssrMode !== "only") addCandidate(room, object.position);

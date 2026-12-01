@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { propShadowAppearance } from "../../game/propShadow";
 import type { PropType } from "../../game/props";
+import { PropBillboard } from "./propBillboard";
 
 class PropShadow extends THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
   override raycast() {}
@@ -9,10 +10,13 @@ class PropShadow extends THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial
 const shadowName = "propContactShadow";
 export const propShadowMesh = (root: THREE.Object3D) => root.getObjectByName(shadowName) as PropShadow | undefined;
 
-export function expandByPropModel(bounds: THREE.Box3, root: THREE.Object3D) {
+export function expandByPropModel(bounds: THREE.Box3, root: THREE.Object3D, camera?: THREE.Camera) {
   root.updateWorldMatrix(true, false);
   for (const child of root.children) {
-    if (child.name !== shadowName) bounds.expandByObject(child);
+    if (child instanceof PropBillboard) child.expandBounds(bounds, camera);
+    else if (root.userData.propBillboard && child instanceof THREE.LOD) {
+      for (const { object } of child.levels) if (object instanceof PropBillboard) object.expandBounds(bounds, camera);
+    } else if (child.name !== shadowName) bounds.expandByObject(child);
   }
   return bounds;
 }
@@ -55,8 +59,8 @@ export function placePropShadow(root: THREE.Object3D, type: PropType, elevation:
   shadow.visible = !!appearance;
   if (!appearance) return;
   shadow.position.y = floorOffset / root.scale.y;
-  // (a billboard always faces the eye, so its turn must not turn the shadow)
-  shadow.rotation.y = type.kind === "billboard" ? -root.rotation.y : 0;
+  // The billboard shader turns only the quad. Cancel placement yaw on its ground shadow.
+  shadow.rotation.y = root.userData.propBillboard ? -root.rotation.y : 0;
   shadow.scale.set(appearance.width, 1, appearance.depth);
   shadow.material.opacity = appearance.opacity;
 }

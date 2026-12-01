@@ -3,6 +3,7 @@ import { createReliefWallGeometry, downsampleHeightGrid, loadHeightGrid, type Ed
 import type { ReliefUvWindow } from "../reliefUvWindow";
 import { textureTuning } from "../textureTuning";
 import type { DecalLibrary } from "../decals";
+import { PropBillboard } from "./propBillboard";
 import type { ViewportSettings } from "./settings";
 import { type WallKit, kitMaterials, LOD_DISTANCE, LOD_FACTOR, SMOOTH_LODS, SMOOTH_LOD_MIN_CELLS, type FarLevel } from "./walls";
 import type { SceneCache } from "./sceneCache";
@@ -250,7 +251,10 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
       mesh.quaternion.identity();
       mesh.scale.set(1, 1, 1);
       lod.addLevel(mesh, 0);
-      for (const level of far) lod.addLevel(new THREE.Mesh(level.geometry, mesh.material), level.distance);
+      for (const level of far) {
+        const distant = mesh instanceof PropBillboard ? mesh.cloneLevel(level.geometry) : new THREE.Mesh(level.geometry, mesh.material);
+        lod.addLevel(distant, level.distance);
+      }
       parent.add(lod);
       parent.children.splice(parent.children.length - 1, 1);
       parent.children.splice(index, 0, lod);

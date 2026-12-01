@@ -56,6 +56,8 @@ export class PropInstanceBatch {
       this.removeDraw();
       const mesh = this.sample;
       const draw = new InstancedMesh(mesh.geometry, this.material, capacity);
+      draw.customDepthMaterial = mesh.customDepthMaterial;
+      draw.customDistanceMaterial = mesh.customDistanceMaterial;
       // three.js reverses winding at the draw level, so instance matrices stay positive.
       if (this.mirrored) draw.scale.x = -1;
       draw.updateMatrix();

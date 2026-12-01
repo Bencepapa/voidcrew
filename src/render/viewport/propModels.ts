@@ -15,6 +15,7 @@ import { PROP_COARSE } from "./constants";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { buildFoliage } from "./foliageMesh";
 import { addDirectLightOcclusion } from "./materials";
+import { createPropBillboardView, PropBillboard } from "./propBillboard";
 import { propSets } from "./propModelInputs";
 import { createPropShadows } from "./propShadows";
 import type { createReliefGeometry } from "./reliefGeometry";
@@ -109,6 +110,8 @@ export function createPropModels(deps: {
   }
 
   const billboardMaterials: THREE.MeshStandardMaterial[] = [];
+  const billboardShadowMaterials: THREE.Material[] = [];
+  const billboardView = createPropBillboardView();
   const shadows = createPropShadows();
   async function buildPropTemplate(type: PropType): Promise<THREE.Group | null> {
     const [length, height, depth] = type.size;
@@ -161,7 +164,6 @@ export function createPropModels(deps: {
     }
 
     if (type.kind === "billboard") {
-      // one flat sprite, turned to the viewer every frame (see billboardProps)
       const paths = isTextureSetId(type.texture) ? TEXTURE_SETS[type.texture] : textureFolder(type.texture);
       const diffuse = kitTexture(busted(paths.diffuse));
       const normalMap = kitTexture(busted(paths.normal));
@@ -179,17 +181,18 @@ export function createPropModels(deps: {
       const normal = settingsRef.current.normalStrength * (type.normal ?? 1) * (tune?.normal ?? 1);
       mat.normalScale.set(normal, normal);
       markSprite(mat, normal, normalMap);
-      useLightGrid(mat, lightGrid);
       billboardMaterials.push(mat);
       const h = height * wallHeight;
       const geo = new THREE.PlaneGeometry(length, h);
       geometries.push(geo);
-      const sprite = new THREE.Mesh(geo, mat);
+      const sprite = new PropBillboard(geo, mat);
+      sprite.name = "propBillboard";
       sprite.position.y = h / 2 + (type.elevation ?? 0) * wallHeight;
-      const billboard = new THREE.Group();
-      billboard.name = "propBillboard";
-      billboard.add(sprite);
-      template.add(billboard);
+      sprite.configure(billboardView, sprite.position.y);
+      billboardShadowMaterials.push(sprite.customDepthMaterial!, sprite.customDistanceMaterial!);
+      useLightGrid(mat, lightGrid);
+      template.userData.propBillboard = true;
+      template.add(sprite);
       shadows.add(template, type);
       return template;
     }
@@ -496,8 +499,9 @@ export function createPropModels(deps: {
   function dispose() {
     shadows.dispose();
     for (const mat of billboardMaterials) mat.dispose();
+    for (const mat of billboardShadowMaterials) mat.dispose();
     roundMaterials.clear();
   }
 
-  return { buildFence, buildPropTemplate, dispose };
+  return { buildFence, buildPropTemplate, billboardView, dispose };
 }

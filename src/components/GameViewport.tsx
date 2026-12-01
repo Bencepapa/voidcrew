@@ -953,23 +953,13 @@ export function GameViewport({
     // materials made beside the kits' (labeled door panels, see-through
     // bridge decks), kept in step with the material settings like theirs
     const ownMaterials: THREE.MeshStandardMaterial[] = [];
-    // Top-down: the upright sprites (trees and other billboards, NPCs, loose
+    // Top-down: the upright sprites (NPCs and loose
     // items) are edge-on from above, so they lie down as icons - on the floor,
     // the top of the picture toward the top of the screen, no bigger than a
     // cell (items grown, they are small). Put back when the view is left.
     const flatState = new WeakMap<THREE.Object3D, { scale: THREE.Vector3; child?: THREE.Object3D; childPos?: THREE.Vector3 }>();
     const flatRoots = new Set<THREE.Object3D>();
-    const spriteOf = (root: THREE.Object3D): THREE.Mesh | undefined => {
-      if (root.userData.spriteMesh) return root.userData.spriteMesh as THREE.Mesh;
-      let found: THREE.Mesh | undefined;
-      root.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!found && m.isMesh && m.geometry?.type === "PlaneGeometry") found = m;
-      });
-      if (found) root.userData.spriteMesh = found;
-      return found;
-    };
-    function lieFlat(root: THREE.Object3D, child: THREE.Mesh | undefined, grow = 1, parentYaw = 0) {
+    function lieFlat(root: THREE.Object3D, child: THREE.Mesh | undefined, grow = 1) {
       let st = flatState.get(root);
       if (!st) {
         st = { scale: root.scale.clone(), child, childPos: child?.position.clone() };
@@ -977,7 +967,7 @@ export function GameViewport({
       }
       flatRoots.add(root);
       root.rotation.order = "YXZ";
-      root.rotation.set(-Math.PI / 2, -topdown.yaw - parentYaw, 0);
+      root.rotation.set(-Math.PI / 2, -topdown.yaw, 0);
       const plane = (child ?? (root as THREE.Mesh)).geometry as THREE.PlaneGeometry | undefined;
       const w = plane?.parameters?.width;
       const h = plane?.parameters?.height;
@@ -1001,10 +991,6 @@ export function GameViewport({
           flatRoots.clear();
         }
         return;
-      }
-      for (const b of billboardProps) {
-        const billboard = b.getObjectByName("propBillboard");
-        if (billboard) lieFlat(billboard, spriteOf(billboard), 1, b.rotation.y);
       }
       for (const entry of actorMeshes.values()) {
         lieFlat(entry.mesh, undefined);
@@ -1221,7 +1207,7 @@ export function GameViewport({
       buildFence: propModels.buildFence, buildPropTemplate: propModels.buildPropTemplate,
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
     });
-    const { propObjects, markedProps, billboardProps, applyProps, getPlacementRevision } = propScene;
+    const { propObjects, markedProps, applyProps, getPlacementRevision } = propScene;
     const crateMode = !doorPreview ? experimentMode("crateInstances") : null;
     const propInstances = !doorPreview && experimentMode("grassInstances") === "1"
       ? createGrassInstances(scene, propObjects, markedProps)
@@ -1346,9 +1332,9 @@ export function GameViewport({
     const sightView = createSightView({
       getLiveMap: () => liveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips,
       onTopdownExitRef, openDoorsRef, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
-      wallHeight,
+      wallHeight, getPlacementRevision, propsHidden: () => !!editModeRef.current && hiddenLayersRef.current.has("prop"),
     });
-    const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, invalidateSight, invalidateCulling } = sightView;
+    const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;
     const liveEdits = createLiveEdits({
       setLiveMap: (next) => { liveMap = next; }, invalidateSight, invalidateCulling,
       getBackingObject: () => backingObject, accentKit, accentSet, applyLightsRef, applyProps, bakeRuntime,
@@ -1397,7 +1383,7 @@ export function GameViewport({
     });
     const topdownControls = createTopdownControls({ canvas: renderer.domElement, topdown, editModeRef, setTopdown });
     const selectionBox = createSelectionBox({
-      scene, group, geometries, topdown, settingsRef, wallHeight, floorY, ceilingY, pointLight, doorPreview,
+      scene, camera, group, geometries, topdown, settingsRef, wallHeight, floorY, ceilingY, pointLight, doorPreview,
       getEventMarkers: () => eventMarkers, actorMeshes, looseItems, doorGroups, linkPlates,
       smokeMarkers: smokeFire.smokeMarkers, soundMarkers, propObjects, mapLightState, editModeRef, editToolRef,
       picking, onEditHoverRef, areaGhostRef, selectedActorRef, selectedDoorRef, selectedLinkRef,
@@ -1406,11 +1392,11 @@ export function GameViewport({
     });
 
     const frameLoop = createFrameLoop({
-      getLiveMap: () => liveMap, getSightCells,
-      invalidateCulling, isDisposed: () => disposed, isReady: () => ready,
+      getLiveMap: () => liveMap, getSightCells, getVisibleProps,
+      isDisposed: () => disposed, isReady: () => ready,
       hasPendingSceneWork: () => buildsPending > 0 || texturesLoaded < texturesTotal,
       actorMeshes, actorsRef, aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef,
-      applyMaterialViews, backingMat, bakeRuntime, billboardProps, camera, cavity, ceilingY, cullFacing,
+      applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,

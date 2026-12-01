@@ -9,6 +9,7 @@ import { WORLDS } from "../../game/worlds";
 import { createColorLookPass, type ColorLookPass } from "../colorLookPass";
 import { DarkFantasyShader, updateDarkFantasyUniforms } from "../darkFantasyShader";
 import { geometryViewMaterial } from "./materials";
+import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
 import type { GeometryViewId, ViewportSettings } from "./settings";
 
 interface PostPipelineContext {
@@ -21,6 +22,17 @@ interface PostPipelineContext {
 
 export function createPostPipeline({ renderer, scene, camera, settingsRef, latestMapRef }: PostPipelineContext) {
   const cutoutFaceMaterials = new Map<THREE.Material, THREE.MeshNormalMaterial>();
+  const billboardWireMaterials = new Map<THREE.Material, THREE.Material>();
+  function billboardWireMaterial(material: THREE.Material): THREE.Material {
+    let wire = billboardWireMaterials.get(material);
+    if (!wire) {
+      wire = geometryViewMaterial("wireframe")!.clone();
+      copyPropBillboardShader(material, wire);
+      wire.allowOverride = false;
+      billboardWireMaterials.set(material, wire);
+    }
+    return wire;
+  }
   function cutoutFaceMaterial(material: THREE.Material): THREE.Material {
     const { map } = material as THREE.MeshStandardMaterial;
     if (!map || !material.alphaTest) return material;
@@ -42,6 +54,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
           .replace("#include <uv_pars_fragment>", "#include <uv_pars_fragment>\nvarying vec2 cutoutUv;\nuniform sampler2D cutoutMap;\nuniform float cutoutThreshold;")
           .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (texture2D(cutoutMap, cutoutUv).a < cutoutThreshold) discard;");
       };
+      copyPropBillboardShader(material, faces);
       cutoutFaceMaterials.set(material, faces);
     }
     return faces;
@@ -95,7 +108,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
         return;
       }
     }
-    if (view !== "faces") {
+    if (view !== "faces" && view !== "wireframe") {
       renderer.render(scene, camera);
       return;
     }
@@ -104,9 +117,11 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       const material = mesh.material;
-      const replacement = Array.isArray(material)
-        ? material.some((face) => face.alphaTest) ? material.map(cutoutFaceMaterial) : material
-        : cutoutFaceMaterial(material);
+      const replacement = view === "wireframe"
+        ? !Array.isArray(material) && object instanceof PropBillboard ? billboardWireMaterial(material) : material
+        : Array.isArray(material)
+          ? material.some((face) => face.alphaTest) ? material.map(cutoutFaceMaterial) : material
+          : cutoutFaceMaterial(material);
       if (replacement === material) return;
       originals.push({ mesh, material });
       mesh.material = replacement;
@@ -127,6 +142,8 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   // Released with the scene materials, after the composer.
   function disposeFaceMaterials() {
     for (const mat of cutoutFaceMaterials.values()) mat.dispose();
+    for (const mat of billboardWireMaterials.values()) mat.dispose();
+    billboardWireMaterials.clear();
   }
 
   return { renderGeometryView, dispose, disposeFaceMaterials };
