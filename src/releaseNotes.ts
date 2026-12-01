@@ -15,10 +15,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 6,
+    date: "2026-12-01",
+    items: [
+      { title: "Forgatás 45°-os lépésekben", text: "Propok és matricák: R = 90°, Shift+R = 45°, Alt+görgő = 15°, Alt+Shift+görgő = 45°. Az Inspektor forgatásmezőjén Shift+húzás 45°-ra igazít, Shift+nyíl 45°-ot lép." },
+    ],
+  },
+  {
     version: 5,
     date: "2026-11-28",
     items: [
-      { title: "Forgatás 45°-os lépésekben", text: "A 3D nézetben Shift+R vagy Alt+Shift+görgő, az Inspektor forgatásmezőjénél Shift segít a 45°-os igazításban." },
       { title: "Faloldalankénti textúrafestés", text: "Egy cella különböző falaira külön textúrát festhetsz. Jobb kattintással az adott oldal alaptextúrája áll vissza." },
       { title: "Kísérleti grafika és FPS-számláló", text: "A Hibakeresés Kísérleti részében kapcsolhatók a renderelési próbák és a játéktér FPS-számlálója." },
       { title: "Összecsukott assetfa", text: "Az assetfa zárt csoportokkal indul, és keresésen kívül egyszerre egy csoportot tart nyitva." },
