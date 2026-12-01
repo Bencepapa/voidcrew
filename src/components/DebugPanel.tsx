@@ -786,6 +786,7 @@ export function DebugPanel({
             <span className={stats.fps < 30 ? "text-red-500 font-semibold" : stats.fps < 50 ? "text-amber-600 font-semibold" : "font-semibold"}>{t("debug.fpsMs", { v1: formatNumber(stats.fps, 0), v2: formatNumber(stats.frameMs, 1) })}</span>
             <span>{t("debug.renderedTriangles", { v1: formatNumber(stats.renderedTriangles, 0) })}</span>
             <span>{t("debug.drawCalls", { v1: stats.drawCalls })}</span>
+            <span>{t("debug.propInstanceStats", { v1: stats.instancedDrawCalls, v2: stats.instancesDrawn })}</span>
             <span>{t("debug.cellsInSight", { v1: stats.visibleCells })}</span>
             {relief && stats.relief && (
               <span>{t("debug.reliefTrianglesWallLevels", { v1: formatNumber(stats.relief.trianglesPerWall, 0), v2: stats.relief.levelCount })}</span>
@@ -806,6 +807,7 @@ export function DebugPanel({
                   t("debug.fpsMs", { v1: formatNumber(stats.fps, 0), v2: formatNumber(stats.frameMs, 1) }),
                   t("debug.renderedTriangles", { v1: stats.renderedTriangles }),
                   t("debug.drawCalls", { v1: stats.drawCalls }),
+                  t("debug.propInstanceStats", { v1: stats.instancedDrawCalls, v2: stats.instancesDrawn }),
                   t("debug.cellsInSight", { v1: stats.visibleCells }),
                   ...(stats.relief ? [t("debug.reliefTrianglesWallLevels", { v1: stats.relief.trianglesPerWall, v2: stats.relief.levelCount })] : []),
                 ];

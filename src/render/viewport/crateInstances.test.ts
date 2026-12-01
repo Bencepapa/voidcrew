@@ -60,6 +60,7 @@ chalked.add(1);
 instances.invalidate();
 instances.prepare(camera);
 assert.equal(currentBatch(), undefined);
+assert.equal(lod.visible, true);
 instances.dispose();
 assert.equal(scene.children.length, 2);
 assert.equal(lod.visible, true);
