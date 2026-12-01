@@ -1,0 +1,298 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { readBundleFiles, bundledTextureFiles } from "../src/game/bundleFiles";
+import { actorFiles } from "../src/game/sharedContent";
+import { WORLDS, type WorldId } from "../src/game/worlds";
+import { crewOf } from "../src/game/crew";
+import { isTestStoryFile } from "../src/story/tesztsztori-switch";
+import { releaseBuiltins } from "./releaseBuiltins";
+import { assetKey, isDepthFile, object, releaseClosure, type Ref, type ReleaseAsset, type ReleaseMap } from "./releaseClosure";
+import { restrictReleaseRegistries } from "./releaseRegistries";
+import type { PropType } from "../src/game/props";
+
+type Entry = ReleaseAsset & { files: Map<string, boolean>; metadataBytes: number };
+type ReportKind = { included: { count: number; bytes: number }; dropped: { count: number; bytes: number }; droppedIds: string[] };
+const worlds = ["fantasy", "scifi"] as const;
+const worldOf = (id: string) => worlds.find(world => id.startsWith(world) || id.startsWith(`item_${world}`));
+const texture = (id: string, depth = true): Ref => ({ kind: "texture", id, depth });
+const names = (value: unknown) => Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
+
+export async function stageRelease(stage: string, world: WorldId, keepAll: boolean) {
+  const full = (file: string) => path.join(stage, file);
+  const read = (file: string) => fs.readFileSync(full(file), "utf8").replace(/^\uFEFF/, "");
+  const json = (file: string): unknown => JSON.parse(read(file));
+  const write = (file: string, value: unknown) => fs.writeFileSync(full(file), JSON.stringify(value, null, 2) + "\n");
+  const filesIn = (dir: string) => fs.existsSync(full(dir))
+    ? fs.readdirSync(full(dir), { recursive: true, withFileTypes: true })
+      .filter(entry => entry.isFile())
+      .map(entry => path.relative(stage, path.join(entry.parentPath, entry.name)).replaceAll(path.sep, "/")).sort()
+    : [];
+  const remove = (file: string) => fs.rmSync(full(file), { force: true });
+  const catalogFile = "src/game/sharedBuiltins.json";
+  const catalog = object(json(catalogFile));
+  const builtin = await releaseBuiltins(stage);
+  const portraitWorlds = new Map(worlds.flatMap(owner => crewOf(owner).map(({ id }) => [id, owner] as const)));
+  // Both worlds use the renderer defaults and generic trim and effect textures.
+  const sharedTextures = new Set(["flat", "sky", "smoke1", "trim_paint", "trim_hazard", "item_medkit",
+    "wall4", "wall5", "floor1", "ceiling1", "door1", "doorframe1", "liftdoor1",
+    "window1", "window1_left", "window1_mid", "window1_right", "curtain_closed", "curtain_open"]);
+  const sharedProps = new Set(["curtain_closed", "curtain_open"]);
+  const assets = new Map<string, Entry>();
+  function add(asset: ReleaseAsset, files: string[] = [], metadata?: unknown) {
+    const key = assetKey(asset);
+    const entry = assets.get(key) ?? { ...asset, files: new Map<string, boolean>(), metadataBytes: 0 };
+    Object.assign(entry, asset);
+    for (const file of files) entry.files.set(file, true);
+    if (metadata !== undefined) entry.metadataBytes = Buffer.byteLength(JSON.stringify(metadata));
+    assets.set(key, entry);
+    return entry;
+  }
+  const textures = object(catalog.textures);
+  const images = object(catalog.images);
+  const definitions = object(catalog.definitions);
+  const sounds = object(catalog.sounds);
+  const revisions = object(catalog.maps);
+  const directories: Record<string, string> = { textures: "texture", decals: "decal", actors: "actorSheet", "shared-actors": "actor", "shared-sounds": "sound", models: "model" };
+  const flattened: Record<string, string> = { "shared-images": "image", skies: "sky", portraits: "portrait", sounds: "sound", particles: "particle" };
+  for (const file of filesIn("public")) {
+    const [, folder, name] = file.split("/");
+    if (name === "index.json" || folder === "sw.js") continue;
+    const kind = directories[folder] ?? flattened[folder] ?? "file";
+    const id = directories[folder] || kind === "particle" ? name
+      : flattened[folder] ? name.replace(/(?:\.(?:normal|depth|height|relief))?\.[^.]+$/, "") : file;
+    const owner = worldOf(id) ?? publicAssetWorld(kind, id);
+    add({ kind, id, world: owner }, [file]);
+  }
+  function publicAssetWorld(kind: string, id: string): WorldId | undefined {
+    if (kind === "actorSheet") return builtin.assetWorld(id);
+    if (kind === "portrait") return portraitWorlds.get(id);
+    if (kind === "texture" && !sharedTextures.has(id)) return builtin.assetWorld(id.replace(/^item_/, ""));
+    if (kind === "sound" && /^(birds-|goblin-)/.test(id)) return "fantasy";
+    if (kind === "decal" && id !== "puddle_large" && !builtin.assetInWorld(id, "scifi")) return "fantasy";
+  }
+  for (const [id, metadata] of Object.entries(textures)) {
+    const entry = add({ kind: "texture", id, world: worldOf(id) }, [], metadata);
+    const current = new Set(Object.values(bundledTextureFiles(object(metadata).files)));
+    for (const file of entry.files.keys()) entry.files.set(file, current.has(path.basename(file)));
+  }
+  for (const [id, metadata] of Object.entries(images)) {
+    const m = object(metadata);
+    const owner = m.world === "fantasy" || m.world === "scifi" ? m.world : worldOf(id);
+    const entry = add({ kind: "image", id, world: owner }, [], metadata);
+    if (m.type === "item") add({ kind: "item", id, world: owner, refs: [{ kind: "image", id, depth: true }] });
+    const files = readBundleFiles(m.files);
+    const expected = new Set([id + path.extname(files.diffuse ?? "diffuse.png")]);
+    if (m.hasNormal || m.type === "item") expected.add(id + ".normal" + path.extname(files.normal ?? "normal.png"));
+    if (m.type === "item") expected.add(id + ".depth" + path.extname(files.depth ?? "depth.png"));
+    for (const file of entry.files.keys()) entry.files.set(file, expected.has(path.basename(file)));
+  }
+  for (const [kind, entries] of Object.entries(definitions)) {
+    for (const [id, metadata] of Object.entries(object(entries))) {
+      const data = object(object(metadata).definition);
+      const entry = add({
+        kind, id, world: worldOf(id),
+        ...(kind === "prop" ? { prop: data as PropType, data: propExtras(data) } : { data }),
+      }, [], metadata);
+      if (kind === "actor") {
+        const current = new Set(actorFiles(data));
+        for (const file of entry.files.keys()) entry.files.set(file, current.has(path.basename(file)));
+      }
+    }
+  }
+  for (const [id, metadata] of Object.entries(sounds)) {
+    const m = object(metadata);
+    const entry = add({ kind: "sound", id, world: worldOf(id), data: m.definition }, [], metadata);
+    for (const file of entry.files.keys()) entry.files.set(file, file === `public/shared-sounds/${id}/r${m.rev}/sound.${object(m.definition).format}`);
+  }
+  for (const [id, type] of Object.entries(builtin.ACTOR_TYPES)) {
+    add({ kind: "actor", id, world: builtin.assetWorld(id), data: type }, [], type);
+  }
+  for (const [id, type] of Object.entries(builtin.PROP_TYPES)) {
+    const edit = `src/props/${id}.json`;
+    const files = fs.existsSync(full(edit)) ? [edit] : [];
+    const prop = { ...type, ...(files.length ? object(json(edit)) : {}) };
+    const owner = sharedProps.has(id) || worlds.every(candidate => builtin.assetInWorld(id, candidate))
+      ? undefined : builtin.assetWorld(id);
+    add({ kind: "prop", id, world: owner, prop, data: propExtras(prop) }, files, type);
+  }
+  for (const [id, sample] of Object.entries(builtin.SAMPLES)) {
+    add({ kind: "sound", id, world: assets.get("sound:" + id)?.world }, [`public/sounds/${sample.file}`], sample);
+  }
+  for (const [id, value] of Object.entries(builtin.LOOT_TABLES)) add({ kind: "lootTable", id, data: value }, [], value);
+  for (const [id, data] of Object.entries(builtin.ITEM_TYPES)) {
+    add({ kind: "item", id, world: id === "medkit" ? undefined : builtin.assetWorld(id), refs: [texture(`item_${id}`)] }, [], data);
+  }
+  for (const file of filesIn("src/actors")) {
+    if (file.endsWith(".json")) add({ kind: "actorSheet", id: path.basename(file, ".json"), world: builtin.assetWorld(path.basename(file, ".json")) }, [file]);
+  }
+  for (const [kind, dir, extension] of [["dialogue", "src/dialogues", ".twee"], ["shop", "src/shops", ".json"]]) {
+    for (const file of filesIn(dir)) {
+      if (!file.endsWith(extension)) continue;
+      const data = kind === "shop" ? json(file) : read(file);
+      const name = path.basename(file, extension);
+      const shopId = object(data).id;
+      const id = typeof shopId === "string" && shopId.trim() ? shopId.trim() : name;
+      add({ kind, id, data }, [file], object(catalog[kind === "shop" ? "shops" : "dialogues"])[name]);
+    }
+  }
+  // Common renderer resources and the party are reachable from every map.
+  const rootRefs: Ref[] = [
+    texture("flat"), texture("trim_paint", false), texture("trim_hazard", false),
+    ...crewOf(world).map(mate => ({ kind: "portrait", id: mate.id })),
+  ];
+  const knownTextures = new Set(Object.keys(builtin.TEXTURE_SETS).filter(id => {
+    const owner = assets.get("texture:" + id)?.world ?? worldOf(id);
+    return !owner || owner === world;
+  }));
+  const maps: (ReleaseMap & { file: string; changed: boolean })[] = [];
+  for (const owner of worlds) {
+    for (const file of filesIn(`src/maps/${owner}`).filter(file => file.endsWith(".json"))) {
+      const id = path.basename(file, ".json");
+      const revision = object(revisions[owner])[id];
+      const data = object(json(file));
+      // Older maps can place assets from the other world. Filter the stage copy
+      // first so those placements neither break parsing nor pull dependencies.
+      let changed = false;
+      for (const [field, kind] of [["actors", "actor"], ["props", "prop"], ["items", "item"], ["decals", "decal"], ["sounds", "sound"]]) {
+        const placements = data[field];
+        if (!Array.isArray(placements)) continue;
+        const own = placements.filter(placement => {
+          const id = object(placement)[kind === "sound" ? "sample" : kind];
+          const assetWorld = typeof id === "string" ? assets.get(`${kind}:${id}`)?.world ?? worldOf(id) : undefined;
+          return !assetWorld || assetWorld === owner;
+        });
+        if (own.length !== placements.length) {
+          changed = true;
+          data[field] = own;
+        }
+      }
+      const refs = owner === world ? mapResources(data, knownTextures) : [];
+      if (owner === world && id === WORLDS[world].startMap) refs.push(...rootRefs);
+      // Each ship class can be boarded directly from the Sci-fi base.
+      const links = owner === "scifi" && id === WORLDS.scifi.startMap
+        ? Object.values(builtin.SHIP_CLASSES).map(ship => ship.entry) : undefined;
+      maps.push({ world: owner, id, rev: typeof revision === "number" ? revision : null, data, refs, links, file, changed });
+    }
+  }
+  const storyFiles = filesIn("src/story").filter(file => /^src\/story\/[^/]+\.twee$/.test(file));
+  const story = storyFiles.filter(file => world === "fantasy" || !isTestStoryFile(path.basename(file)));
+  const candidates = [...assets.values()].map(asset => ({
+    ...asset, paths: [...asset.files.keys()].filter(file => file.startsWith("public/")),
+  }));
+  const closure = releaseClosure({
+    world, startMap: WORLDS[world].startMap, maps, assets: candidates, story: story.map(read), keepAll,
+  });
+  const report: Record<string, ReportKind> = Object.create(null);
+  function count(kind: string, id: string, kept: boolean, bytes: number) {
+    const row = report[kind] ??= { included: { count: 0, bytes: 0 }, dropped: { count: 0, bytes: 0 }, droppedIds: [] };
+    const tally = kept ? row.included : row.dropped;
+    tally.count++;
+    tally.bytes += bytes;
+    if (!kept) row.droppedIds.push(id);
+  }
+  for (const map of maps) {
+    const kept = map.world === world && closure.maps.has(map.id);
+    if (kept && map.changed) write(map.file, map.data);
+    count("map", map.id, kept, fs.statSync(full(map.file)).size);
+    if (!kept) remove(map.file);
+  }
+  for (const file of storyFiles) {
+    const kept = story.includes(file);
+    count("story", path.basename(file, ".twee"), kept, fs.statSync(full(file)).size);
+    if (!kept) remove(file);
+  }
+  function filter(entries: unknown, kind: string) {
+    return Object.fromEntries(Object.entries(object(entries)).filter(([id]) => closure.assets.has(assetKey({ kind, id }))));
+  }
+  const keptTextures = filter(textures, "texture");
+  for (const [id, metadata] of Object.entries(keptTextures)) {
+    if (closure.depth.has("texture:" + id)) continue;
+    const files = readBundleFiles(object(metadata).files);
+    delete files.depth;
+    keptTextures[id] = { ...object(metadata), files };
+  }
+  const rewritten = {
+    ...catalog,
+    maps: { [world]: Object.fromEntries(Object.entries(object(revisions[world])).filter(([id]) => closure.maps.has(id))) },
+    textures: keptTextures,
+    images: filter(images, "image"),
+    sounds: filter(sounds, "sound"),
+    definitions: Object.fromEntries(Object.entries(definitions).map(([kind, entries]) => [kind, filter(entries, kind)])),
+    dialogues: filter(catalog.dialogues, "dialogue"),
+    shops: filter(catalog.shops, "shop"),
+  };
+  write(catalogFile, rewritten);
+  for (const [key, asset] of assets) {
+    const kept = closure.assets.has(key);
+    let bytes = asset.metadataBytes;
+    for (const [file, current] of asset.files) {
+      const size = fs.statSync(full(file)).size;
+      const isDepth = isDepthFile(file);
+      const fileKept = kept && (keepAll || (current && (!isDepth || closure.depth.has(key))));
+      if (isDepth) count("depth", file, fileKept, size);
+      else if (fileKept === kept) bytes += size;
+      else count("staleFile", file, false, size);
+      if (!fileKept) remove(file);
+    }
+    count(asset.kind, asset.id, kept, bytes);
+  }
+  for (const [kind, dir] of [["sky", "skies"], ["particle", "particles"], ["decal", "decals"]]) {
+    const file = `public/${dir}/index.json`;
+    if (!fs.existsSync(full(file))) continue;
+    const manifest = json(file);
+    write(file, Array.isArray(manifest) ? names(manifest).filter(id => closure.assets.has(kind + ":" + id)) : filter(manifest, kind));
+  }
+  // Vite copies empty public directories too. Remove them after pruning files.
+  const dirs = fs.readdirSync(full("public"), { recursive: true, withFileTypes: true });
+  for (const dir of dirs.filter(entry => entry.isDirectory()).reverse()) {
+    const name = path.join(dir.parentPath, dir.name);
+    if (!fs.readdirSync(name).length) fs.rmdirSync(name);
+  }
+  for (const [kind, file] of [["texture", "src/render/textureTuning.json"], ["actor", "src/game/actorSizes.json"]]) {
+    write(file, filter(json(file), kind));
+  }
+  restrictReleaseRegistries(stage, builtin, closure, textures);
+  return {
+    world, keepAll, maps: rewritten.maps[world],
+    includedMaps: [...closure.maps.values()].map(({ id, rev, why }) => ({ id, rev, why })),
+    sounds: Object.fromEntries(Object.entries(rewritten.sounds).map(([id, value]) => [id, object(value).rev])),
+    assets: report,
+  };
+}
+
+function propExtras(prop: object) {
+  const { texture, textureB, side, top, door, inside, views, ...extras } = object(prop);
+  return extras;
+}
+
+function mapResources(data: Record<string, unknown>, known: Set<string>): Ref[] {
+  const refs: Ref[] = [];
+  const own = object(data.textures);
+  const has = (slot: string) => typeof own[slot] === "string" && known.has(own[slot]);
+  const defaultTex = (slot: string, id: string) => { if (!has(slot)) refs.push(texture(id)); };
+  defaultTex("wall", "wall4");
+  if (!has("wall")) defaultTex("accent", "wall5");
+  defaultTex("floor", "floor1");
+  defaultTex("ceiling", "ceiling1");
+  if (names(data.layout).some(row => row.includes("D")) || Array.isArray(data.doors) && data.doors.length) {
+    defaultTex("doorFrame", "doorframe1");
+    if (names(data.layout).some(row => row.includes("D")) || (Array.isArray(data.doors) && data.doors.some(door => object(door).kind !== "lift"))) defaultTex("door", "door1");
+    if (Array.isArray(data.doors) && data.doors.some(door => object(door).kind === "lift")) defaultTex("liftDoor", "liftdoor1");
+  }
+  if (Array.isArray(data.windows) && data.windows.length) {
+    const id = has("window") ? String(own.window) : "window1";
+    refs.push(texture(id));
+    if (data.windows.some(window => Number(object(window).width) > 1)) {
+      for (const part of ["left", "mid", "right"]) refs.push(texture(id + "_" + part));
+    }
+  }
+  if (Array.isArray(data.smokes) && data.smokes.length) {
+    refs.push(texture("smoke1", false));
+    if (data.smokes.some(smoke => object(smoke).effect === "petals" && !object(smoke).sprite)) refs.push({ kind: "particle", id: "petal1.png" });
+  }
+  if (Array.isArray(data.props)) {
+    if (data.props.some(prop => object(prop).prop === "puddle_prop")) refs.push({ kind: "decal", id: "puddle_large" });
+    if (data.props.some(prop => object(prop).prop === "crate1" && !object(prop).loot)) refs.push({ kind: "lootTable", id: "vault" });
+  }
+  return refs;
+}

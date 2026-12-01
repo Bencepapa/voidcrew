@@ -35,6 +35,10 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 - [ ] **Finom, sűrű vízfodrok.** Nézz ferdén egy tükröződő tócsára, majd az Inspektorban változtasd a sűrűséget, sebességet és amplitúdót. Hosszanti, enyhén ívelt fodrok látszódjanak, nulla sebességnél álljanak meg, nulla amplitúdónál simuljon ki a felület.
 - [x] **Szobatükröződés előnézete.** Az Eszközkezelőben válassz fényes anyagot és 3×3-as vagy 5×5-ös szobát, majd kapcsold ki-be az előnézeti szobatükröződést. A kiválasztott anyag visszatükrözi az előnézeti szobát, a kamera helye megmarad. A pálya Debug paneljén a felvételi kocka kapcsoló a meglévő felvételt mutatja az aktuális szobában, a tesztgömb kapcsolójától függetlenül.
 
+## Kiadási csomag
+
+- [x] **Kisebb kiadási ZIP.** Csomagold offline a Fantasy és a Sci-Fi világot, majd nyisd meg a `?map=fantasy` és a `?map=deck2-engineering` kezdőpályát a kicsomagolt játékból. Mindkét pálya betöltődik, és a hálózati naplóban nincs hiányzó pályafájl vagy eszköz. A `release-content.json` felsorolja a megtartott pályákat az indokukkal és a kihagyott eszközöket a méretükkel.
+
 ## Supabase (valódi tár)
 - [x] **Fantasy kiadási ZIP.** Csomagold a Fantasy világot online, és ellenőrizd a ZIP-ben a `release-content.json` pályarevízióit a megosztott listában. Indítsd a csomag Windows-szerverét, és tiltsd le a külső hálózati kéréseket a böngészőben. A Fantasy-téma már betöltéskor látszik, A/D oldalaz, Q/E fordul. Az alapértelmezett `fantasy` és a `?map=Forest` pálya is helyben elindul.
 - [ ] **Pálya közzétételi ütközése:** nyisd meg ugyanazt a változatot három szerkesztői munkamenetben, majd az elsőben tegyél közzé egy módosítást. A másodikban szerkessz és próbálj közzétenni: a kérdés mindkét revíziót mutatja. A Nem után a helyi szerkesztés és a korábbi figyelmeztetés látszik. Próbáld újra, és a kérdés nyitva tartása közben a harmadik munkamenetben tegyél közzé egy újabb változatot. A másodikban az Igen az akkor legfrissebb revízió után ment, a korábbi változatok a tárban maradnak.

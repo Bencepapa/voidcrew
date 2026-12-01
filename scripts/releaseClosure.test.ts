@@ -1,0 +1,82 @@
+﻿import assert from "node:assert/strict";
+import { assetKey, isDepthFile, releaseClosure, type ReleaseAsset, type ReleaseMap } from "./releaseClosure";
+
+const map = (id: string, data: unknown = {}, world: ReleaseMap["world"] = "fantasy"): ReleaseMap =>
+  ({ id, world, data, rev: id === "forest" ? 5 : null });
+const texture = (id: string): ReleaseAsset => ({ kind: "texture", id });
+const maps = [
+  map("start", {
+    lifts: [{ to: "cellar" }], exits: [{ to: { map: "forest" } }],
+    actors: [{ actor: "foreign-actor" }, { actor: "innkeeper", dialogue: { library: "guide" } }],
+    doors: [{ type: "portcullis" }],
+    props: [{ prop: "billboard" }, { prop: "prism", texture: "relief" }, { prop: "roof" },
+      { prop: "fence", texture: "fence-face", fence: { top: "fence-cap", deco: { texture: "fence-post" } } }],
+    textures: { wall: "wall" },
+    layers: { floorTexture: { legend: { "1": "floor", "2": "unused-slot" }, rows: ["1"] } },
+  }),
+  map("cellar", { mapLinks: [{ target: { mapId: "tunnel" } }], triggers: [{ effect: "visit('event-map')", do: ["play:bell"] }] }),
+  map("tunnel", { stairs: [{ to: { map: "start" } }], doors: [{ to: { map: "foreign-map" } }] }),
+  map("forest"), map("foreign-map", {}, "scifi"), map("event-map"),
+  map("legend-map", { items: [{ item: "quest-item" }], transitions: [{ destinationMap: "story-link" }] }),
+  map("story-link"), map("dialogue-map"), map("unreachable"),
+  { ...map("ship-map"), links: ["dock"] }, map("dock"),
+];
+const assets: ReleaseAsset[] = [
+  ...["flat-tree", "relief", "original", "wall", "floor", "unused", "unused-slot", "roof-tile", "gate-leaf", "gate-frame",
+    "fence-face", "fence-cap", "fence-post"].map(texture),
+  { kind: "prop", id: "billboard", prop: { kind: "billboard", texture: "flat-tree", relief: 1, size: [1, 1, 1] }, data: { lods: ["/models/tree/model.glb"] } },
+  { kind: "prop", id: "prism", prop: { kind: "prism", texture: "original", size: [1, 1, 1] } },
+  { kind: "prop", id: "roof", prop: { kind: "roof", texture: "roof-tile", profile: [{ kind: "slope", run: 1 }], size: [1, 1, 1] } },
+  { kind: "prop", id: "fence", prop: { kind: "fence", form: "edge", size: [1, 1, 1] } },
+  { kind: "actor", id: "foreign-actor", world: "scifi" },
+  { kind: "actor", id: "innkeeper", data: { sheet: "villager", portrait: "face", sample: "hello" } },
+  { kind: "actorSheet", id: "villager" }, { kind: "image", id: "face" },
+  { kind: "sound", id: "hello" }, { kind: "sound", id: "bell" },
+  { kind: "model", id: "tree-model", paths: ["public/models/tree/model.glb"] },
+  { kind: "door", id: "portcullis", data: { leaf: "gate-leaf", frame: "gate-frame" } },
+  { kind: "dialogue", id: "guide", data: '@on level_exit dialogue-map\n@shop merchant' },
+  { kind: "shop", id: "merchant", data: { offers: [{ item: "quest-item" }] } },
+  { kind: "item", id: "quest-item" },
+];
+const request = { world: "fantasy" as const, startMap: "start", maps, assets, story: ["@on level_enter legend-map\n@on level_enter ship-map"] };
+const result = releaseClosure(request);
+const reasons = Object.fromEntries([...result.maps].map(([id, value]) => [id, value.why]));
+assert.deepEqual(reasons, {
+  start: "start", cellar: "link", forest: "link", tunnel: "link", "event-map": "story",
+  "legend-map": "story", "story-link": "link", "dialogue-map": "story",
+  "ship-map": "story", dock: "link",
+});
+assert.equal(result.maps.get("forest")?.rev, 5);
+const has = (kind: string, id: string) => result.assets.has(assetKey({ kind, id }));
+assert.ok(has("item", "quest-item"));
+assert.ok(has("shop", "merchant"));
+assert.ok(!has("actor", "foreign-actor"));
+assert.ok(!has("texture", "unused"));
+assert.ok(!has("texture", "unused-slot"));
+assert.ok(!has("texture", "original"));
+assert.ok(has("texture", "flat-tree"));
+assert.ok(!result.depth.has("texture:flat-tree"));
+assert.ok(result.depth.has("texture:relief"));
+assert.ok(result.depth.has("texture:wall"));
+assert.ok(result.depth.has("texture:floor"));
+for (const id of ["gate-leaf", "gate-frame", "fence-face", "fence-cap", "fence-post"]) {
+  assert.ok(result.depth.has("texture:" + id), id);
+}
+assert.ok(has("texture", "roof-tile"));
+assert.ok(!result.depth.has("texture:roof-tile"));
+assert.ok(has("actorSheet", "villager"));
+assert.ok(has("model", "tree-model"));
+assert.ok(has("image", "face"));
+assert.ok(has("sound", "hello"));
+assert.ok(has("sound", "bell"));
+assert.ok(releaseClosure({ ...request, maps: [...maps, map("start", { textures: { wall: "flat-tree" }, props: [{ prop: "billboard" }] })] }).depth.has("texture:flat-tree"));
+const all = releaseClosure({ ...request, keepAll: true });
+assert.equal(all.maps.get("unreachable")?.why, "keep-all");
+assert.equal(all.maps.get("cellar")?.why, "link");
+assert.ok(all.assets.has("texture:unused"));
+assert.ok(all.depth.has("texture:flat-tree"));
+assert.ok(!all.maps.has("foreign-map"));
+assert.ok(!all.assets.has("actor:foreign-actor"));
+assert.ok(isDepthFile("public/textures/tree/depth.webp"));
+assert.ok(isDepthFile("public/shared-images/item.depth.png"));
+assert.ok(!isDepthFile("public/textures/tree/surface.png"));

@@ -453,12 +453,14 @@ for (const [id, entry] of Object.entries(bundledTextures)) {
 // next to their diffuse (see TextureSetFiles.glow)
 const FOLDER_GLOWS = new Set(["kitchen1_front"]);
 
+const RELEASE_FLAT_FOLDERS: readonly string[] = [];
+
 export function textureFolder(name: string): TextureSetFiles {
   const base = `${import.meta.env.BASE_URL}textures/${name}/`;
   return {
     diffuse: `${base}diffuse.png`,
     normal: `${base}normal.png`,
-    depth: `${base}depth.png`,
+    depth: RELEASE_FLAT_FOLDERS.includes(name) ? `${import.meta.env.BASE_URL}textures/flat/depth.png` : `${base}depth.png`,
     pixelArt: true,
     ...(FOLDER_GLOWS.has(name) ? { glow: `${base}glow.png` } : {}),
   };
