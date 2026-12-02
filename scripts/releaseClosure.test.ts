@@ -77,6 +77,13 @@ assert.ok(all.assets.has("texture:unused"));
 assert.ok(all.depth.has("texture:flat-tree"));
 assert.ok(!all.maps.has("foreign-map"));
 assert.ok(!all.assets.has("actor:foreign-actor"));
+const published = releaseClosure({ ...request, assets: [...assets,
+  { kind: "story", world: "fantasy", id: "published", data: "@on map_entered unreachable" },
+  { kind: "story", world: "scifi", id: "other-world", data: "@give item" },
+] });
+assert.equal(published.maps.get("unreachable")?.why, "story");
+assert.ok(published.assets.has("story:published"));
+assert.ok(!published.assets.has("story:other-world"));
 assert.ok(isDepthFile("public/textures/tree/depth.webp"));
 assert.ok(isDepthFile("public/shared-images/item.depth.png"));
 assert.ok(!isDepthFile("public/textures/tree/surface.png"));

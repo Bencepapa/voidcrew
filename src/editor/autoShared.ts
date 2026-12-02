@@ -14,7 +14,7 @@ import { loadSharedProps } from "./sharedProps";
 import { loadSharedDoors } from "./sharedDoorTypes";
 import { loadSharedActors } from "./sharedActors";
 import { loadSharedSounds } from "./sharedSounds";
-import { loadSharedDialogues, loadSharedShops } from "./sharedCommon";
+import { loadSharedDialogues, loadSharedShops, loadSharedStories } from "./sharedCommon";
 import { loadOnce } from "./loadGate";
 
 const IDLE_DELAY_MS = 1200;
@@ -114,6 +114,7 @@ async function execute(forGeneration: number) {
       loadOnce("sounds", activeWorld, () => loadSharedSounds(activeWorld, init)),
       loadOnce("shops", "common", () => loadSharedShops(init)),
       loadOnce("dialogues", "common", () => loadSharedDialogues(init)),
+      loadOnce("stories", activeWorld, () => loadSharedStories(activeWorld, init)),
     ]);
     loaded = true;
     retried = false;

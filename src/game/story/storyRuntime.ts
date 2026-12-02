@@ -5,17 +5,19 @@
 // Vite-only (the story files come from import.meta.glob): the pure parts are storyHost / storyEffects /
 // storySaveGate, with tests.
 import { useSyncExternalStore } from "react";
-import { loadStory } from "../../story/load";
+import { getStorySources, subscribeStorySources } from "../../story/load";
 import { crewOf } from "../crew";
 import { removeItem } from "../inventory";
 import { addToInventory, changeInventory, getInventory } from "../inventoryStore";
 import { getMeta, loadStoryState, saveStoryState, setCredits } from "../meta";
-import { activeWorld } from "../worlds";
+import { activeWorld, type WorldId } from "../worlds";
 import { applyStoryEffects, touchesInventory, type StoryEffectTarget } from "./storyEffects";
 import { createStoryHost } from "./storyHost";
 import { createSaveGate, hostCanSave } from "./storySaveGate";
 import { StoryEngine, type DialogueView, type Effect } from "./storyEngine";
 import type { QuestState, StoryState } from "./state";
+import type { BuiltStory } from "./storyBundle";
+import { baseNpcType } from "./storySources";
 
 export interface StoryUiHandlers {
   /** a story `@shop` (its id, or the NPC's own) - open the shop window */
@@ -27,12 +29,17 @@ export interface StoryUiHandlers {
 const LOG_SIZE = 50;
 
 let engine: StoryEngine | null = null;
-let initialized = false;
+let engineWorld: WorldId | undefined;
+let loaded: BuiltStory | null = null;
 let view: DialogueView | null = null;
 let ownShop: string | undefined;
 let pendingShop: string | undefined;
+let pendingMapEntry: { world: WorldId; id?: string } | undefined;
 // an old dialogue library (not the engine's) is open: saving waits for it too
 let externalDialogue = false;
+let storyDialogue = false;
+let shopOpen = false;
+let cutscene = false;
 let effects: Effect[] = [];
 let revision = 0;
 let ui: StoryUiHandlers = {};
@@ -66,10 +73,10 @@ export function configureStoryUi(handlers: StoryUiHandlers) {
 
 /** The host's canSave: the engine's own dialogue/shop/cutscene, plus an old dialogue library's window. */
 export function canSave(): boolean {
-  return !!engine && hostCanSave(engine.canSave(), externalDialogue);
+  return !!engine && hostCanSave(engine.canSave(), externalDialogue || storyDialogue);
 }
 
-const gate = createSaveGate(canSave, () => { if (engine) saveStoryState(engine.snapshot()); });
+const gate = createSaveGate(canSave, () => { if (engine && engineWorld) saveStoryState(engineWorld, engine.snapshot()); });
 
 const speakerName = (id: string) => crewOf(activeWorld()).find((c) => c.id === id)?.name ?? id.toUpperCase();
 
@@ -119,25 +126,50 @@ function apply(next: Effect[]) {
 }
 
 function ensure(): StoryEngine | null {
-  if (initialized) return engine;
-  initialized = true;
-  const loaded = loadStory();
+  const world = activeWorld();
+  const next = getStorySources(world).built;
+  if (engineWorld === world && loaded === next) return engine;
+  // Finish the current interaction with its original bundle before swapping engines.
+  if (externalDialogue || shopOpen || cutscene || (engine && !canSave())) return engine;
+  gate.flush();
+  const saved = engine && engineWorld === world ? engine.snapshot() : loadStoryState(world);
+  engineWorld = world;
+  loaded = next;
+  engine = null;
+  view = null;
   if (!loaded) return null;
+  for (const problem of loaded.problems) {
+    const where = problem.passage ? `${problem.file}/${problem.passage}` : problem.file;
+    const line = `[story] ${where}: ${problem.message}`;
+    if (problem.severity === "error") console.error(line);
+    else console.warn(line);
+  }
   const host = createStoryHost({
     inventory: getInventory,
-    party: () => crewOf(activeWorld()).map((c) => c.id),
+    party: () => crewOf(world).map((c) => c.id),
   });
   engine = new StoryEngine(loaded.bundle, host);
-  const saved = loadStoryState();
-  if (saved) engine.load(saved);
-  else {
-    // (may run inside a render: nobody is told yet, the first read sees the result)
-    booting = true;
-    apply(engine.startCampaign());
+  booting = true;
+  try {
+    if (saved) {
+      engine.load(saved);
+      apply([...engine.beginCampaignIfNeeded(), ...engine.refreshQuests()]);
+    } else apply(engine.startCampaign());
+    if (pendingMapEntry?.world === world) {
+      const { id } = pendingMapEntry;
+      pendingMapEntry = undefined;
+      if (!engine.state.ended || !engine.bundle.campaign) apply(engine.dispatch("map_entered", id));
+    }
+  } finally {
     booting = false;
   }
   return engine;
 }
+
+subscribeStorySources(() => {
+  if (engineWorld !== undefined) ensure();
+  notify();
+});
 
 /** Save now if it is allowed, else wait for the dialogue / shop / cutscene to end. */
 export function storySave() {
@@ -156,7 +188,7 @@ export function storyNpcId(actorType: string): string {
   const e = ensure();
   if (!e) return actorType;
   if (e.resolveEntry(actorType)) return actorType;
-  const stripped = actorType.replace(/\d+$/, "");
+  const stripped = baseNpcType(actorType);
   return stripped !== actorType && e.resolveEntry(stripped) ? stripped : actorType;
 }
 
@@ -173,6 +205,7 @@ export function storyTalk(actorType: string, shop?: string): DialogueView | null
   ownShop = shop;
   pendingShop = undefined;
   const r = e.talk(storyNpcId(actorType));
+  storyDialogue = !!r.view;
   view = r.view;
   apply(r.effects);
   return view;
@@ -191,37 +224,43 @@ export function storyChoose(index: number): DialogueView | null {
 export function storyEndDialogue() {
   const e = ensure();
   if (!e) return;
+  storyDialogue = false;
   view = null;
   ownShop = undefined;
   pendingShop = undefined;
   apply(e.endDialogue());
+  ensure();
 }
 
-export const storyCurrentView = (): DialogueView | null => (initialized ? view : null);
+export const storyCurrentView = (): DialogueView | null => view;
 
 /** An old (non-story) dialogue library's window opened or closed. */
 export function storySetDialogue(on: boolean) {
-  if (!initialized) return;
   externalDialogue = on;
-  if (!on) gate.flush();
+  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); }
 }
 
 export function storySetShopOpen(on: boolean) {
-  if (!engine) return;
-  engine.setShopOpen(on);
-  if (!on) gate.flush();
+  shopOpen = on;
+  engine?.setShopOpen(on);
+  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); }
 }
 
 export function storySetCutscene(on: boolean) {
-  if (!engine) return;
-  engine.setCutscene(on);
-  if (!on) gate.flush();
+  cutscene = on;
+  engine?.setCutscene(on);
+  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); }
 }
 
 /** A game event (`enemy_dead tyrant`, `item_picked lana_ring`, `level_exit deck1`, `map_entered deck1`). */
 export function storyEvent(event: string, arg?: string) {
   const e = ensure();
-  if (!e || e.state.ended) return;
+  if (!e) {
+    // The map can arrive before IndexedDB or the world’s shared story listing.
+    if (event === "map_entered") pendingMapEntry = { world: activeWorld(), id: arg };
+    return;
+  }
+  if (e.state.ended && e.bundle.campaign) return;
   apply(e.dispatch(event, arg));
 }
 
@@ -231,7 +270,7 @@ export function storyEvent(event: string, arg?: string) {
  */
 export function storyInventoryChanged() {
   const e = ensure();
-  if (!e || e.state.ended) return;
+  if (!e || (e.state.ended && e.bundle.campaign)) return;
   const changed = e.refreshQuests();
   if (changed.length) apply(changed);
 }

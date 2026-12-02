@@ -6,6 +6,8 @@ import {
   type QuestAction, type QuestState, type StoryState, type VarOwner,
 } from "./state";
 import { resolveTarget, type ExprRef, type QuestDef, type StoryBundle, type StoryCommand, type StoryFile, type StoryNode } from "./storyParse";
+import { withStoryDefaults } from "./storyStateDefaults";
+import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 
 /** What the story needs to ask the game. */
 export interface StoryHost {
@@ -31,7 +33,7 @@ export type Effect =
   /** a chapter was asked to end but no `@next` rule is true (or the target is unknown): it stays open */
   | { kind: "chapterBlocked"; chapter: string }
   | { kind: "storyEnded" }
-  | { kind: "error"; severity: "error" | "warning"; file?: string; passage?: string; message: string };
+  | ({ kind: "error"; severity: "error" | "warning"; file?: string; passage?: string } & StoryDiagnostic);
 
 export interface DialogueView {
   npc: string;
@@ -70,25 +72,27 @@ export class StoryEngine {
 
   /** A new game: campaign and global variables at their defaults, the campaign's `@start` chapter begun. */
   startCampaign(): Effect[] {
+    this.load(newState());
+    return this.beginCampaignIfNeeded();
+  }
+
+  /** Start a campaign added to a save that previously had only global stories. */
+  beginCampaignIfNeeded(): Effect[] {
     const effects: Effect[] = [];
-    const camp = this.bundle.campaign ? this.bundle.files[this.bundle.campaign] : undefined;
-    const globals: Record<string, Record<string, Value>> = {};
-    for (const id of this.bundle.order) if (this.bundle.files[id].kind === "global") globals[id] = this.bundle.files[id].vars;
-    this.state = newState(camp?.vars ?? {}, globals);
-    this.dlg = null;
-    this.pending = null;
-    this.queue = [];
-    const first = camp?.start;
-    if (!camp || !first) effects.push(this.err("The campaign has no @start chapter"));
-    else if (this.bundle.files[first]?.kind !== "chapter") effects.push(this.err(`@start "${first}" is not a chapter file`));
-    else this.startChapter(first, effects);
-    this.settle(effects);
+    if (!this.bundle.campaign || this.state.chapter || this.state.ended) return effects;
+    const first = this.bundle.files[this.bundle.campaign].start;
+    if (!first) effects.push(this.err(diagnostic("missingStartChapter")`The campaign has no @start chapter`));
+    else if (this.bundle.files[first]?.kind !== "chapter") effects.push(this.err(diagnostic("unknownStartChapter")`@start "${first}" is not a chapter file`));
+    else {
+      this.startChapter(first, effects);
+      this.settle(effects);
+    }
     return effects;
   }
 
   /** Continue from a saved state (a running dialogue or pending close is not part of a save). */
   load(state: StoryState) {
-    this.state = state;
+    this.state = withStoryDefaults(this.bundle, state);
     this.dlg = null;
     this.pending = null;
     this.queue = [];
@@ -119,7 +123,7 @@ export class StoryEngine {
       }
     };
     const chapter = this.state.chapter ? this.bundle.files[this.state.chapter] : undefined;
-    if (chapter) collect(chapter, overlay => (overlay ? 0 : 2));
+    if (chapter?.kind === "chapter") collect(chapter, overlay => (overlay ? 0 : 2));
     for (const id of this.bundle.order) if (this.bundle.files[id].kind === "global") collect(this.bundle.files[id], () => 1);
     cands.sort((a, b) => a.tier - b.tier || b.priority - a.priority || a.idx - b.idx);
     for (const c of cands) {
@@ -140,6 +144,15 @@ export class StoryEngine {
     if (!entry) { this.settle(effects); return { view: null, effects }; }
     if (this.bundle.files[entry.file].passages[entry.passage].header.once) this.state = markOnce(this.state, passageKey(entry.file, entry.passage));
     return this.step(npc, entry.file, entry.passage, effects);
+  }
+
+  /** Test a passage directly, bypassing NPC entry selection. */
+  testPassage(file: string, passage: string): StepResult {
+    this.dlg = null;
+    const target = this.bundle.files[file]?.passages[passage];
+    if (!target) return { view: null, effects: [] };
+    const effects = this.refreshQuests();
+    return this.step(target.header.npc ?? "", file, passage, effects);
   }
 
   /** Follow choice `index` of the running dialogue (no dialogue or a bad index: nothing happens). */
@@ -253,7 +266,7 @@ export class StoryEngine {
       }
       return;
     }
-    effects.push(this.err("Story loop did not settle (events or chapters keep triggering each other)"));
+    effects.push(this.err(diagnostic("storyLoop")`Story loop did not settle (events or chapters keep triggering each other)`));
     this.queue = [];
     this.pending = null;
   }
@@ -261,7 +274,7 @@ export class StoryEngine {
   private processEvent(event: string, arg: string | undefined, effects: Effect[]) {
     const groups: StoryFile[] = [];
     const chapter = this.state.chapter ? this.bundle.files[this.state.chapter] : undefined;
-    if (chapter) groups.push(chapter);
+    if (chapter?.kind === "chapter") groups.push(chapter);
     for (const id of this.bundle.order) if (this.bundle.files[id].kind === "global") groups.push(this.bundle.files[id]);
     type Cand = { file: StoryFile; name: string; group: number; priority: number; idx: number };
     const cands: Cand[] = [];
@@ -315,7 +328,7 @@ export class StoryEngine {
     let next: string | undefined;
     if (target !== undefined) {
       if (this.bundle.files[target]?.kind === "chapter") next = target;
-      else effects.push(this.err(`@endchapter target "${target}" is not a chapter file`, cur.id));
+      else effects.push(this.err(diagnostic("unknownEndChapter")`@endchapter target "${target}" is not a chapter file`, cur.id));
     } else next = this.pickNext(cur.id);
     if (next === undefined) {
       effects.push({ kind: "chapterBlocked", chapter: cur.id });
@@ -357,7 +370,7 @@ export class StoryEngine {
 
   private runPassage(fileId: string, name: string, run: Run) {
     const p = this.bundle.files[fileId]?.passages[name];
-    if (!p) { run.effects.push(this.err(`No passage "${name}"`, fileId)); return; }
+    if (!p) { run.effects.push(this.err(diagnostic("missingRuntimePassage")`No passage "${name}"`, fileId)); return; }
     run.cur = { file: fileId, passage: name };
     this.state = markVisited(this.state, passageKey(fileId, name));
     this.execNodes(p.nodes, fileId, name, run);
@@ -371,7 +384,7 @@ export class StoryEngine {
         case "choice": {
           if (n.guard && !this.guard(n.guard, fileId)) break;
           const t = resolveTarget(this.bundle, fileId, n.to);
-          if (!t) run.effects.push(this.err(`Broken link "${n.label}" -> "${n.to}"`, fileId, passage));
+          if (!t) run.effects.push(this.err(diagnostic("brokenRuntimeLink")`Broken link "${n.label}" -> "${n.to}"`, fileId, passage));
           else run.choices.push({ label: n.label, file: t.file, passage: t.passage });
           break;
         }
@@ -399,7 +412,7 @@ export class StoryEngine {
         break;
       case "quest": {
         const next = transitionQuest(this.state, cmd.id, cmd.action as QuestAction);
-        if (next === this.state) eff.push(this.err(`@quest ${cmd.action} ${cmd.id}: the quest is "${questState(this.state, cmd.id)}", nothing changed`, fileId, passage, "warning"));
+        if (next === this.state) eff.push(this.err(diagnostic("unchangedQuest")`@quest ${cmd.action} ${cmd.id}: the quest is "${questState(this.state, cmd.id)}", nothing changed`, fileId, passage, "warning"));
         else {
           this.state = next;
           eff.push({ kind: "questChanged", id: cmd.id, state: questState(next, cmd.id) });
@@ -412,8 +425,8 @@ export class StoryEngine {
         break;
       case "goto": {
         const t = resolveTarget(this.bundle, fileId, cmd.target);
-        if (!t) { eff.push(this.err(`@goto target "${cmd.target}" does not exist`, fileId, passage)); break; }
-        if (run.depth >= MAX_GOTO_DEPTH) { eff.push(this.err("@goto chain too deep", fileId, passage)); break; }
+        if (!t) { eff.push(this.err(diagnostic("missingGoto")`@goto target "${cmd.target}" does not exist`, fileId, passage)); break; }
+        if (run.depth >= MAX_GOTO_DEPTH) { eff.push(this.err(diagnostic("gotoDepth")`@goto chain too deep`, fileId, passage)); break; }
         run.choices = [];
         run.depth++;
         this.runPassage(t.file, t.passage, run);
@@ -421,18 +434,18 @@ export class StoryEngine {
         return true;
       }
       case "set": this.execSet(cmd, fileId, passage, eff); break;
-      case "unknown": eff.push(this.err(`Unknown command ${cmd.raw}`, fileId, passage, "warning")); break;
+      case "unknown": eff.push(this.err(diagnostic("unknownCommand")`Unknown command ${cmd.raw}`, fileId, passage, "warning")); break;
     }
     return false;
   }
 
   private execSet(cmd: Extract<StoryCommand, { kind: "set" }>, fileId: string, passage: string, eff: Effect[]) {
     const ctx = this.ctx(fileId);
-    if (!cmd.value.expr) { eff.push(this.err(`@set with a malformed expression: ${cmd.value.src}`, fileId, passage)); return; }
+    if (!cmd.value.expr) { eff.push(this.err(diagnostic("badSetExpression")`@set with a malformed expression: ${cmd.value.src}`, fileId, passage)); return; }
     let v = evalExpr(cmd.value.expr, ctx);
     if (cmd.op !== "=") {
       const cur = ctx.getVar(cmd.target);
-      if (typeof cur !== "number" || typeof v !== "number") { eff.push(this.err(`@set ${cmd.op} needs numbers`, fileId, passage)); return; }
+      if (typeof cur !== "number" || typeof v !== "number") { eff.push(this.err(diagnostic("setNeedsNumbers")`@set ${cmd.op} needs numbers`, fileId, passage)); return; }
       v = cmd.op === "+=" ? cur + v : cur - v;
     }
     const r = setVar(this.state, cmd.target, v, this.owner(this.bundle.files[fileId]));
@@ -475,7 +488,7 @@ export class StoryEngine {
     return find(this.state.chapter ?? undefined) ?? find(this.state.carried[id]) ?? this.bundle.order.map(find).find(Boolean);
   }
 
-  private err(message: string, file?: string, passage?: string, severity: "error" | "warning" = "error"): Effect {
-    return { kind: "error", severity, file, passage, message };
+  private err(issue: string | StoryDiagnostic, file?: string, passage?: string, severity: "error" | "warning" = "error"): Effect {
+    return { kind: "error", severity, file, passage, ...(typeof issue === "string" ? { message: issue } : issue) };
   }
 }

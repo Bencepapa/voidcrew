@@ -34,14 +34,15 @@ export const sameInteractionCell = (a: Vec2, b: Vec2) => a.x === b.x && a.y === 
 // A friendly NPC with a dialogue talks when used (its spec's object is the key:
 // the same event comes back every time, so Use can match what it aimed at).
 const talks = new WeakMap<ActorSpec, Interaction>();
-export function actorInteraction(spec: ActorSpec | undefined, index: number): Interaction | undefined {
+export function actorInteraction(spec: ActorSpec | undefined, index: number, hasStory = false): Interaction | undefined {
   if (!spec) return undefined;
-  const mode = talkMode(spec, isFriendlySpec(spec));
+  const friendly = isFriendlySpec(spec);
+  const mode = talkMode(spec, friendly) ?? (friendly && hasStory ? "dialogue" : undefined);
   if (!mode) return undefined;
   let event = talks.get(spec);
   if (!event || event.kind !== mode || ("actorId" in event ? event.actorId : undefined) !== index) {
-    event = spec.dialogue
-      ? { kind: "dialogue", library: spec.dialogue.library, entry: spec.dialogue.entry, portrait: spec.portrait, shop: spec.shop, npc: spec.actor, actorId: index }
+    event = mode === "dialogue"
+      ? { kind: "dialogue", library: spec.dialogue?.library ?? "", entry: spec.dialogue?.entry ?? "", portrait: spec.portrait, shop: spec.shop, npc: spec.actor, actorId: index }
       : { kind: "shop", shop: spec.shop ?? "", greeting: spec.greeting, portrait: spec.portrait, npc: spec.actor, actorId: index };
     talks.set(spec, event);
   }

@@ -7,9 +7,10 @@
 //
 // Both are JSON only, so the bucket's existing allowed types and policies cover them (no SQL needed).
 import { parseShop, type ShopDef } from "./shop";
+import type { WorldId } from "./worlds";
 
 export const COMMON_FOLDER = "common";
-export type CommonKind = "dialogue" | "shop";
+export type CommonKind = "dialogue" | "shop" | "story";
 export type DefinitionKind = "prop" | "door" | "actor";
 export const MAX_TWEE_CHARS = 512 * 1024;
 
@@ -18,6 +19,7 @@ export interface SharedDialogueDefinition { name: string; twee: string }
 const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const commonIdOk = (id: unknown): id is string => typeof id === "string" && idPattern.test(id);
 export const commonFolder = (kind: CommonKind, id: string) => `${COMMON_FOLDER}/${kind}/${id}`;
+export const storyFolder = (world: WorldId) => `${world}/story`;
 
 /** The r<N> folder names of a listing as numbers, highest first (anything else is ignored). */
 export const revisionNumbers = (names: readonly { name: string }[]): number[] =>
@@ -29,7 +31,7 @@ export const nextRevision = (names: readonly { name: string }[]) => (revisionNum
 export const commonMeta = (kind: CommonKind, rev: number, definition: object) => ({ v: 1, type: kind, rev, definition });
 
 /** The definition inside a revision's meta.json, checked; undefined when it is not a usable `kind`. */
-export function readCommonDefinition(kind: "dialogue", meta: unknown, id: string): SharedDialogueDefinition | undefined;
+export function readCommonDefinition(kind: "dialogue" | "story", meta: unknown, id: string): SharedDialogueDefinition | undefined;
 export function readCommonDefinition(kind: "shop", meta: unknown, id: string): ShopDef | undefined;
 export function readCommonDefinition(kind: CommonKind, meta: unknown, id: string): SharedDialogueDefinition | ShopDef | undefined;
 export function readCommonDefinition(kind: CommonKind, meta: unknown, id: string): SharedDialogueDefinition | ShopDef | undefined {

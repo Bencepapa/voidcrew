@@ -473,9 +473,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     if (editMode || phase !== "run" || inLift || terminal || keypad || aim || runEnd || wipedAt !== null || activeInteractionRef.current || inventoryShown) return false;
     // a lever or button: worked, no popup (see operables.ts)
     if (event.kind === "operate") return operate(event.from, event.index);
-    activeInteractionRef.current = event;
     // an NPC the story has an entry for talks through the engine (npc = the actor's type); else the old path
     const story = (event.kind === "dialogue" || event.kind === "shop") && !!event.npc && storyTalk(event.npc, event.shop || undefined) !== null;
+    if (!story && event.kind === "dialogue" && !event.library) return false;
+    activeInteractionRef.current = event;
     storyTalkingRef.current = story;
     setStoryTalking(story);
     interactionBlocksMovement.current = event.kind === "dialogue" || event.kind === "shop" || (event.kind === "message" && event.modal);

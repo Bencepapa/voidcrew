@@ -143,12 +143,12 @@ const has = (problems: StoryProblem[], severity: string, re: RegExp, file?: stri
   assert.ok(has(s, "warning", /mark this chapter entry @overlay/));
 }
 
-// parse problems are part of the report; a bundle without a campaign is an error
+// Parse problems are part of the report; orphan chapters get a warning.
 {
   const p = check(mutate("npc-lana", "@end", "@end\n@frob"));
   assert.ok(has(p, "warning", /Unknown command @frob/, "npc-lana"));
   const noCampaign = base.filter(s => s.id !== "campaign");
-  assert.ok(has(check(noCampaign), "error", /No campaign file/));
+  assert.ok(has(check(noCampaign), "warning", /No campaign file/));
   const dup = check([...base, base[0]]);
   assert.ok(has(dup, "error", /Duplicate file id/));
 }

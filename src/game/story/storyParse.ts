@@ -1,10 +1,11 @@
 // Parser of the story-engine Twee dialect (concept/story-example/README.md) on top of the dialogue parser's header/link helpers.
 // Pure code. Nothing throws: every complaint is a StoryProblem, and a bad expression is kept as an ExprRef with its error.
+import { diagnostic, withCommandLine, type StoryDiagnostic } from "./storyDiagnostics";
 import { parseHeader, parseLink } from "../dialogue";
 import { EMPTY_CONTEXT, evalExpr, parseExpr, type Expr, type ExprError, type Value, type VarRef } from "./expr";
 import type { FileKind } from "./state";
 
-export interface StoryProblem { severity: "error" | "warning"; file: string; passage?: string; message: string }
+export interface StoryProblem extends StoryDiagnostic { severity: "error" | "warning"; file: string; passage?: string }
 
 /** An expression as written plus its parse result (src is kept for messages and the debug panel). */
 export interface ExprRef { src: string; expr?: Expr; error?: ExprError }
@@ -97,7 +98,7 @@ function parseDelay(s: string | undefined): number | undefined {
 
 class Ctx {
   constructor(private file: string, private passage: string | undefined, private problems: StoryProblem[]) {}
-  report(severity: StoryProblem["severity"], message: string) { this.problems.push({ severity, file: this.file, passage: this.passage, message }); }
+  report(severity: StoryProblem["severity"], issue: StoryDiagnostic) { this.problems.push({ severity, file: this.file, passage: this.passage, ...issue }); }
 }
 
 function parseCommand(line: string, c: Ctx): StoryCommand {
@@ -105,14 +106,14 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
   const word = (m?.[1] ?? "").toLowerCase();
   const rest = (m?.[2] ?? "").trim();
   const parts = rest.split(/\s+/).filter(Boolean);
-  const bad = (msg: string): StoryCommand => { c.report("error", `${msg}: ${line.trim()}`); return { kind: "unknown", raw: line.trim() }; };
+  const bad = (issue: StoryDiagnostic): StoryCommand => { c.report("error", withCommandLine(issue, line.trim())); return { kind: "unknown", raw: line.trim() }; };
   const count = (s: string | undefined): number | undefined => (s === undefined ? 1 : /^\d+$/.test(s) ? Number(s) : undefined);
   switch (word) {
-    case "end": return parts.length === 0 ? { kind: "end" } : bad("@end takes no arguments");
-    case "shop": return parts.length <= 1 ? (parts[0] ? { kind: "shop", shop: parts[0] } : { kind: "shop" }) : bad("@shop takes at most one id");
+    case "end": return parts.length === 0 ? { kind: "end" } : bad(diagnostic("endArguments")`@end takes no arguments`);
+    case "shop": return parts.length <= 1 ? (parts[0] ? { kind: "shop", shop: parts[0] } : { kind: "shop" }) : bad(diagnostic("shopArguments")`@shop takes at most one id`);
     case "set": {
       const s = /^([A-Za-z_][\w.-]*)\s*(\+=|-=|=)\s*(.+)$/.exec(rest);
-      if (!s) return bad("Malformed @set (want `@set name = expression`)");
+      if (!s) return bad(diagnostic("setSyntax")`Malformed @set (want \`@set name = expression\`)`);
       const dot = s[1].indexOf(".");
       const target: VarRef = dot < 0 ? { name: s[1] } : { scope: s[1].slice(0, dot), name: s[1].slice(dot + 1) };
       return { kind: "set", target, op: s[2] as "=" | "+=" | "-=", value: exprRef(s[3]) };
@@ -120,20 +121,20 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
     case "give":
     case "take": {
       const n = count(parts[1]);
-      return parts.length >= 1 && parts.length <= 2 && n !== undefined ? { kind: word, item: parts[0], n } : bad(`Malformed @${word} (want \`@${word} item [n]\`)`);
+      return parts.length >= 1 && parts.length <= 2 && n !== undefined ? { kind: word, item: parts[0], n } : bad(diagnostic("itemSyntax")`Malformed @${word} (want \`@${word} item [n]\`)`);
     }
     case "reward": {
       const n = count(parts[1]);
-      return parts.length === 2 && n !== undefined ? { kind: "reward", what: parts[0], n } : bad("Malformed @reward (want `@reward credits n`)");
+      return parts.length === 2 && n !== undefined ? { kind: "reward", what: parts[0], n } : bad(diagnostic("rewardSyntax")`Malformed @reward (want \`@reward credits n\`)`);
     }
     case "quest":
       return parts.length === 2 && ["start", "done", "fail"].includes(parts[0])
         ? { kind: "quest", action: parts[0] as "start" | "done" | "fail", id: parts[1] }
-        : bad("Malformed @quest (want `@quest start|done|fail id`)");
-    case "emit": return parts.length >= 1 && parts.length <= 2 ? { kind: "emit", event: parts[0], arg: parts[1] } : bad("Malformed @emit (want `@emit event [arg]`)");
-    case "endchapter": return parts.length <= 1 ? { kind: "endchapter", target: parts[0] } : bad("Malformed @endchapter (want `@endchapter [chapter-file]`)");
-    case "goto": return rest ? { kind: "goto", target: rest } : bad("Malformed @goto (want `@goto file/Passage`)");
-    default: c.report("warning", `Unknown command ${line.trim()}`); return { kind: "unknown", raw: line.trim() };
+        : bad(diagnostic("questSyntax")`Malformed @quest (want \`@quest start|done|fail id\`)`);
+    case "emit": return parts.length >= 1 && parts.length <= 2 ? { kind: "emit", event: parts[0], arg: parts[1] } : bad(diagnostic("emitSyntax")`Malformed @emit (want \`@emit event [arg]\`)`);
+    case "endchapter": return parts.length <= 1 ? { kind: "endchapter", target: parts[0] } : bad(diagnostic("endChapterSyntax")`Malformed @endchapter (want \`@endchapter [chapter-file]\`)`);
+    case "goto": return rest ? { kind: "goto", target: rest } : bad(diagnostic("gotoSyntax")`Malformed @goto (want \`@goto file/Passage\`)`);
+    default: c.report("warning", diagnostic("unknownCommand")`Unknown command ${line.trim()}`); return { kind: "unknown", raw: line.trim() };
   }
 }
 
@@ -143,18 +144,18 @@ function parseHeaderLine(line: string, h: PassageHeader, c: Ctx) {
   const rest = m[2].trim();
   const parts = rest.split(/\s+/).filter(Boolean);
   switch (word) {
-    case "npc": if (parts.length === 1) h.npc = parts[0]; else c.report("error", `@npc takes one id: ${line.trim()}`); break;
+    case "npc": if (parts.length === 1) h.npc = parts[0]; else c.report("error", diagnostic("npcArguments")`@npc takes one id: ${line.trim()}`); break;
     case "overlay": h.overlay = true; break;
     case "once": h.once = true; break;
     case "when": h.when = exprRef(rest); break;
     case "ready_when": h.readyWhen = exprRef(rest); break;
-    case "priority": if (/^-?\d+$/.test(rest)) h.priority = Number(rest); else c.report("error", `@priority wants a whole number: ${line.trim()}`); break;
-    case "on": if (parts.length >= 1 && parts.length <= 2) h.on = { event: parts[0], arg: parts[1] }; else c.report("error", `Malformed @on (want \`@on event [arg]\`): ${line.trim()}`); break;
-    case "speaker": if (parts.length === 1) h.speaker = parts[0]; else c.report("error", `@speaker takes one id: ${line.trim()}`); break;
+    case "priority": if (/^-?\d+$/.test(rest)) h.priority = Number(rest); else c.report("error", diagnostic("priorityArguments")`@priority wants a whole number: ${line.trim()}`); break;
+    case "on": if (parts.length >= 1 && parts.length <= 2) h.on = { event: parts[0], arg: parts[1] }; else c.report("error", diagnostic("onSyntax")`Malformed @on (want \`@on event [arg]\`): ${line.trim()}`); break;
+    case "speaker": if (parts.length === 1) h.speaker = parts[0]; else c.report("error", diagnostic("speakerArguments")`@speaker takes one id: ${line.trim()}`); break;
     case "reply": {
       const delayMs = parseDelay(parts[1] ?? "0");
       if (parts.length >= 1 && parts.length <= 2 && delayMs !== undefined) h.reply = { id: parts[0], delayMs };
-      else c.report("error", `Malformed @reply (want \`@reply id 2s\`): ${line.trim()}`);
+      else c.report("error", diagnostic("replySyntax")`Malformed @reply (want \`@reply id 2s\`): ${line.trim()}`);
       break;
     }
     case "title": h.title = rest; break;
@@ -164,7 +165,7 @@ function parseHeaderLine(line: string, h: PassageHeader, c: Ctx) {
     case "next": {
       const n = /^(\S+)(?:\s+@if\s+(.+))?$/.exec(rest);
       if (n) h.nexts.push({ target: n[1], when: n[2] ? exprRef(n[2]) : undefined });
-      else c.report("error", `Malformed @next (want \`@next chapter-file [@if expression]\`): ${line.trim()}`);
+      else c.report("error", diagnostic("nextSyntax")`Malformed @next (want \`@next chapter-file [@if expression]\`): ${line.trim()}`);
       break;
     }
   }
@@ -188,10 +189,10 @@ function parseNodes(lines: string[], header: PassageHeader, c: Ctx): StoryNode[]
         stack.push({ node, inElse: false });
       } else if (word === "else") {
         const top = stack[stack.length - 1];
-        if (!top || top.inElse) c.report("error", "@else without a matching @if");
+        if (!top || top.inElse) c.report("error", diagnostic("elseWithoutIf")`@else without a matching @if`);
         else top.inElse = true;
       } else if (word === "endif") {
-        if (!stack.pop()) c.report("error", "@endif without a matching @if");
+        if (!stack.pop()) c.report("error", diagnostic("endIfWithoutIf")`@endif without a matching @if`);
       } else if (HEADER_WORDS.has(word)) parseHeaderLine(t, header, c);
       else target().push({ k: "cmd", cmd: parseCommand(t, c) });
       continue;
@@ -207,7 +208,7 @@ function parseNodes(lines: string[], header: PassageHeader, c: Ctx): StoryNode[]
     for (const l of links) target().push({ k: "choice", label: l.label, to: l.to, guard });
     if (leftover.trim()) target().push({ k: "text", text: leftover.trimEnd() });
   }
-  if (stack.length) c.report("error", `${stack.length} @if without @endif`);
+  if (stack.length) c.report("error", diagnostic("ifWithoutEndIf")`${stack.length} @if without @endif`);
   return root;
 }
 
@@ -232,7 +233,7 @@ export function parseStoryFile(source: string, id: string): StoryFile {
   }
 
   const file: StoryFile = {
-    id, title: id, kind: "global", vars: {}, returns: [], passages: {}, order: [], entries: [], handlers: [], banters: [], quests: [], chain: [], problems,
+    id, title: id, kind: "global", vars: {}, returns: [], passages: Object.create(null), order: [], entries: [], handlers: [], banters: [], quests: [], chain: [], problems,
   };
   let sawFileData = false;
   for (const { name, tags, body } of raw) {
@@ -240,28 +241,28 @@ export function parseStoryFile(source: string, id: string): StoryFile {
     if (name === "StoryData") continue;
     if (name === "FileData") { sawFileData = true; parseFileData(file, body); continue; }
     const c = new Ctx(id, name, problems);
-    if (name in file.passages) { c.report("error", `Duplicate passage name "${name}"`); continue; }
+    if (name in file.passages) { c.report("error", diagnostic("duplicatePassage")`Duplicate passage name "${name}"`); continue; }
     const header = emptyHeader();
     const nodes = parseNodes(body, header, c);
     file.passages[name] = { name, tags, header, nodes };
     file.order.push(name);
     const special = ["on", "banter", "quest", "chapter"].find(t => tags.includes(t));
     if (!special && (header.npc !== undefined)) file.entries.push(name);
-    else if (!special && tags.includes("start")) c.report("warning", "Tagged `start` but has no @npc: no NPC will use it");
+    else if (!special && tags.includes("start")) c.report("warning", diagnostic("startWithoutNpc")`Tagged \`start\` but has no @npc: no NPC will use it`);
     if (tags.includes("on")) {
       file.handlers.push(name);
-      if (!header.on) c.report("error", "An [on] passage needs `@on event [arg]`");
+      if (!header.on) c.report("error", diagnostic("missingOn")`An [on] passage needs \`@on event [arg]\``);
     }
     if (tags.includes("banter")) file.banters.push(name);
     if (tags.includes("quest")) {
       file.quests.push({ id: questIdOf(name), passage: name, title: header.title ?? questIdOf(name), goal: header.goal ?? "", readyWhen: header.readyWhen, fate: header.fate });
     }
     if (tags.includes("chapter")) {
-      if (!header.chapter) c.report("error", "A [chapter] passage needs `@chapter file`");
+      if (!header.chapter) c.report("error", diagnostic("missingChapter")`A [chapter] passage needs \`@chapter file\``);
       else file.chain.push({ chapter: header.chapter, passage: name, nexts: header.nexts });
     }
   }
-  if (!sawFileData) problems.push({ severity: "error", file: id, message: "No FileData passage (needs at least `@kind campaign|chapter|global`)" });
+  if (!sawFileData && !file.entries.length) problems.push({ severity: "error", file: id, ...diagnostic("missingFileData")`No FileData passage (needs at least \`@kind campaign|chapter|global\`)` });
   return file;
 }
 
@@ -272,34 +273,35 @@ function parseFileData(file: StoryFile, body: string[]) {
     const t = line.trim();
     if (!t) continue;
     const m = /^@(\S+)\s*(.*)$/.exec(t);
-    if (!m) { c.report("warning", `Unexpected text in FileData: ${t}`); continue; }
+    if (!m) { c.report("warning", diagnostic("fileDataText")`Unexpected text in FileData: ${t}`); continue; }
     const word = m[1].toLowerCase();
     const rest = m[2].trim();
     if (word === "kind") {
       sawKind = true;
       if (KINDS.includes(rest as FileKind)) file.kind = rest as FileKind;
-      else c.report("error", `Unknown @kind "${rest}" (campaign, chapter or global)`);
+      else c.report("error", diagnostic("unknownFileKind")`Unknown @kind "${rest}" (campaign, chapter or global)`);
     } else if (word === "var") {
       const v = /^([A-Za-z_][\w-]*)(?:\s*=\s*(.+))?$/.exec(rest);
-      if (!v) { c.report("error", `Malformed @var: ${t}`); continue; }
-      if (v[1] in file.vars) c.report("error", `Duplicate @var "${v[1]}"`);
-      if (v[2] === undefined) { file.vars[v[1]] = false; continue; }
-      const r = parseExpr(v[2]);
-      if (!r.ok) { c.report("error", `Malformed @var value: ${r.error.message}`); file.vars[v[1]] = false; continue; }
-      file.vars[v[1]] = evalExpr(r.expr, EMPTY_CONTEXT);
+      if (!v) { c.report("error", diagnostic("varSyntax")`Malformed @var: ${t}`); continue; }
+      if (Object.hasOwn(file.vars, v[1])) c.report("error", diagnostic("duplicateVar")`Duplicate @var "${v[1]}"`);
+      const r = v[2] === undefined ? undefined : parseExpr(v[2]);
+      if (r && !r.ok) c.report("error", diagnostic("badVarValue")`Malformed @var value: ${r.error}`);
+      Object.defineProperty(file.vars, v[1], {
+        value: r?.ok ? evalExpr(r.expr, EMPTY_CONTEXT) : false, enumerable: true, configurable: true, writable: true,
+      });
     } else if (word === "returns") {
       file.returns.push(...rest.split(/[\s,]+/).filter(Boolean));
     } else if (word === "start") file.start = rest;
-    else c.report("warning", `Unknown FileData command ${t}`);
+    else c.report("warning", diagnostic("unknownFileDataCommand")`Unknown FileData command ${t}`);
   }
-  if (!sawKind) c.report("error", "FileData has no @kind");
+  if (!sawKind) c.report("error", diagnostic("missingKind")`FileData has no @kind`);
 }
 
 export function buildBundle(sources: readonly { id: string; twee: string }[]): { bundle: StoryBundle; problems: StoryProblem[] } {
-  const bundle: StoryBundle = { files: {}, order: [] };
+  const bundle: StoryBundle = { files: Object.create(null), order: [] };
   const problems: StoryProblem[] = [];
   for (const s of sources) {
-    if (s.id in bundle.files) { problems.push({ severity: "error", file: s.id, message: `Duplicate file id "${s.id}"` }); continue; }
+    if (s.id in bundle.files) { problems.push({ severity: "error", file: s.id, ...diagnostic("duplicateFile")`Duplicate file id "${s.id}"` }); continue; }
     const f = parseStoryFile(s.twee, s.id);
     bundle.files[s.id] = f;
     bundle.order.push(s.id);
@@ -307,7 +309,7 @@ export function buildBundle(sources: readonly { id: string; twee: string }[]): {
   }
   const campaigns = bundle.order.filter(id => bundle.files[id].kind === "campaign");
   bundle.campaign = campaigns[0];
-  if (campaigns.length > 1) problems.push({ severity: "error", file: campaigns[1], message: `More than one campaign file (${campaigns.join(", ")})` });
+  if (campaigns.length > 1) problems.push({ severity: "error", file: campaigns[1], ...diagnostic("duplicateCampaign")`More than one campaign file (${campaigns.join(", ")})` });
   return { bundle, problems };
 }
 

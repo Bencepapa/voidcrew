@@ -13,7 +13,7 @@ import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, effectiveViewD
 import { REFLECTION_MODES, isReflectionMode, puddleSsrMode } from "../render/reflectionMode";
 import type { WorldId } from "../game/worlds";
 import { LangSwitch } from "../i18n/LangSwitch";
-import { storyEnabled } from "../game/story/storyRuntime";
+import { storyEnabled, useStoryRevision } from "../game/story/storyRuntime";
 import { PlayToggle } from "./PlayToggle";
 import { StoryDebugSection } from "./StoryDebugSection";
 import { AudioProbeSection } from "./AudioProbeSection";
@@ -114,6 +114,7 @@ export function DebugPanel({
   mapTextures,
   onMapTexture,
 }: DebugPanelProps) {
+  useStoryRevision();
   function set<K extends keyof ViewportSettings>(key: K, value: ViewportSettings[K]) {
     onChange({ ...settings, [key]: value });
   }

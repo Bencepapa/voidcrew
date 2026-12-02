@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 8,
+    date: "2026-12-02",
+    items: [
+      { title: "Sztorifájlok feltöltése", text: "Az Eszközkezelő Párbeszédek lapján világhoz rendelve töltheted fel, ellenőrizheted, próbálhatod ki és teheted közzé a Twee sztorifájlokat." },
+    ],
+  },
+  {
     version: 7,
     date: "2026-12-02",
     items: [

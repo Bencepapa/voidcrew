@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ITEM_TYPES } from "./items";
-import { activeWorld } from "./worlds";
+import { activeWorld, type WorldId } from "./worlds";
 import { WEAPON_TYPES, weaponInWorld, MAX_LEVEL, type OwnedWeapon } from "./weapons";
 import { resolveLoadout } from "./loadout";
 import type { Slot } from "./inventory";
@@ -39,6 +39,7 @@ export interface Meta {
   // (see loadStoryState). Saved only between dialogues (canSave in story/state.ts).
   // (Named storyState because `story` above is the older flag list.)
   storyState?: StoryState;
+  storyStates?: Partial<Record<WorldId, StoryState>>;
 }
 
 export interface SavedInventory {
@@ -138,8 +139,8 @@ export function saveInventory(saved: SavedInventory) {
 }
 
 // The story engine's snapshot into the save (same shape as saveInventory: no re-render of the meta screens).
-export function saveStoryState(state: StoryState) {
-  meta = { ...meta, storyState: state };
+export function saveStoryState(world: WorldId, state: StoryState) {
+  meta = { ...meta, storyStates: { ...meta.storyStates, [world]: state } };
   try {
     localStorage.setItem(KEY, JSON.stringify(meta));
   } catch {
@@ -148,7 +149,8 @@ export function saveStoryState(state: StoryState) {
 }
 
 // The saved story state, or null (none yet, a newer version, or unreadable).
-export const loadStoryState = (): StoryState | null => migrateState(meta.storyState);
+export const loadStoryState = (world: WorldId): StoryState | null =>
+  migrateState(meta.storyStates?.[world] ?? (world === "fantasy" ? meta.storyState : undefined));
 
 export const getMeta = () => meta;
 export function useMeta(): Meta {

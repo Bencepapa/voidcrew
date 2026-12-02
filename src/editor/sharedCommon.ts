@@ -6,24 +6,33 @@ import { setSharedDialogues } from "../game/dialogueCatalog";
 import type { DialogueSource } from "../game/dialogueCatalogCore";
 import type { ShopDef } from "../game/shop";
 import { getSharedShops, setSharedShops } from "../game/shopCatalog";
-import { commonFolder, commonIdOk, commonMeta, COMMON_FOLDER, nextRevision, readCommonDefinition, revisionNumbers, type CommonKind, type SharedDialogueDefinition } from "../game/sharedContent";
+import { commonFolder, commonIdOk, commonMeta, COMMON_FOLDER, MAX_TWEE_CHARS, nextRevision, readCommonDefinition, revisionNumbers, storyFolder, type CommonKind, type SharedDialogueDefinition } from "../game/sharedContent";
+import { isStoryTwee } from "../game/story/storySources";
+import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
+import { recordPublishedStorySource, setPublishedStorySources, type PublishedStorySource } from "../story/load";
 import { sharedConfigured, sharedToken, sharedUpload } from "./sharedAuth";
 import { listSharedObjects, sharedAssetBase } from "./sharedTextures";
 
-type Definition<K extends CommonKind> = { dialogue: SharedDialogueDefinition; shop: ShopDef }[K];
+type Definition<K extends CommonKind> = { dialogue: SharedDialogueDefinition; shop: ShopDef; story: SharedDialogueDefinition }[K];
 
-async function loadAll<K extends CommonKind>(kind: K, init?: RequestInit): Promise<Map<string, Definition<K>>> {
-  const prefix = `${COMMON_FOLDER}/${kind}`;
+async function readLatest<K extends CommonKind>(kind: K, id: string, folder: string, names: readonly { name: string }[], init?: RequestInit) {
+  for (const rev of revisionNumbers(names)) {
+    const response = await fetch(`${sharedAssetBase()}${folder}/r${rev}/meta.json`, init);
+    if (response.status === 400 || response.status === 404) continue;
+    if (!response.ok) throw new Error(`${kind}: HTTP ${response.status}`);
+    const definition = readCommonDefinition(kind, await response.json().catch(() => null), id);
+    if (definition && (kind !== "story" || ("twee" in definition && isStoryTwee(definition.twee)))) return definition as Definition<K>;
+  }
+}
+
+async function loadAll<K extends CommonKind>(kind: K, init?: RequestInit, prefix = `${COMMON_FOLDER}/${kind}`, skip?: string): Promise<Map<string, Definition<K>>> {
   const folders = (await listSharedObjects(prefix, init)).filter(({ name }) => commonIdOk(name));
   const rows = await Promise.all(folders.map(async ({ name: id }) => {
-    for (const rev of revisionNumbers(await listSharedObjects(`${prefix}/${id}`, init))) {
-      const response = await fetch(`${sharedAssetBase()}${prefix}/${id}/r${rev}/meta.json`, init);
-      if (response.status === 400 || response.status === 404) continue;
-      if (!response.ok) throw new Error(`${kind}: HTTP ${response.status}`);
-      const definition = readCommonDefinition(kind, await response.json().catch(() => null), id);
-      if (definition) return [id, definition as Definition<K>] as const;
-    }
+    if (id === skip) return;
+    const folder = `${prefix}/${id}`;
+    const definition = await readLatest(kind, id, folder, await listSharedObjects(folder, init), init);
+    if (definition) return [id, definition] as const;
   }));
   return new Map(rows.filter(row => row !== undefined));
 }
@@ -39,6 +48,21 @@ async function publish(kind: CommonKind, id: string, definition: object) {
 
 let dialogues = new Map<string, DialogueSource>();
 let loadedDialogues = 0;
+const storyRequests = new Map<WorldId, number>();
+const nextStoryRequest = (world: WorldId) => {
+  const number = (storyRequests.get(world) ?? 0) + 1;
+  storyRequests.set(world, number);
+  return number;
+};
+const storyRows = (rows: Map<string, SharedDialogueDefinition>): PublishedStorySource[] =>
+  [...rows].filter(([, { twee }]) => isStoryTwee(twee)).map(([id, definition]) => ({ id, ...definition }));
+
+export async function loadSharedStories(world: WorldId, init?: RequestInit) {
+  if (!sharedConfigured) return;
+  const request = nextStoryRequest(world);
+  const rows = await loadAll("story", init, storyFolder(world));
+  if (!init?.signal?.aborted && request === storyRequests.get(world)) setPublishedStorySources(world, storyRows(rows));
+}
 
 export async function loadSharedDialogues(init?: RequestInit) {
   if (!sharedConfigured) return;
@@ -55,8 +79,32 @@ export async function loadSharedShops(init?: RequestInit) {
   if (!init?.signal?.aborted) setSharedShops(rows);
 }
 
-/** Publishes a local dialogue library as the next revision of its id (append-only). */
-export async function publishDialogue(id: string, name: string, twee: string) {
+interface StoryPublish {
+  world: WorldId;
+  check: (sources: readonly PublishedStorySource[], previous?: SharedDialogueDefinition) => boolean;
+}
+
+/** Publishes a Twee file as the next revision of its id, in its dialect's folder. */
+export async function publishDialogue(id: string, name: string, twee: string, story?: StoryPublish) {
+  if (isStoryTwee(twee)) {
+    if (!story) throw new Error(t("story.publishWorld"));
+    if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
+    if (!commonIdOk(id)) throw new Error(t("dialogue.publishBadId"));
+    if (twee.length > MAX_TWEE_CHARS) throw new Error(t("story.fileTooLarge"));
+    const prefix = storyFolder(story.world);
+    const folder = `${prefix}/${id}`;
+    const init = { cache: "no-store" } as const;
+    const [names, rows] = await Promise.all([listSharedObjects(folder, init), loadAll("story", init, prefix, id)]);
+    const previous = await readLatest("story", id, folder, names, init);
+    if (!story.check(storyRows(rows), previous)) return;
+    const rev = nextRevision(names);
+    await sharedUpload(`/storage/v1/object/void-textures/${folder}/r${rev}/meta.json`, JSON.stringify(commonMeta("story", rev, { name, twee })), "application/json");
+    // Re-read the world after the write so independent publications are picked up too.
+    nextStoryRequest(story.world);
+    recordPublishedStorySource(story.world, { id, name, twee });
+    void loadSharedStories(story.world).catch(error => console.warn("[story] Shared refresh failed", error));
+    return rev;
+  }
   const rev = await publish("dialogue", id, { name, twee });
   dialogues = new Map(dialogues).set(id, { id, twee });
   loadedDialogues++;

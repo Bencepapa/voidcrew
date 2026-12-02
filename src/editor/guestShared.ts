@@ -3,6 +3,7 @@
 // fetched by its own folder (one folder listing + its meta.json + the files the game then uses). A prop's or door
 // type's own textures are known once its definition is in, so the lookup repeats until nothing new is missing.
 //
+// World story sources have a separate, once-per-world listing because they need no map references.
 // Not covered (they stay as the bundled files give them, see the report of the egress work): shared dialogue
 // libraries and shops (`npm run pull:shared` bundles them into src/), other maps' loading pictures, anything an
 // id in a story text names.
@@ -22,6 +23,8 @@ import { loadSharedImagesById } from "./sharedImages";
 import { loadSharedPropsById } from "./sharedProps";
 import { loadSharedTexturesById } from "./sharedTextures";
 import { loadSharedSounds } from "./sharedSounds";
+import { loadOnce } from "./loadGate";
+import { loadSharedStories } from "./sharedCommon";
 
 const MAX_ROUNDS = 3;
 // ids asked for in this page load, found or not: a missing one is not asked again
@@ -65,6 +68,7 @@ function missing(map: GameMap, extraImages: readonly string[]) {
  */
 export async function loadSharedForMap(map: GameMap, extraImages: readonly string[] = []): Promise<void> {
   if (!sharedConfigured) return;
+  void loadOnce("stories", map.world, () => loadSharedStories(map.world)).catch(error => console.warn("[story] Shared load failed", error));
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const need = missing(map, extraImages);
     const all = [...need.textures, ...need.images, ...need.props, ...need.doors, ...need.actors, ...need.sounds];
