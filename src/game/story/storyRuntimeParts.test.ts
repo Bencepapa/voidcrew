@@ -41,6 +41,11 @@ import type { Effect } from "./storyEngine";
     chapterBlocked: (c) => seen.push(`blocked ${c}`),
     questChanged: (id, s) => seen.push(`quest ${id} ${s}`),
     emit: (e, a) => seen.push(`emit ${e} ${a ?? ""}`.trim()),
+    stat: (w, st, d, ms) => seen.push(`stat ${w} ${st} ${d}${ms ? ` ${ms}` : ""}`),
+    partyJoin: (w) => seen.push(`join ${w}`),
+    partyLeave: (w) => seen.push(`leave ${w}`),
+    roll: (w, st, r, m, target, ok) => seen.push(`roll ${w} ${st} ${r}+${m}/${target} ${ok}`),
+    window: (f, p) => seen.push(`window ${f}/${p}`),
     error: (e) => seen.push(`error ${e.message}`),
   };
   const effects: Effect[] = [
@@ -52,6 +57,11 @@ import type { Effect } from "./storyEngine";
     { kind: "text", file: "f", passage: "p", text: "intro" },
     { kind: "banter", file: "f", passage: "p", speaker: "mira", text: "hi", reply: { speaker: "rook", delayMs: 900, text: "yo" } },
     { kind: "emit", event: "x", arg: "y" },
+    { kind: "stat", who: "a", stat: "HP", delta: -2, durationMs: 60000 },
+    { kind: "partyJoin", who: "b" },
+    { kind: "partyLeave", who: "c" },
+    { kind: "roll", who: "a", stat: "EN", roll: 14, modifier: 3, target: 12, success: true },
+    { kind: "window", file: "f", passage: "p", text: "hi", choices: [], ended: true },
     { kind: "chapterEnded", chapter: "c1", next: "c2" },
     { kind: "chapterStarted", chapter: "c2" },
     { kind: "chapterBlocked", chapter: "c2" },
@@ -62,7 +72,7 @@ import type { Effect } from "./storyEngine";
   applyStoryEffects(effects, target);
   assert.deepEqual(seen, [
     "take ore 2", "reward credits 50", "give key 1", "quest q done", "shop -", "text intro",
-    "banter mira:hi>rook:yo@900", "emit x y", "endch c1>c2", "start c2", "blocked c2", "storyEnded", "error boom", "end",
+    "banter mira:hi>rook:yo@900", "emit x y", "stat a HP -2 60000", "join b", "leave c", "roll a EN 14+3/12 true", "window f/p", "endch c1>c2", "start c2", "blocked c2", "storyEnded", "error boom", "end",
   ]);
   assert.equal(touchesInventory(effects), true);
   assert.equal(touchesInventory([{ kind: "end" }, { kind: "emit", event: "e" }]), false);

@@ -4,7 +4,7 @@ import { WORLDS } from "./worlds";
 import { MAPS, cellAt, doorAt, doorCrossed, floorHeight, liftAt, liftDoorOf } from "./map";
 import { DIR_VECTOR, behindOf, leftOf, rightOf, stepForward } from "./movement";
 import { CLIMB_MS_PER_HEIGHT, jumpDown, passage } from "./heights";
-import type { Direction, GameMap, MapItem, Vec2, PropSpec } from "./types";
+import type { Crewmate, Direction, GameMap, MapItem, Vec2, PropSpec } from "./types";
 import { crewOf } from "./crew";
 import { variantOf } from "./variation";
 import { ITEM_TYPES, isSharedPickupId, itemSpot, rollLoot, stacksText, stacksValue } from "./items";
@@ -23,8 +23,12 @@ import { moodOdds } from "./variation";
 import type { ActorState } from "./actors";
 import { gameClock } from "./clock";
 import { AIM_TIME_RATE, applyHit, rollAmount } from "./combat";
-import { getMeta, setCredits, setStoryFlag } from "./meta";
-import { storyEvent, storyInventoryChanged, storySetCutscene } from "./story/storyRuntime";
+import { getMeta, getParty, saveParty, setCredits, setStoryFlag } from "./meta";
+import { storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
+import { joinParty, leaveParty, normalizeParty } from "./party";
+import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
+import { setStoryGameBridge } from "./story/storyGameBridge";
+import { crewTransitions, storyZoneAt } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
 import { LEFT, effectiveHand, handLoc, handView, parseLoc, slotAt, takeSlot, type HandIndex } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
@@ -218,9 +222,108 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const [dir, setDir] = useState<Direction>(map.start.facing);
   // the height the party stands at: the cell's floor, or a bridge above it
   const [elevation, setElevation] = useState(() => floorHeight(map, map.start.cell.x, map.start.cell.y));
-  const [crew, setCrew] = useState(() => crewOf(initialMap.world));
+  // Party membership is the story's @party join/leave (persisted in the meta); a benched member keeps its stats here.
+  const benchedRef = useRef<Record<string, Crewmate>>({});
+  const partyIdsRef = useRef<string[]>([]);
+  const [crew, setCrew] = useState<Crewmate[]>(() => {
+    const world = initialMap.world;
+    const all = crewOf(world);
+    const ids = normalizeParty(world, getParty(world));
+    partyIdsRef.current = ids;
+    for (const member of all) if (!ids.includes(member.id)) benchedRef.current[member.id] = member;
+    return all.filter((member) => ids.includes(member.id));
+  });
   const crewRef = useRef(crew);
   crewRef.current = crew;
+  // stats @stat changed with a duration: the reverse delta is applied when the play clock reaches it
+  const timedStatsRef = useRef<{ who: string; stat: StoryStat; delta: number; endsAt: number }[]>([]);
+  // the saved party of the current map's world, rested; the bench is rested with it
+  const freshParty = useCallback(() => {
+    const world = mapRef.current.world;
+    const all = crewOf(world);
+    const ids = normalizeParty(world, getParty(world));
+    partyIdsRef.current = ids;
+    benchedRef.current = Object.fromEntries(all.filter((c) => !ids.includes(c.id)).map((c) => [c.id, c]));
+    return ids.flatMap((id) => all.filter((c) => c.id === id));
+  }, []);
+  // swap the active crew for `ids`: the ones leaving are benched with their stats and equipment as they are
+  const applyParty = useCallback((ids: string[]) => {
+    const world = mapRef.current.world;
+    const roster = crewOf(world);
+    const next: Crewmate[] = [];
+    for (const id of ids) {
+      const member = crewRef.current.find((c) => c.id === id) ?? benchedRef.current[id] ?? roster.find((c) => c.id === id);
+      if (member) next.push(member);
+      delete benchedRef.current[id];
+    }
+    for (const member of crewRef.current) if (!ids.includes(member.id)) benchedRef.current[member.id] = member;
+    for (const member of roster) if (!ids.includes(member.id) && !benchedRef.current[member.id]) benchedRef.current[member.id] = member;
+    crewRef.current = next;
+    setCrew(next);
+    partyIdsRef.current = ids;
+    saveParty(world, ids);
+  }, []);
+  const joinMember = useCallback((who: string) => {
+    const next = joinParty(mapRef.current.world, partyIdsRef.current, who);
+    if (!next) return false;
+    applyParty(next);
+    return true;
+  }, [applyParty]);
+  const leaveMember = useCallback((who: string) => {
+    const next = leaveParty(partyIdsRef.current, who);
+    if (!next) return false;
+    applyParty(next);
+    return true;
+  }, [applyParty]);
+  // the story's live crew commands and stat queries (see storyRuntime.ts / storyGameBridge.ts)
+  useEffect(() => {
+    setStoryGameBridge({
+      crew: () => crewRef.current,
+      stat: (who, name) => {
+        const stat = normalizeStat(name);
+        const member = crewRef.current.find((c) => c.id === who) ?? benchedRef.current[who];
+        return stat && member ? statValue(member, stat) : undefined;
+      },
+      changeStat: (who, name, delta, durationMs) => {
+        const stat = normalizeStat(name);
+        if (!stat) return;
+        const before = crewRef.current.find((c) => c.id === who) ?? benchedRef.current[who];
+        if (!before) return;
+        // what really changed after clamping: only that much is taken back when it expires
+        const applied = statValue(applyStatDelta(before, stat, delta), stat) - statValue(before, stat);
+        if (crewRef.current.some((c) => c.id === who)) {
+          crewRef.current = crewRef.current.map((c) => (c.id === who ? applyStatDelta(c, stat, delta) : c));
+          setCrew(crewRef.current);
+        } else if (benchedRef.current[who]) {
+          benchedRef.current = { ...benchedRef.current, [who]: applyStatDelta(benchedRef.current[who], stat, delta) };
+        }
+        if (applied && durationMs && durationMs > 0) timedStatsRef.current.push({ who, stat, delta: -applied, endsAt: gameClock.now() + durationMs });
+      },
+      join: joinMember,
+      leave: leaveMember,
+    });
+    return () => setStoryGameBridge(null);
+  }, [joinMember, leaveMember]);
+  // a temporary @stat expires on the play clock
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = gameClock.now();
+      const due = timedStatsRef.current.filter((m) => m.endsAt <= now);
+      if (!due.length) return;
+      timedStatsRef.current = timedStatsRef.current.filter((m) => m.endsAt > now);
+      let active = false;
+      for (const m of due) {
+        if (crewRef.current.some((c) => c.id === m.who)) {
+          crewRef.current = crewRef.current.map((c) => (c.id === m.who ? applyStatDelta(c, m.stat, m.delta) : c));
+          active = true;
+        } else if (benchedRef.current[m.who]) {
+          benchedRef.current = { ...benchedRef.current, [m.who]: applyStatDelta(benchedRef.current[m.who], m.stat, m.delta) };
+        }
+      }
+      if (active) setCrew(crewRef.current);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   // when each hand's weapon is ready again (game time; per crewmate and hand, see handCooldown.ts)
   const [readyAt, setReadyAt] = useState<ReadyAt>({});
   const readyAtRef = useRef(readyAt);
@@ -231,6 +334,18 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // a shot of the current use is out (a burst's first, say)
   const aimFiredRef = useRef(false);
   aimRef.current = aim;
+  // aiming is combat: an `[on] @window` waits for it to end
+  useEffect(() => { storySetCombat(aim !== null); }, [aim]);
+  // crew HP transitions reach the story once each (member_down, hp_low), not every frame
+  const prevCrewRef = useRef<Crewmate[] | null>(null);
+  useEffect(() => {
+    const prev = prevCrewRef.current;
+    prevCrewRef.current = crew;
+    if (!prev || variation === null) return;
+    const changed = crewTransitions(prev, crew);
+    for (const id of changed.downed) storyEvent("member_down", id);
+    for (const id of changed.low) storyEvent("hp_low", id);
+  }, [crew, variation]);
   // when the party was last hit (real time), for a red flash
   const [hurtAt, setHurtAt] = useState(0);
   // how long since a fire last burnt (see fire.ts)
@@ -754,6 +869,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     aimRef.current = null;
     setAim(null);
   }, []);
+  // a story @party change can renumber the crew under an aim: end it rather than aim at someone else
+  const partyKey = crew.map((c) => c.id).join(",");
+  const prevPartyKeyRef = useRef(partyKey);
+  useEffect(() => {
+    if (prevPartyKeyRef.current !== partyKey && aimRef.current) endAim();
+    prevPartyKeyRef.current = partyKey;
+  }, [partyKey, endAim]);
   // living enemies within a weapon's reach and in sight of the party
   const targetsInReach = useCallback((range: number) => {
     const here = posRef.current;
@@ -1175,6 +1297,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
             ? `${t.text}\n\n${listed}`
             : t.text;
         setTerminal({ id, title: t.title, text });
+        storyEvent("terminal_used", id);
         const read = `read:${m.id}:${id}`;
         if (hasFlag(read)) return;
         raiseFlag(read, true);
@@ -1201,18 +1324,42 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       afterLevelDelay(() => setOpeningDoor(null), DOOR_ANIM_MS);
     },
   };
-  // the deck arrived on, then each cell stepped into
+  // the deck arrived on, then each cell stepped into; the named zone it entered
   const storyMapRef = useRef<string | null>(null);
+  const storyZoneRef = useRef<string | null>(null);
   // (not while editing: the story waits for a variation to be played)
   useEffect(() => {
     if (variation === null) return;
     if (storyMapRef.current !== map.id) {
       storyMapRef.current = map.id;
+      storyZoneRef.current = null;
       fireEvent({ on: "start" });
       storyEvent("map_entered", map.id);
     }
+    const zone = storyZoneAt(map.acoustics, pos.x, pos.y);
+    const zoneKey = zone ? `${map.id}:${zone}` : null;
+    if (zoneKey !== storyZoneRef.current) {
+      storyZoneRef.current = zoneKey;
+      if (zoneKey) storyEvent("area_entered", zoneKey);
+    }
     fireEvent({ on: "enter", cell: pos });
-  }, [pos, map.id, variation, fireEvent]);
+  }, [pos, map.id, map.acoustics, variation, fireEvent]);
+  // doors that just opened reach the story once (door_opened: the door's id, else its cell)
+  const prevOpenDoorsRef = useRef<ReadonlySet<string> | null>(null);
+  const doorMapRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevOpenDoorsRef.current;
+    const sameMap = doorMapRef.current === map.id;
+    prevOpenDoorsRef.current = openDoors;
+    doorMapRef.current = map.id;
+    if (!sameMap || !prev || variation === null) return;
+    for (const key of openDoors) {
+      if (prev.has(key)) continue;
+      const [x, y] = key.split(",").map(Number);
+      const door = doorAt(mapRef.current, x, y);
+      storyEvent("door_opened", door.id ?? key);
+    }
+  }, [openDoors, map.id, variation]);
 
   // Levers, buttons, pressure plates, trap cells and wall traps (see operables.ts): what they work goes through the
   // game's own doors, flags and crew
@@ -1942,6 +2089,16 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // starts clean - nothing taken, nobody destroyed, the crew patched up.
   const [runEnd, setRunEnd] = useState<{ exit: string; at: number } | null>(null);
   const [runStart, setRunStart] = useState(() => gameClock.now());
+  // play time reaches the story as `time <minutes>` (the game clock pauses with the editor/pause windows)
+  useEffect(() => {
+    let last = 0;
+    if (variation === null) return;
+    const timer = window.setInterval(() => {
+      const minutes = Math.floor(Math.max(0, gameClock.now() - runStart) / 60_000);
+      if (minutes > last) { last = minutes; storyEvent("time", String(minutes)); }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [runStart, variation]);
   const [stash, setStash] = useState<Readonly<Record<string, number>>>({});
   // (`lost`: the haul doesn't come home - the crew didn't)
   const nextRun = useCallback((lost = false) => {
@@ -1975,7 +2132,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     firedRef.current = new Set();
     storyMapRef.current = null;
     setTerminal(null);
-    setCrew(crewOf(mapRef.current.world));
+    timedStatsRef.current = [];
+    setCrew(freshParty());
     setRunStart(gameClock.now());
     setRunEnd(null);
   }, [haul]);
@@ -1989,7 +2147,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     stanceRef.current = null;
     alertShownRef.current = 0;
     setAlertShown(0);
-    setCrew(crewOf(mapRef.current.world));
+    timedStatsRef.current = [];
+    setCrew(freshParty());
   }, []);
   const restartLevel = useCallback(() => {
     if (inLift || transitBusyRef.current) return;

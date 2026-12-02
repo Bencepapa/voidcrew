@@ -27,7 +27,7 @@ Spec by example for the Twee story engine. The files here are the reference the 
 
 `==  !=  <  <=  >  >=  &&  ||  !  ( )`, numbers, `"text"`, `true/false`, and the queries
 `has(item)` (count), `quest(id)` (`"none" | "active" | "ready" | "done" | "failed" | "expired"`), `party(id)` (bool),
-`chapter()` (current chapter id), `visited(passage)` (bool).
+`stat(who, STAT)` (HP/EN of a crew member), `chapter()` (current chapter id), `visited(passage)` (bool).
 
 ## Commands (own line, start with `@`)
 
@@ -41,6 +41,10 @@ Spec by example for the Twee story engine. The files here are the reference the 
 | `@emit event [arg]` | the story raises an event (can close a chapter, trigger banter) |
 | `@if e` / `@else` / `@endif` | block around text, choices and commands |
 | `@goto file/Passage` | jump to a passage of another file |
+| `@stat who STAT +N\|-N [10m]` | change HP/EN of a crew id, `active` or `all`; an optional game-minute duration is reversed later |
+| `@party join\|leave who` | move a crew member into or out of the four slots (never empty) |
+| `@roll who STAT target -> Success \| Fail` | d20 + floor(stat / 5) >= target; branches to one of two passages |
+| `@window` | header of an `[on]` passage: open a dialogue window (waiting for a calm moment) |
 
 A choice line may end with a guard: `[[Label->Target]] @if e`. A link to another file: `[[Label->file/Passage]]`.
 
@@ -57,6 +61,12 @@ A choice line may end with a guard: `[[Label->Target]] @if e`. A link to another
 | `@chapter file`, `@next file [@if e]` | `[chapter]` passage in the campaign | the chain |
 
 `FileData` passage (every file): `@kind campaign|chapter|global`, `@var`, and for chapters `@returns a, b`.
+
+## Events the game raises (step 2 additions)
+
+`area_entered map:zone`, `door_opened id`, `terminal_used id`, `member_down who`, `hp_low who`, `time minutes` join the existing
+`enemy_dead`, `item_picked`, `level_exit`, `map_entered` and the engine's `chapter_start`. Each fires once per transition. The game
+has no resting, so there is no `rest` event. An `[on]` passage with `@window` shows its text and choices as a dialogue window.
 
 ## Ending a chapter
 

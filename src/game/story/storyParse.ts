@@ -20,6 +20,10 @@ export type StoryCommand =
   | { kind: "emit"; event: string; arg?: string }
   | { kind: "endchapter"; target?: string }
   | { kind: "goto"; target: string }
+  /** `@stat who STAT +N [10m]`: who is a crew id, "active" or "all"; the duration is play minutes */
+  | { kind: "stat"; who: string; stat: string; delta: number; durationMs?: number }
+  | { kind: "party"; action: "join" | "leave"; who: string }
+  | { kind: "roll"; who: string; stat: string; target: number; success: string; fail: string }
   | { kind: "unknown"; raw: string };
 
 export type StoryNode =
@@ -31,6 +35,8 @@ export type StoryNode =
 export interface PassageHeader {
   npc?: string;
   overlay: boolean;
+  /** an `[on]` passage with `@window`: opened as a dialogue window, not only logged */
+  window: boolean;
   when?: ExprRef;
   priority: number;
   once: boolean;
@@ -79,14 +85,14 @@ export interface StoryBundle {
   campaign?: string;
 }
 
-const HEADER_WORDS = new Set(["npc", "overlay", "when", "priority", "once", "on", "speaker", "reply", "title", "goal", "ready_when", "fate", "chapter", "next"]);
+const HEADER_WORDS = new Set(["npc", "overlay", "window", "when", "priority", "once", "on", "speaker", "reply", "title", "goal", "ready_when", "fate", "chapter", "next"]);
 
 export const exprRef = (src: string): ExprRef => {
   const r = parseExpr(src);
   return r.ok ? { src, expr: r.expr } : { src, error: r.error };
 };
 
-const emptyHeader = (): PassageHeader => ({ overlay: false, priority: 0, once: false, nexts: [] });
+const emptyHeader = (): PassageHeader => ({ overlay: false, window: false, priority: 0, once: false, nexts: [] });
 
 export const questIdOf = (passageName: string): string => passageName.replace(/^quest\s+/i, "").trim();
 
@@ -134,6 +140,22 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
     case "emit": return parts.length >= 1 && parts.length <= 2 ? { kind: "emit", event: parts[0], arg: parts[1] } : bad(diagnostic("emitSyntax")`Malformed @emit (want \`@emit event [arg]\`)`);
     case "endchapter": return parts.length <= 1 ? { kind: "endchapter", target: parts[0] } : bad(diagnostic("endChapterSyntax")`Malformed @endchapter (want \`@endchapter [chapter-file]\`)`);
     case "goto": return rest ? { kind: "goto", target: rest } : bad(diagnostic("gotoSyntax")`Malformed @goto (want \`@goto file/Passage\`)`);
+    case "stat": {
+      const s = /^(\S+)\s+(\S+)\s+([+-]\d+)(?:\s*\[?\s*(\d+(?:\.\d+)?)\s*([mh])\s*\]?)?$/.exec(rest);
+      if (!s) return bad(diagnostic("statSyntax")`Malformed @stat (want \`@stat who STAT +N|-N [10m]\`)`);
+      const durationMs = s[4] === undefined ? undefined : Math.round(Number(s[4]) * (s[5] === "h" ? 3_600_000 : 60_000));
+      return { kind: "stat", who: s[1], stat: s[2], delta: Number(s[3]), durationMs };
+    }
+    case "party": {
+      const p = /^(join|leave)\s+(\S+)$/.exec(rest);
+      return p ? { kind: "party", action: p[1] as "join" | "leave", who: p[2] } : bad(diagnostic("partySyntax")`Malformed @party (want \`@party join|leave who\`)`);
+    }
+    case "roll": {
+      const r = /^(\S+)\s+(\S+)\s+(-?\d+)\s*->\s*(\S+)\s*\|\s*(\S+)$/.exec(rest);
+      return r
+        ? { kind: "roll", who: r[1], stat: r[2], target: Number(r[3]), success: r[4], fail: r[5] }
+        : bad(diagnostic("rollSyntax")`Malformed @roll (want \`@roll who STAT target -> Success | Fail\`)`);
+    }
     default: c.report("warning", diagnostic("unknownCommand")`Unknown command ${line.trim()}`); return { kind: "unknown", raw: line.trim() };
   }
 }
@@ -146,6 +168,7 @@ function parseHeaderLine(line: string, h: PassageHeader, c: Ctx) {
   switch (word) {
     case "npc": if (parts.length === 1) h.npc = parts[0]; else c.report("error", diagnostic("npcArguments")`@npc takes one id: ${line.trim()}`); break;
     case "overlay": h.overlay = true; break;
+    case "window": h.window = true; break;
     case "once": h.once = true; break;
     case "when": h.when = exprRef(rest); break;
     case "ready_when": h.readyWhen = exprRef(rest); break;

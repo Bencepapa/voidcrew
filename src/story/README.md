@@ -35,9 +35,38 @@ the normal dialogue window, otherwise the old library/shop path runs unchanged. 
 | `level_exit` | map id | the party takes a gate or stairs off a map |
 | `map_entered` | map id | a map is arrived on (any way: lift, gate, stairs, boarding) |
 | `chapter_start` | none | raised by the engine for every started chapter |
+| `area_entered` | `map:zone` | the party enters a named sound zone (`acoustics`) |
+| `door_opened` | door id (or `x,y`) | a door changes from shut to open |
+| `terminal_used` | terminal id | a terminal screen is shown |
+| `member_down` | crew id | a crewmate goes from standing to 0 HP |
+| `hp_low` | crew id | a crewmate crosses below 25% of max HP (once per crossing) |
+| `time` | play minutes | each new game minute (the game clock pauses with the editor and the pause windows) |
 
-Use them as `@on enemy_dead tyrant` in an `[on]` or `[banter]` passage (the argument is optional). `[on]` text goes to the game log; a banter line
-is shown as `NAME: text` with its optional reply after the delay.
+Use them as `@on enemy_dead tyrant` in an `[on]` or `[banter]` passage (the argument is optional). Each game event fires once per transition,
+not every frame. `[on]` text goes to the game log; a banter line is shown as `NAME: text` with its optional reply after the delay.
+The game has no resting, so there is no `rest` event.
+
+### `@window` event windows
+
+An `[on]` passage with an `@window` header line opens a dialogue window with its text and `[[choices]]` instead of only logging it.
+If a fight, a shop, another dialogue or a cutscene (lift, gate, stairs) is on, the window waits for the next calm moment. Without
+`@window` an `[on]` passage behaves as before.
+
+## Crew commands (step 2)
+
+| Command | Meaning |
+|---|---|
+| `@stat <who> <STAT> +N\|-N [10m]` | change HP or EN (MP/MANA/ENERGY are names for EN) of a crew id, `active` (the party) or `all` (the world's crew). `10m` = ten game minutes, then the change is reversed. |
+| `@party join <who>` / `@party leave <who>` | move a crew member into or out of the four party slots. Leaving benches the member (stats and equipment are kept); the party is never empty. The membership is saved with the game (`Meta.party`), and the HUD, combat and `party()` follow it. |
+| `@roll <who> <STAT> <target> -> SuccessPassage \| FailPassage` | a check against an existing crew stat: `d20 + floor(stat / 5) >= target` (the formula lives in `src/game/story/storyCrew.ts`). It branches like `@goto`. The log gets one short line (`HP check: 14 / 12 – success`); the Debug panel's Story section can switch to success/failure only. |
+| `stat(who, STAT)` | in a condition: the crew member's HP or EN. |
+| `party(who)` | in a condition: whether the member is in the active party (follows join/leave). |
+
+Unknown stats or crew ids are checker errors. The story preview (Dialogue panel) can set stats, force a roll's success/failure or leave it
+random, and fire an event by hand.
+
+The dice formula: no external ruleset is bundled in this repo, so `@roll` uses `d20 + floor(stat / 5) >= target`; `statModifier`,
+`rollD20` and `resolveCheck` in `src/game/story/storyCrew.ts` are the single source. Tests and the preview inject the RNG.
 
 ## Saving
 

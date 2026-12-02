@@ -1,6 +1,7 @@
 // Applying the engine's Effect[] to the game, in the order the engine returned them.
 // The target is injected (the live one is in storyRuntime.ts) so the order and the routing stay testable.
 import type { Effect } from "./storyEngine";
+import type { StoryStat } from "./storyCrew";
 import type { QuestState } from "./state";
 
 export interface StoryEffectTarget {
@@ -21,6 +22,11 @@ export interface StoryEffectTarget {
   chapterBlocked(chapter: string): void;
   questChanged(id: string, state: QuestState): void;
   emit(event: string, arg?: string): void;
+  stat(who: string, stat: StoryStat, delta: number, durationMs?: number): void;
+  partyJoin(who: string): void;
+  partyLeave(who: string): void;
+  roll(who: string, stat: StoryStat, roll: number, modifier: number, target: number, success: boolean): void;
+  window(file: string, passage: string, text: string, choices: { label: string }[], ended: boolean): void;
   error(effect: Extract<Effect, { kind: "error" }>): void;
 }
 
@@ -41,6 +47,11 @@ export function applyStoryEffects(effects: readonly Effect[], target: StoryEffec
       case "storyEnded": target.storyEnded(); break;
       case "chapterBlocked": target.chapterBlocked(e.chapter); break;
       case "emit": target.emit(e.event, e.arg); break;
+      case "stat": target.stat(e.who, e.stat, e.delta, e.durationMs); break;
+      case "partyJoin": target.partyJoin(e.who); break;
+      case "partyLeave": target.partyLeave(e.who); break;
+      case "roll": target.roll(e.who, e.stat, e.roll, e.modifier, e.target, e.success); break;
+      case "window": target.window(e.file, e.passage, e.text, e.choices, e.ended); break;
       case "error": target.error(e); break;
     }
   }

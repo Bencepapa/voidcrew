@@ -8,11 +8,26 @@ import {
 import { resolveTarget, type ExprRef, type QuestDef, type StoryBundle, type StoryCommand, type StoryFile, type StoryNode } from "./storyParse";
 import { withStoryDefaults } from "./storyStateDefaults";
 import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
+import { normalizeStat, resolveCheck, rollD20, statModifier, type StoryStat } from "./storyCrew";
+import { MAX_PARTY } from "../party";
 
 /** What the story needs to ask the game. */
 export interface StoryHost {
   has(item: string): number;
   party(id: string): boolean;
+  /** a crew member's stat (HP, EN); undefined when the id or stat is unknown */
+  stat?(who: string, name: string): number | undefined;
+  /** the party's crew ids, in slots (for @stat active and the party rules) */
+  activeCrew?(): readonly string[];
+  /** every known crew id of the world (for @stat all) */
+  allCrew?(): readonly string[];
+}
+
+export type RollOverride = "success" | "fail" | "random";
+export interface EngineOptions {
+  rng?: () => number;
+  /** the preview's override: force the outcome, or "random" to use the dice */
+  rollOverride?: RollOverride;
 }
 
 export type Effect =
@@ -33,6 +48,13 @@ export type Effect =
   /** a chapter was asked to end but no `@next` rule is true (or the target is unknown): it stays open */
   | { kind: "chapterBlocked"; chapter: string }
   | { kind: "storyEnded" }
+  /** a crewmate's stat change; `durationMs` (play time) makes it temporary */
+  | { kind: "stat"; who: string; stat: StoryStat; delta: number; durationMs?: number }
+  | { kind: "partyJoin" | "partyLeave"; who: string }
+  /** a stat check: the host logs the short line (or just success/fail, see storySettings.ts) */
+  | { kind: "roll"; who: string; stat: StoryStat; roll: number; modifier: number; target: number; success: boolean }
+  /** an `[on]` passage with `@window`: open a dialogue window with its text and choices */
+  | { kind: "window"; file: string; passage: string; text: string; choices: { label: string }[]; ended: boolean }
   | ({ kind: "error"; severity: "error" | "warning"; file?: string; passage?: string } & StoryDiagnostic);
 
 export interface DialogueView {
@@ -61,10 +83,16 @@ export class StoryEngine {
   private dlg: Dialogue | null = null;
   private pending: { target?: string } | null = null;
   private queue: { event: string; arg?: string }[] = [];
+  private deferred: { file: string; passage: string }[] = [];
+  private windowView: DialogueView | null = null;
+  private inWindow = false;
+  private windowOpen = false;
   private shopOpen = false;
   private cutsceneOn = false;
+  private combatOn = false;
+  private externalOn = false;
 
-  constructor(readonly bundle: StoryBundle, readonly host: StoryHost, state?: StoryState) {
+  constructor(readonly bundle: StoryBundle, readonly host: StoryHost, state?: StoryState, readonly options: EngineOptions = {}) {
     if (state) this.state = state;
   }
 
@@ -96,6 +124,10 @@ export class StoryEngine {
     this.dlg = null;
     this.pending = null;
     this.queue = [];
+    this.deferred = [];
+    this.windowView = null;
+    this.inWindow = false;
+    this.windowOpen = false;
   }
 
   snapshot(): StoryState { return JSON.parse(JSON.stringify(this.state)) as StoryState; }
@@ -108,7 +140,16 @@ export class StoryEngine {
 
   setShopOpen(on: boolean) { this.shopOpen = on; }
   setCutscene(on: boolean) { this.cutsceneOn = on; }
-  canSave(): boolean { return canSave({ dialogue: this.dlg !== null, shop: this.shopOpen, cutscene: this.cutsceneOn }); }
+  /** combat/aim on: an `@window` handler waits for it to end */
+  setCombat(on: boolean) { this.combatOn = on; }
+  /** an old (non-story) dialogue window is open: an `@window` handler waits for it too */
+  setExternal(on: boolean) { this.externalOn = on; }
+  canSave(): boolean { return canSave({ dialogue: this.dlg !== null || this.windowOpen, shop: this.shopOpen, cutscene: this.cutsceneOn }); }
+
+  /** A window that waited for a calm moment may open now; the effects are the host's to apply. */
+  resume(): Effect[] { const effects: Effect[] = []; this.settle(effects); return effects; }
+
+  private calm(): boolean { return !this.dlg && !this.windowOpen && !this.shopOpen && !this.cutsceneOn && !this.combatOn && !this.externalOn; }
 
   // ---- dialogue ----
 
@@ -138,7 +179,10 @@ export class StoryEngine {
   /** Start talking to an NPC. view is null when the NPC has no entry (silent). */
   talk(npc: string): StepResult {
     const effects: Effect[] = [];
-    if (this.dlg) this.dlg = null;
+    this.dlg = null;
+    this.windowView = null;
+    this.inWindow = false;
+    this.windowOpen = false;
     this.refreshQuests(effects);
     const entry = this.resolveEntry(npc);
     if (!entry) { this.settle(effects); return { view: null, effects }; }
@@ -149,6 +193,9 @@ export class StoryEngine {
   /** Test a passage directly, bypassing NPC entry selection. */
   testPassage(file: string, passage: string): StepResult {
     this.dlg = null;
+    this.windowView = null;
+    this.inWindow = false;
+    this.windowOpen = false;
     const target = this.bundle.files[file]?.passages[passage];
     if (!target) return { view: null, effects: [] };
     const effects = this.refreshQuests();
@@ -157,20 +204,25 @@ export class StoryEngine {
 
   /** Follow choice `index` of the running dialogue (no dialogue or a bad index: nothing happens). */
   choose(index: number): StepResult {
-    if (!this.dlg) return { view: null, effects: [] };
+    if (!this.dlg) return { view: this.windowView, effects: [] };
     const c = this.dlg.choices[index];
     if (!c) return { view: this.dlg.view, effects: [] };
     const effects: Effect[] = [];
     this.refreshQuests(effects);
-    return this.step(this.dlg.npc, c.file, c.passage, effects);
+    const result = this.step(this.dlg.npc, c.file, c.passage, effects);
+    if (this.inWindow) this.windowView = result.view;
+    return result;
   }
 
-  currentView(): DialogueView | null { return this.dlg?.view ?? null; }
+  currentView(): DialogueView | null { return this.windowView ?? this.dlg?.view ?? null; }
 
-  /** The host closed the dialogue (Esc, walking away): a chapter close that waited for it happens now. */
+  /** The host closed the dialogue/window (Esc, walking away): a chapter close that waited for it happens now. */
   endDialogue(): Effect[] {
     const effects: Effect[] = [];
     this.dlg = null;
+    this.windowView = null;
+    this.inWindow = false;
+    this.windowOpen = false;
     this.settle(effects);
     return effects;
   }
@@ -187,6 +239,10 @@ export class StoryEngine {
       ended: run.ended || run.choices.length === 0,
     };
     this.dlg = view.ended ? null : { npc, choices: run.choices, view };
+    if (this.inWindow) {
+      this.windowView = view;
+      this.windowOpen = true;
+    }
     this.settle(effects);
     return { view, effects };
   }
@@ -258,7 +314,12 @@ export class StoryEngine {
       this.refreshQuests(effects);
       const ev = this.queue.shift();
       if (ev) { this.processEvent(ev.event, ev.arg, effects); continue; }
-      if (this.pending && !this.dlg) {
+      if (this.calm() && this.deferred.length) {
+        const d = this.deferred.shift()!;
+        this.openWindow(d.file, d.passage, effects);
+        continue;
+      }
+      if (this.pending && !this.dlg && !this.windowOpen) {
         const p = this.pending;
         this.pending = null;
         this.performClose(p.target, effects);
@@ -268,6 +329,7 @@ export class StoryEngine {
     }
     effects.push(this.err(diagnostic("storyLoop")`Story loop did not settle (events or chapters keep triggering each other)`));
     this.queue = [];
+    this.deferred = [];
     this.pending = null;
   }
 
@@ -293,6 +355,12 @@ export class StoryEngine {
       const key = passageKey(c.file.id, c.name);
       if (p.header.once && this.state.once.includes(key)) continue;
       if (!this.guard(p.header.when, c.file.id)) continue;
+      if (p.header.window && p.tags.includes("on")) {
+        if (!this.calm()) { this.deferred.push({ file: c.file.id, passage: c.name }); continue; }
+        if (p.header.once) this.state = markOnce(this.state, key);
+        this.openWindow(c.file.id, c.name, effects);
+        continue;
+      }
       if (p.header.once) this.state = markOnce(this.state, key);
       const text = this.runText(c.file.id, c.name, effects);
       if (p.tags.includes("banter")) {
@@ -300,6 +368,27 @@ export class StoryEngine {
         effects.push({ kind: "banter", file: c.file.id, passage: c.name, speaker: p.header.speaker, text, reply: this.findReply(c.file, p.header.reply, effects) });
       } else if (text) effects.push({ kind: "text", file: c.file.id, passage: c.name, text });
     }
+  }
+
+  /** An `[on]` window: run the passage as a dialogue and tell the host to show it. */
+  private openWindow(file: string, passage: string, effects: Effect[]) {
+    const p = this.bundle.files[file]?.passages[passage];
+    if (!p) { effects.push(this.err(diagnostic("missingRuntimePassage")`No passage "${passage}"`, file)); return; }
+    this.inWindow = true;
+    this.windowOpen = true;
+    const run = this.newRun(effects, file, passage);
+    this.runPassage(file, passage, run);
+    const view: DialogueView = {
+      npc: p.header.speaker ?? "",
+      file: run.cur.file,
+      passage: run.cur.passage,
+      text: run.text.join("\n").replace(/^\s*\n/, "").trim(),
+      choices: run.choices.map(c => ({ label: c.label })),
+      ended: run.ended || run.choices.length === 0,
+    };
+    this.windowView = view;
+    this.dlg = view.ended ? null : { npc: view.npc, choices: run.choices, view };
+    effects.push({ kind: "window", file: view.file, passage: view.passage, text: view.text, choices: view.choices, ended: view.ended });
   }
 
   private findReply(f: StoryFile, reply: { id: string; delayMs: number } | undefined, effects: Effect[]) {
@@ -433,6 +522,9 @@ export class StoryEngine {
         run.depth--;
         return true;
       }
+      case "stat": this.execStat(cmd, fileId, passage, eff); break;
+      case "party": this.execParty(cmd, fileId, passage, eff); break;
+      case "roll": return this.execRoll(cmd, fileId, passage, run);
       case "set": this.execSet(cmd, fileId, passage, eff); break;
       case "unknown": eff.push(this.err(diagnostic("unknownCommand")`Unknown command ${cmd.raw}`, fileId, passage, "warning")); break;
     }
@@ -453,6 +545,54 @@ export class StoryEngine {
     else eff.push(this.err(r.error, fileId, passage));
   }
 
+  private execStat(cmd: Extract<StoryCommand, { kind: "stat" }>, fileId: string, passage: string, eff: Effect[]) {
+    const stat = normalizeStat(cmd.stat);
+    if (!stat) { eff.push(this.err(diagnostic("statUnknown")`Unknown stat "${cmd.stat}": the crew has HP and EN`, fileId, passage)); return; }
+    const targets = cmd.who === "active"
+      ? [...(this.host.activeCrew?.() ?? [])]
+      : cmd.who === "all"
+        ? [...(this.host.allCrew?.() ?? [])]
+        : [cmd.who];
+    if (!targets.length) { eff.push(this.err(diagnostic("statNoCrew")`@stat ${cmd.who}: no crew member matches`, fileId, passage, "warning")); return; }
+    for (const who of targets) eff.push({ kind: "stat", who, stat, delta: cmd.delta, ...(cmd.durationMs !== undefined ? { durationMs: cmd.durationMs } : {}) });
+  }
+
+  private execParty(cmd: Extract<StoryCommand, { kind: "party" }>, fileId: string, passage: string, eff: Effect[]) {
+    const active = [...(this.host.activeCrew?.() ?? [])];
+    const member = this.host.party(cmd.who);
+    if (cmd.action === "join") {
+      if (member) { eff.push(this.err(diagnostic("partyAlready")`@party join ${cmd.who}: already in the party`, fileId, passage, "warning")); return; }
+      if (active.length >= MAX_PARTY) { eff.push(this.err(diagnostic("partyFull")`@party join ${cmd.who}: the party is full`, fileId, passage)); return; }
+      eff.push({ kind: "partyJoin", who: cmd.who });
+      return;
+    }
+    if (!member) { eff.push(this.err(diagnostic("partyNotMember")`@party leave ${cmd.who}: not in the party`, fileId, passage, "warning")); return; }
+    if (active.length <= 1) { eff.push(this.err(diagnostic("partyLast")`@party leave ${cmd.who}: the party must not be empty`, fileId, passage)); return; }
+    eff.push({ kind: "partyLeave", who: cmd.who });
+  }
+
+  /** The check branches like @goto. A bad stat or crew member is an effect (the checker reports the syntax). */
+  private execRoll(cmd: Extract<StoryCommand, { kind: "roll" }>, fileId: string, passage: string, run: Run): boolean {
+    const stat = normalizeStat(cmd.stat);
+    if (!stat) { run.effects.push(this.err(diagnostic("statUnknown")`Unknown stat "${cmd.stat}": the crew has HP and EN`, fileId, passage)); return false; }
+    const value = this.host.stat?.(cmd.who, stat);
+    if (value === undefined) { run.effects.push(this.err(diagnostic("rollCharacter")`@roll: no crew member "${cmd.who}"`, fileId, passage)); return false; }
+    const override = this.options.rollOverride ?? "random";
+    const rng = this.options.rng ?? Math.random;
+    const roll = override === "success" ? 20 : override === "fail" ? 1 : rollD20(rng);
+    const modifier = statModifier(value);
+    const success = override === "success" ? true : override === "fail" ? false : resolveCheck(roll, value, cmd.target);
+    run.effects.push({ kind: "roll", who: cmd.who, stat, roll, modifier, target: cmd.target, success });
+    const t = resolveTarget(this.bundle, fileId, success ? cmd.success : cmd.fail);
+    if (!t) { run.effects.push(this.err(diagnostic("rollTarget")`@roll target "${success ? cmd.success : cmd.fail}" does not exist`, fileId, passage)); return false; }
+    if (run.depth >= MAX_GOTO_DEPTH) { run.effects.push(this.err(diagnostic("gotoDepth")`@goto chain too deep`, fileId, passage)); return true; }
+    run.choices = [];
+    run.depth++;
+    this.runPassage(t.file, t.passage, run);
+    run.depth--;
+    return true;
+  }
+
   // ---- helpers ----
 
   private owner(f: StoryFile): VarOwner { return { fileId: f.id, kind: f.kind, returns: f.returns }; }
@@ -464,6 +604,10 @@ export class StoryEngine {
       has: item => this.host.has(item),
       quest: id => questState(this.state, id),
       party: id => this.host.party(id),
+      stat: (who, name) => {
+        const stat = normalizeStat(name);
+        return stat ? this.host.stat?.(who, stat) ?? 0 : 0;
+      },
       chapter: () => this.state.chapter ?? "",
       visited: p => {
         const t = resolveTarget(this.bundle, fileId, p);

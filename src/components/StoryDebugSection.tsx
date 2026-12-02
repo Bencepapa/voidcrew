@@ -4,6 +4,7 @@ import type { Effect } from "../game/story/storyEngine";
 import { removeItem } from "../game/inventory";
 import { changeInventory, haulOf } from "../game/inventoryStore";
 import { storyDebug, storyDebugSetQuest, storyDebugSetVar, storyJumpToChapter, storyReset, storySave, useStoryRevision } from "../game/story/storyRuntime";
+import { setStoryRollVerbose, useStoryRollVerbose } from "../game/story/storySettings";
 import { t } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
 
@@ -60,6 +61,7 @@ function VarGroup({ title, scope, vars }: { title: string; scope: string; vars: 
 // passage, a jump to any chapter, and the last effects the engine returned.
 export function StoryDebugSection() {
   useStoryRevision();
+  const verboseRolls = useStoryRollVerbose();
   const d = storyDebug();
   const [target, setTarget] = useState("");
   if (!d) return null;
@@ -81,6 +83,10 @@ export function StoryDebugSection() {
       <button type="button" disabled={!jump} onClick={() => storyJumpToChapter(jump)}
         className="text-[11px] border border-neutral-600 rounded-sm px-2 py-0.5 hover:bg-neutral-800">{t("debug.storyJumpGo")}</button>
     </div>
+    <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+      <input type="checkbox" {...searchAnchor("debug.story.rollVerbose")} checked={verboseRolls} onChange={(e) => setStoryRollVerbose(e.target.checked)}/>
+      {t("debug.storyRollVerbose")}
+    </label>
     <button type="button" {...searchAnchor("debug.story.restart")} onClick={restartStory} title={t("debug.storyRestartTip")}
       className="self-start text-[11px] border border-amber-700 text-amber-200 rounded-sm px-2 py-0.5 hover:bg-neutral-800">{t("debug.storyRestart")}</button>
     <VarGroup title={t("debug.storyCampaignVars")} scope="campaign" vars={state.campaign}/>
