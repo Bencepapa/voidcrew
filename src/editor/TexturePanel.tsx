@@ -1,3 +1,5 @@
+import { bundledTextures } from "../game/sharedBuiltins";
+import { nameFromUpload } from "./uploadName";
 // The Assets window's texture editing: the settings of one shared texture (a local draft of a new one, or of a
 // published one), the controls of its channel cards, and the yellow "unsaved changes" bar with Publish and Discard.
 
@@ -8,16 +10,16 @@ import type { WorldId } from "../game/worlds";
 import { StorageFullError } from "./idb";
 import { hasAlpha, validatePng, type TransparencySource } from "./imageTools";
 import { SharedLoginForm, sharedConfigured, sharedToken, useSharedAuth } from "./sharedAuth";
-import { deleteSharedTexture, publishDrafts } from "./sharedTextures";
-import { discardImageDraft, useImageDrafts } from "./sharedImages";
-import { discardPropDraft, usePropDrafts } from "./sharedProps";
+import { publishDrafts } from "./sharedTextures";
+import { useImageDrafts } from "./sharedImages";
+import { usePropDrafts } from "./sharedProps";
 import { useDialogueDrafts } from "./dialogueDrafts";
 import { useShopDrafts } from "./shopDrafts";
-import { discardDoorDraft, useDoorDrafts } from "./sharedDoorTypes";
+import { useDoorDrafts } from "./sharedDoorTypes";
 import { draftById, draftCounts, draftId, discardDraft, isPropTexture, MAP_KEYS, saveDraft, useDrafts, type MapKey, type MapMode, type SurfaceKind, type TextureDraft } from "./textureDrafts";
 import type { TextureTuning } from "../render/textureTuning";
 import { TEXTURE_MODES, type ChannelEditor } from "./channelEditor";
-import { catalogLabel, convertLegacy, ensureDraft, mapUses, sharedInfo, textureStatus, useTextureVersion } from "./textureLibrary";
+import { convertLegacy, ensureDraft, sharedInfo, textureStatus, useTextureVersion } from "./textureLibrary";
 
 const small = "rounded border border-neutral-500 bg-neutral-800 px-2 py-1 text-xs hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-neutral-700 disabled:opacity-50";
 const rowKey = (k: MapKey) => ("assetManager.row." + k) as Key;
@@ -76,6 +78,7 @@ export function useTextureEditor(id: string, onError: (message: string) => void,
         d.maps[key] = { mode: "uploaded", blob };
         if (key === "depth") d.aiDepth = false;
         if (key === "diffuse") {
+          if (d.baseRev === 0) d.name = nameFromUpload(d.name, file.name, 60, ["New texture", "Új textúra"]);
           d.diffuseAlpha = alpha;
           if (alpha) d.transparency.source = "alpha";
           else if (d.transparency.source === "alpha") d.transparency.source = "none";
@@ -121,24 +124,14 @@ export function TextureFields({ editor, embedded = false }: { editor: TextureEdi
   const nameTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { setNameText(view?.name ?? ""); }, [id, view?.name]);
   useEffect(() => () => clearTimeout(nameTimer.current), [id]);
-  const [deleting, setDeleting] = useState(false);
 
   async function convert() {
     try { onSelect(await convertLegacy(id)); } catch (error) { onError(errorText(error)); }
   }
-  async function remove() {
-    const name = view?.name || catalogLabel(id);
-    const used = mapUses(id);
-    if (!window.confirm(t("assetManager.confirmDeleteShared", { name }) + (used ? "\n\n" + t("assetManager.confirmDeleteUsed") : ""))) return;
-    setDeleting(true);
-    try { await deleteSharedTexture(id); onError(t("assetManager.deleted", { name })); } catch (error) { onError(errorText(error)); }
-    finally { setDeleting(false); }
-  }
-  const deleteButton = (status === "shared" || status === "changed" || status === "legacy") && <button className={small + " self-start"} disabled={deleting} onClick={() => void remove()}>{t("assetManager.deleteShared")}</button>;
-
+  if (status === "builtin" && Object.hasOwn(bundledTextures, id)) return <p className="text-xs text-neutral-300">{t("assetManager.statusShared", { rev: bundledTextures[id].rev })}</p>;
   if (status === "builtin") return <p className="my-1 flex items-center gap-1 text-xs text-neutral-300"><Lock size={14} aria-hidden="true"/>{t("assetManager.builtinHint")}</p>;
   if (status === "legacy") return <div className="my-1 flex flex-col gap-2 text-xs text-neutral-300"><p>{t("assetManager.legacyHint")}</p>
-    <button className={small + " self-start"} onClick={() => void convert()}>{t("assetManager.convertLegacy")}</button>{deleteButton}</div>;
+    <button className={small + " self-start"} onClick={() => void convert()}>{t("assetManager.convertLegacy")}</button></div>;
   if (!view) return null;
 
   const isNew = status === "new";
@@ -184,10 +177,6 @@ export function TextureFields({ editor, embedded = false }: { editor: TextureEdi
         <label><input type="radio" name={"tr-" + id} checked={view.transparency.source === "none"} onChange={() => setSource("none")}/> {t("assetManager.tr.none")}</label>
       </div>
     </fieldset>
-    {!embedded && <div className="flex flex-wrap gap-2">
-      {draft && <button className={small} onClick={() => { if (!isNew || window.confirm(t("assetManager.confirmDeleteDraft"))) void discardDraft(draft.uuid); }}>{isNew ? t("assetManager.deleteDraft") : t("assetManager.discardChanges")}</button>}
-      {deleteButton}
-    </div>}
   </div>;
 }
 
@@ -206,8 +195,8 @@ export function UnsavedBar({ onError }: { onError: (message: string) => void }) 
   const dialogueDrafts = useDialogueDrafts();
   const shopDrafts = useShopDrafts();
   const modelDrafts = [
-    ...propDrafts.map(draft => ({ ...draft, sample: "prop", discard: discardPropDraft })),
-    ...doorDrafts.map(draft => ({ ...draft, sample: "door", discard: discardDoorDraft })),
+    ...propDrafts.map(draft => ({ ...draft, sample: "prop" })),
+    ...doorDrafts.map(draft => ({ ...draft, sample: "door" })),
   ];
   useSharedAuth();
   const [busy, setBusy] = useState(false);
@@ -244,8 +233,7 @@ export function UnsavedBar({ onError }: { onError: (message: string) => void }) 
           onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: d.type === "decal" ? "prop" : d.type === "sky" ? "sky" : "still", id: d.id } }))}>
           {d.name || t("assetManager.untitled")}{d.png ? "" : " · " + t("assetManager.image.emptyDraft")}
         </button>
-        <button type="button" className="border-l border-yellow-500/70 px-1.5 py-0.5 hover:bg-red-900/60" aria-label={t("assetManager.discard")} title={t("assetManager.discard")}
-          onClick={() => { if (d.png || window.confirm(t("assetManager.image.discardEmpty"))) void discardImageDraft(d.id); }}>×</button>
+
       </span>)}
     </span>}
     {modelDrafts.length > 0 && <span className="flex basis-full flex-wrap items-center gap-1">
@@ -254,11 +242,7 @@ export function UnsavedBar({ onError }: { onError: (message: string) => void }) 
           onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: draft.sample, id: draft.id } }))}>
           {draft.definition.name || t("assetManager.untitled")}
         </button>
-        <button type="button" className="border-l border-yellow-500/70 px-1.5 py-0.5 hover:bg-red-900/60" aria-label={t("assetManager.discard")}
-          onClick={async () => {
-            if (!window.confirm(t("assetManager.image.discardConfirm", { name: draft.definition.name || t("assetManager.untitled") }))) return;
-            try { await draft.discard(draft.id); } catch (error) { onError(errorText(error)); }
-          }}>×</button>
+
       </span>)}
     </span>}
     {drafts.length > 0 && message && <span className="text-yellow-200/80">{message}</span>}

@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 // The texture registry as the Assets window sees it: the built-in sets (read
 // only), the published shared textures (a baseline from the store), and the
 // local drafts laid over them. Everything ends up in TEXTURE_SETS, so the
@@ -309,7 +310,7 @@ export function setSharedTextures(world: WorldId, list: SharedInfo[]) {
   // (a bundled texture is complete: `pull:shared` baked its transparency and Auto maps into the files, in whatever
   // real format (png / webp) the catalog names. It never gets an info here, so it is never tracked for upgradeShared
   // and nothing is derived or downloaded for it. fileUrls below is only for the store's revisions, which stay png.)
-  list = list.filter(({ id }) => !Object.hasOwn(bundledTextures, id));
+  list = list.filter(({ id }) => !Object.hasOwn(bundledTextures, id) && !assetIsRetired({ kind: "texture", world, id }));
   const prefix = world + "_shared_";
   const keep = new Set(list.map(i => i.id));
   for (const id of [...infos.keys()]) {
@@ -336,6 +337,18 @@ export function installSharedTexture(info: SharedInfo) {
 
 // the published textures of one world as they are registered now (a publish or a delete patches this list)
 export const sharedInfos = (world: WorldId): SharedInfo[] => [...infos.values()].filter(row => row.world === world);
+
+subscribeAssetRetirements(() => {
+  for (const world of ["fantasy", "scifi"] as const) {
+    for (const id of Object.keys(bundledTextures)) {
+      if (assetIsRetired({ kind: "texture", world, id })) {
+        delete registry[id];
+        setSharedTuning(id, undefined);
+      }
+    }
+    setSharedTextures(world, sharedInfos(world));
+  }
+});
 
 // ---- the Auto maps and the transparency of a published texture are made on this side ----
 //

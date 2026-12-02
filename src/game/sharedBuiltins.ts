@@ -23,3 +23,8 @@ export const bundledDefinitions = (catalog as { definitions?: unknown }).definit
   Record<"prop" | "door" | "actor", Record<string, BundledDefinition>> ?? { prop: {}, door: {}, actor: {} };
 export const bundledImages = (catalog.images ?? {}) as Record<string, BundledImageEntry>;
 export const bundledSounds = (catalog as typeof catalog & { sounds?: Record<string, BundledDefinition> }).sounds ?? {};
+
+export const bundledDialogueRevisions = (catalog as { dialogues?: Record<string, number> }).dialogues ?? {};
+export const bundledShopRevisions = (catalog as { shops?: Record<string, number> }).shops ?? {};
+
+export const bundledAssetRetirements = (catalog as { retiredAssets?: string[] }).retiredAssets ?? [];

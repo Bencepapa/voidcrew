@@ -6,19 +6,14 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { t, type Key } from "../i18n";
 import { AiBadge, AiDepthControls } from "./AiDepthControls";
-import { aiChannelOf, canDeriveNormal, normalPixelsFromDepth, type ChannelEditor } from "./channelEditor";
-import { decode, encode } from "./imageTools";
+import { aiChannelOf, canDeriveNormal, type ChannelEditor } from "./channelEditor";
+import { normalBlobFromDepth } from "./imageChannelFiles";
+export { normalBlobFromDepth } from "./imageChannelFiles";
 import type { MapKey, MapMode } from "./textureDrafts";
 
 const small = "rounded border border-neutral-500 bg-neutral-800 px-2 py-1 text-xs hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-neutral-700 disabled:opacity-50";
 const rowKey = (k: MapKey) => ("assetManager.row." + k) as Key;
 const modeKey = (m: MapMode) => ("assetManager.mode." + m) as Key;
-
-// the normal map made from a depth map's PNG (what "Normal from depth" stores as an uploaded normal)
-export async function normalBlobFromDepth(depth: Blob): Promise<Blob> {
-  const image = await decode(depth);
-  return encode(new ImageData(normalPixelsFromDepth(image) as Uint8ClampedArray<ArrayBuffer>, image.width, image.height));
-}
 
 // an object URL of a Blob (made when it changes, revoked after); "" for none: the thumbnail of a draft's map
 export function useBlobUrl(blob?: Blob | null): string {
@@ -43,6 +38,8 @@ export function ChannelControls({ editor, channel, onAiRunning }: {
   const slot = view.slot(channel);
   const required = channel === "diffuse";
   const modes = editor.modes(channel);
+  const accept = typeof editor.accept === "function" ? editor.accept(channel) : editor.accept;
+  const fileLabel = editor.fileLabel?.(channel) ?? t("assetManager.chooseFileFor", { map: t(rowKey(channel)) });
 
   async function normalFromDepth() {
     try {
@@ -59,7 +56,7 @@ export function ChannelControls({ editor, channel, onAiRunning }: {
     <div className="flex flex-wrap gap-1">
       <button className={small} onClick={() => input.current?.click()}>{t("assetManager.chooseFile")}</button>
       {(slot.has || (modes.includes("none") && slot.mode !== "none")) &&<button className={small} onClick={() => void editor.remove(channel)}>{t("assetManager.remove")}</button>}
-      <input ref={input} type="file" accept={editor.accept ?? "image/png"} className="sr-only" aria-label={t("assetManager.chooseFileFor", { map: t(rowKey(channel)) })} onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void editor.chooseFile(channel, f); }}/>
+      <input ref={input} type="file" accept={accept ?? "image/png"} className="sr-only" aria-label={fileLabel} onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void editor.chooseFile(channel, f); }}/>
     </div>
     {channel === "normal" && canDeriveNormal(editor) &&
       <button className={small + " self-start"} disabled={editor.busy} title={t("assetManager.normalFromDepthHint")} onClick={() => void normalFromDepth()}>{t("assetManager.normalFromDepth")}</button>}

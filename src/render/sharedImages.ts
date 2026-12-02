@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
 import { useSyncExternalStore } from "react";
 import type { WorldId } from "../game/worlds";
 import { bundledImages } from "../game/sharedBuiltins";
@@ -28,6 +29,10 @@ export interface SharedImage {
   url: string;
   // a decal's own normal map (absent: the game makes one from the picture's brightness)
   normalUrl?: string;
+  depthUrl?: string;
+  normalAuto?: boolean;
+  depthAuto?: boolean;
+  aiDepth?: boolean;
   pickup?: PickupAppearance & { depthUrl: string; normalUrl: string };
 }
 
@@ -81,11 +86,16 @@ export function onSharedDecalsChanged(listener: (ids: ReadonlySet<string>) => vo
 }
 
 export function setSharedImages(world: WorldId, images: SharedImage[]) {
-  images = images.filter(image => !Object.hasOwn(bundledImages, image.id));
-  const before = worlds.get(world) ?? [];
-  if (JSON.stringify(before) === JSON.stringify(images)) return;
-  worlds.set(world, images);
-  snapshot = [...builtins, ...[...worlds.values()].flat()];
+  const before = snapshot.filter(image => image.world === world);
+  const remote = images.filter(image => !assetIsRetired({ kind: image.type, world, id: image.id }));
+  worlds.set(world, remote);
+  const remoteIds = new Set(remote.map(image => image.id));
+  const bundled = builtins.filter(image => image.world === world && !remoteIds.has(image.id)
+    && !assetIsRetired({ kind: image.type, world, id: image.id }));
+  const next = [...bundled, ...remote];
+  if (JSON.stringify(before) === JSON.stringify(next)) return;
+  snapshot = [...snapshot.filter(image => image.world !== world), ...next];
+  images = next;
   const pickups = (list: SharedImage[]) => new Map(list.filter(image =>
     image.type === "item" && image.pickup && isSharedPickupId(image.id)).map(image => [image.id, image]));
   const oldPickups = pickups(before);
@@ -106,3 +116,7 @@ export function setSharedImages(world: WorldId, images: SharedImage[]) {
   const changed = new Set([...oldDecals.keys(), ...newDecals.keys()].filter(id => oldDecals.get(id) !== newDecals.get(id)));
   if (changed.size) for (const listener of decalListeners) listener(changed);
 }
+
+subscribeAssetRetirements(() => {
+  for (const world of ["fantasy", "scifi"] as const) setSharedImages(world, worlds.get(world) ?? []);
+});

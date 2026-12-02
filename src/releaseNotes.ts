@@ -15,6 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 9,
+    date: "2026-12-02",
+    items: [
+      { title: "Eszközök törlése", text: "Az Eszközkezelőből törölheted a helyi piszkozatokat és a közzétett eszközöket, az ismert hivatkozások ellenőrzése után." },
+      { title: "Képcsatornák", text: "A képes eszközök közös szín-, mélység- és normáltérkép-szerkesztőt kaptak, a matrica mélysége pedig a megvilágításhoz használt normáltérképet alakítja." },
+      { title: "Matrica fájlból", text: "A pályaszerkesztő matricaválasztójából közvetlenül indíthatsz új matricát egy képfájllal." },
+      { title: "Név a fájlból", text: "Feltöltéskor a névtelen textúrák és hangok a fájl nevét kapják." },
+      { title: "Eszköztulajdonságok sorrendje", text: "A képek, textúrák és hangok szerkesztésénél a név és a kategória a fájlmezők előtt található." },
+    ],
+  },
+  {
     version: 8,
     date: "2026-12-02",
     items: [

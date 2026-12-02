@@ -1,3 +1,5 @@
+import { AssetDeleteControls } from "./AssetDeleteControls";
+import { bundledShopRevisions } from "../game/sharedBuiltins";
 // The "Shops" category of the Asset Manager: the bundled and shared shops (read-only, with a local copy to edit) and the
 // local drafts (autosaved in IndexedDB, layered into the shop catalog so they play at once), the stock table with live
 // prices, a problems list, Publish to the shared store, and a .json import/export.
@@ -158,12 +160,6 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
     if (!current?.base) return;
     try { await saveShopDraft(draftFromShop(current.base)); onError(""); } catch (e) { onError(message(e)); }
   }
-  async function remove() {
-    if (!draft) return;
-    const text = current?.base ? t("shopEditor.confirmRevert", { name: draft.name || draft.id, source: t(`shopEditor.source.${baseSource}`) }) : t("shopEditor.confirmDelete", { name: draft.name || draft.id });
-    if (!window.confirm(text)) return;
-    try { await deleteShopDraft(draft.id); onError(""); } catch (e) { onError(message(e)); }
-  }
   function startPublish() {
     if (!draft) return;
     if (hasErrors(problems)) { onError(t("shopEditor.fixFirst")); return; }
@@ -299,7 +295,7 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
         <div className="flex flex-wrap gap-2">
           {draft && <button type="button" className={button} title={t("shopEditor.publishHint")} disabled={!sharedConfigured} onClick={startPublish}>{t("shopEditor.publish")}</button>}
           <button type="button" className={button} title={t("shopEditor.exportHint")} onClick={() => download(`${view.id}.json`, shopToJson(shopFromDraft(view)))}>{t("shopEditor.export")}</button>
-          {draft && <button type="button" className={button} onClick={() => void remove()}>{t(current.base ? "shopEditor.revert" : "shopEditor.delete")}</button>}
+
         </div>
         <details open className="rounded border border-neutral-800 p-2">
           <summary className="cursor-pointer font-semibold">{t("shopEditor.problems")} ({problems.length})</summary>
@@ -308,6 +304,9 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
           </ul> : <p className="mt-1 text-xs text-emerald-300">{t("shopEditor.noProblems")}</p>}
         </details>
       </>}
+      {current && <AssetDeleteControls key={current.id} target={{ kind: "shop", id: current.id }} name={current.name}
+        removeDraft={draft ? () => deleteShopDraft(draft.id) : undefined}
+        published={shared.has(current.id) || Object.hasOwn(bundledShopRevisions, current.id)} onError={onError} onNotice={onNotice}/>}
     </aside>
     {signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"
       onDone={() => { setSignIn(false); void publish(); }} onCancel={() => setSignIn(false)} onError={onError}/>}

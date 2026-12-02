@@ -1,3 +1,5 @@
+import { assetIsRetired } from "./assetRetirements";
+import { checkAssetPublication } from "./sharedAssetDeletion";
 // Dialogue libraries and shops in the shared store (world-independent, append-only, JSON only):
 //   common/dialogue/<id>/r<rev>/meta.json   { v, type, rev, definition: { name, twee } }
 //   common/shop/<id>/r<rev>/meta.json       { v, type, rev, definition: ShopDef }
@@ -29,7 +31,7 @@ async function readLatest<K extends CommonKind>(kind: K, id: string, folder: str
 async function loadAll<K extends CommonKind>(kind: K, init?: RequestInit, prefix = `${COMMON_FOLDER}/${kind}`, skip?: string): Promise<Map<string, Definition<K>>> {
   const folders = (await listSharedObjects(prefix, init)).filter(({ name }) => commonIdOk(name));
   const rows = await Promise.all(folders.map(async ({ name: id }) => {
-    if (id === skip) return;
+    if (id === skip || (kind !== "story" && assetIsRetired({ kind, id }))) return;
     const folder = `${prefix}/${id}`;
     const definition = await readLatest(kind, id, folder, await listSharedObjects(folder, init), init);
     if (definition) return [id, definition] as const;
@@ -40,6 +42,7 @@ async function loadAll<K extends CommonKind>(kind: K, init?: RequestInit, prefix
 async function publish(kind: CommonKind, id: string, definition: object) {
   if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
   if (!commonIdOk(id)) throw new Error(t("dialogue.publishBadId"));
+  await checkAssetPublication({ kind, id });
   const folder = commonFolder(kind, id);
   const rev = nextRevision(await listSharedObjects(folder));
   await sharedUpload(`/storage/v1/object/void-textures/${folder}/r${rev}/meta.json`, JSON.stringify(commonMeta(kind, rev, definition)), "application/json");
@@ -63,6 +66,8 @@ export async function loadSharedStories(world: WorldId, init?: RequestInit) {
   const rows = await loadAll("story", init, storyFolder(world));
   if (!init?.signal?.aborted && request === storyRequests.get(world)) setPublishedStorySources(world, storyRows(rows));
 }
+
+export const getSharedDialogueSources = () => [...dialogues.values()].filter(({ id }) => !assetIsRetired({ kind: "dialogue", id }));
 
 export async function loadSharedDialogues(init?: RequestInit) {
   if (!sharedConfigured) return;
@@ -91,6 +96,7 @@ export async function publishDialogue(id: string, name: string, twee: string, st
     if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
     if (!commonIdOk(id)) throw new Error(t("dialogue.publishBadId"));
     if (twee.length > MAX_TWEE_CHARS) throw new Error(t("story.fileTooLarge"));
+    await checkAssetPublication({ kind: "story", world: story.world, id });
     const prefix = storyFolder(story.world);
     const folder = `${prefix}/${id}`;
     const init = { cache: "no-store" } as const;

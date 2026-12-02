@@ -349,4 +349,4 @@ export function SharedLoginForm({auth, onSubmit}: {auth: SharedAuth; onSubmit: (
   );
 }
 
-if (typeof window !== "undefined") void restoreSession();
+if (typeof window !== "undefined" && sharedConfigured) void restoreSession();

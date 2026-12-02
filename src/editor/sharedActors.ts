@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { ACTOR_TYPES, type ActorType } from "../game/actors";
 import { ACTOR_ROW_ROLES, defaultActorView, sheetLayout, type ActorRowRole, type ActorView } from "../game/actorSheets";
@@ -195,6 +196,7 @@ function install(entries: Map<string, PublishedActor>) {
   const changed = new Set<string>();
   const revised = new Set<string>();
   for (const [id, entry] of entries) {
+    if (assetIsRetired({ kind: "actor", world: id.startsWith("fantasy_") ? "fantasy" : "scifi", id })) continue;
     if (catalog.get(id)?.base === entry.base) continue;
     if (catalog.has(id)) revised.add(id);
     const d = entry.definition;
@@ -250,6 +252,20 @@ export async function loadSharedActorsById(world: WorldId, ids: ReadonlySet<stri
   }, init, ids);
   if (!init?.signal?.aborted) install(rows);
 }
+
+subscribeAssetRetirements(() => {
+  const removed = new Set<string>();
+  for (const id of catalog.keys()) {
+    if (!assetIsRetired({ kind: "actor", world: id.startsWith("fantasy_") ? "fantasy" : "scifi", id })) continue;
+    catalog.delete(id);
+    delete ACTOR_TYPES[id];
+    removed.add(id);
+  }
+  if (!removed.size) return;
+  version++;
+  for (const listener of listeners) listener();
+  for (const listener of changeListeners) listener(removed, removed);
+});
 
 export async function publishActor(draft: ActorDraft) {
   if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));

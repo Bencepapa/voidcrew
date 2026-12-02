@@ -1,3 +1,4 @@
+import { retiredFile, type AssetKind } from "../src/editor/assetDeletionLogic";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { readBundleFiles, bundledTextureFiles } from "../src/game/bundleFiles";
@@ -30,6 +31,8 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const remove = (file: string) => fs.rmSync(full(file), { force: true });
   const catalogFile = "src/game/sharedBuiltins.json";
   const catalog = object(json(catalogFile));
+  const retired = new Set(names(catalog.retiredAssets));
+  const isRetired = (kind: AssetKind, id: string, owner?: WorldId) => retired.has(retiredFile({ kind, world: owner, id }));
   const builtin = await releaseBuiltins(stage);
   const portraitWorlds = new Map(worlds.flatMap(owner => crewOf(owner).map(({ id }) => [id, owner] as const)));
   // Both worlds use the renderer defaults and generic trim and effect textures.
@@ -83,7 +86,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     const files = readBundleFiles(m.files);
     const expected = new Set([id + path.extname(files.diffuse ?? "diffuse.png")]);
     if (m.hasNormal || m.type === "item") expected.add(id + ".normal" + path.extname(files.normal ?? "normal.png"));
-    if (m.type === "item") expected.add(id + ".depth" + path.extname(files.depth ?? "depth.png"));
+    if (m.type === "item" || m.hasDepth) expected.add(id + ".depth" + path.extname(files.depth ?? "depth.png"));
     for (const file of entry.files.keys()) entry.files.set(file, expected.has(path.basename(file)));
   }
   for (const [kind, entries] of Object.entries(definitions)) {
@@ -142,7 +145,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   ];
   const knownTextures = new Set(Object.keys(builtin.TEXTURE_SETS).filter(id => {
     const owner = assets.get("texture:" + id)?.world ?? worldOf(id);
-    return !owner || owner === world;
+    return !isRetired("texture", id, owner) && (!owner || owner === world);
   }));
   const maps: (ReleaseMap & { file: string; changed: boolean })[] = [];
   for (const owner of worlds) {
@@ -183,7 +186,14 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     const id = path.basename(file, ".twee");
     add({ kind: "story", id, world, data: read(file) }, [file], object(object(catalog.stories)[world])[id]);
   }
-  const candidates = [...assets.values()].map(asset => ({
+  const retiredKeys = new Set<string>();
+  for (const [key, { kind, id, world: owner }] of assets) {
+    const type = kind === "image" ? object(images[id]).type : kind;
+    if (typeof type !== "string") continue;
+    if ((type === "shop" || type === "dialogue") && !Object.hasOwn(object(catalog[type === "shop" ? "shops" : "dialogues"]), id)) continue;
+    if (isRetired(type as AssetKind, id, owner)) retiredKeys.add(key);
+  }
+  const candidates = [...assets.values()].filter(asset => !retiredKeys.has(assetKey(asset))).map(asset => ({
     ...asset, paths: [...asset.files.keys()].filter(file => file.startsWith("public/")),
   }));
   const closure = releaseClosure({
@@ -209,7 +219,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     if (!kept) remove(file);
   }
   function filter(entries: unknown, kind: string) {
-    return Object.fromEntries(Object.entries(object(entries)).filter(([id]) => closure.assets.has(assetKey({ kind, id }))));
+    return Object.fromEntries(Object.entries(object(entries)).filter(([id]) => !retiredKeys.has(assetKey({ kind, id })) && closure.assets.has(assetKey({ kind, id }))));
   }
   const keptTextures = filter(textures, "texture");
   for (const [id, metadata] of Object.entries(keptTextures)) {
@@ -231,12 +241,12 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   };
   write(catalogFile, rewritten);
   for (const [key, asset] of assets) {
-    const kept = closure.assets.has(key);
+    const kept = !retiredKeys.has(key) && closure.assets.has(key);
     let bytes = asset.metadataBytes;
     for (const [file, current] of asset.files) {
       const size = fs.statSync(full(file)).size;
       const isDepth = isDepthFile(file);
-      const fileKept = kept && (keepAll || (current && (!isDepth || closure.depth.has(key))));
+      const fileKept = kept && (keepAll || (current && (!isDepth || closure.depth.has(key) || (asset.kind === "image" && object(images[asset.id]).hasDepth === true))));
       if (isDepth) count("depth", file, fileKept, size);
       else if (fileKept === kept) bytes += size;
       else count("staleFile", file, false, size);

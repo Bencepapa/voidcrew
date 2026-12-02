@@ -1,3 +1,5 @@
+import { assetIsRetired } from "./assetRetirements";
+import { checkAssetPublication } from "./sharedAssetDeletion";
 import type { WorldId } from "../game/worlds";
 import { listSharedObjects, sharedAssetBase } from "./sharedTextures";
 import { sharedUpload } from "./sharedAuth";
@@ -14,6 +16,7 @@ export async function loadDefinitions<T>(world: WorldId, kind: Kind, read: (raw:
     ? [...only].map(id => ({ name: id.slice(`${world}_${kind}_`.length) }))
     : await listSharedObjects(prefix, init);
   const definitions = await Promise.all(rows.filter(({ name }) => uuidPattern.test(name)).map(async ({ name }) => {
+    if (assetIsRetired({ kind, world, id: `${world}_${kind}_${name}` })) return;
     const path = `${prefix}/${name}`;
     for (const revision of revisions(await listSharedObjects(path, init))) {
       const base = `${sharedAssetBase()}${path}/r${revision}/`;
@@ -33,6 +36,7 @@ export async function publishDefinition(world: WorldId, kind: Kind, id: string, 
   const prefix = `${world}_${kind}_`;
   const uuid = id.slice(prefix.length);
   if (!id.startsWith(prefix) || !uuidPattern.test(uuid)) throw new Error("Invalid asset ID");
+  await checkAssetPublication({ kind, world, id });
   const path = `${world}/${kind}/${uuid}`;
   const rev = (revisions(await listSharedObjects(path))[0] ?? 0) + 1;
   const revisionPath = `${path}/r${rev}/`;

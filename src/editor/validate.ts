@@ -1,3 +1,4 @@
+import { missingSharedAssets } from "./missingSharedAssets";
 import type { GameMap, Vec2, Linked, Direction } from "../game/types";
 import { MAPS, cellAt, floorHeight, ceilingHeight } from "../game/map";
 import { linkProblems } from "../game/mapLinks";
@@ -34,6 +35,8 @@ export function validateMap(map: GameMap): Problem[] {
   if (map.textures?.skyGradient && !cleanSkyGradient(map.textures.skyGradient)) add("skyGradient", undefined, undefined, "error");
   // a shared sky that is not loaded (not published, or still on its way) leaves the starry sky: only a warning, like other shared refs
   if (isSharedSkyId(map.textures?.sky) && !map.textures.skyGradient && !sharedImage(map.textures.sky)) add("unknownSky", undefined, { id: map.textures.sky });
+
+  for (const id of missingSharedAssets(map)) add("missingAsset", undefined, { id });
 
   if (!map.exits?.length && !map.stairs?.length) add("noExit");
   // gates: where they lead must exist (the way back and the arrival only warn)

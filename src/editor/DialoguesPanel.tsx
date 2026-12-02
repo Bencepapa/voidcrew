@@ -1,3 +1,7 @@
+import { AssetDeleteControls } from "./AssetDeleteControls";
+import { useDialogueLibraries } from "../game/dialogueCatalog";
+import { bundledDialogueRevisions } from "../game/sharedBuiltins";
+import { assetIsRetired } from "./assetRetirements";
 // The "Dialogues" category of the Asset Manager: local Twee libraries, a problems list and a test window.
 import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
@@ -11,7 +15,7 @@ import { knownCrew } from "../game/party";
 import { WORLDS, type WorldId } from "../game/worlds";
 import { storyBaseSources, useStorySources } from "../story/load";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
-import { publishDialogue } from "./sharedCommon";
+import { getSharedDialogueSources, publishDialogue } from "./sharedCommon";
 import { dialogueDraftKey, dialogueSlug, deleteDialogueDraft, getDialogueDrafts, saveDialogueDraft, useDialogueDrafts } from "./dialogueDrafts";
 import { storyMapItems } from "./storyMapItems";
 import { StoryPreview } from "./StoryPreview";
@@ -23,6 +27,7 @@ const field = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 
 export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; onError: (text: string) => void; onNotice: (text: string) => void }) {
   const drafts = useDialogueDrafts();
   const stories = useStorySources(world);
+  const libraries = useDialogueLibraries();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [passage, setPassage] = useState("");
@@ -37,7 +42,12 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
   const term = query.trim().toLocaleLowerCase();
   const localRows = drafts.filter(d => !d.world || d.world === world)
     .map(draft => ({ ...draft, key: dialogueDraftKey(draft.id, draft.world), draft }));
-  const rows = [...localRows, ...stories.published.filter(source => !localRows.some(row => row.world === world && row.id === source.id))
+  const publishedLibraries = new Set([
+    ...getSharedDialogueSources().map(source => source.id),
+    ...Object.keys(bundledDialogueRevisions).filter(id => !assetIsRetired({ kind: "dialogue", id })),
+  ]);
+  const rows = [...localRows, ...libraries.filter(source => !localRows.some(row => !row.world && row.id === source.id))
+    .map(source => ({ id: source.id, name: source.title, key: `library/${source.id}`, world: undefined, draft: undefined })), ...stories.published.filter(source => !localRows.some(row => row.world === world && row.id === source.id))
     .map(source => ({ ...source, name: source.name ?? stories.built?.bundle.files[source.id]?.title ?? source.id,
       key: `published/${world}/${source.id}`, world, draft: undefined }))];
   const shown = rows.filter(d => !term || `${d.name} ${d.id}`.toLocaleLowerCase().includes(term));
@@ -45,7 +55,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
   const draft = row?.draft;
   const story = row?.world ? stories.built?.bundle.files[row.id] : undefined;
   const parsed = useMemo(() => draft && !draft.world ? parseTwee(draft.twee, draft.id, getShopIds()) : undefined, [draft]);
-  const dialogue = parsed?.dialogue;
+  const dialogue = parsed?.dialogue ?? (!row?.world ? libraries.find(library => library.id === row?.id) : undefined);
 
   // a new library (or a replaced one) restarts the test
   useEffect(() => {
@@ -96,15 +106,6 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
     try { text = await file.text(); } catch { onError(t("dialogue.readError")); return; }
     await importText(dialogueSlug(file.name), text, file.name);
   }
-  async function remove() {
-    if (!draft || !window.confirm(t("dialogue.confirmDelete", { name: draft.name }))) return;
-    try {
-      await deleteDialogueDraft(draft.id, draft.world);
-      if (draft.world && stories.published.some(source => source.id === draft.id)) setSelected(`published/${draft.world}/${draft.id}`);
-      onNotice("");
-    } catch (error) { onError(error instanceof Error ? error.message : String(error)); }
-  }
-
   function checkStories() {
     const built = stories.built;
     setPublishProblems(undefined);
@@ -211,7 +212,6 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
       {story && <div className="text-xs text-neutral-400">{story.id} · {WORLDS[world].name}</div>}
       {story && draft && <div className="flex gap-2">
         <button type="button" className={button} disabled={!sharedConfigured || publishing} onClick={() => void publish()}>{t("dialogue.publish")}</button>
-        <button type="button" className={button} onClick={() => void remove()}>{t("dialogue.delete")}</button>
       </div>}
       {publishProblems && publishProblems.built === stories.built ? <StoryProblems problems={publishProblems.problems}/>
         : checked && checked.built === stories.built ? <StoryProblems problems={checked.problems}/>
@@ -226,7 +226,6 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
         <div className="flex gap-2">
           <button type="button" className={button} title={t("dialogue.publishHint")} disabled={!sharedConfigured}
             onClick={() => void publish()}>{t("dialogue.publish")}</button>
-          <button type="button" className={button} onClick={() => void remove()}>{t("dialogue.delete")}</button>
         </div>
         <details open className="rounded border border-neutral-800 p-2">
           <summary className="cursor-pointer font-semibold">{t("dialogue.problems")} ({parsed.problems.length})</summary>
@@ -267,6 +266,10 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
           <button type="button" className={button + " self-start"} disabled={!pasteText.trim()} onClick={() => void importText(dialogueSlug(pasteId), pasteText).then(() => setPasteText(""))}>{t("dialogue.importPasted")}</button>
         </div>
       </details>
+      {row && <AssetDeleteControls key={row.key} target={{ kind: row.world ? "story" : "dialogue", world: row.world, id: row.id }}
+        name={row.name} removeDraft={draft ? () => deleteDialogueDraft(draft.id, draft.world) : undefined}
+        published={row.world ? stories.published.some(source => source.id === row.id) : publishedLibraries.has(row.id)}
+        disabled={publishing} onError={onError} onNotice={onNotice}/>}
     </aside>
   </div>;
 }

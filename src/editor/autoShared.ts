@@ -1,3 +1,4 @@
+import { refreshAssetRetirements } from "./sharedAssetDeletion";
 // Background loading of the latest shared content for
 // the active world. It runs only after the first scene is ready, off the
 // critical path (a delay, then an idle callback), with a timeout and at most
@@ -99,6 +100,8 @@ async function execute(forGeneration: number) {
   let loaded = false;
   try {
     // Stale-while-revalidate: the cached lists show at once, then the network refreshes them.
+    await refreshAssetRetirements(current.signal);
+    if (current.signal.aborted) return;
     applyCachedSharedTextures(activeWorld);
     applyCachedSharedMapHeads(activeWorld);
     // (each list once per page load: coming back to a world, or the Assets window / a map's own

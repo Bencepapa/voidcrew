@@ -1,3 +1,4 @@
+import { createImageDraft } from "./sharedImages";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { AlignJustify, ArrowUpFromLine, AudioWaveform, Ban, BrickWall, Cone, Dices, Fence, Eye, EyeOff, Flag, Footprints, House, Image, Layers, Library, Lock, LockOpen, LogOut, MessageSquare, Minus, Pyramid, Sprout, Store, Tent, Triangle, Volume2, Warehouse } from "lucide-react";
 import { SAMPLES, SAMPLE_IDS, samplePatch } from "../audio/samples";
@@ -116,6 +117,8 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
   const [propTab, setPropTab] = useState("3D");
   const [panelOpen, setPanelOpen] = useState(true);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const decalFileInput = useRef<HTMLInputElement>(null);
+  const [decalUploadError, setDecalUploadError] = useState("");
   const [decals, setDecals] = useState<string[]>([]);
   const [error, setError] = useState(false);
   useLayoutEffect(() => {
@@ -235,6 +238,19 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
         {expanded&&<>
           {group.id==="texture"&&<div className="flex flex-wrap gap-1 p-1">{(["wall","floor","ceiling"] as const).map(s=><button type="button" key={s} aria-pressed={surface===s} className="border border-neutral-600 px-1 aria-pressed:bg-neutral-700" onClick={()=>setSurface(s)}>{t(`editorBar.${s}`)}</button>)}</div>}
           {group.id==="prop"&&<div className="flex flex-wrap gap-1 p-1">{["3D","billboard","pillar"].map(k=><button type="button" key={k} aria-pressed={propTab===k} className="border border-neutral-600 px-1 aria-pressed:bg-neutral-700" onClick={()=>setPropTab(k)}>{t(k==="3D"?"assetManager.threeD":k==="billboard"?"assetManager.billboard":"assetTree.pillar")}</button>)}</div>}
+          {group.id === "decal" && <div className="p-1">
+            <button type="button" className="rounded border border-neutral-600 px-2 py-1 text-amber-300 hover:border-amber-400"
+              onClick={() => decalFileInput.current?.click()}>{t("assetManager.image.newDecalFile")}</button>
+            <input ref={decalFileInput} type="file" accept="image/png,.png" hidden aria-label={t("assetManager.image.newDecalFile")} onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              setDecalUploadError("");
+              void createImageDraft(p.world, "decal", undefined, file).then(draft => openAssetManager("prop", draft.id))
+                .catch(reason => setDecalUploadError(reason instanceof Error ? reason.message : String(reason)));
+            }}/>
+          </div>}
+          {group.id === "decal" && decalUploadError && <p role="alert" className="p-1 text-red-300">{decalUploadError}</p>}
           {entries.map(e=><button key={e.id} type="button" {...(TOOL_ANCHOR[`${group.id}|${e.id}`] ?? {})} title={e.id.includes("_shared_") ? e.label : `${e.label} (${e.id})`} aria-pressed={p.tool===(e.tool??group.id)&&!!e.active} className="flex w-full items-center gap-1 border border-transparent p-1 text-left hover:bg-neutral-800 aria-pressed:border-amber-400" onClick={event=>{setOpenGroup(group.id);search("");e.pick(event.currentTarget);}} onDoubleClick={()=>{if(e.manager)openAssetManager(e.manager,e.managerId??e.id);}}>
             {e.actor?<ActorThumb type={e.actor} className="block h-12 w-12 shrink-0"/>:(e.image||e.style||e.icon)&&<span className="flex h-12 w-12 shrink-0 items-center justify-center bg-contain bg-center bg-no-repeat" style={{...e.style,imageRendering:"auto"}}>{e.icon}{e.image&&<Thumb src={e.image} className="h-full w-full object-contain"/>}</span>}<span className="min-w-0 break-words">{e.label}</span>
           </button>)}

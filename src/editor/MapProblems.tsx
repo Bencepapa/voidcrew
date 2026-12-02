@@ -1,7 +1,16 @@
-import { useEffect, useState } from "react";
+import { useDialogueLibraries } from "../game/dialogueCatalog";
+import { useShopIds } from "../game/shopCatalog";
+import { useSharedImages } from "../render/sharedImages";
+import { useSharedActorVersion } from "./sharedActors";
+import { useDoorCatalog } from "./sharedDoorTypes";
+import { useSharedPropVersion } from "./sharedProps";
+import { useSharedSounds } from "./sharedSounds";
+import { useTextureVersion } from "./textureLibrary";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { GameMap, Vec2 } from "../game/types";
 import { t } from "../i18n";
 import { markEditorPerformance } from "./editPerformance";
+import { assetRetirementVersion, subscribeAssetRetirements } from "./assetRetirements";
 import { ProblemsPanel } from "./ProblemsPanel";
 import { validateMap, type Problem } from "./validate";
 
@@ -15,6 +24,15 @@ interface MapProblemsProps {
 const EDIT_SETTLE_MS = 120;
 
 export function MapProblems({ map, skyLoaded, onFix, onGoto }: MapProblemsProps) {
+  const retirements = useSyncExternalStore(subscribeAssetRetirements, assetRetirementVersion);
+  const images = useSharedImages();
+  const sounds = useSharedSounds();
+  const textures = useTextureVersion();
+  const props = useSharedPropVersion();
+  const actors = useSharedActorVersion();
+  const doors = useDoorCatalog();
+  const shops = useShopIds();
+  const dialogues = useDialogueLibraries();
   const [report, setReport] = useState<{ map: GameMap; skyLoaded: boolean; problems: Problem[] }>();
 
   useEffect(() => {
@@ -35,7 +53,7 @@ export function MapProblems({ map, skyLoaded, onFix, onGoto }: MapProblemsProps)
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [map, skyLoaded]);
+  }, [map, skyLoaded, retirements, images, sounds, textures, props, actors, doors, shops, dialogues]);
 
   const problems = report?.map === map && report.skyLoaded === skyLoaded ? report.problems : undefined;
   const summary = problems ? t("minimap.problems", { count: problems.length }) : t("minimap.checkingProblems");

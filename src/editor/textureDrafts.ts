@@ -98,8 +98,17 @@ export async function newDraft(world: WorldId, name: string, options?: { uuid: s
   return draft;
 }
 
-export async function discardDraft(uuid: string): Promise<void> {
+export async function discardDraft(uuid: string, strict = false): Promise<void> {
+  const previous = drafts.find(draft => draft.uuid === uuid);
   drafts = drafts.filter(d => d.uuid !== uuid);
   emit();
-  try { await persist(() => idb.del("drafts", uuid)); } catch { /* the in-memory state is already gone */ }
+  try { await persist(() => idb.del("drafts", uuid)); }
+  catch (error) {
+    if (!strict) return;
+    if (previous && !drafts.some(draft => draft.uuid === uuid)) {
+      drafts = [...drafts, previous];
+      emit();
+    }
+    throw error;
+  }
 }

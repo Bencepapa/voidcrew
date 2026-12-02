@@ -14,15 +14,22 @@ export function publishedUuid(image: Pick<SharedImage, "id" | "world" | "type">)
   return uuidPattern.test(uuid) ? uuid : "";
 }
 
-// A decal's own normal map in the store: `normal.png` next to its diffuse, announced by `hasNormal: true` in meta.json
-// (revisions from before have neither, and the game keeps making the normal from the picture's brightness).
-export const sharedDecalNormalUrl = (type: SharedImage["type"], hasNormal: unknown, base: string) =>
-  type === "decal" && hasNormal === true ? base + "normal.png" : undefined;
+export function imageChannelUrls(metadata: { hasNormal?: unknown; hasDepth?: unknown }, base: string) {
+  return {
+    ...(metadata.hasNormal === true ? { normalUrl: base + "normal.png" } : {}),
+    ...(metadata.hasDepth === true ? { depthUrl: base + "depth.png" } : {}),
+  };
+}
 
-// pickups and decals have maps worth editing, a sky can be re-uploaded or have its seam fixed; a still is a flat
-// picture and keeps its read-only view
+export function readImageChannels(value: Partial<ImageDraft>): ImageDraft["channelMaps"] {
+  const maps = value.channelMaps ?? value.pickupMaps;
+  const depth = maps?.depth instanceof Blob ? maps.depth : undefined;
+  const normal = maps?.normal instanceof Blob ? maps.normal : value.decalNormal instanceof Blob ? value.decalNormal : undefined;
+  return depth || normal ? { depth, normal, aiDepth: !!depth && maps?.aiDepth === true } : undefined;
+}
+
 export const canReviseImage = (image: Pick<SharedImage, "id" | "world" | "type">) =>
-  (image.type === "item" || image.type === "decal" || image.type === "sky") && publishedUuid(image) !== "";
+  publishedUuid(image) !== "";
 
 // the draft of a published picture: its files are the uploads. The published diffuse already has its transparency applied,
 // so the draft keeps the alpha channel as it is; a pickup's maps become uploaded maps (the published files, auto-made or not).
@@ -42,7 +49,14 @@ export function draftFromPublished(image: SharedImage, files: { png: Blob; norma
     transparency: { source: "alpha", colorKey: "#ff00ff" },
     purpose: image.purpose,
     pickup: image.type === "item" ? appearance : undefined,
-    pickupMaps: image.type === "item" ? { depth: files.depth, normal: files.normal, aiDepth: false } : undefined,
-    decalNormal: image.type === "decal" ? files.normal : undefined,
+    channelMaps: readImageChannels({ channelMaps: {
+      normal: image.normalAuto ? undefined : files.normal,
+      depth: image.depthAuto ? undefined : files.depth,
+      aiDepth: image.aiDepth,
+    } }),
   };
+}
+
+export function imageChannelFlags(channels: ImageDraft["channelMaps"]) {
+  return { hasNormal: true, hasDepth: true, normalAuto: !channels?.normal, depthAuto: !channels?.depth, aiDepth: channels?.aiDepth === true };
 }

@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { isSharedPropId, PROP_TYPES, type EditableProp } from "../game/props";
 import { prismInset, prismSides, prismWrap } from "../game/propPrism";
@@ -120,13 +121,13 @@ export async function attachPropTexture(draft: PropDraft) {
 }
 
 export async function discardPropDraft(id: string) {
+  await draftsReady;
+  const texture = draftById(propTextureId(id));
+  if (texture) await discardDraft(texture.uuid, true);
   const next = drafts.filter(row => row.id !== id);
   localStorage.setItem(storageKey, JSON.stringify(next));
   drafts = next;
   for (const listener of listeners) listener();
-  await draftsReady;
-  const texture = draftById(propTextureId(id));
-  if (texture) await discardDraft(texture.uuid);
 }
 
 export function propTextures(world: WorldId) {
@@ -147,6 +148,7 @@ export function onSharedPropsChanged(listener: (ids: ReadonlySet<string>) => voi
 }
 
 function install(world: WorldId, next: Map<string, EditableProp>) {
+  next = new Map([...next].filter(([id]) => !assetIsRetired({ kind: "prop", world, id })));
   const before = installed.get(world) ?? new Map();
   const changed = new Set<string>();
   for (const id of before.keys()) {
@@ -204,6 +206,10 @@ export async function loadSharedPropsById(world: WorldId, ids: ReadonlySet<strin
   if (init?.signal?.aborted) return;
   install(world, new Map([...(installed.get(world) ?? bundledProps(world)), ...definitions]));
 }
+
+subscribeAssetRetirements(() => {
+  for (const [world, entries] of installed) install(world, entries);
+});
 
 export async function publishProp(draft: PropDraft) {
   const definition = readDefinition(draft.definition);

@@ -1,3 +1,4 @@
+import { retiredFile } from "../src/editor/assetDeletionLogic";
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -172,10 +173,20 @@ async function saveCatalog() {
   await rm(pending, { force: true }).catch(() => undefined);
 }
 
-async function pullTexture(world: string, name: string) {
+const retired = new Set<string>([
+  ...(catalog.retiredAssets ?? []),
+  ...(await list("deleted")).map(({ name }) => name).filter(name => /^(fantasy|scifi|common)--[a-z]+--[a-z0-9_-]+[.]json$/.test(name)),
+]);
+if (retired.size) {
+  catalog.retiredAssets = [...retired].sort();
+  await saveCatalog();
+}
+
+async function pullTexture(world: WorldId, name: string) {
   const legacy = /^[a-z0-9-]+\.png$/.test(name);
   if (!legacy && !uuid.test(name)) return;
   const id = `${world}_shared_${legacy ? name.slice(0, -4) : name}`;
+  if (retired.has(retiredFile({ kind: "texture", world, id }))) return;
   const target = join(root, "public/textures", id);
   let rev = 0;
   let meta: TextureMeta = { name: name.slice(37, -4) || name };
@@ -236,12 +247,13 @@ async function pullTexture(world: string, name: string) {
 // Stills (portrait), decals, pickups (item) and skies (sky). A pickup comes with its normal and depth maps
 // (public/shared-images/<id>.normal.png / .depth.png) and its look (category, height, glow, value) in the catalog.
 // A sky is a single 2:1 panorama (public/shared-images/<id>.<ext>, lossless like the rest); a map names it by its id.
-async function pullImages(world: string, type: "portrait" | "decal" | "item" | "sky") {
+async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | "sky") {
   const prefix = `${world}/${type}`;
   for (const { name: idPart } of await list(prefix)) {
     if (!uuid.test(idPart)) continue;
     const path = `${prefix}/${idPart}`;
     const id = `${world}_${type}_${idPart}`;
+    if (retired.has(retiredFile({ kind: type, world, id }))) continue;
     const exists = () => ["png", "webp"].some(ext => existsSync(join(root, "public/shared-images", `${id}.${ext}`)));
     const versions = (await list(path)).flatMap(({ name }) => /^r[1-9]\d*$/.test(name) ? [Number(name.slice(1))] : [])
       .filter(Number.isSafeInteger).sort((a, b) => b - a);
@@ -250,7 +262,7 @@ async function pullImages(world: string, type: "portrait" | "decal" | "item" | "
       const response = await asset(folder + "meta.json");
       if (response.status === 400 || response.status === 404) continue;
       if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
-      const { name, type: savedType, width, height, surface, purpose, hasNormal, pickup, files: storeFiles } = await response.json();
+      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, files: storeFiles } = await response.json();
       if (savedType !== type || typeof name !== "string" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) continue;
       if ((exists() || Object.hasOwn(catalog.images, id)) &&
           (!release || (exists() && (catalog.images[id]?.rev ?? -1) >= rev))) {
@@ -272,7 +284,8 @@ async function pullImages(world: string, type: "portrait" | "decal" | "item" | "
       // the maps: a decal's own normal map (revisions before it have none), a pickup's normal and depth maps (publishing always makes both)
       // all downloaded and checked before anything is written
       const sources: Partial<Record<BundleMapKey, Buffer>> = { diffuse: await file(folder + names("diffuse")) };
-      if (type === "decal" && hasNormal === true) sources.normal = await file(folder + names("normal"));
+      if (type !== "item" && hasNormal === true) sources.normal = await file(folder + names("normal"));
+      if (type !== "item" && hasDepth === true) sources.depth = await file(folder + names("depth"));
       if (type === "item") for (const channel of ["normal", "depth"] as const) sources[channel] = await file(folder + names(channel));
       for (const [channel, bytes] of Object.entries(sources)) {
         const info = await sharp(bytes).metadata();
@@ -293,9 +306,13 @@ async function pullImages(world: string, type: "portrait" | "decal" | "item" | "
       }
       const validPurpose = type === "portrait" && (purpose === "loading" || purpose === "portrait" || purpose === "room") ? purpose : undefined;
       catalog.images[id] = { world, type, name, width, height, rev, files,
+        ...(normalAuto === true ? { normalAuto: true } : {}),
+        ...(depthAuto === true ? { depthAuto: true } : {}),
+        ...(aiDepth === true ? { aiDepth: true } : {}),
         ...(validPurpose ? { purpose: validPurpose } : {}),
         ...(type === "decal" && ["wall", "floor", "ceiling"].includes(surface) ? { surface } : {}),
-        ...(type === "decal" && encoded.normal ? { hasNormal: true } : {}),
+        ...(type !== "item" && encoded.normal ? { hasNormal: true } : {}),
+        ...(type !== "item" && encoded.depth ? { hasDepth: true } : {}),
         ...(type === "item" ? { pickup: readPickupAppearance(pickup) } : {}) };
       await saveCatalog();
       console.log(`Bundled ${type} ${id} (r${rev}).`);
@@ -318,11 +335,12 @@ async function latestMeta(path: string, type: string, valid: (meta: unknown) => 
 
 // Props, door types and NPCs: the definition goes into the catalog (re-checked when the game installs it);
 // an NPC's colour map (png or webp) and normal map go to public/shared-actors/<id>/.
-async function pullDefinitions(world: string, kind: DefinitionKind) {
+async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
   const bundled = (catalog.definitions ??= { prop: {}, door: {}, actor: {} })[kind] ??= {};
   for (const { name: uuidPart } of await list(`${world}/${kind}`)) {
     if (!uuid.test(uuidPart)) continue;
     const id = `${world}_${kind}_${uuidPart}`;
+    if (retired.has(retiredFile({ kind: kind, world, id }))) continue;
     const found = await latestMeta(`${world}/${kind}/${uuidPart}`, kind);
     if (!found || !found.meta.definition || typeof found.meta.definition !== "object") continue;
     if (Object.hasOwn(bundled, id) && (!release || bundled[id].rev >= found.rev)) {
@@ -385,7 +403,7 @@ async function pullDefinitions(world: string, kind: DefinitionKind) {
 async function pullCommon(kind: Exclude<CommonKind, "story">) {
   const tracked = (catalog[kind === "dialogue" ? "dialogues" : "shops"] ??= {});
   for (const { name: id } of await list(`${COMMON_FOLDER}/${kind}`)) {
-    if (!commonIdOk(id)) continue;
+    if (!commonIdOk(id) || retired.has(retiredFile({ kind, id }))) continue;
     const found = await latestMeta(commonFolder(kind, id), kind);
     const definition = found && readCommonDefinition(kind, found.meta, id);
     if (!found || !definition) continue;
@@ -411,7 +429,7 @@ async function pullStories(world: WorldId) {
   const tracked = ((catalog.stories ??= {})[world] ??= {});
   const prefix = storyFolder(world);
   for (const { name: id } of await list(prefix)) {
-    if (!commonIdOk(id)) continue;
+    if (!commonIdOk(id) || retired.has(retiredFile({ kind: "story", world, id }))) continue;
     const found = await latestMeta(`${prefix}/${id}`, "story", meta => {
       const definition = readCommonDefinition("story", meta, id);
       return !!definition && isStoryTwee(definition.twee);
@@ -431,11 +449,12 @@ async function pullStories(world: WorldId) {
 
 for (const world of worlds) await pullStories(world);
 
-async function pullSounds(world: string) {
+async function pullSounds(world: WorldId) {
   const sounds = catalog.sounds ??= {};
   for (const { name: uuidPart } of await list(`${world}/sound`)) {
     if (!uuid.test(uuidPart)) continue;
     const id = `${world}_sound_${uuidPart}`;
+    if (retired.has(retiredFile({ kind: "sound", world, id }))) continue;
     const found = await latestMeta(`${world}/sound/${uuidPart}`, "sound");
     const definition = found && readSoundDefinition(found.meta.definition);
     if (!found || !definition) continue;

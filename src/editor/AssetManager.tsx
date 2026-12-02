@@ -1,3 +1,8 @@
+import { AssetDeleteControls } from "./AssetDeleteControls";
+import { assetLocation, type AssetTarget } from "./assetDeletionLogic";
+import { refreshAssetRetirements } from "./sharedAssetDeletion";
+import { bundledTextures } from "../game/sharedBuiltins";
+import { loadSharedDialogues, loadSharedShops } from "./sharedCommon";
 import { t, type Key } from "../i18n";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 import { useEffect, useRef, useState } from "react";
@@ -13,16 +18,16 @@ import { ActorThumb, Thumb } from "./Thumb";
 import { actorOffsets } from "../render/actorOffsets";
 import { ActorEditor } from "./ActorEditor";
 import { NpcAssetEditor } from "./NpcAssetEditor";
-import { createActorDraft, loadActorDrafts, loadSharedActors, reviseActor, useActorDrafts, useSharedActorVersion, type ActorDraft } from "./sharedActors";
+import { createActorDraft, discardActorDraft, loadActorDrafts, loadSharedActors, reviseActor, useActorDrafts, useSharedActorVersion, type ActorDraft } from "./sharedActors";
 import { TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
 import { baseMaps, channels, type Channel, type MaterialMaps } from "./materialMaps";
 import { decode } from "./imageTools";
 import { AutoBadge, ChannelControls, errorText, SignInPopover, TextureFields, UnsavedBar, useTextureEditor } from "./TexturePanel";
 import { useDialogueDrafts } from "./dialogueDrafts";
 import { useShopDrafts } from "./shopDrafts";
-import { draftCounts, draftId, isPropTexture, newDraft, saveDraft, useDrafts, type SurfaceKind } from "./textureDrafts";
+import { discardDraft, draftCounts, draftId, isPropTexture, newDraft, saveDraft, useDrafts, type SurfaceKind } from "./textureDrafts";
 import { autoChannels, isEditable, textureStatus, useTextureVersion, wantSharedTexture } from "./textureLibrary";
-import { ChannelCards, useBlobUrl } from "./ChannelControls";
+import { ChannelCards } from "./ChannelControls";
 import { ownedPropTexture, SURFACE_CHANNELS } from "./channelEditor";
 import { loadSharedTextures } from "./sharedTextures";
 import { loadOnce, type LoadKind } from "./loadGate";
@@ -46,9 +51,9 @@ import { fetchDecalManifest } from "../render/decals";
 import { sharedImage, useSharedImages, type ImagePurpose, type SharedImage } from "../render/sharedImages";
 import { neutralStyle } from "./inspector/parts";
 import { createImageDraft, loadSharedImages, getImageDrafts, useImageDrafts, type ImageDraft } from "./sharedImages";
-import { ImageAssetInspector, useImageDraftPreview, usePickupDraftMaps } from "./ImageAssetsPanel";
+import { ImageAssetInspector, useImageDraftPreview, useImageDraftMaps } from "./ImageAssetsPanel";
 import { propEdit } from "./propEditState";
-import { attachPropTexture, createPropDraft, getPropDrafts, loadSharedProps, propTextures, reviseSharedProp, usePropDrafts, useSharedPropVersion, type PropDraft } from "./sharedProps";
+import { attachPropTexture, discardPropDraft, createPropDraft, getPropDrafts, loadSharedProps, propTextures, reviseSharedProp, usePropDrafts, useSharedPropVersion, type PropDraft } from "./sharedProps";
 import { PropAssetFields } from "./PropAssetFields";
 import { DialoguesPanel } from "./DialoguesPanel";
 import { ShopsPanel } from "./ShopsPanel";
@@ -58,7 +63,7 @@ import { SOUND_CATEGORIES, isSoundCategory } from "../audio/sharedSamples";
 import { prismFaces, prismInset, prismSides } from "../game/propPrism";
 import { propPrismGeometry } from "../render/propPrismMesh";
 import { DoorAssemblyPreview, DoorAssetFields } from "./DoorAssetFields";
-import { createDoorDraft, getDoorDrafts, loadSharedDoors, useDoorCatalog, useDoorDrafts } from "./sharedDoorTypes";
+import { createDoorDraft, discardDoorDraft, doorType, getDoorDrafts, loadSharedDoors, useDoorCatalog, useDoorDrafts } from "./sharedDoorTypes";
 import { textureFolder } from "../render/textureSets";
 import { savedTextureTuning, saveTextureTuning, setTextureTuning, textureTuning, textureTuningJson, type TextureTuning } from "../render/textureTuning";
 import { ReliefSeamFields } from "./ReliefSeamFields";
@@ -328,7 +333,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   // These categories own their list and preview.
   const ownPanel = sample==="dialogue" || sample==="shop" || sample==="sound";
   const entries: Entry[] = ownPanel ? []
-    : sample==="material" ? Object.entries(catalog).filter(([,v])=>isTraverse(v)||[v.kind].flat().some(k=>["wall","floor","ceiling"].includes(k))).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
+    : sample==="material" ? Object.entries(catalog).filter(([,v])=>isTraverse(v)||[v.kind].flat().some(k=>["wall","floor","ceiling","propFace"].includes(k))).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
       // (a new draft with no diffuse yet isn't in the registry)
       .concat(drafts.filter(d=>!isPropTexture(d.kinds) && !catalog[draftId(d)]).map(d=>({key:draftId(d),label:d.name || t("assetManager.untitled"),img:"",groups:d.kinds as string[],world:d.world})))
     : sample==="door" ? [...doorCatalog.filter(asset => !doorDrafts.some(draft => draft.id === asset.id)), ...doorDrafts]
@@ -352,7 +357,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       ...pickupDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})),
     ]
     : sample==="still" ? [
-      ...imageCatalog.filter(image=>image.type==="portrait").map(image=>({key:image.id,label:image.name,img:image.url,groups:[image.purpose ?? "portrait"],world:image.world,image})),
+      ...imageCatalog.filter(image=>image.type==="portrait" && !stillDrafts.some(d=>d.id===image.id)).map(image=>({key:image.id,label:image.name,img:image.url,groups:[image.purpose ?? "portrait"],world:image.world,image})),
       ...stillDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[d.purpose ?? "portrait"],world:d.world,draft:d})),
     ]
     : sample==="sky" ? [
@@ -382,13 +387,12 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const selectedSkyDraft = selectedImageDraft?.type === "sky" ? selectedImageDraft : undefined;
   const isPickupDraft = !!selectedPickupDraft;
   const pickup = sample === "item" ? selectedPickupDraft?.pickup ?? entry?.image?.pickup : undefined;
-  const pickupMaps = usePickupDraftMaps(selectedPickupDraft, setError);
+  const pickupMaps = useImageDraftMaps(selectedPickupDraft ?? selectedDecalDraft, setError);
   const pickupDraftPreview = useImageDraftPreview(selectedPickupDraft);
   const [inventoryPreview, setInventoryPreview] = useState(false);
   const isPuddle = sample === "prop" && entry?.key === PUDDLE_PROP;
   const preview2D = isPuddle || sample === "still" || sample === "sky" || (sample === "item" && inventoryPreview);
   const decalDraftPreview = useImageDraftPreview(selectedDecalDraft);
-  const decalDraftNormal = useBlobUrl(selectedDecalDraft?.decalNormal);
   const stillDraftPreview = useImageDraftPreview(selectedStillDraft);
   const skyDraftPreview = useImageDraftPreview(selectedSkyDraft);
   const previewUrl = selectedDecalDraft ? decalDraftPreview : selectedStillDraft ? stillDraftPreview : selectedSkyDraft ? skyDraftPreview : isPickupDraft ? pickupDraftPreview : (entry?.img ?? "");
@@ -470,7 +474,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       if(propDraft && (!propDraft.definition.texture || (ownedTexture && !selectedTexture))){
         result[primary]={};
       }else if(selectedDecalDraft){
-        result[id]=previewUrl ? {diffuse:previewUrl, normal:decalDraftNormal || undefined} : {};
+        result[id]=pickupMaps ?? {};
       }else if(isPickupDraft){
         result[id]=pickupMaps ?? {};
       }else if(sample==="item" && entry?.image?.pickup){
@@ -480,7 +484,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? import.meta.env.BASE_URL + "actors/" + actor.sheet + "/emissive.png" : undefined };
       }else if(id.startsWith("decal:")){
         const dir=import.meta.env.BASE_URL+"decals/"+id.slice(6)+"/";
-        result[id]={diffuse:sharedImage(id.slice(6))?.url ?? dir+"diffuse.png",normal:sharedImage(id.slice(6))?.normalUrl ?? (decals[id.slice(6)]?.normal ? dir+"normal.png" : undefined)};
+        result[id]={diffuse:sharedImage(id.slice(6))?.url ?? dir+"diffuse.png",depth:sharedImage(id.slice(6))?.depthUrl,normal:sharedImage(id.slice(6))?.normalUrl ?? (decals[id.slice(6)]?.normal ? dir+"normal.png" : undefined)};
       }else{
         const names=prop?.kind==="views"?["front","side","top"].map(v=>prop.views+"_"+v)
           : prop?.kind==="box"?[prop.side,prop.top]
@@ -495,7 +499,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,prop?.kind,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,decalDraftNormal,isPickupDraft,pickupMaps,actorVersion,npcEditor,ownedTexture]);
+  },[open,id,sample,primary,prop?.kind,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,isPickupDraft,pickupMaps,actorVersion,npcEditor,ownedTexture]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -522,7 +526,10 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       // (opening the window reuses what this page load already fetched in full; the Refresh button fetches it all again)
       const both = (kind: LoadKind, load: (world: WorldId) => Promise<unknown>) =>
         (["scifi","fantasy"] as const).map((world) => loadOnce(kind, world, () => load(world), manual));
+      await refreshAssetRetirements();
       await Promise.all([
+        loadOnce("dialogues", "common", () => loadSharedDialogues(), manual),
+        loadOnce("shops", "common", () => loadSharedShops(), manual),
         ...both("textures", (world) => loadSharedTextures(world)),
         ...both("images", (world) => loadSharedImages(world)),
         ...both("props", (world) => loadSharedProps(world)),
@@ -543,7 +550,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   useEffect(() => { if(!open)return; void migrateLegacyPreviews(); if(sharedConfigured)void refreshShared(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   async function createTexture() {
     try {
-      const draft = await newDraft(world==="All" ? activeWorld() : world, t("assetManager.newTextureName"));
+      const draft = await newDraft(world==="All" ? activeWorld() : world, "");
       // the new draft gets the surface of the selected sub-category
       const surface = sub==="wall" || sub==="floor" || sub==="ceiling" ? sub : undefined;
       const saved = surface ? { ...draft, kinds: [surface] as SurfaceKind[] } : draft;
@@ -1191,6 +1198,22 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     width: builtinDecalSize?.width ?? 0, height: builtinDecalSize?.height ?? 0, url: entry.img,
   } : undefined);
   const strip = "grid w-8 shrink-0 place-items-start rounded-sm border border-neutral-700 bg-neutral-900 py-2 text-lg text-neutral-400 hover:text-neutral-200";
+  const target: AssetTarget | undefined = !entry ? undefined
+    : sample === "material" ? { kind: "texture", world: entry.world, id, legacy: editor.info?.legacy ?? bundledTextures[id]?.rev === 0 }
+    : sample === "prop" && !isDecal ? { kind: "prop", world: entry.world, id }
+    : sample === "door" || sample === "actor" ? { kind: sample, world: entry.world, id }
+    : undefined;
+  const removeDraft = propDraft ? () => discardPropDraft(propDraft.id)
+    : doorDraft ? () => discardDoorDraft(doorDraft.id)
+    : entry?.actorDraft ? () => discardActorDraft(entry.actorDraft!.id)
+    : sample === "material" && editor.draft ? () => discardDraft(editor.draft!.uuid, true)
+    : undefined;
+  const canDeletePublished = !!target && !!assetLocation(target) && (
+    target.kind === "texture" ? !!editor.info || Object.hasOwn(bundledTextures, id)
+    : target.kind === "door" ? !!doorType(id)
+    : target.kind === "actor" ? !!ACTOR_TYPES[id]
+    : target.kind === "prop" && !!PROP_TYPES[id]);
+
   return <><button className={button} onClick={openManager}>{t("assetManager.title")}</button>{open && createPortal(
     <div role="dialog" aria-label={t("assetManager.title")} aria-modal="true" className="fixed inset-0 z-[2147483647] bg-black/75 p-2 text-white pointer-events-auto" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation(); if(e.key==="Escape" && !npcEditor && !openingNpc)requestClose();}}>
       <section className="voidcrew-editor-controls flex h-full w-full flex-col rounded-lg border border-neutral-700 bg-neutral-950 p-3 text-neutral-200" style={neutralStyle}>
@@ -1236,7 +1259,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto" ref={listRef}>
               {shown.map(e=>{
                 const a=sample==="actor"?ACTOR_TYPES[e.key]:undefined;
-                const status=sample==="material" ? textureStatus(e.key) : undefined;
+                const status=sample==="material" ? (Object.hasOwn(bundledTextures, e.key) ? "shared" : textureStatus(e.key)) : undefined;
                 const auto=sample==="material" ? autoChannels(e.key) : [];
                 const draft=!!e.draft || !!e.propDraft || !!e.actorDraft || status==="new" || status==="changed" || (sample==="door" && doorDrafts.some(draft => draft.id === e.key));
                 return <button key={e.key} type="button" data-key={e.key}
@@ -1289,7 +1312,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               : sample==="door" ? doorAsset && <DoorAssetFields key={id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
               : sample==="still" || sample==="sky" || isDecal || (sample==="item" && (isPickupDraft || entry?.image?.pickup)) ? <>
               {selectedImageDraft && <p className="text-xs text-neutral-400">{t("assetManager.world")}: {worldName(selectedImageDraft.world)}</p>}
-              <ImageAssetInspector key={id} draft={selectedImageDraft} image={isDecal ? decalImage : entry?.image} pickupPreview={pickupMaps} onError={setError} onRevised={select}/>
+              <ImageAssetInspector key={id} draft={selectedImageDraft} image={isDecal ? decalImage : entry?.image} pickupPreview={pickupMaps} onError={setError} onNotice={setNotice} onRevised={select}/>
             </> : <>
             {propDraft && <PropAssetFields key={id} draft={propDraft}
               ownedReady={!!editor.view?.slot("diffuse").has}
@@ -1300,8 +1323,13 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               <fieldset className="mt-1" disabled={publishingProp === id}>
                 <TextureFields editor={editor} embedded/>
                 <ChannelCards editor={editor} channels={SURFACE_CHANNELS} urls={groups[primary] ?? {}} onAiRunning={running => setPropAiTexture(running ? ownedTexture : "")}/>
+                <AssetDeleteControls key={ownedTexture} target={{ kind: "texture", world: assetWorld(ownedTexture), id: ownedTexture }}
+                  name={catalog[ownedTexture]?.label || entry?.label || ownedTexture} published={!!editor.info}
+                  removeDraft={editor.draft ? () => discardDraft(editor.draft!.uuid, true) : undefined}
+                  disabled={editor.busy || !!propAiTexture} onError={setError} onNotice={setNotice}/>
               </fieldset>
             </details>}
+            {sample==="material" && entry && <TextureFields editor={editor}/>}
             {sample==="material" && <details open className="rounded border border-neutral-800 p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.baseColor")}</summary>
               <div className="mt-1 flex flex-col gap-1">
@@ -1360,7 +1388,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 <p>{t("assetManager.propTextureElsewhere", { name: catalog[elsewhereTexture]?.label ?? elsewhereTexture })}</p>
                 <button className={button+" self-start !py-1"} onClick={()=>openAssetManager("material", elsewhereTexture)}>{t("assetManager.openTexture")}</button>
               </div>}
-              {sample==="material" && entry &&<div className="mt-1"><TextureFields editor={editor}/></div>}{Object.entries(groups).map(([group,layers])=><section key={group}>{Object.keys(groups).length>1 && <strong>{sample==="material" ? (entry?.label ?? "") : group}</strong>}<div className="mt-1 grid grid-cols-2 gap-2">{channels.map(channel=>{
+              {Object.entries(groups).map(([group,layers])=><section key={group}>{Object.keys(groups).length>1 && <strong>{sample==="material" ? (entry?.label ?? "") : group}</strong>}<div className="mt-1 grid grid-cols-2 gap-2">{channels.map(channel=>{
               const url=(sample==="material"?edits[channel]:undefined) ?? layers[channel];
               if(!url && sample!=="material")return null;
               if(editable && channel==="glow" && !url)return null;
@@ -1372,6 +1400,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 {edits[channel]!==undefined && <button className="underline" onClick={()=>void edit(channel)}>{t("assetManager.restore")}</button>}</>}
               </div>;
             })}</div></section>)}</details>}</>}
+            {target && <AssetDeleteControls key={target.id} target={target} name={entry?.label || t("assetManager.untitled")}
+              removeDraft={removeDraft} published={canDeletePublished} disabled={editor.busy || publishingProp === id || !!propAiTexture}
+              onError={setError} onNotice={setNotice}/>}
           </aside> : <button aria-label={t("assetManager.showProperties")} title={t("assetManager.properties")} className={strip} onClick={()=>setPanelOpen(true)}>◀</button>}
         </div>}
         </>}
