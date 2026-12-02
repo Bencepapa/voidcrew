@@ -1,6 +1,7 @@
 import type { SmokeHarm, SmokeSpec, Weather } from "../game/types";
 import type { NoiseColor, SoundKind, SoundPulse, SoundSpec, SoundWave } from "../game/sounds";
 import type { MapFile } from "../game/mapFormat";
+import type { MapMusic } from "../game/mapMusic";
 import type { MapReflections } from "../game/mapReflections";
 import type { ReliefSeamSettings } from "../game/reliefSeamSettings";
 import type { LookSpec } from "../game/look";
@@ -44,6 +45,8 @@ export interface MapLook extends MapReflections, ReliefSeamSettings {
   loadingImage?: string;
   // how loose items are picked up here (undefined: the viewer's choice, else the world's; see pickupMode.ts)
   pickup?: "auto" | "click";
+  // the map's background music (undefined: none; see mapMusic.ts)
+  music?: MapMusic;
   // the map's colour look (undefined: its world's; see look.ts)
   look?: LookSpec;
 }

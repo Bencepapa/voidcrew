@@ -25,6 +25,7 @@ import { PUDDLE_PROP, readPuddleRipple, type PuddleRipple } from "./puddle";
 import type { RenderLook } from "./renderLook";
 import { readSounds, type SoundSpec } from "./sounds";
 import { readZones, type AcousticZone } from "./acousticZones";
+import { readMapMusic, type MapMusic } from "./mapMusic";
 
 // Map files (src/maps/*.json): a character grid for the cells plus optional
 // per-cell layers, each its own character grid with a legend. Characters
@@ -209,6 +210,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   lights?: MapLight[];
   // generated sounds in cells (see SoundSpec); read and cleaned by parseMap
   sounds?: SoundSpec[];
+  // the deck's background music (see mapMusic.ts); read and cleaned by parseMap
+  music?: MapMusic;
   // sound zones: areas with their own echo (see acousticZones.ts); read and cleaned by parseMap
   acoustics?: AcousticZone[];
   // x, y: the (leftmost) cell; wall: the wall it's in; width: panels
@@ -444,6 +447,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     bridges,
     lights: (file.lights ?? []).map((l) => ({ ...l })),
     sounds: soundsIn(file.sounds, cells),
+    music: readMapMusic(file.music),
     acoustics: readZones(file.acoustics, cells),
     structureKey: JSON.stringify({
       ...file,
@@ -455,6 +459,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
       smokes: undefined,
       // (a sound is heard, not built: the audio system takes a change in place)
       sounds: undefined,
+      // (the map's music is heard, not built)
+      music: undefined,
       // (the sound zones are heard, not built, too)
       acoustics: undefined,
       weather: undefined,

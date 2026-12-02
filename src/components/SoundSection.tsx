@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import { currentRoom, engineStatus, getSoundSettings, outputLevels, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings, wetLevel } from "../audio/engine";
+import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../audio/mapMusic";
 import { dbText } from "../audio/meter";
 import { searchAnchor } from "../search/searchAnchor";
 
@@ -8,6 +9,7 @@ import { searchAnchor } from "../search/searchAnchor";
 // sound emitters and the test voices below), kept between sessions (see src/audio/engine.ts).
 export function SoundSection() {
   const settings = useSyncExternalStore(subscribeSoundSettings, getSoundSettings);
+  const music = useSyncExternalStore(subscribeMusicSettings, getMusicSettings);
   const [status, setStatus] = useState(engineStatus);
   const [levels, setLevels] = useState(outputLevels);
   const [room, setRoom] = useState(currentRoom);
@@ -44,6 +46,24 @@ export function SoundSection() {
       <label className="flex items-center gap-2 text-[11px] cursor-pointer">
         <input type="checkbox" {...searchAnchor("debug.sound.mute")} checked={settings.muted} onChange={(e) => setMuted(e.target.checked)} />
         {t("sound.mute")}
+      </label>
+      <label className="flex items-center gap-2 text-[11px]">
+        {t("sound.musicVolume")}
+        <input
+          type="range"
+          {...searchAnchor("debug.sound.musicVolume")}
+          min={0}
+          max={1}
+          step={0.05}
+          value={music.volume}
+          onChange={(e) => setMusicVolume(Number(e.target.value))}
+          className="min-w-0 flex-1"
+        />
+        <span className="w-9 text-right tabular-nums">{Math.round(music.volume * 100)}%</span>
+      </label>
+      <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+        <input type="checkbox" {...searchAnchor("debug.sound.musicMute")} checked={music.muted} onChange={(e) => setMusicMuted(e.target.checked)} />
+        {t("sound.musicMute")}
       </label>
       <label className="flex items-center gap-2 text-[11px]" title={t("sound.rearHint")}>
         {t("sound.rear")}

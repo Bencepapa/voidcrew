@@ -9,7 +9,7 @@
 // id in a story text names.
 
 import { ACTOR_TYPES } from "../game/actors";
-import { isSharedSampleId, sharedSample } from "../audio/sharedSamples";
+import { sharedSample } from "../audio/sharedSamples";
 import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs, worldOfAssetId } from "../game/mapSharedRefs";
 import { PROP_TYPES } from "../game/props";
 import type { GameMap } from "../game/types";
@@ -58,7 +58,7 @@ function missing(map: GameMap, extraImages: readonly string[]) {
     props: fresh(refs.props, id => !!PROP_TYPES[id]),
     doors: fresh(refs.doors, id => !!doorType(id)),
     actors: fresh(refs.actors, id => !!ACTOR_TYPES[id]),
-    sounds: fresh(new Set(map.sounds?.map(sound => sound.sample).filter(isSharedSampleId)), id => !!sharedSample(id)),
+    sounds: fresh(refs.sounds, id => !!sharedSample(id)),
   };
 }
 
