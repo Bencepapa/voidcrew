@@ -72,6 +72,7 @@ import { ReliefSeamFields } from "./ReliefSeamFields";
 import { ReliefZeroField } from "./ReliefZeroField";
 import { buildPartnerPreviewWalls } from "./partnerPreviewWalls";
 import { applyAssetWallTuning } from "./assetPreviewTuning";
+import { FootstepTextureField } from "./FootstepTextureField";
 const categories: { value: Sample; label: Key }[] = [
   { value: "material", label: "assetManager.textures" },
   { value: "prop", label: "assetManager.props" },
@@ -1347,6 +1348,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                   <select className={selectClass} value={String(tune.roomReflection ?? "auto")} onChange={e=>changeTune("roomReflection", e.target.value === "auto" ? undefined : e.target.value === "true")}>
                     <option value="auto">{display("Auto")}</option><option value="true">{display("On")}</option><option value="false">{display("Off")}</option>
                   </select></label>}
+                {sample === "material" && entry && [catalog[id]?.kind].flat().includes("floor") && <FootstepTextureField world={entry.world}
+                  value={tune.footstepSound} onChange={id => changeTune("footstepSound", id)} />}
                 <div className="mt-2 flex flex-wrap items-center gap-2">{!tuneEditable && <button className={button+" !py-1"} onClick={dev ? saveTune : downloadTune}>{t(dev ? "assetManager.save" : "assetManager.download")}</button>}{!tuneEditable && !dev && <button className={button+" !py-1"} onClick={copyTune}>{t("assetManager.copy")}</button>}<button className={button+" !py-1"} onClick={()=>{setTextureTuning(tuneId,undefined);if(tuneEditable)void editor.setTuning(undefined);setTuneStamp(n=>n+1);setSaveNote("");setCopyNote("");}}>{t("assetManager.reset")}</button></div>
                 {tuneEditable && <p className="mt-1 text-xs text-neutral-300">{t("assetManager.tuningShared")}</p>}
                 {saveNote && <p className="mt-1 text-xs text-neutral-300">{saveNote}</p>}

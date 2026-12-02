@@ -58,6 +58,16 @@ assert.deepEqual([...refs.images], [sky]);
 assert.equal(refs.textures.size, 0, "a sky is not a texture set");
 assert.ok(isSharedImageId(sky) && worldOfAssetId(`scifi_sky_${u(1)}`) === "scifi");
 
+// a floor texture's footstep override is a shared sound the map needs (built-in and shared texture sets alike)
+const footstep = `fantasy_sound_${u(40)}`;
+refs = mapSharedRefs(map, {
+  propTextures: () => [], doorTextures: () => [],
+  tuning: (id) => (id === "stone" || id === tex(2) ? { footstepSound: footstep } : undefined),
+});
+assert.ok(refs.sounds.has(footstep));
+refs = mapSharedRefs(map, { propTextures: () => [], doorTextures: () => [], tuning: () => undefined });
+assert.ok(!refs.sounds.has(footstep), "without a tuning override the sound is not referenced");
+
 // id shapes
 assert.ok(isSharedTextureId(tex(1)) && isSharedTextureId("scifi_shared_0b8c1f6e-1111-4222-8333-444455556666-name"));
 assert.ok(!isSharedTextureId("stone") && !isSharedTextureId("fantasy_shared_"));

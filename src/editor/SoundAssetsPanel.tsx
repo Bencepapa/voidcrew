@@ -3,7 +3,8 @@ import { nameFromUpload } from "./uploadName";
 import { useEffect, useState } from "react";
 import { AudioWaveform } from "lucide-react";
 import { SAMPLES, SAMPLE_IDS, isSampleId, sampleSource } from "../audio/samples";
-import { SOUND_CATEGORIES, SOUND_MIME, isSoundCategory, readSoundDefinition, type SharedSample } from "../audio/sharedSamples";
+import { defaultFootstep, useOf } from "../audio/footsteps";
+import { FOOTSTEP_USES, SOUND_CATEGORIES, SOUND_MIME, isSoundCategory, readSoundDefinition, type FootstepUse, type SoundCategory, type SharedSample } from "../audio/sharedSamples";
 import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
 import { idb } from "./idb";
@@ -17,6 +18,8 @@ const button = "rounded border border-neutral-700 bg-neutral-800 px-2 py-1 disab
 const input = "min-w-0 rounded border border-neutral-700 bg-neutral-900 px-2 py-1";
 const worldLabel = (world: WorldId) => t(world === "fantasy" ? "assetManager.fantasy" : "assetManager.scifi");
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
+const categoryLabel = (category: SoundCategory, use?: FootstepUse) =>
+  category === "footstep" ? `${t("sound.assets.category.footstep")} · ${t(`sound.assets.use.${use ?? "floor"}`)}` : t(`sound.assets.category.${category}`);
 
 function useAudioBlob(blob: Blob | undefined) {
   const [source, setSource] = useState<{ blob: Blob; url: string }>();
@@ -58,9 +61,12 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
     (world === "All" || item.world === world) && (category === "All" || item.category === category);
   const entries = [
     ...[...drafts, ...published.filter(item => !drafts.some(draft => draft.id === item.id))].filter(matches)
-      .map(item => ({ id: item.id, name: item.name || t("sound.assets.newName"), kind: t(`sound.assets.category.${item.category}`) })),
+      .map(item => ({
+        id: item.id, name: item.name || t("sound.assets.newName"), kind: categoryLabel(item.category, item.use),
+        default: item.category === "footstep" && useOf(item) === "floor" && item.id === defaultFootstep(published, item.world)?.id,
+      })),
     ...(category === "All" || category === "effect" ? SAMPLE_IDS : []).map(id => ({
-      id, name: t(`sound.sample.${id}`), kind: t(`sound.cat.${SAMPLES[id].category}`),
+      id, name: t(`sound.sample.${id}`), kind: t(`sound.cat.${SAMPLES[id].category}`), default: false,
     })),
   ].filter(item => `${item.name} ${item.kind}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
@@ -140,24 +146,33 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
           onClick={() => { select(entry.id); onError(""); }}>
           <AudioWaveform size={16} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">{entry.name}<small className="block text-neutral-400">{entry.kind}</small></span>
+          {entry.default && <span className="shrink-0 rounded bg-emerald-900 px-1 text-[10px] text-emerald-200">{t("sound.assets.defaultBadge")}</span>}
           {drafts.some(draft => draft.id === entry.id) && <span aria-label={t("assetManager.draftTitle")} className="text-yellow-400">●</span>}
         </button>)}
       </div>
     </aside>
     {(item || builtin) && <section className="min-w-0 max-w-lg flex-1 space-y-3 overflow-auto pr-2" aria-label={t("assetManager.properties")}>
       <h2 className="text-base font-semibold">{item?.name || (builtin ? t(`sound.sample.${builtin}`) : t("sound.assets.newName"))}</h2>
-      {item && <p className="text-neutral-400">{worldLabel(item.world)} · {t(`sound.assets.category.${item.category}`)}</p>}
+      {item && <p className="text-neutral-400">{worldLabel(item.world)} · {categoryLabel(item.category, item.use)}</p>}
       {draft ? <fieldset disabled={busy || login} className="min-w-0 space-y-3">
         <label className="grid gap-1">{t("assetManager.nameLabel")}<input className={input} maxLength={100} value={draft.name}
           onChange={event => void save({ ...draft, name: event.target.value })} /></label>
         <label className="grid gap-1">{t("assetManager.subCategory")}
           <select className={input} value={draft.category} onChange={event => {
             const category = event.target.value;
-            if (isSoundCategory(category)) void save({ ...draft, category });
+            if (isSoundCategory(category)) void save({ ...draft, category, ...(category === "footstep" && !draft.use ? { use: "floor" as const } : {}) });
           }}>
             {SOUND_CATEGORIES.map(category => <option key={category} value={category}>{t(`sound.assets.category.${category}`)}</option>)}
           </select>
         </label>
+        {draft.category === "footstep" && <label className="grid gap-1">{t("sound.assets.use")}
+          <select className={input} value={draft.use ?? "floor"} onChange={event => {
+            const use = event.target.value;
+            if (FOOTSTEP_USES.some(value => value === use)) void save({ ...draft, use: use as FootstepUse });
+          }}>
+            {FOOTSTEP_USES.map(use => <option key={use} value={use}>{t(`sound.assets.use.${use}`)}</option>)}
+          </select>
+        </label>}
         {preview}
         <label className="grid gap-1">{t("sound.assets.file")}
           <input type="file" accept=".mp3,.ogg,.wav" onChange={event => {

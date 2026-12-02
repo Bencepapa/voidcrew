@@ -14,6 +14,8 @@ import { readSharedMapHeads } from "./sharedMapHeads";
 import { getPropDrafts } from "./sharedProps";
 import { getDialogueDrafts } from "./dialogueDrafts";
 import { getShopDrafts } from "./shopDrafts";
+import { draftId, getDrafts } from "./textureDrafts";
+import { textureTuningSnapshot } from "../render/textureTuning";
 
 const worlds = ["fantasy", "scifi"] as const;
 
@@ -30,6 +32,9 @@ export async function inspectAssetUsage(target: AssetTarget, signal: AbortSignal
     if (file) addMap("localMap", `${worldOfMap(id)}/${id}`, file);
   }
   for (const draft of await allMapDrafts()) addMap("localMap", `${worldOfMap(draft.id)}/${draft.id}`, draft.file as MapFile);
+  // a texture's tuning can name a footstep sound (built-in, shared and drafted textures alike)
+  for (const [id, tuning] of Object.entries(textureTuningSnapshot())) addAsset(id, tuning, id);
+  for (const draft of getDrafts()) if (draft.tuning) addAsset(draftId(draft), draft.tuning, draft.name);
   for (const [id, prop] of Object.entries(PROP_TYPES)) addAsset(id, prop, prop.name);
   for (const draft of getPropDrafts()) addAsset(draft.id, draft.definition, draft.definition.name);
   for (const { id, definition } of [...getDoorCatalog(), ...getDoorDrafts()]) addAsset(id, definition, definition.name);

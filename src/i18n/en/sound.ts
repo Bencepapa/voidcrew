@@ -64,6 +64,12 @@ export const soundEn = {
   "sound.assets.title": "Audio",
   "sound.assets.category.effect": "Sound effect",
   "sound.assets.category.music": "Music",
+  "sound.assets.category.footstep": "Footstep",
+  "sound.assets.use": "Use",
+  "sound.assets.use.floor": "Floor",
+  "sound.assets.use.snow": "Snow",
+  "sound.assets.use.water": "Water",
+  "sound.assets.defaultBadge": "default",
   // the map's background music (the map settings' field and the player's own volume)
   "sound.mapMusic": "Music",
   "sound.mapMusicHint": "One sound plays everywhere on this map. It starts with the map and crossfades on the way to another one.",

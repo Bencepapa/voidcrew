@@ -18,6 +18,7 @@ import { readSharedCache, writeSharedCache } from "./sharedCache";
 import { draftId, discardDraft, MAP_KEYS, type MapKey, type MapMode, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
 import { installSharedTexture, setSharedTextures, sharedInfos, surfaceOf, uploaded, type SharedInfo, type SharedMeta } from "./textureLibrary";
 import { worldOfAssetId } from "../game/mapSharedRefs";
+import { isSharedSampleId } from "../audio/sharedSamples";
 import { readReliefSeamSettings } from "../game/reliefSeamSettings";
 import { readReliefZero } from "../render/reliefCalibration";
 
@@ -46,6 +47,7 @@ function parseTuning(raw: unknown): SharedMeta["tuning"] {
   const zero = readReliefZero((raw as Record<string, unknown>).reliefZero);
   if (zero !== undefined) out.reliefZero = zero;
   if ("roomReflection" in raw && typeof raw.roomReflection === "boolean") out.roomReflection = raw.roomReflection;
+  if (isSharedSampleId((raw as Record<string, unknown>).footstepSound)) out.footstepSound = (raw as Record<string, unknown>).footstepSound as string;
   for (const k of ["normal", "relief", "rough", "metal"] as const) {
     const v = (raw as Record<string, unknown>)[k];
     if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 10) out[k] = v;

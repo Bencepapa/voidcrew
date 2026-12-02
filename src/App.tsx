@@ -57,7 +57,7 @@ import { doorType, loadSharedDoors } from "./editor/sharedDoorTypes";
 import { loadSharedActors } from "./editor/sharedActors";
 import { isSharedActorId } from "./game/actorSheets";
 import { loadSharedTextures } from "./editor/sharedTextures";
-import { loadSharedSounds } from "./editor/sharedSounds";
+import { loadSharedFootstepSounds, loadSharedSounds } from "./editor/sharedSounds";
 import { isSharedSampleId, sharedSample } from "./audio/sharedSamples";
 import { sharedImage, useSharedImages } from "./render/sharedImages";
 import { isSharedSkyId } from "./game/skyImage";
@@ -96,6 +96,7 @@ import { newSound, resolveSound, type SoundSpec } from "./game/sounds";
 import { DEFAULT_SAMPLE } from "./audio/samples";
 import { useGameAcoustics } from "./audio/useGameAcoustics";
 import { useMapMusic } from "./audio/useMapMusic";
+import { useFootsteps } from "./audio/useFootsteps";
 import { useAcousticsEditor } from "./editor/useAcousticsEditor";
 import { accentOf, moodOf, moodText, newSeed } from "./game/variation";
 import type { ShipMood } from "./game/variation";
@@ -577,6 +578,13 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useEffect(() => {
     if (needsSharedSounds && sharedFull) void loadOnce("sounds", map.world, () => loadSharedSounds(map.world)).catch(console.warn);
   }, [map.world, needsSharedSounds, sharedFull]);
+  // a walkable map always needs the world's footstep sounds: the default, snow and water (a guest loads only these)
+  const needsFootsteps = map.cells.some(row => row.includes("floor"));
+  useEffect(() => {
+    if (!needsFootsteps || !sharedConfigured) return;
+    if (sharedFull) void loadOnce("sounds", map.world, () => loadSharedSounds(map.world)).catch(console.warn);
+    else void loadOnce("footsteps", map.world, () => loadSharedFootstepSounds(map.world)).catch(console.warn);
+  }, [map.world, needsFootsteps, sharedFull]);
   const interactionImage = activeInteraction?.kind === "image" ? activeInteraction.image : undefined;
   useEffect(() => {
     if (!sharedFull && sharedConfigured) void loadSharedForMap(map, interactionImage ? [interactionImage] : []).catch(console.warn);
@@ -1628,6 +1636,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useGameAcoustics(map);
   // (the map's own background music, crossfading on a map change)
   useMapMusic(map);
+  // (a step into another cell: the cell's floor texture, snow or water; the editor and the free camera stay silent)
+  useFootsteps(map, pos, !editMode, levelRevision);
   const skyLoaded = isSharedSkyId(map.textures?.sky) && !!sharedImage(map.textures.sky);
   const repairProblems = (code:"inWall"|"duplicate") => {
     const result=applyEdit(map.id,code==="inWall"?removeInWall:removeDuplicates);

@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 10,
+    date: "2026-12-02",
+    items: [
+      { title: "Lépéshangok", text: "A világok kaphatnak padló-, hó- és víz-lépéshangot, a padlótextúrák pedig felülírhatják a világ alapértelmezett lépéshangját." },
+    ],
+  },
+  {
     version: 9,
     date: "2026-12-02",
     items: [

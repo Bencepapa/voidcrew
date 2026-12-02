@@ -38,7 +38,7 @@ export function MapMusicFields({ value, world, onChange }: {
   }, [value?.sound]);
 
   const sharedOptions = shared
-    .filter((sound) => sound.world === world || sound.id === value?.sound)
+    .filter((sound) => sound.id === value?.sound || (sound.world === world && sound.category !== "footstep"))
     .sort((a, b) => Number(b.category === "music") - Number(a.category === "music") || a.name.localeCompare(b.name));
   const known = isSampleId(value?.sound) || sharedOptions.some((sound) => sound.id === value?.sound);
 

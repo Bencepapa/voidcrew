@@ -23,6 +23,8 @@ export interface RefLookups {
   propTextures: (propId: string) => readonly (string | undefined)[];
   /** The leaf and frame textures of a loaded door type. */
   doorTextures: (typeId: string) => readonly (string | undefined)[];
+  /** A texture's tuning (a floor texture's footstep override rides in it). */
+  tuning?: (textureId: string) => { footstepSound?: string } | undefined;
 }
 
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
@@ -46,6 +48,12 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
     if (value?.kind === "image") image(value.image);
     else image(value?.portrait);
   };
+  // a floor texture's own footstep sound (a texture override is a shared sound the map then needs)
+  const footstep = (textureId: string | undefined) => {
+    const id = textureId ? lookups.tuning?.(textureId)?.footstepSound : undefined;
+    if (isSharedSampleId(id)) refs.sounds.add(id);
+  };
+  const deckFloor = typeof map.textures?.floor === "string" ? map.textures.floor : undefined;
 
   for (const id of Object.values(map.textures ?? {})) if (typeof id === "string") texture(id);
   // (painted cells: one pass over the grid)
@@ -54,7 +62,9 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
     texture(map.wallTextureAt?.(x, y));
     texture(map.ceilingTextureAt?.(x, y));
     if (map.faceTextureAt) for (const side of ["N", "E", "S", "W"] as const) texture(map.faceTextureAt(x, y, side));
+    footstep(map.floorAt?.(x, y) || deckFloor || "floor1");
   }
+  footstep(deckFloor || "floor1");
 
   for (const spec of map.props ?? []) {
     if (PROP.test(spec.prop)) {
