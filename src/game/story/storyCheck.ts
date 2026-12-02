@@ -171,9 +171,15 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
   for (let i = 0; i < queue.length; i++) {
     const [fid, name] = queue[i];
     walk(bundle.files[fid].passages[name].nodes, n => {
-      const to = n.k === "choice" ? n.to : n.k === "cmd" && n.cmd.kind === "goto" ? n.cmd.target : undefined;
-      const t = to === undefined ? undefined : resolveTarget(bundle, fid, to);
-      if (t) reach(t.file, t.passage);
+      const targets = n.k === "choice" ? [n.to]
+        : n.k !== "cmd" ? []
+        : n.cmd.kind === "goto" ? [n.cmd.target]
+        : n.cmd.kind === "roll" ? [n.cmd.success, n.cmd.fail]
+        : [];
+      for (const to of targets) {
+        const t = resolveTarget(bundle, fid, to);
+        if (t) reach(t.file, t.passage);
+      }
     });
   }
   const hasEndChapter = (p: StoryPassage) => { let found = false; walk(p.nodes, n => { if (n.k === "cmd" && n.cmd.kind === "endchapter") found = true; }); return found; };
