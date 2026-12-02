@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
 import { useSyncExternalStore } from "react";
 import { getDialogueDrafts, subscribeDialogueDrafts } from "../editor/dialogueDrafts";
 import { buildStoryFromSources, storySources, type BuiltStory, type StorySource } from "../game/story/storyBundle";
@@ -11,7 +12,7 @@ const PUBLISHED = import.meta.glob<string>("./published/*/*.twee", { query: "?ra
 const bundled = storySources(RAW);
 const packaged = (world: WorldId) => storySources(Object.fromEntries(
   Object.entries(PUBLISHED).filter(([path]) => path.startsWith(`./published/${world}/`)),
-));
+)).filter(({ id }) => !assetIsRetired({ kind: "story", world, id }));
 const published = new Map<WorldId, readonly PublishedStorySource[]>();
 const snapshots = new Map<WorldId, StorySources>();
 const compiled = new Map<WorldId, Pick<StorySources, "sources" | "built">>();
@@ -33,7 +34,7 @@ export function storyBaseSources(world: WorldId, shared: readonly StorySource[])
 export function getStorySources(world: WorldId): StorySources {
   const cached = snapshots.get(world);
   if (cached) return cached;
-  const shared = published.get(world) ?? [];
+  const shared = (published.get(world) ?? []).filter(({ id }) => !assetIsRetired({ kind: "story", world, id }));
   const sources = mergeStorySources(storyBaseSources(world, shared),
     getDialogueDrafts().filter(d => d.world === world && isStoryTwee(d.twee)));
   const publishedFiles = new Map<string, PublishedStorySource>(packaged(world).map(s => [s.id, s]));
@@ -58,6 +59,8 @@ function invalidate(world?: WorldId) {
   else snapshots.clear();
   for (const listener of listeners) listener();
 }
+
+subscribeAssetRetirements(() => invalidate());
 
 let storyDrafts = getDialogueDrafts().filter(d => d.world);
 subscribeDialogueDrafts(() => {

@@ -8,7 +8,7 @@ import { t } from "../i18n";
 import { NumberField } from "./NumberField";
 import { BUTTON, idle } from "./inspector/parts";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
-import { discardDoorDraft, doorTextureOptions, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
+import { doorTextureOptions, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
 import { errorText, SignInPopover } from "./TexturePanel";
 import { isEditable } from "./textureLibrary";
 
@@ -124,10 +124,7 @@ export function DoorAssetFields({ asset, editable, onError }: {
         else if (!auth.token) setSignIn(true);
         else void publish();
       }}>{t("assetManager.image.publish")}</button>
-      <button type="button" className={`${BUTTON} ${idle}`} disabled={busy} onClick={() => {
-        if (!window.confirm(t("assetManager.image.discardConfirm", { name: definition.name || t("assetManager.untitled") }))) return;
-        try { discardDoorDraft(id); } catch (error) { onError(errorText(error)); }
-      }}>{t("assetManager.image.discard")}</button>
+
     </div>}
     <p className="text-xs text-neutral-400">{t(editable ? busy ? "assetManager.image.working" : "assetManager.image.statusDraft" : "assetManager.image.statusPublished")}</p>
     {signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"

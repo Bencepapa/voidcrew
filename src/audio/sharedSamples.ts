@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
 import type { WorldId } from "../game/worlds";
 
 export const SOUND_CATEGORIES = ["effect", "music", "gui"] as const;
@@ -42,6 +43,7 @@ export function subscribeSharedSamples(listener: () => void) {
 export function registerSharedSamples(entries: Iterable<SharedSample>) {
   let changed = false;
   for (const entry of entries) {
+    if (assetIsRetired({ kind: "sound", world: entry.world, id: entry.id })) continue;
     const previous = samples.get(entry.id);
     if (previous && (previous.url === entry.url || revisionOf(previous.url) > revisionOf(entry.url))) continue;
     samples.set(entry.id, entry);
@@ -51,3 +53,13 @@ export function registerSharedSamples(entries: Iterable<SharedSample>) {
   snapshot = [...samples.values()];
   for (const listener of listeners) listener();
 }
+
+subscribeAssetRetirements(() => {
+  let changed = false;
+  for (const [id, entry] of samples) {
+    if (assetIsRetired({ kind: "sound", world: entry.world, id })) changed = samples.delete(id) || changed;
+  }
+  if (!changed) return;
+  snapshot = [...samples.values()];
+  for (const listener of listeners) listener();
+});

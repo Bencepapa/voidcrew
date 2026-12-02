@@ -41,6 +41,10 @@ async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDB
   });
 }
 
+export async function allMapDrafts(): Promise<MapDraft[]> {
+  try { return await run<MapDraft[]>("readonly", store => store.getAll()); } catch { return []; }
+}
+
 export async function loadDraft(id: string): Promise<MapDraft | undefined> {
   try { return await run<MapDraft | undefined>("readonly", (s) => s.get(id)); } catch { return undefined; }
 }

@@ -53,11 +53,23 @@ export function applyCachedSharedMapHeads(world: WorldId): boolean {
   return cached.length > 0;
 }
 
+export async function readSharedMapHeads(world: WorldId, init?: RequestInit): Promise<SharedMapHead[]> {
+  const heads: SharedMapHead[] = [];
+  if (!sharedConfigured) return heads;
+  for (let offset = 0; ; offset += 100) {
+    const rows = await sharedRequest<unknown>(
+      `/rest/v1/void_map_heads?world=eq.${world}&order=title,id&limit=100&offset=${offset}`, init,
+    );
+    if (!Array.isArray(rows)) throw new Error("Invalid shared map list");
+    heads.push(...rows.filter(isHead));
+    if (rows.length < 100) return heads;
+  }
+}
+
 // Fetches the heads and stores them (throws: the background loader swallows it).
 export async function refreshSharedMapHeads(world: WorldId, init?: RequestInit): Promise<SharedMapHead[]> {
-  if (!sharedConfigured) return [];
-  const rows = await sharedRequest<unknown>("/rest/v1/void_map_heads?world=eq." + world + "&order=title,id", init);
-  const heads = Array.isArray(rows) ? rows.filter(isHead) : [];
+  const heads = await readSharedMapHeads(world, init);
+  if (!sharedConfigured || init?.signal?.aborted) return heads;
   setSharedMapHeads(world, heads);
   writeSharedCache(CACHE, world, heads);
   return heads;

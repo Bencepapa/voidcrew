@@ -1,3 +1,5 @@
+import { AssetDeleteControls } from "./AssetDeleteControls";
+import { nameFromUpload } from "./uploadName";
 import { useEffect, useState } from "react";
 import { AudioWaveform } from "lucide-react";
 import { SAMPLES, SAMPLE_IDS, isSampleId, sampleSource } from "../audio/samples";
@@ -72,24 +74,22 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
     select(id);
     search("");
     onError("");
-    void save({ id, world: targetWorld, name: t("sound.assets.newName"),
+    void save({ id, world: targetWorld, name: "",
       category: isSoundCategory(category) ? category : "effect", volume: 0.6, rate: 1 });
   }
   async function upload(file: File) {
     if (!draft) return;
     onError("");
     setBusy(true);
-    try { await save({ ...draft, ...await readSoundFile(file) }); }
+    try { await save({ ...draft, ...await readSoundFile(file), name: nameFromUpload(draft.name, file.name, 100, draft.originalUrl ? [] : ["New sound", "Új hang"]) }); }
     catch { onError(t("sound.assets.badFile")); }
     finally { setBusy(false); }
   }
   async function discard() {
-    if (!draft || !window.confirm(t("assetManager.image.discardConfirm", { name: draft.name }))) return;
-    try {
-      await idb.del("soundDrafts", draft.id);
-      setDrafts(items => items.filter(item => item.id !== draft.id));
-      if (!remote) select("");
-    } catch (error) { onError(errorText(error)); }
+    if (!draft) return;
+    await idb.del("soundDrafts", draft.id);
+    setDrafts(items => items.filter(item => item.id !== draft.id));
+    if (!remote) select("");
   }
   async function publish() {
     if (!draft || !definition) return;
@@ -116,6 +116,17 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
     } finally { setBusy(false); }
   }
 
+  const preview = <>
+      {src && <SoundPreview src={src} volume={item?.volume ?? 0.6} rate={item?.rate ?? 1} label={t("sound.assets.preview")}
+        onDuration={builtin ? seconds => setBuiltinDuration({ id: builtin, seconds }) : undefined} />}
+      {(item?.bytes || duration) && <dl className="flex flex-wrap gap-x-4 gap-y-1">
+        {item?.bytes && <div><dt className="text-neutral-400">{t("sound.assets.size")}</dt>
+          <dd>{(item.bytes / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 3, minimumFractionDigits: 3 })} MB</dd></div>}
+        {duration && Number.isFinite(duration) && <div><dt className="text-neutral-400">{t("sound.assets.duration")}</dt>
+          <dd>{duration.toLocaleString(undefined, { maximumFractionDigits: 2 })} s</dd></div>}
+      </dl>}
+  </>;
+
   return <div className="flex min-h-0 flex-1 gap-3 overflow-hidden text-xs">
     <aside className="flex w-[36%] min-w-32 max-w-64 shrink-0 flex-col gap-2 border-r border-neutral-800 pr-2">
       <div className="flex flex-wrap gap-1">
@@ -136,22 +147,7 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
     {(item || builtin) && <section className="min-w-0 max-w-lg flex-1 space-y-3 overflow-auto pr-2" aria-label={t("assetManager.properties")}>
       <h2 className="text-base font-semibold">{item?.name || (builtin ? t(`sound.sample.${builtin}`) : t("sound.assets.newName"))}</h2>
       {item && <p className="text-neutral-400">{worldLabel(item.world)} · {t(`sound.assets.category.${item.category}`)}</p>}
-      {src && <SoundPreview src={src} volume={item?.volume ?? 0.6} rate={item?.rate ?? 1} label={t("sound.assets.preview")}
-        onDuration={builtin ? seconds => setBuiltinDuration({ id: builtin, seconds }) : undefined} />}
-      {(item?.bytes || duration) && <dl className="flex flex-wrap gap-x-4 gap-y-1">
-        {item?.bytes && <div><dt className="text-neutral-400">{t("sound.assets.size")}</dt>
-          <dd>{(item.bytes / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 3, minimumFractionDigits: 3 })} MB</dd></div>}
-        {duration && Number.isFinite(duration) && <div><dt className="text-neutral-400">{t("sound.assets.duration")}</dt>
-          <dd>{duration.toLocaleString(undefined, { maximumFractionDigits: 2 })} s</dd></div>}
-      </dl>}
       {draft ? <fieldset disabled={busy || login} className="min-w-0 space-y-3">
-        <label className="grid gap-1">{t("sound.assets.file")}
-          <input type="file" accept=".mp3,.ogg,.wav" onChange={event => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (file) void upload(file);
-          }} />
-        </label>
         <label className="grid gap-1">{t("assetManager.nameLabel")}<input className={input} maxLength={100} value={draft.name}
           onChange={event => void save({ ...draft, name: event.target.value })} /></label>
         <label className="grid gap-1">{t("assetManager.subCategory")}
@@ -162,6 +158,14 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
             {SOUND_CATEGORIES.map(category => <option key={category} value={category}>{t(`sound.assets.category.${category}`)}</option>)}
           </select>
         </label>
+        {preview}
+        <label className="grid gap-1">{t("sound.assets.file")}
+          <input type="file" accept=".mp3,.ogg,.wav" onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void upload(file);
+          }} />
+        </label>
         <label className="grid gap-1">{t("sound.assets.defaultVolume")} · {Math.round(draft.volume * 100)}%
           <input type="range" min={0} max={1} step={0.05} value={draft.volume} onChange={event => void save({ ...draft, volume: Number(event.target.value) })} />
         </label>
@@ -169,12 +173,14 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
           <input type="range" min={0.5} max={2} step={0.05} value={draft.rate} onChange={event => void save({ ...draft, rate: Number(event.target.value) })} />
         </label>
         <button className={button} type="button" disabled={!definition} onClick={() => void publish()}>{t("assetManager.publish")}</button>{" "}
-        <button className={button} type="button" onClick={() => void discard()}>{t("assetManager.discard")}</button>
-      </fieldset> : remote && <>
+
+      </fieldset> : <>{preview}{remote && <>
         <p>{t("sound.assets.defaultVolume")} · {Math.round(remote.volume * 100)}%</p>
         <p>{t("sound.assets.defaultRate")} · {remote.rate.toLocaleString()}×</p>
         <button className={button} type="button" onClick={() => void save({ ...remote, originalUrl: remote.url })}>{t("sound.assets.edit")}</button>
-      </>}
+      </>}</>}
+      {item && <AssetDeleteControls key={item.id} target={{ kind: "sound", world: item.world, id: item.id }} name={item.name || t("sound.assets.newName")}
+        removeDraft={draft ? discard : undefined} published={!!remote} disabled={busy || login} onError={onError} onNotice={onNotice}/>}
       {login && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2" onDone={() => { setLogin(false); void publish(); }}
         onCancel={() => setLogin(false)} onError={onError} />}
     </section>}

@@ -1,3 +1,5 @@
+import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
+import { bundledDialogueRevisions } from "./sharedBuiltins";
 // The runtime registry of dialogue libraries. Sources, later overriding earlier ones with the same id:
 // (a) the .twee files bundled in src/dialogues (the id is the file name without its extension),
 // (b) the libraries the shared store has (published from the Dialogues panel),
@@ -19,8 +21,10 @@ let libraries: readonly Dialogue[] = [];
 let built = false;
 const listeners = new Set<() => void>();
 
+const isRetired = ({ id }: DialogueSource) => assetIsRetired({ kind: "dialogue", id });
+
 function rebuild() {
-  catalog = buildDialogueCatalogChecked(getShopIds(), bundled, shared, drafts.map(d => ({ id: d.id, twee: d.twee })));
+  catalog = buildDialogueCatalogChecked(getShopIds(), bundled.filter(source => !Object.hasOwn(bundledDialogueRevisions, source.id) || !isRetired(source)), shared.filter(source => !isRetired(source)), drafts.filter(d => !d.world).map(d => ({ id: d.id, twee: d.twee })));
   libraries = [...catalog.values()].map(e => e.dialogue);
   built = true;
 }
@@ -40,6 +44,7 @@ export function setSharedDialogues(next: readonly DialogueSource[]) {
   changed();
 }
 // a shared shop can make an `@shop` id known
+subscribeAssetRetirements(changed);
 subscribeShops(() => { if (built) changed(); });
 
 export function getDialogue(libraryId: string): Dialogue | undefined {

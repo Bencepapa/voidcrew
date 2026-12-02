@@ -1,3 +1,5 @@
+import { assetIsRetired } from "./assetRetirements";
+import { checkAssetPublication } from "./sharedAssetDeletion";
 // The shared texture store (Supabase Storage, bucket void-textures), append-only:
 //
 //   <world>/<uuid>-name.png                   old flat files (read as they always were)
@@ -11,10 +13,10 @@ import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { autoRecipe } from "./autoMaps";
 import { MAX_PNG_BYTES, isPng } from "./imageTools";
-import { SharedHttpError, sharedConfigured, sharedProject, sharedRequest, sharedToken, sharedUpload } from "./sharedAuth";
+import { SharedHttpError, sharedConfigured, sharedProject, sharedRequest, sharedUpload } from "./sharedAuth";
 import { readSharedCache, writeSharedCache } from "./sharedCache";
 import { draftId, discardDraft, MAP_KEYS, type MapKey, type MapMode, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
-import { installSharedTexture, setSharedTextures, sharedInfo, sharedInfos, surfaceOf, uploaded, type SharedInfo, type SharedMeta } from "./textureLibrary";
+import { installSharedTexture, setSharedTextures, sharedInfos, surfaceOf, uploaded, type SharedInfo, type SharedMeta } from "./textureLibrary";
 import { worldOfAssetId } from "../game/mapSharedRefs";
 import { readReliefSeamSettings } from "../game/reliefSeamSettings";
 import { readReliefZero } from "../render/reliefCalibration";
@@ -24,10 +26,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const sharedAssetBase = () => sharedProject + "/storage/v1/object/public/void-textures/";
 const publicBase = sharedAssetBase;
 
-export async function listSharedObjects(prefix: string, init?: RequestInit): Promise<{ name: string }[]> {
-  const all: { name: string }[] = [];
+export async function listSharedObjects(prefix: string, init?: RequestInit): Promise<{ name: string; id?: string | null }[]> {
+  const all: { name: string; id?: string | null }[] = [];
   for (let offset = 0; ; offset += 100) {
-    const page = await sharedRequest<{ name: string }[]>(LIST, {
+    const page = await sharedRequest<{ name: string; id?: string | null }[]>(LIST, {
       method: "POST", body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: "name", order: "asc" } }), ...init,
     });
     all.push(...page);
@@ -125,8 +127,9 @@ export async function loadSharedTextures(world: WorldId, init?: RequestInit): Pr
     try { return await readLatest(world, uuid, revNumbers(await list(`${world}/${uuid}`, init)), init); } catch { return null; }
   }));
   for (const info of loaded) if (info) found.push(info);
+  if (init?.signal?.aborted) return;
   setSharedTextures(world, found);
-  writeSharedCache(TEXTURE_CACHE, world, found);
+  writeSharedCache(TEXTURE_CACHE, world, sharedInfos(world));
 }
 
 // A texture just published: into the local list (and the cached one) without listing the store again.
@@ -149,7 +152,7 @@ export async function loadSharedTexturesById(ids: readonly string[], init?: Requ
       const file = `${publicBase()}${world}/${rest}.png`;
       return (await fetch(file, { ...init, method: "HEAD" })).ok ? { id, world, uuid: rest.slice(0, 36), rev: 0, legacy: true, base: "", file } : null;
     } catch { return null; }
-  }))).filter((info): info is SharedInfo => info !== null);
+  }))).filter((info): info is SharedInfo => info !== null && !assetIsRetired({ kind: "texture", id: info.id, world: info.world }));
   if (init?.signal?.aborted) return [];
   for (const world of new Set(found.map(info => info.world))) {
     const added = found.filter(info => info.world === world);
@@ -200,6 +203,7 @@ function metaOf(d: TextureDraft, rev: number): SharedMeta {
 export interface PublishReport { published: string[]; skipped: string[] }
 
 export async function publishTextureRevision(draft: TextureDraft, ask: (d: TextureDraft, theirs: number) => boolean): Promise<SharedInfo | undefined> {
+  await checkAssetPublication({ kind: "texture", id: draftId(draft), world: draft.world });
   const files = await publishFiles(draft);
   const state = await revisionState(draft.world, draft.uuid);
   if (state.published !== draft.baseRev && !ask(draft, state.published)) return;
@@ -234,30 +238,4 @@ export async function publishDrafts(list: TextureDraft[], ask: (d: TextureDraft,
     } else report.skipped.push(draftId(d));
   }
   return report;
-}
-
-// ---- deleting (a shared texture, for everyone: needs the Storage delete policy, see shared-texture-folders.sql) ----
-
-export async function deleteSharedTexture(id: string): Promise<void> {
-  const info = sharedInfo(id);
-  if (!info) throw new Error(t("assetManager.err.notEditable"));
-  if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
-  const paths: string[] = [];
-  if (info.legacy) paths.push(`${info.world}/${id.slice((info.world + "_shared_").length)}.png`);
-  else {
-    const folder = `${info.world}/${info.uuid}`;
-    for (const entry of await list(folder)) {
-      // (a revision folder: its files; a stray file straight in the texture's folder too)
-      if (/^r\d+$/.test(entry.name)) for (const file of await list(`${folder}/${entry.name}`)) paths.push(`${folder}/${entry.name}/${file.name}`);
-      else paths.push(`${folder}/${entry.name}`);
-    }
-  }
-  if (!paths.length) throw new Error(t("assetManager.err.nothingToDelete"));
-  const removed = await sharedRequest<unknown[]>("/storage/v1/object/void-textures", { method: "DELETE", body: JSON.stringify({ prefixes: paths }) });
-  // (without a delete policy the store answers 200 and removes nothing)
-  if (!Array.isArray(removed) || removed.length < paths.length) throw new Error(t("assetManager.err.needDeleteSql"));
-  await discardDraft(info.uuid);
-  // (the store is not listed again: the texture just leaves the local list)
-  setSharedTextures(info.world, sharedInfos(info.world).filter(row => row.id !== id));
-  writeSharedCache(TEXTURE_CACHE, info.world, sharedInfos(info.world));
 }

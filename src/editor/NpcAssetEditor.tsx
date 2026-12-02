@@ -1,3 +1,5 @@
+import { AssetDeleteControls } from "./AssetDeleteControls";
+import { ACTOR_TYPES } from "../game/actors";
 import { useEffect, useMemo, useState } from "react";
 import { ACTOR_ROW_ROLES, sheetLayout, type ActorRowRole } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
@@ -142,11 +144,9 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
       <button className={button} disabled={busy || signIn || !draft.name.trim() || !validGrid || !roles.includes("idle")} onClick={publish}>
         {t("assetManager.image.publish")}
       </button>
-      <button className={button} disabled={busy || signIn} onClick={() => {
-        if (window.confirm(t("assetManager.image.discardConfirm", { name: draft.name || t("assetManager.untitled") }))) {
-          void run(async () => { await discardActorDraft(draft.id); onBack(); });
-        }
-      }}>{t("assetManager.image.discard")}</button>
+      <AssetDeleteControls key={draft.id} target={{ kind: "actor", id: draft.id, world: draft.world }}
+        name={draft.name || t("assetManager.untitled")} published={!!ACTOR_TYPES[draft.id]} disabled={busy || signIn}
+        removeDraft={async () => { await discardActorDraft(draft.id); onBack(); }} onError={setError}/>
     </header>
     {error && <p role="alert" className="text-red-300">{error}</p>}
     {status && <p role="status" className="text-green-300">{status}</p>}

@@ -4,7 +4,7 @@ The Pages build can connect to a Supabase project for shared maps and PNG textur
 
 ## Set up a dedicated Free project
 
-1. Create a project at [Supabase Dashboard](https://supabase.com/dashboard). Run [shared-editor.sql](./shared-editor.sql), then [shared-map-authors.sql](./shared-map-authors.sql), then [shared-texture-folders.sql](./shared-texture-folders.sql) in its SQL Editor. For an existing trial, run only the ones it hasn't had yet: the second records the author and time of new saves, the third lets the texture bucket take the `meta.json` files of the Assets window's textures.
+1. Create a project at [Supabase Dashboard](https://supabase.com/dashboard). Run [shared-editor.sql](./shared-editor.sql), then [shared-map-authors.sql](./shared-map-authors.sql), then [shared-texture-folders.sql](./shared-texture-folders.sql), and finally [shared-asset-delete.sql](./shared-asset-delete.sql) in its SQL Editor. For an existing trial, run only the ones it hasn't had yet: the second records the author and time of new saves, the third lets the bucket accept asset metadata, and the last adds editor-only asset deletion.
 2. Under **Authentication → Users**, create and confirm two test accounts with passwords. Turn off public signups for this private trial. Grant editor access to those accounts by running the following SQL with their actual email addresses.
 
    ```sql
@@ -46,7 +46,7 @@ Without bundled content a guest on the public build loads only what the map on s
 
 ### Textures
 
-Shared textures are made and published in the editor's **Assets** window (**+ New texture**, then **Publish** in the yellow bar), not in the Shared maps dialog. Publishing only ever adds files (editors can insert and select; nothing is updated). Deleting a whole texture from the Assets window needs the delete policy in [shared-texture-folders.sql](./shared-texture-folders.sql):
+Shared textures are made and published in the editor's **Assets** window (**+ New texture**, then **Publish** in the yellow bar), not in the Shared maps dialog. Publishing only ever adds files (editors can insert and select; nothing is updated). Texture storage layout:
 
 ```
 void-textures/<world>/<uuid>-name.png              old flat files: still read as before (flat normal and depth, floor and wall)
@@ -54,9 +54,15 @@ void-textures/<world>/<uuid>/r<rev>/meta.json      name, kinds (wall/floor/ceili
 void-textures/<world>/<uuid>/r<rev>/diffuse.png    plus normal.png, depth.png, surface.png (gloss in green, metal in blue), emissive.png: only the uploaded ones
 ```
 
-`meta.json` is uploaded last and the loader uses the highest `r<rev>` folder that has one, so a half-published folder is never shown. Publishing again adds the next `r<rev>` folder, which replaces the old one in the game; the old one stays in storage, unlisted. Auto maps are not stored: the browser makes them from the diffuse. Publishing needs [shared-texture-folders.sql](./shared-texture-folders.sql) to have been run (it adds `application/json` to the bucket's allowed types and a Storage delete policy for editors; the insert and select policies already cover the folders). A texture's look tuning (normal strength, relief depth, roughness, metalness) and its smooth-relief flag are part of its `meta.json`.
+`meta.json` is uploaded last and the loader uses the highest `r<rev>` folder that has one, so a half-published folder is never shown. Publishing again adds the next `r<rev>` folder, which replaces the old one in the game; the old one stays in storage, unlisted. Auto maps are not stored: the browser makes them from the diffuse. Publishing needs [shared-texture-folders.sql](./shared-texture-folders.sql) to have been run (it adds `application/json` to the bucket's allowed types; the insert and select policies already cover the folders). A texture's look tuning (normal strength, relief depth, roughness, metalness) and its smooth-relief flag are part of its `meta.json`.
 
-The **Portraits and decals** panel uses the same PNG bucket and policies. Images are stored under `<world>/portrait/<uuid>/r<rev>/` or `<world>/decal/<uuid>/r<rev>/`. The release importer includes both image types. Published decals appear in the editor's decal palette.
+The **Portraits and decals** panel uses the same PNG bucket and policies. Images are stored under `<world>/portrait/<uuid>/r<rev>/` or `<world>/decal/<uuid>/r<rev>/`. New image revisions announce their normal and depth files in `meta.json`. The release importer preserves those channels. Published decals appear in the editor's decal palette.
+
+### Deleting published assets
+
+Run [shared-asset-delete.sql](./shared-asset-delete.sql) after the editor and texture-folder setup. It replaces the older bucket-wide delete policy and permits only members of `void_editors` to delete Storage objects on asset paths. It grants no map deletion and no guest or anonymous deletion.
+
+The editor checks the Storage delete result and records the retired ID under `void-textures/deleted/`. Keep those records. The app and release importer use them to suppress old bundled entries and to prevent reusing retired IDs and their immutable revision URLs. Maps retain their references. Connected clients read deletion records at startup and when shared assets refresh. Previously distributed offline packages retain their original snapshot.
 
 ### Lossless WebP colour maps (NPC sprite sheets)
 

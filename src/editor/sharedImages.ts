@@ -1,3 +1,5 @@
+import { assetIsRetired } from "./assetRetirements";
+import { checkAssetPublication } from "./sharedAssetDeletion";
 import { useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
@@ -5,11 +7,13 @@ import { DEFAULT_PICKUP, isItemCategory, type PickupAppearance } from "../game/i
 import { cleanPickupValue } from "../game/pickupValue";
 import { getSharedImages, isImagePurpose, setSharedImages, type DecalSurfaceKind, type ImagePurpose, type SharedImage, type SharedImageType } from "../render/sharedImages";
 import { idb } from "./idb";
-import { applyTransparency, decode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
+import { decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
 import { sharedConfigured, sharedToken, sharedUpload } from "./sharedAuth";
 import { listSharedObjects, sharedAssetBase } from "./sharedTextures";
+import { nameFromUpload } from "./uploadName";
+import { normalBlobFromDepth } from "./imageChannelFiles";
 import { derive } from "./textureLibrary";
-import { canReviseImage, draftFromPublished, sharedDecalNormalUrl } from "./imageDraftLogic";
+import { canReviseImage, draftFromPublished, imageChannelFlags, imageChannelUrls, readImageChannels } from "./imageDraftLogic";
 import { skyIssues } from "../game/skyImage";
 import { skyIssueText } from "./skyUpload";
 
@@ -25,7 +29,8 @@ export interface ImageDraft {
   purpose?: ImagePurpose;
   pickup?: PickupAppearance;
   pickupMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
-  // a decal's own normal map (none: the game makes one from the picture's brightness); a decal has no depth
+  channelMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
+  // Legacy draft fields are read by normalization.
   decalNormal?: Blob;
 }
 
@@ -67,12 +72,7 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
     },
     purpose: type === "portrait" && isImagePurpose(value.purpose) ? value.purpose : undefined,
     pickup: type === "item" ? readPickup(value.pickup) : undefined,
-    pickupMaps: type === "item" && value.pickupMaps ? {
-      depth: value.pickupMaps.depth instanceof Blob ? value.pickupMaps.depth : undefined,
-      normal: value.pickupMaps.normal instanceof Blob ? value.pickupMaps.normal : undefined,
-      aiDepth: value.pickupMaps.depth instanceof Blob && value.pickupMaps.aiDepth === true,
-    } : undefined,
-    decalNormal: type === "decal" && value.decalNormal instanceof Blob ? value.decalNormal : undefined,
+    channelMaps: readImageChannels(value),
   };
 }
 
@@ -103,7 +103,7 @@ export async function imageDrafts(): Promise<ImageDraft[]> {
   return [...drafts];
 }
 
-export async function createImageDraft(world: WorldId, type: SharedImageType, purpose?: ImagePurpose): Promise<ImageDraft> {
+export async function createImageDraft(world: WorldId, type: SharedImageType, purpose?: ImagePurpose, file?: File): Promise<ImageDraft> {
   const uuid = crypto.randomUUID();
   const draft: ImageDraft = {
     id: imageAssetId(world, type, uuid),
@@ -117,6 +117,7 @@ export async function createImageDraft(world: WorldId, type: SharedImageType, pu
     purpose: type === "portrait" ? (isImagePurpose(purpose) ? purpose : "portrait") : undefined,
     pickup: type === "item" ? { ...DEFAULT_PICKUP } : undefined,
   };
+  if (file) Object.assign(draft, await imageDiffuseUpload(draft, file));
   await saveImageDraft(draft);
   return draft;
 }
@@ -132,9 +133,14 @@ export async function reviseSharedImage(image: SharedImage): Promise<ImageDraft>
     if (!url) return undefined;
     const response = await fetch(url);
     if (!response.ok) throw new Error(t("assetManager.err.fetch", { url }));
-    return response.blob();
+    const blob = await response.blob();
+    return await isPng(blob) ? blob : encode(await decode(blob));
   };
-  const [png, normal, depth] = await Promise.all([read(image.url), read(image.pickup?.normalUrl ?? image.normalUrl), read(image.pickup?.depthUrl)]);
+  const [png, normal, depth] = await Promise.all([
+    read(image.url),
+    read(image.normalAuto ? undefined : image.pickup?.normalUrl ?? image.normalUrl),
+    read(image.depthAuto ? undefined : image.pickup?.depthUrl ?? image.depthUrl),
+  ]);
   const draft = draftFromPublished(image, { png: png!, normal, depth });
   await saveImageDraft(draft);
   return draft;
@@ -189,8 +195,8 @@ const revisions = (entries: { name: string }[]) => entries
 
 // The picture a revision's meta.json describes (undefined: not a usable one).
 function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base: string, metadata: Record<string, unknown>): SharedImage | undefined {
-  const { name, width, height, surface, type: savedType, purpose, pickup, hasNormal } = metadata as {
-    name?: unknown; width?: unknown; height?: unknown; surface?: unknown; type?: unknown; purpose?: unknown; pickup?: Partial<PickupAppearance>; hasNormal?: unknown;
+  const { name, width, height, surface, type: savedType, purpose, pickup, hasNormal, hasDepth } = metadata as {
+    name?: unknown; width?: unknown; height?: unknown; surface?: unknown; type?: unknown; purpose?: unknown; pickup?: Partial<PickupAppearance>; hasNormal?: unknown; hasDepth?: unknown;
   };
   if (savedType !== type || typeof name !== "string" || typeof width !== "number" || typeof height !== "number" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height)
     || width < 1 || height < 1 || width > imageLimit(type) || height > imageLimit(type)) return undefined;
@@ -199,12 +205,16 @@ function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base
     ...(type === "portrait" && isImagePurpose(purpose) ? { purpose } : {}),
     surface: type === "decal" && isSurface(surface) ? surface : undefined,
     // (older revisions have no normal file: `hasNormal` says there is one)
-    ...(sharedDecalNormalUrl(type, hasNormal, base) ? { normalUrl: sharedDecalNormalUrl(type, hasNormal, base) } : {}),
+    ...imageChannelUrls({ hasNormal, hasDepth }, base),
+    normalAuto: metadata.normalAuto === true,
+    depthAuto: metadata.depthAuto === true,
+    aiDepth: metadata.aiDepth === true,
     pickup: type === "item" ? { ...readPickup(pickup), depthUrl: base + "depth.png", normalUrl: base + "normal.png" } : undefined,
   };
 }
 
 async function publishedImage(world: WorldId, type: SharedImageType, uuid: string, init?: RequestInit): Promise<SharedImage | undefined> {
+  if (assetIsRetired({ kind: type, world, id: imageAssetId(world, type, uuid) })) return;
   const path = `${world}/${type}/${uuid}`;
   for (const rev of revisions(await listSharedObjects(path, init))) {
     const base = `${sharedAssetBase()}${path}/r${rev}/`;
@@ -267,9 +277,14 @@ export async function checkImagePng(file: Blob, name: string, type: SharedImageT
   return image;
 }
 
-export async function resolvePickupMaps(png: Blob, transparency: Transparency, depth?: Blob, normal?: Blob) {
-  const auto = await derive(png, transparency, { depth: !depth, normal: !normal });
-  return { diffuse: auto.diffuse ?? png, depth: depth ?? auto.depth, normal: normal ?? auto.normal };
+export async function imageDiffuseUpload(draft: ImageDraft, file: File): Promise<Partial<ImageDraft>> {
+  await checkImagePng(file, file.name, draft.type);
+  return { png: file.slice(0, file.size, "image/png"), name: nameFromUpload(draft.name, file.name, 100), channelMaps: undefined };
+}
+
+export async function resolveImageMaps(png: Blob, transparency: Transparency, depth?: Blob, normal?: Blob) {
+  const auto = await derive(png, transparency, { depth: !depth, normal: !normal && !depth });
+  return { diffuse: auto.diffuse ?? png, depth: depth ?? auto.depth, normal: normal ?? (depth ? await normalBlobFromDepth(depth) : auto.normal) };
 }
 
 export async function publishImage(draft: ImageDraft) {
@@ -281,32 +296,28 @@ export async function publishImage(draft: ImageDraft) {
   const { width, height } = await checkImagePng(draft.png, name, draft.type);
   // a sky must be a 2:1 panorama of a usable size (see game/skyImage.ts); the first error is the one shown
   if (draft.type === "sky") { const [problem] = skyIssues(width, height).errors; if (problem) throw new Error(skyIssueText(problem)); }
-  const maps = draft.type === "item"
-    ? await resolvePickupMaps(draft.png, draft.transparency, draft.pickupMaps?.depth, draft.pickupMaps?.normal)
-    : undefined;
-  if (draft.type === "item" && (!maps?.normal || !maps.depth)) throw new Error(t("assetManager.heightError"));
-  const png = maps ? maps.diffuse : await applyTransparency(draft.png, draft.transparency) ?? draft.png;
+  await checkAssetPublication({ kind: draft.type, world: draft.world, id: draft.id });
+  const channels = readImageChannels(draft);
+  for (const file of [channels?.depth, channels?.normal]) {
+    if (!file) continue;
+    const map = await checkImagePng(file, name, draft.type);
+    if (map.width !== width || map.height !== height) throw new Error(t("assetManager.pickup.mapSize", { width, height }));
+  }
+  const maps = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
+  if (!maps.depth || !maps.normal) throw new Error(t("assetManager.heightError"));
   const path = `${draft.world}/${draft.type}/${draft.uuid}`;
   const rev = (revisions(await listSharedObjects(path))[0] ?? 0) + 1;
   const target = `/storage/v1/object/void-textures/${path}/r${rev}/`;
-  await sharedUpload(target + "diffuse.png", png, "image/png");
-  if (maps?.normal && maps.depth) {
-    await Promise.all([
-      sharedUpload(target + "normal.png", maps.normal, "image/png"),
-      sharedUpload(target + "depth.png", maps.depth, "image/png"),
-    ]);
-  }
-  // a decal's own normal map (it must fit the picture, the same size); the meta says it is there
-  const decalNormal = draft.type === "decal" ? draft.decalNormal : undefined;
-  if (decalNormal) {
-    const normal = await checkImagePng(decalNormal, name, "decal");
-    if (normal.width !== width || normal.height !== height) throw new Error(t("assetManager.pickup.mapSize", { width, height }));
-    await sharedUpload(target + "normal.png", decalNormal, "image/png");
-  }
+  await sharedUpload(target + "diffuse.png", maps.diffuse, "image/png");
+  await Promise.all([
+    sharedUpload(target + "normal.png", maps.normal, "image/png"),
+    sharedUpload(target + "depth.png", maps.depth, "image/png"),
+  ]);
   const meta = {
     v: 1, type: draft.type, name, width, height, rev,
     ...(purpose ? { purpose } : {}),
-    ...(draft.type === "decal" ? { surface: draft.surface, ...(decalNormal ? { hasNormal: true } : {}) } : {}),
+    ...imageChannelFlags(channels),
+    ...(draft.type === "decal" ? { surface: draft.surface } : {}),
     ...(draft.type === "item" ? { pickup: readPickup(draft.pickup) } : {}),
   };
   await sharedUpload(target + "meta.json", JSON.stringify(meta), "application/json");

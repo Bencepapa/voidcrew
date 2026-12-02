@@ -1,3 +1,4 @@
+import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { isDoorTypeId, readDoorType, type DoorType } from "../game/doorTypes";
 import { bundledDefinitions } from "../game/sharedBuiltins";
@@ -39,6 +40,7 @@ const subscribe = (listener: () => void) => {
 const emit = () => { for (const listener of listeners) listener(); };
 export const getDoorDrafts = () => drafts;
 export const useDoorDrafts = () => useSyncExternalStore(subscribe, getDoorDrafts);
+export const getDoorCatalog = () => catalog;
 export const useDoorCatalog = () => useSyncExternalStore(subscribe, () => catalog);
 export const doorType = (id: string | undefined) => id ? catalog.find(entry => entry.id === id)?.definition : undefined;
 export function onSharedDoorsChanged(listener: (ids: ReadonlySet<string>) => void) {
@@ -78,6 +80,7 @@ export function doorTextureOptions(world: WorldId) {
 }
 
 function install(world: WorldId, next: Map<string, DoorType>) {
+  next = new Map([...next].filter(([id]) => !assetIsRetired({ kind: "door", world, id })));
   const before = installed.get(world) ?? new Map();
   installed.set(world, next);
   const ids = new Set([...before.keys(), ...next.keys()]);
@@ -122,6 +125,10 @@ export async function loadSharedDoorsById(world: WorldId, ids: ReadonlySet<strin
   const next = await loadDefinitions(world, "door", usableDoor, init, ids);
   if (!init?.signal?.aborted) install(world, new Map([...(installed.get(world) ?? bundledDoors(world)), ...next]));
 }
+
+subscribeAssetRetirements(() => {
+  for (const [world, entries] of installed) install(world, entries);
+});
 
 export async function publishDoor(draft: DoorDraft) {
   const definition = readDoorType(draft.definition);

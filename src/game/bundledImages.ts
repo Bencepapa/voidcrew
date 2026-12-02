@@ -13,9 +13,10 @@ import { bundleExtOf, readBundleFiles, type BundleFiles } from "./bundleFiles";
 import type { SharedImage } from "../render/sharedImages";
 
 /** What the catalog (sharedBuiltins.json) keeps per bundled picture. */
-export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "pickup"> & {
+export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "depthUrl" | "pickup"> & {
   rev: number;
   hasNormal?: boolean;
+  hasDepth?: boolean;
   // the real file names ({ diffuse: "diffuse.webp", normal: "normal.png", ... }, see bundleFiles.ts); none: all png
   files?: BundleFiles;
   // a pickup's look (its maps are files next to the picture)
@@ -48,12 +49,13 @@ export function bundledImageFiles(id: string, baseUrl: string, filesValue?: unkn
 }
 
 /** The picture a catalog entry stands for. */
-export function bundledImageOf(id: string, { hasNormal, pickup, files: filesValue, ...entry }: BundledImageEntry, baseUrl: string): SharedImage {
+export function bundledImageOf(id: string, { hasNormal, hasDepth, pickup, files: filesValue, ...entry }: BundledImageEntry, baseUrl: string): SharedImage {
   const files = bundledImageFiles(id, baseUrl, filesValue);
   return {
     ...entry, id, url: files.diffuse,
     // (a decal bundled with its own normal map)
     ...(hasNormal ? { normalUrl: files.normal } : {}),
+    ...(hasDepth ? { depthUrl: files.depth } : {}),
     ...(entry.type === "item" && pickup ? { pickup: { ...readPickupAppearance(pickup), depthUrl: files.depth, normalUrl: files.normal } } : {}),
   };
 }

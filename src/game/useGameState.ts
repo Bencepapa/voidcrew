@@ -679,13 +679,14 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   useEffect(() => onSharedActorsChanged(ids => {
     const current = mapRef.current;
     if (!current.actors?.some(spec => ids.has(spec.actor))) return;
-    const occupied = new Set(actorsRef.current.map(a => a.id));
+    const retained = actorsRef.current.filter(a => ACTOR_TYPES[a.type]);
+    const occupied = new Set(retained.map(a => a.id));
     const now = gameClock.now();
     const added = createActors(current, now, alertLevelRef.current, variationRef.current === null,
       stanceRef.current ?? variationRef.current?.mood.robots)
       .filter(a => ids.has(a.type) && !occupied.has(a.id))
       .map(a => killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : a);
-    if (added.length) updateActors([...actorsRef.current, ...added]);
+    if (added.length || retained.length !== actorsRef.current.length) updateActors([...retained, ...added]);
   }), [actorKey, updateActors]);
   // (defined further down)
   const applyFixtureModeRef = useRef((a: ActorState) => a);

@@ -5,7 +5,7 @@ import type { EditableProp } from "../game/props";
 import { NumberField } from "./NumberField";
 import { PrismPropFields } from "./PrismPropFields";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
-import { attachPropTexture, discardPropDraft, getPropDrafts, PROP_SHAPES, propTextureId, propTextures, publishProp, savePropDraft, type PropDraft } from "./sharedProps";
+import { attachPropTexture, getPropDrafts, PROP_SHAPES, propTextureId, propTextures, publishProp, savePropDraft, type PropDraft } from "./sharedProps";
 import { errorText, SignInPopover } from "./TexturePanel";
 import { BUTTON, idle } from "./inspector/parts";
 
@@ -105,10 +105,7 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
       <div className="flex flex-wrap gap-1">
         <button type="button" className={`${BUTTON} ${idle}`} disabled={!definition.name?.trim() || !(usesOwnTexture ? ownedReady : textures.has(definition.texture))}
           onClick={startPublish}>{t("assetManager.image.publish")}</button>
-        <button type="button" className={`${BUTTON} ${idle}`} onClick={async () => {
-          if (!window.confirm(t("assetManager.image.discardConfirm", { name: definition.name || t("assetManager.untitled") }))) return;
-          try { await discardPropDraft(draft.id); } catch (error) { onError(errorText(error)); }
-        }}>{t("assetManager.image.discard")}</button>
+
       </div>
     </fieldset>
     <p className="mt-1 text-xs text-yellow-300">{t(busy ? "assetManager.image.working" : "assetManager.image.statusDraft")}</p>
