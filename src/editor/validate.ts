@@ -17,6 +17,9 @@ import { fenceIndex, fenceProblems } from "../game/fences";
 import { operableProblems, type OperableKind } from "../game/operables";
 import { propLockProblems } from "../game/propLocks";
 import { soundProblems } from "../game/sounds";
+import { musicProblem } from "../game/mapMusic";
+import { isSampleId } from "../audio/samples";
+import { sharedSample } from "../audio/sharedSamples";
 import { zoneProblems } from "../game/acousticZones";
 import { cleanSkyGradient } from "../game/skyGradient";
 import { isSharedSkyId } from "../game/skyImage";
@@ -150,6 +153,9 @@ export function validateMap(map: GameMap): Problem[] {
   for (const p of propLockProblems(map)) add(p.code, p.cell, p.params);
   // sound emitters: one that makes no sound, reaches nowhere, or pulses with a zero time
   for (const p of soundProblems(map.sounds)) add(p.code, p.cell, { index: p.index + 1 });
+  // the map's music: a sound that neither a built-in sample nor a loaded shared one knows makes no music
+  const music = musicProblem(map.music, (id) => isSampleId(id) || !!sharedSample(id));
+  if (music) add(music.code, undefined, { id: music.id });
   // sound zones: one with no cells, or with cells that are walls or off the map
   for (const p of zoneProblems(map.acoustics)) add(p.code, p.cell, { index: p.index + 1, ...(p.count !== undefined ? { count: p.count } : {}) });
   // a door's own leaf / frame texture must be a texture set (a shared one counts once it's loaded)

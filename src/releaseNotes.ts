@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 9,
     date: "2026-12-02",
     items: [
+      { title: "Pályazene", text: "A pálya beállításaiban háttérzene választható hangerővel és ismétléssel; a játék a pályákkal indítja és áttűnéssel váltja, a zene hangereje és némítása pedig külön állítható." },
       { title: "Eszközök törlése", text: "Az Eszközkezelőből törölheted a helyi piszkozatokat és a közzétett eszközöket, az ismert hivatkozások ellenőrzése után." },
       { title: "Képcsatornák", text: "A képes eszközök közös szín-, mélység- és normáltérkép-szerkesztőt kaptak, a matrica mélysége pedig a megvilágításhoz használt normáltérképet alakítja." },
       { title: "Matrica fájlból", text: "A pályaszerkesztő matricaválasztójából közvetlenül indíthatsz új matricát egy képfájllal." },

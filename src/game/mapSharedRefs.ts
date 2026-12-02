@@ -2,10 +2,12 @@
 // fetches exactly what the current map needs and nothing else (see editor/guestShared.ts).
 //
 // An id says what it is: `<world>_shared_<uuid>` a texture, `<world>_<decal|item|portrait|sky>_<uuid>` an image,
-// `<world>_<prop|door|actor>_<uuid>` a definition. A prop's or a door type's own textures are known only once
+// `<world>_<prop|door|actor>_<uuid>` a definition, `<world>_sound_<uuid>` a sound (the map's music or an emitter's
+// sample). A prop's or a door type's own textures are known only once
 // its definition is loaded, so the caller asks again afterwards (the lookups below answer for what is loaded).
 
 import type { GameMap } from "./types";
+import { isSharedSampleId } from "../audio/sharedSamples";
 
 export interface SharedRefs {
   textures: Set<string>;
@@ -13,6 +15,7 @@ export interface SharedRefs {
   props: Set<string>;
   doors: Set<string>;
   actors: Set<string>;
+  sounds: Set<string>;
 }
 
 export interface RefLookups {
@@ -35,9 +38,10 @@ export const isSharedDefinitionId = (id: string) => PROP.test(id) || DOOR.test(i
 
 /** Every shared id the map uses, by kind (the first loading picture only: not those of the maps it links to). */
 export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
-  const refs: SharedRefs = { textures: new Set(), images: new Set(), props: new Set(), doors: new Set(), actors: new Set() };
+  const refs: SharedRefs = { textures: new Set(), images: new Set(), props: new Set(), doors: new Set(), actors: new Set(), sounds: new Set() };
   const texture = (id: string | undefined) => { if (id && TEXTURE.test(id)) refs.textures.add(id); };
   const image = (id: string | undefined) => { if (id && IMAGE.test(id)) refs.images.add(id); };
+  const sound = (id: string | undefined) => { if (isSharedSampleId(id)) refs.sounds.add(id); };
   const interaction = (value: { kind: string; image?: string; portrait?: string } | undefined) => {
     if (value?.kind === "image") image(value.image);
     else image(value?.portrait);
@@ -82,6 +86,8 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
     image(spec.item);
     interaction(spec.interaction);
   }
+  for (const spec of map.sounds ?? []) sound(spec.sample);
+  sound(map.music?.sound);
   for (const target of map.wallInteractions ?? []) interaction(target.interaction);
   image(map.loadingImage);
   // the map's sky: a shared sky id is an image (a built-in name or a texture-like value matches nothing)
