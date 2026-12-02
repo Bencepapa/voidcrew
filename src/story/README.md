@@ -19,6 +19,43 @@ The one exception is the playable test story `tesztsztori-*.twee`, see the last 
 - A Twee file with an `@npc` entry can omit FileData and defaults to global. The panel checks the world's combined bundle and
   previews a selected passage with its own variables, inventory and party. If a checked file needs another local draft, publish that draft too.
 
+## Writing in Twine with Harlowe
+
+Export Harlowe as Twee or upload a text file with the same `:: Passage` headers. The [author example](example/harlowe.twee)
+is outside the game's bundled story glob. Import it into Twine and use **Test** to exercise its `debug-startup` values.
+The Dialogues panel stores and publishes the original text. The game, checker, preview and revision comparison build
+from the same conversion. Preview values can be edited before running a passage.
+
+| Supported Harlowe | Game behavior |
+|---|---|
+| `(set: $x to 0, $y to $x + 2)`, `(set: $x to it - 1)` | All right-hand sides in one macro read the values from before its assignments. `it` is the current assignment target. Values can be numbers, booleans and quoted strings. `+` and `-` work on numbers, and `+` joins strings. |
+| `(if: condition)[…](else-if: condition)[…](else:)[…]` | Hooks can span lines and nest. Conditions support `is`, `is not`, `<`, `>`, `<=`, `>=`, `and`, `or`, `not` and parentheses. Keep the clauses adjacent, with optional whitespace between them. |
+| `(link-goto: "text", "Passage")`, `(link-goto: "Passage")`, `[[text->Passage]]`, `[[Passage<-text]]`, `[[Passage]]` | Adds a choice with a literal label and target. |
+| `(go-to: "Passage")` | Switches immediately to a literal target and stops the current passage. |
+| `(print: $x)`, bare `$x` in prose | Prints the value as plain text at that point in the passage. |
+| Plain `@` lines | Uses the game dialect unchanged, including inside hooks. Twine displays the lines as text. |
+| `@bind $has_potion = has(potion)` | Declares a read-only boolean for the whole file, queried from inventory on each read. Put it outside hooks or in FileData. Set the preview inventory to exercise it. In Twine, give it a test value in a debug passage. |
+| Tags beginning with `debug-` | The game skips the whole passage, including its variable assignments. |
+
+Variable names use ASCII letters, digits and underscores and start with a letter or underscore. Harlowe variables use the
+story file's normal scope. An explicit `@var x` in FileData takes precedence. Otherwise the converter declares `$x` from its
+first assignment in source order, using a literal value or a default for the expression's type. Variables with no assignment
+start at zero. A `@bind` value comes from the game and is never saved as a story variable.
+
+Use `@npc` to attach an entry to an NPC or `@on` to register an event. In Harlowe files, `@on` also supplies the `[on]` tag
+if needed. FileData is optional and its kind defaults to global. A Harlowe export with only plain dialogue and links still uses
+the simple dialogue library. Without StoryData, a macro, a Harlowe lifecycle tag or `@bind` selects Harlowe conversion.
+An explicit non-Harlowe StoryData format keeps the existing import behavior.
+
+You can mix Harlowe with native `@if` / `@else` / `@endif` and `@set`. Put native commands on their own physical lines
+and use native variable syntax there (`@set visits += 1`). Native condition blocks must start and end within the same hook
+or passage body. Put a guarded link inside a native condition block. Passage header commands such as `@npc` and `@when`
+apply to the whole passage, so place them at the top.
+
+Other Harlowe macros and markup produce checker errors with the file, passage and original line and block publishing.
+This includes `(display:)`, `(either:)`, `(random:)`, and passages tagged `startup`, `header` or `footer`.
+See the [Harlowe manual](https://twine2.neocities.org/3) for the full Twine language.
+
 ## NPCs
 
 A passage with `@npc <id>` is a talk entry. `<id>` is the placed actor's **type** (`ActorSpec.actor`, e.g. `smith`); a trailing

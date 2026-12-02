@@ -3,6 +3,8 @@ import { storyDiagnosticsHu } from "./storyDiagnostics";
 export const dialogueHu = {
   ...storyDiagnosticsHu,
   "story.label": "Sztori",
+  "story.harloweLabel": "Harlowe",
+  "story.sourceLine": "{line}. sor",
   "story.checkAll": "Összes sztorifájl ellenőrzése – {world}",
   "story.problems": "Sztorihibák és figyelmeztetések ({count})",
   "story.severity.error": "Hiba",

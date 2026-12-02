@@ -4,6 +4,7 @@ import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 import { collectRefs, type VarRef } from "./expr";
 import { allKnownCrew } from "../party";
 import { normalizeStat } from "./storyCrew";
+import { boundItem } from "./storyBindings";
 import {
   buildBundle, resolveTarget, type ExprRef, type StoryBundle, type StoryFile, type StoryNode, type StoryPassage, type StoryProblem,
 } from "./storyParse";
@@ -35,7 +36,11 @@ function alwaysChoice(nodes: StoryNode[]): boolean {
 
 export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {}): StoryProblem[] {
   const out: StoryProblem[] = [];
-  const add = (severity: StoryProblem["severity"], file: string, passage: string | undefined, issue: StoryDiagnostic) => out.push({ severity, file, passage, ...issue });
+  let nodeLine: number | undefined;
+  const add = (severity: StoryProblem["severity"], file: string, passage: string | undefined, issue: StoryDiagnostic) => {
+    const line = nodeLine ?? (passage === undefined ? undefined : bundle.files[file]?.sourceLines?.get(passage));
+    out.push({ severity, file, passage, ...issue, ...(line !== undefined && { line }) });
+  };
   const files = bundle.order.map(id => bundle.files[id]);
   const crew = new Set(options.crew ?? allKnownCrew());
   for (const f of files) out.push(...f.problems);
@@ -51,6 +56,7 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
 
   // ---- expressions and variables ----
   const checkVar = (f: StoryFile, p: string | undefined, ref: VarRef, src: string) => {
+    if (boundItem(bundle, f, ref) !== undefined) return;
     if (ref.scope === undefined) {
       if (!(ref.name in f.vars)) add("error", f.id, p, diagnostic("undeclaredVariable")`Unknown variable "${ref.name}" in ${f.id} (${src}): declare it with @var in FileData`);
     } else if (ref.scope === "campaign") {
@@ -72,6 +78,10 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
     }
   };
   const checkSet = (f: StoryFile, p: string, ref: VarRef) => {
+    if (boundItem(bundle, f, ref) !== undefined) {
+      add("error", f.id, p, diagnostic("boundVariableWrite")`Bound variable "${ref.name}" is read-only`);
+      return;
+    }
     if (ref.scope === undefined) {
       if (!(ref.name in f.vars)) add("error", f.id, p, diagnostic("unknownSetVariable")`@set of an unknown variable "${ref.name}" in ${f.id}`);
     } else if (ref.scope === "campaign") {
@@ -89,11 +99,19 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
     for (const name of f.returns) if (campaign && !(name in campaign.vars)) add("error", f.id, undefined, diagnostic("unknownReturn")`@returns "${name}" is not a campaign variable`);
     for (const name of f.order) {
       const p = f.passages[name];
-      checkExpr(f, name, p.header.when);
-      checkExpr(f, name, p.header.readyWhen);
-      for (const n of p.header.nexts) checkExpr(f, name, n.when);
+      for (const ref of [p.header.when, p.header.readyWhen, ...p.header.nexts.map(n => n.when)]) {
+        nodeLine = ref?.line;
+        checkExpr(f, name, ref);
+      }
       walk(p.nodes, n => {
+        nodeLine = n.line;
         if (n.k === "if") checkExpr(f, name, n.cond);
+        else if (n.k === "print") checkExpr(f, name, n.value);
+        else if (n.k === "setBatch") for (const { cmd, line } of n.edits) {
+          nodeLine = line;
+          checkSet(f, name, cmd.target);
+          checkExpr(f, name, cmd.value);
+        }
         else if (n.k === "choice") {
           checkExpr(f, name, n.guard);
           checkTarget(f, name, n.to, `link "${n.label}"`);
@@ -105,7 +123,7 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
             if (c.action === "done") turnIns.set(c.id, (turnIns.get(c.id) ?? new Set()).add(f.kind));
           } else if (c.kind === "endchapter" && c.target !== undefined && bundle.files[c.target]?.kind !== "chapter") {
             add("error", f.id, name, diagnostic("unknownEndChapter")`@endchapter target "${c.target}" is not a chapter file`);
-          } else if (c.kind === "goto") checkTarget(f, name, c.target, "@goto");
+          } else if (c.kind === "goto") checkTarget(f, name, c.target, c.replaceText ? "(go-to:)" : "@goto");
           else if (c.kind === "stat") {
             if (!normalizeStat(c.stat)) add("error", f.id, name, diagnostic("statUnknown")`Unknown stat "${c.stat}": the crew has HP and EN`);
             if (c.who !== "active" && c.who !== "all" && !crew.has(c.who)) add("error", f.id, name, diagnostic("statCharacter")`Unknown crew member "${c.who}" in @stat`);
@@ -119,6 +137,7 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
           }
         }
       });
+      nodeLine = undefined;
     }
   }
   function checkTarget(f: StoryFile, passage: string, to: string, what: string) {

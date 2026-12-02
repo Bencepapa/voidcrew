@@ -9,6 +9,7 @@ import { resolveTarget, type ExprRef, type QuestDef, type StoryBundle, type Stor
 import { withStoryDefaults } from "./storyStateDefaults";
 import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 import { normalizeStat, resolveCheck, rollD20, statModifier, type StoryStat } from "./storyCrew";
+import { boundItem } from "./storyBindings";
 import { MAX_PARTY } from "../party";
 
 /** What the story needs to ask the game. */
@@ -458,9 +459,11 @@ export class StoryEngine {
   }
 
   private runPassage(fileId: string, name: string, run: Run) {
-    const p = this.bundle.files[fileId]?.passages[name];
+    const file = this.bundle.files[fileId];
+    const p = file?.passages[name];
     if (!p) { run.effects.push(this.err(diagnostic("missingRuntimePassage")`No passage "${name}"`, fileId)); return; }
     run.cur = { file: fileId, passage: name };
+    if (file.harlowe) run.text.push("");
     this.state = markVisited(this.state, passageKey(fileId, name));
     this.execNodes(p.nodes, fileId, name, run);
   }
@@ -469,7 +472,20 @@ export class StoryEngine {
   private execNodes(nodes: StoryNode[], fileId: string, passage: string, run: Run): boolean {
     for (const n of nodes) {
       switch (n.k) {
-        case "text": run.text.push(n.text); break;
+        case "text":
+          if (n.inline) run.text[run.text.length - 1] += n.text;
+          else run.text.push(n.text);
+          break;
+        case "print":
+          if (n.value.expr) run.text[run.text.length - 1] += String(evalExpr(n.value.expr, this.ctx(fileId)));
+          break;
+        case "setBatch": {
+          // Harlowe evaluates every right-hand side before writing any target.
+          const ctx = this.ctx(fileId);
+          const values = n.edits.map(({ cmd }) => cmd.value.expr && evalExpr(cmd.value.expr, ctx));
+          for (const [i, { cmd }] of n.edits.entries()) this.execSet(cmd, fileId, passage, run.effects, values[i]);
+          break;
+        }
         case "choice": {
           if (n.guard && !this.guard(n.guard, fileId)) break;
           const t = resolveTarget(this.bundle, fileId, n.to);
@@ -517,6 +533,7 @@ export class StoryEngine {
         if (!t) { eff.push(this.err(diagnostic("missingGoto")`@goto target "${cmd.target}" does not exist`, fileId, passage)); break; }
         if (run.depth >= MAX_GOTO_DEPTH) { eff.push(this.err(diagnostic("gotoDepth")`@goto chain too deep`, fileId, passage)); break; }
         run.choices = [];
+        if (cmd.replaceText) run.text = [];
         run.depth++;
         this.runPassage(t.file, t.passage, run);
         run.depth--;
@@ -531,10 +548,14 @@ export class StoryEngine {
     return false;
   }
 
-  private execSet(cmd: Extract<StoryCommand, { kind: "set" }>, fileId: string, passage: string, eff: Effect[]) {
+  private execSet(cmd: Extract<StoryCommand, { kind: "set" }>, fileId: string, passage: string, eff: Effect[], evaluated?: Value) {
+    if (boundItem(this.bundle, this.bundle.files[fileId], cmd.target) !== undefined) {
+      eff.push(this.err(diagnostic("boundVariableWrite")`Bound variable "${cmd.target.name}" is read-only`, fileId, passage));
+      return;
+    }
     const ctx = this.ctx(fileId);
     if (!cmd.value.expr) { eff.push(this.err(diagnostic("badSetExpression")`@set with a malformed expression: ${cmd.value.src}`, fileId, passage)); return; }
-    let v = evalExpr(cmd.value.expr, ctx);
+    let v = evaluated ?? evalExpr(cmd.value.expr, ctx);
     if (cmd.op !== "=") {
       const cur = ctx.getVar(cmd.target);
       if (typeof cur !== "number" || typeof v !== "number") { eff.push(this.err(diagnostic("setNeedsNumbers")`@set ${cmd.op} needs numbers`, fileId, passage)); return; }
@@ -598,9 +619,13 @@ export class StoryEngine {
   private owner(f: StoryFile): VarOwner { return { fileId: f.id, kind: f.kind, returns: f.returns }; }
 
   private ctx(fileId: string): ExprContext {
-    const owner = this.owner(this.bundle.files[fileId]);
+    const file = this.bundle.files[fileId];
+    const owner = this.owner(file);
     return {
-      getVar: ref => readVar(this.state, ref, owner),
+      getVar: ref => {
+        const item = boundItem(this.bundle, file, ref);
+        return item === undefined ? readVar(this.state, ref, owner) : this.host.has(item) > 0;
+      },
       has: item => this.host.has(item),
       quest: id => questState(this.state, id),
       party: id => this.host.party(id),

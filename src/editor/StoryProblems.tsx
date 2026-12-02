@@ -17,7 +17,8 @@ export function storyDiagnosticText(issue: StoryDiagnostic): string {
 
 export function storyProblemLine(problem: StoryProblem | StoryAuthorProblem): string {
   const where = problem.passage ? `${problem.file} / ${problem.passage}` : problem.file;
-  return `${where} · ${storyProblemMessage(problem)}`;
+  const line = problem.line === undefined ? "" : ` · ${t("story.sourceLine", { line: problem.line })}`;
+  return `${where}${line} · ${storyProblemMessage(problem)}`;
 }
 
 export function StoryProblems({ problems }: { problems: readonly (StoryProblem | StoryAuthorProblem)[] }) {

@@ -8,7 +8,7 @@ export type Value = number | string | boolean;
 
 export interface VarRef { scope?: string; name: string }
 
-export type BinOp = "==" | "!=" | "<" | "<=" | ">" | ">=" | "&&" | "||";
+export type BinOp = "==" | "!=" | "<" | "<=" | ">" | ">=" | "&&" | "||" | "+" | "-";
 export const QUERIES = { has: 1, quest: 1, party: 1, stat: 2, chapter: 0, visited: 1 } as const;
 export type QueryName = keyof typeof QUERIES;
 
@@ -33,7 +33,7 @@ class ParseFail extends Error {
   constructor(public pos: number, readonly issue: StoryDiagnostic) { super(issue.message); }
 }
 
-function tokenize(src: string): Tok[] {
+function tokenize(src: string, harlowe: boolean): Tok[] {
   const out: Tok[] = [];
   let i = 0;
   while (i < src.length) {
@@ -57,6 +57,10 @@ function tokenize(src: string): Tok[] {
       i = j + 1;
       continue;
     }
+    if (harlowe && c === "$") {
+      const m = /^\$[A-Za-z_][\w]*/.exec(src.slice(i));
+      if (m) { out.push({ k: "id", v: m[0], pos: i }); i += m[0].length; continue; }
+    }
     if (/[A-Za-z_]/.test(c)) {
       const m = /^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*)?/.exec(src.slice(i))!;
       out.push({ k: "id", v: m[0], pos: i });
@@ -67,6 +71,7 @@ function tokenize(src: string): Tok[] {
     const two = src.slice(i, i + 2);
     if (["==", "!=", "<=", ">=", "&&", "||"].includes(two)) { out.push({ k: "op", v: two, pos: i }); i += 2; continue; }
     if (["<", ">", "!", "(", ")", ","].includes(c)) { out.push({ k: "op", v: c, pos: i }); i++; continue; }
+    if (harlowe && (c === "+" || c === "-")) { out.push({ k: "op", v: c, pos: i }); i++; continue; }
     if (c === "-" && /[0-9]/.test(src[i + 1] ?? "")) {
       const m = /^\d+(\.\d+)?/.exec(src.slice(i + 1))!;
       out.push({ k: "num", v: -Number(m[0]), pos: i });
@@ -83,7 +88,7 @@ function tokenize(src: string): Tok[] {
 
 class Parser {
   private i = 0;
-  constructor(private toks: Tok[]) {}
+  constructor(private toks: Tok[], private harlowe: boolean) {}
   private get cur(): Tok { return this.toks[this.i]; }
   private isOp(v: string): boolean { return this.cur.k === "op" && this.cur.v === v; }
   private eat(v: string): void {
@@ -101,22 +106,37 @@ class Parser {
     return l;
   }
   private and(): Expr {
-    let l = this.cmp();
-    while (this.isOp("&&")) { this.i++; l = { t: "bin", op: "&&", l, r: this.cmp() }; }
+    let l = this.logicalOperand();
+    while (this.isOp("&&")) { this.i++; l = { t: "bin", op: "&&", l, r: this.logicalOperand() }; }
     return l;
   }
+  private logicalOperand(): Expr {
+    if (this.harlowe && this.isOp("!")) { this.i++; return { t: "not", e: this.logicalOperand() }; }
+    return this.cmp();
+  }
   private cmp(): Expr {
-    let l = this.unary();
+    let l = this.sum();
     for (;;) {
       const t = this.cur;
       if (t.k === "op" && ["==", "!=", "<", "<=", ">", ">="].includes(t.v)) {
         this.i++;
-        l = { t: "bin", op: t.v as BinOp, l, r: this.unary() };
+        l = { t: "bin", op: t.v as BinOp, l, r: this.sum() };
       } else return l;
     }
   }
+  private sum(): Expr {
+    let l = this.unary();
+    while (this.isOp("+") || this.isOp("-")) {
+      const op = this.cur as Tok & { k: "op" };
+      this.i++;
+      l = { t: "bin", op: op.v as "+" | "-", l, r: this.unary() };
+    }
+    return l;
+  }
   private unary(): Expr {
     if (this.isOp("!")) { this.i++; return { t: "not", e: this.unary() }; }
+    const next = this.toks[this.i + 1];
+    if (this.isOp("-") && next?.k === "num") { this.i += 2; return { t: "lit", v: -next.v }; }
     return this.primary();
   }
   private primary(): Expr {
@@ -130,6 +150,7 @@ class Parser {
     }
     if (t.k === "id") {
       this.i++;
+      if (t.v.startsWith("$")) return { t: "var", ref: { name: t.v.slice(1) } };
       if (this.isOp("(")) return this.call(t);
       if (t.v === "true") return { t: "lit", v: true };
       if (t.v === "false") return { t: "lit", v: false };
@@ -168,10 +189,10 @@ class Parser {
   }
 }
 
-export function parseExpr(src: string): ParseResult {
+export function parseExpr(src: string, harlowe = false): ParseResult {
   try {
     if (!src.trim()) return { ok: false, error: { ...diagnostic("emptyExpression")`Empty expression`, pos: 0 } };
-    return { ok: true, expr: new Parser(tokenize(src)).parseAll() };
+    return { ok: true, expr: new Parser(tokenize(src, harlowe), harlowe).parseAll() };
   } catch (e) {
     if (e instanceof ParseFail) return { ok: false, error: { ...e.issue, pos: e.pos } };
     throw e;
@@ -224,6 +245,10 @@ export function evalExpr(e: Expr, ctx: ExprContext): Value {
       if (e.op === "||") return truthy(evalExpr(e.l, ctx)) || truthy(evalExpr(e.r, ctx));
       const l = evalExpr(e.l, ctx);
       const r = evalExpr(e.r, ctx);
+      if (e.op === "+" && typeof l === "string" && typeof r === "string") return l + r;
+      if (e.op === "+" || e.op === "-") {
+        return typeof l === "number" && typeof r === "number" ? (e.op === "+" ? l + r : l - r) : false;
+      }
       if (e.op === "==") return l === r;
       if (e.op === "!=") return l !== r;
       const comparable = (typeof l === "number" && typeof r === "number") || (typeof l === "string" && typeof r === "string");

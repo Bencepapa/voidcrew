@@ -19,7 +19,11 @@ export function storyRevisionWarnings(previous: StorySource, twee: string): Stor
     });
   }
   for (const name of before.order) if (!Object.hasOwn(after.passages, name)) removed("removedPassage", name, "Passage", name);
-  for (const name of Object.keys(before.vars)) if (!Object.hasOwn(after.vars, name)) removed("removedVariable", name, "Variable", "FileData");
+  for (const name of new Set([...Object.keys(before.vars), ...(before.bindings?.keys() ?? [])])) {
+    if (!Object.hasOwn(after.vars, name) && !after.bindings?.has(name)) {
+      removed("removedVariable", name, "Variable", !before.harlowe || before.sourceLines?.has("FileData") ? "FileData" : undefined);
+    }
+  }
   const quests = new Set(after.quests.map(q => q.id));
   for (const q of before.quests) if (!quests.has(q.id)) removed("removedQuest", q.id, "Quest", q.passage);
   return warnings;
