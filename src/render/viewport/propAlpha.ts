@@ -16,6 +16,8 @@ export function createPropAlphaMaterial(root: Object3D, lightGrid: LightGridUnif
     }
     object.material = material;
     object.castShadow = false;
+    // (no depth write, yet the editor and interactions must still point at it)
+    object.userData.pickTransparentProp = true;
   });
   return material;
 }

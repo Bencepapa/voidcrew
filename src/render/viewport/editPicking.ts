@@ -125,7 +125,7 @@ export function createEditPicking({
         return (
           (h.object.userData.actorId === undefined || editToolRef.current === "robot" || selecting) &&
           (lightTool || h.object.userData.mapLight === undefined) &&
-          passesEditTransparency(h.object, editToolRef.current === "item" || selecting || operableLink.active(), editToolRef.current === "prop" || selecting) &&
+          passesEditTransparency(h.object, editToolRef.current === "item" || selecting || operableLink.active(), editToolRef.current === "prop" || selecting, editToolRef.current === "decal" || selecting) &&
           // (a fence's floor mark: the Select tool and the fence tools point at it, the others see the floor under it)
           (h.object.parent?.name !== "fenceMarker" || selecting || editToolRef.current.startsWith("fence")) &&
           // (the thing being dragged is looked through: what's behind it is

@@ -109,3 +109,8 @@ freezeStaticProp(moved, "billboard");
 moved.position.x = 2;
 updateStaticPropTransforms(moved);
 assert.equal(sprite.matrixWorld.elements[12], 2);
+
+// a blended prop stays pickable in the editor
+let pickable = 0;
+blendedSprite.traverse(object => { if (object.userData.pickTransparentProp) pickable++; });
+if (!pickable) throw new Error("blended prop is not pickable");

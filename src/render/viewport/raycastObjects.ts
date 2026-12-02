@@ -32,8 +32,8 @@ export const isItemObject = (obj: THREE.Object3D) => {
   return false;
 };
 
-export function passesEditTransparency(obj: THREE.Object3D, allowItems: boolean, allowProps: boolean) {
-  return !seeThrough(obj) || (allowItems && isItemObject(obj)) || (allowProps && obj.userData.pickTransparentProp === true);
+export function passesEditTransparency(obj: THREE.Object3D, allowItems: boolean, allowProps: boolean, allowDecals = false) {
+  return !seeThrough(obj) || (allowItems && isItemObject(obj)) || (allowProps && obj.userData.pickTransparentProp === true) || (allowDecals && obj.userData.decalIndex !== undefined);
 }
 export const isProp = (obj: THREE.Object3D) => {
   for (let o: THREE.Object3D | null = obj; o; o = o.parent) if (o.userData.prop) return true;

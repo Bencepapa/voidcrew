@@ -121,7 +121,7 @@ export function createInteractionRaycasts(deps: {
         if (editing || touchAt(m, target)) return { target, distance: hit.distance };
         continue;
       }
-      if (seeThrough(hit.object) && target?.kind !== "item") continue;
+      if (seeThrough(hit.object) && target?.kind !== "item" && !(target && hit.object.userData.pickTransparentProp)) continue;
       if (solidDistance !== Infinity) continue;
       solidDistance = hit.distance;
       solidTarget = target ?? null;
