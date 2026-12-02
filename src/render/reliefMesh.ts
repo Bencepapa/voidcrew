@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MAX_BAKED_LEVELS, mostCommonLevel, quantizeHeights, removeSmallIslands } from "./heightLevels";
 import { windowHeightGrid, windowU, type HeightGrid, type ReliefUvWindow } from "./reliefUvWindow";
 import { blendWallSeam, seamDepthAt, type WallEdges, type WallSeam } from "./reliefSeams";
+import { reliefZeroHeight } from "./reliefCalibration";
 
 export type { HeightGrid } from "./reliefUvWindow";
 
@@ -19,6 +20,7 @@ export interface ReliefOptions {
   wallHeight: number;
   // world-space distance between the lowest and highest level
   depth: number;
+  reliefZero?: number;
   // number of discrete height levels (>= 2) for continuous maps; ignored
   // for maps with baked levels (see quantizeHeights)
   levels: number;
@@ -162,7 +164,7 @@ const MAX_GRID = 256;
 // whole map's height (see joinEdges)
 const MAX_EDGE_BANDS = 16;
 
-export async function loadHeightGrid(url: string): Promise<HeightGrid> {
+export async function loadHeightGrid(url: string, borderOnly = false): Promise<HeightGrid> {
   // onload rather than img.decode(): decode() can stall while the page is
   // hidden (a background tab), leaving the walls unbuilt
   const img = new Image();
@@ -176,8 +178,8 @@ export async function loadHeightGrid(url: string): Promise<HeightGrid> {
   });
 
   const factor = Math.max(1, Math.ceil(Math.max(img.naturalWidth, img.naturalHeight) / MAX_GRID));
-  const width = Math.max(1, Math.floor(img.naturalWidth / factor));
-  const height = Math.max(1, Math.floor(img.naturalHeight / factor));
+  const width = borderOnly ? Math.min(2, img.naturalWidth) : Math.max(1, Math.floor(img.naturalWidth / factor));
+  const height = borderOnly ? img.naturalHeight : Math.max(1, Math.floor(img.naturalHeight / factor));
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -187,7 +189,12 @@ export async function loadHeightGrid(url: string): Promise<HeightGrid> {
   // canvas downscaling averages source pixels, which is exactly the box
   // filter we want for the height values
   ctx.imageSmoothingEnabled = factor > 1;
-  ctx.drawImage(img, 0, 0, width, height);
+  if (borderOnly) {
+    ctx.drawImage(img, 0, 0, 1, height, 0, 0, 1, height);
+    if (width > 1) ctx.drawImage(img, img.naturalWidth - 1, 0, 1, height, 1, 0, 1, height);
+  } else {
+    ctx.drawImage(img, 0, 0, width, height);
+  }
 
   const rgba = ctx.getImageData(0, 0, width, height).data;
   const data = new Float32Array(width * height);
@@ -239,7 +246,7 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   if (opts.smooth && !opts.holeLevels && (!grid.solid || opts.smoothHoles)) return createSmoothReliefGeometry(grid, opts);
   const { width: fullW, height: fullH } = grid;
 
-  const { q: quantized, heights, baked } = quantizeHeights(grid.data, opts.levels);
+  const { q: quantized, heights, baked, low, high } = quantizeHeights(grid.data, opts.levels);
   const fullQ = removeSmallIslands(quantized, fullW, fullH, Math.round(opts.minIsland));
   const levelCount = heights.length;
 
@@ -267,7 +274,8 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   };
   const q = crop(fullQ);
   const solid = fullSolid ? crop(fullSolid) : undefined;
-  const levelZ = (l: number) => (heights[l] - heights[base]) * opts.depth;
+  const zero = reliefZeroHeight(opts.reliefZero, heights[base], low, high);
+  const levelZ = (l: number) => (heights[l] - zero) * opts.depth;
   const maxAbsZ = Math.max(Math.abs(levelZ(0)), Math.abs(levelZ(levelCount - 1)));
 
   // Each wall face is built independently, so where two perpendicular walls
@@ -303,15 +311,22 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   const key = new Int32Array(gw * gh);
   const holeLevels = opts.holeLevels ?? 0;
   for (let i = 0; i < key.length; i++) key[i] = (solid && !solid[i]) || q[i] < holeLevels ? HOLE : q[i];
-  const holeBackZ = opts.holeBackZ ?? levelZ(0);
+  const holeBackZ = opts.holeBackZ === undefined ? levelZ(0)
+    : opts.reliefZero === undefined ? opts.holeBackZ : Math.min(opts.holeBackZ, levelZ(0));
+  const extraZ: number[] = opts.reliefZero === undefined ? [] : [0];
+  const plane = extraZ.length ? levelCount : base;
+  if (plane !== base && margin) {
+    for (let y = 0; y < gh; y++) for (let x = 0; x < margin; x++) {
+      for (const i of [y * gw + x, y * gw + gw - 1 - x]) if (key[i] !== HOLE) key[i] = plane;
+    }
+  }
   if (opts.floorEdges) {
     for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
       const i = y * gw + x;
-      if ((x === 0 || y === 0 || x === gw - 1 || y === gh - 1) && key[i] !== HOLE) key[i] = base;
+      if ((x === 0 || y === 0 || x === gw - 1 || y === gh - 1) && key[i] !== HOLE) key[i] = plane;
     }
   }
   // keys from levelCount up: the joined edge columns' own heights (below)
-  const extraZ: number[] = [];
   const zOf = (k: number) => (k === HOLE ? holeBackZ : k >= levelCount ? extraZ[k - levelCount] : levelZ(k));
 
   // Joined edges (see ReliefOptions.joinEdges): the first and last column
@@ -371,7 +386,7 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
 
   if (opts.flushRows) {
     for (const y of [0, gh - 1]) {
-      for (let x = 0; x < gw; x++) if (key[y * gw + x] !== HOLE) key[y * gw + x] = base;
+      for (let x = 0; x < gw; x++) if (key[y * gw + x] !== HOLE) key[y * gw + x] = plane;
     }
   }
   const seam = opts.seam;
@@ -402,7 +417,7 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
     if (x >= 0 && y >= 0 && x < gw && y < gh) return key[y * gw + x];
     if (joined && y >= 0 && y < gh) return key[y * gw + Math.min(gw - 1, Math.max(0, x))];
     const edge = key[Math.min(gh - 1, Math.max(0, y)) * gw + Math.min(gw - 1, Math.max(0, x))];
-    return edge === HOLE ? HOLE : base;
+    return edge === HOLE ? HOLE : plane;
   };
 
   const positions: number[] = [];
@@ -702,7 +717,8 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
   for (const v of statData) counts[Math.min(255, Math.round(norm(v) * 255))]++;
   let baseGray = 0;
   for (let g = 1; g < 256; g++) if (counts[g] > counts[baseGray]) baseGray = g;
-  const base = opts.outwardRelief && sorted.length ? norm(sorted[0]) : baseGray / 255;
+  const legacyBase = opts.outwardRelief && sorted.length ? norm(sorted[0]) : baseGray / 255;
+  const base = reliefZeroHeight(opts.reliefZero, legacyBase, lo, hi);
 
   const r0 = opts.rows ? Math.round(opts.rows[0] * fullH) : 0;
   const r1 = opts.rows ? Math.max(r0 + 1, Math.round(opts.rows[1] * fullH)) : fullH;
@@ -729,7 +745,8 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
     }
   }
   // what a hybrid one's jambs reach back to: the caller's back plane, else the lowest level
-  const holeBackZ = opts.holeBackZ ?? minZ;
+  const holeBackZ = opts.holeBackZ === undefined ? minZ
+    : opts.reliefZero === undefined ? opts.holeBackZ : Math.min(opts.holeBackZ, minZ);
   // the heights the ambient occlusion sees: hole cells at the back plane
   let aoZ = cellZ;
   if (cellSolid) {

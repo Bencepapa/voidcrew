@@ -13,6 +13,8 @@ export interface HeightLevels {
   heights: number[];
   // true if the levels came straight from the map's distinct grays
   baked: boolean;
+  low: number;
+  high: number;
 }
 
 // `data` holds 0..1 heights. Baked maps (few distinct grays, e.g. painted in
@@ -33,7 +35,7 @@ export function quantizeHeights(data: Float32Array, levels: number): HeightLevel
     const index = new Map(grays.map((g, i) => [g, i]));
     const q = new Uint8Array(data.length);
     for (let i = 0; i < q.length; i++) q[i] = index.get(Math.round(data[i] * 255))!;
-    return { q, heights: grays.map((g) => g / 255), baked: true };
+    return { q, heights: grays.map((g) => g / 255), baked: true, low: 0, high: 1 };
   }
 
   const n = Math.max(2, Math.round(levels));
@@ -47,7 +49,7 @@ export function quantizeHeights(data: Float32Array, levels: number): HeightLevel
     const t = Math.min(1, Math.max(0, (data[i] - lo) / range));
     q[i] = Math.round(t * (n - 1));
   }
-  return { q, heights: Array.from({ length: n }, (_, l) => l / (n - 1)), baked: false };
+  return { q, heights: Array.from({ length: n }, (_, l) => l / (n - 1)), baked: false, low: lo, high: hi };
 }
 
 // Merges every 4-connected same-level region smaller than `minSize` cells

@@ -1,4 +1,9 @@
 export const assetManagerHu = {
+  "assetManager.reliefZero": "Alapszint",
+  "assetManager.reliefZeroDefault": "Alapértelmezett",
+  "assetManager.reliefZeroAuto": "Automatikus",
+  "assetManager.reliefZeroHint": "A mélységtérképen ezt a szürkeszintet helyezi a felület síkjába (0% fekete, 100% fehér). Az Automatikus a bal és jobb szélső oszlop átlagát veszi.",
+  "assetManager.partnerTexture": "Szomszéd textúra",
   "assetManager.reliefSeamWidth": "Varratsimítás",
   "assetManager.reliefSeamWidthHint": "Az átmeneti sáv szélessége különböző faltextúrák találkozásánál, egy csempe arányában. A 0 megtartja az eredeti illesztést.",
   "assetManager.reliefSeamOverride": "Varratsimítás felülírása",

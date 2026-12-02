@@ -81,6 +81,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
     },
   ) {
     type Shape = typeof shape;
+    const tuning = textureTuning(kit.id);
     // built once for the same depth map, shape and relief settings (see
     // SceneCache)
     const keyOf = (s: Shape) =>
@@ -88,7 +89,8 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
         kit.depthUrl,
         JSON.stringify(s),
         reliefDepth,
-        textureTuning(kit.id)?.relief ?? 1,
+        tuning?.relief ?? 1,
+        tuning?.reliefZero,
         settings.reliefLevels,
         settings.reliefMinIsland,
         settings.reliefMode,
@@ -141,7 +143,8 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
           wallWidth: shape.width ?? 1,
           wallHeight: shape.height,
           // (the texture's own relief tuning on top)
-          depth: (shape.depth ?? reliefDepth) * (textureTuning(kit.id)?.relief ?? 1),
+          depth: (shape.depth ?? reliefDepth) * (tuning?.relief ?? 1),
+          reliefZero: tuning?.reliefZero,
           levels: settings.reliefLevels,
           minIsland: settings.reliefMinIsland,
           smooth: shape.hybrid || kit.smooth || settings.reliefMode === "smooth",

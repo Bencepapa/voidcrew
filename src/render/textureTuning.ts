@@ -1,18 +1,20 @@
 // Per-texture fine tuning, made in the Asset Manager and saved to
 // textureTuning.json, so a texture's look can be adjusted without redrawing
 // its normal or depth map. Keyed by the texture folder (a TEXTURE_SETS id, or
-// a prop's folder under public/textures/). Every value is a multiplier of the
-// viewer's own setting (unset: 1), so the debug sliders still work on top.
+// a prop's folder under public/textures/).
 
 import saved from "./textureTuning.json";
 import { bundledTextures } from "../game/sharedBuiltins";
 import { readReliefSeamSettings, type ReliefSeamSettings } from "../game/reliefSeamSettings";
+import { readReliefZero } from "./reliefCalibration";
 
 export interface TextureTuning extends ReliefSeamSettings {
   // its normal map's strength
   normal?: number;
   // its relief depth (walls, floors, props: the height map's real depth)
   relief?: number;
+  // Source gray at the nominal surface plane (0 = black, 1 = white).
+  reliefZero?: number;
   // its roughness and metalness (not for a set with its own surface map)
   rough?: number;
   metal?: number;
@@ -28,9 +30,14 @@ let table: TextureTuningTable = {
   ...Object.fromEntries(Object.entries(saved as TextureTuningTable).filter(([id]) => !isShared(id))),
   ...Object.fromEntries(Object.entries(bundledTextures).flatMap(([id, entry]) => entry.tuning ? [[id, entry.tuning]] : [])),
 };
+let savedTable = table;
 
 export function textureTuning(id: string): TextureTuning | undefined {
   return table[id];
+}
+
+export function savedTextureTuning(id: string): TextureTuning | undefined {
+  return isShared(id) ? table[id] : savedTable[id];
 }
 
 export function textureTuningSnapshot() {
@@ -41,6 +48,8 @@ export function textureTuningSnapshot() {
 export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   const next = { ...table };
   const clean: TextureTuning = readReliefSeamSettings(value ?? {});
+  const zero = readReliefZero(value?.reliefZero);
+  if (zero !== undefined) clean.reliefZero = zero;
   if (typeof value?.roomReflection === "boolean") clean.roomReflection = value.roomReflection;
   for (const key of ["normal", "relief", "rough", "metal"] as const) {
     const v = value?.[key];
@@ -71,11 +80,13 @@ export function setSharedTuning(id: string, value: TextureTuning | undefined) {
 
 // writes the whole table (dev server only)
 export async function saveTextureTuning(): Promise<string> {
+  const saving = table;
   const res = await fetch(`${import.meta.env.BASE_URL}__voidcrew/texture-tuning`, {
     method: "POST",
     body: textureTuningJson(),
   });
   if (!res.ok) throw new Error(await res.text());
+  savedTable = saving;
   for (const listener of listeners) listener();
   return res.text();
 }

@@ -59,8 +59,11 @@ import { propPrismGeometry } from "../render/propPrismMesh";
 import { DoorAssemblyPreview, DoorAssetFields } from "./DoorAssetFields";
 import { createDoorDraft, getDoorDrafts, loadSharedDoors, useDoorCatalog, useDoorDrafts } from "./sharedDoorTypes";
 import { textureFolder } from "../render/textureSets";
-import { saveTextureTuning, setTextureTuning, textureTuning, textureTuningJson, type TextureTuning } from "../render/textureTuning";
+import { savedTextureTuning, saveTextureTuning, setTextureTuning, textureTuning, textureTuningJson, type TextureTuning } from "../render/textureTuning";
 import { ReliefSeamFields } from "./ReliefSeamFields";
+import { ReliefZeroField } from "./ReliefZeroField";
+import { buildPartnerPreviewWalls } from "./partnerPreviewWalls";
+import { applyAssetWallTuning } from "./assetPreviewTuning";
 const displayKeys: Record<string,
   Key> = {
   "All": "assetManager.all",
@@ -309,6 +312,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [background, setBackground] = useState("Gray");
   const [previewRoomReflection, setPreviewRoomReflection] = useState(false);
   const furnishedRoom = background === "3×3" || background === "5×5";
+  const [partnerChoice, setPartnerChoice] = useState("");
   const [ceiling, setCeiling] = useState("Auto");
   const [rgb, setRgb] = useState(false);
   const [pose, setPose] = useState(-1);
@@ -404,6 +408,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const top = prop ? prop.size[1] + ("elevation" in prop ? prop.elevation ?? 0 : 0) : 0;
   const showCeiling = ceiling==="On" || (ceiling==="Auto" && top<=1);
   const shot = useRef<{position:THREE.Vector3,target:THREE.Vector3} | null>(null);
+  const partnerRoom = useRef(0);
 
   const [layout, setLayout] = useState("Single");
   const [joinEdges, setJoinEdges] = useState(true);
@@ -412,6 +417,26 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [hidden,setHidden] = useState<Record<string,boolean>>({});
   const [edits, setEdits] = useState<MaterialMaps>({});
   const primary = isPuddle ? "" : propDraft ? propDraft.definition.texture || id : prop ? propTexture(id) : id;
+  const showPartnerPicker = furnishedRoom && sample === "material" && orientation === "Wall" && primary !== "sky";
+  const partnerOptions = showPartnerPicker ? Object.entries(catalog).filter(([key, set]) =>
+    key !== primary && key !== "sky" && !!set.diffuse && [set.kind].flat().includes("wall") && (world === "All" || assetInWorld(key, world)),
+  ) : [];
+  const partner = partnerOptions.some(([key]) => key === partnerChoice) ? partnerChoice : "";
+  const partnerTuning = partner ? savedTextureTuning(partner) : undefined;
+  const partnerFiles = partner ? catalog[partner] : undefined;
+  const [partnerLayers, setPartnerLayers] = useState<{ files: TextureSetPaths; maps: MaterialMaps }>();
+  const partnerMaps = partnerLayers?.files === partnerFiles ? partnerLayers?.maps : undefined;
+  useEffect(() => {
+    if (!open || !partner || !partnerFiles) return;
+    let active = true;
+    wantSharedTexture(partner);
+    baseMaps(partnerFiles).then(maps => {
+      if (active) setPartnerLayers({ files: partnerFiles, maps });
+    }).catch(() => {
+      if (active) setPartnerLayers({ files: partnerFiles, maps: partnerFiles });
+    });
+    return () => { active = false; };
+  }, [open, partner, partnerFiles]);
   // the selected texture (or the prop's / door's own) is shown: its Auto maps are made now (the rest of the store's are not)
   const doorLeaf = doorAsset?.definition.leaf, doorFrame = doorAsset?.definition.frame;
   useEffect(() => { if (open) for (const tex of [id, primary, alternateTexture, doorLeaf, doorFrame]) if (tex) wantSharedTexture(tex); }, [open, id, primary, alternateTexture, doorLeaf, doorFrame]);
@@ -711,6 +736,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     scene.background = new THREE.Color(0x28292c);
     const camera = new THREE.PerspectiveCamera(40,1,.02,30);
     camera.position.set(1.5,1.1,2);
+    const n = background==="5×5" ? 5 : 3;
+    const half = n/2;
     const controls = new OrbitControls(camera,renderer.domElement);
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
@@ -718,7 +745,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     const keys = new Set<string>();
     let walked = false;
     const orbitSubject = (event: PointerEvent) => {
-      if (event.button!==0 || !walked) return;
+      if (event.button!==0 || !walked || partner) return;
       const selectedProp=prop;
       controls.target.copy(object.position);
       controls.target.y+=selectedProp ? selectedProp.size[1]/2 : sample==="material" && orientation==="Floor" ? 0 : .5;
@@ -746,6 +773,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     controls.minDistance = .35;
     controls.maxDistance = 5;
     if(shot.current){camera.position.copy(shot.current.position);controls.target.copy(shot.current.target);}
+    if (partner && (!shot.current || partnerRoom.current !== n)) {
+      camera.position.set(-0.2, 0.65, half - 0.18);
+      controls.target.set(-0.25, 0.5, -half + 0.55);
+    }
+    partnerRoom.current = partner ? n : 0;
     controls.update();
     const resize = new ResizeObserver(() => {
       const w=el.clientWidth, h=el.clientHeight;
@@ -772,20 +804,24 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       if(color)loaded.colorSpace=THREE.SRGBColorSpace;
       loaded.magFilter=THREE.NearestFilter; return loaded;
     };
-    const n = background==="5×5" ? 5 : 3;
-    const half = n/2;
     const fantasy = (world==="All" ? assetWorld(id.replace(/^decal:/,"")) : world)==="fantasy";
     const roomSets = fantasy ? ["fantasyfloor1","fantasywall1","fantasywall1"] : ["floor1","wall4","ceiling1"];
+    let partnerRoomMaterial: THREE.MeshStandardMaterial | undefined;
+    if (partner && partnerMaps) {
+      const src = catalog[roomSets[1]]?.diffuse;
+      partnerRoomMaterial = keep(new THREE.MeshStandardMaterial({ map: src ? texture(src) : null, color: src ? 0xffffff : 0x73706a }));
+    }
     if(background!=="Empty" && !(sample==="material" && background==="Selected texture")) {
       const surfaces = [[0,0,0,-Math.PI/2,0,n,n,0],[0,1,0,Math.PI/2,0,n,n,2],[0,.5,-half,0,0,n,1,1],[0,.5,half,0,Math.PI,n,1,1],[-half,.5,0,0,Math.PI/2,n,1,1],[half,.5,0,0,-Math.PI/2,n,1,1]];
       for(const [x,y,z,rx,ry,w,h,kind] of surfaces){
         if(kind===2 && !showCeiling) continue;
+        if(kind===1 && partnerRoomMaterial) continue;
         const horizontalSample = sample==="material" && ((orientation==="Floor" && kind===0) || (orientation==="Ceiling" && kind===2));
         const src = catalog[roomSets[kind]]?.diffuse;
         const map = background!=="Gray" && src ? texture(src) : null;
         if(map){map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(w,h);}
         // Fit the backing behind the full relief range, including at max tuning.
-        const clearance = horizontalSample ? FLOOR_BASE_DEPTH * (tune?.relief ?? 1) + .01 : 0;
+        const clearance = horizontalSample ? (kind === 0 ? FLOOR_BASE_DEPTH : reliefDepth) * (tune?.relief ?? 1) + .02 : 0;
         const wall=new THREE.Mesh(keep(new THREE.PlaneGeometry(w,h)),keep(new THREE.MeshStandardMaterial({map,color:map?0xffffff:0x73706a})));
         wall.rotation.set(rx,ry,0);wall.position.set(x,y+(kind===2?clearance:-clearance),z);scene.add(wall);
       }
@@ -798,7 +834,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     let animate = (_time:number) => {};
     // the tuning's live values (see TUNING), set on the preview's material every frame
     let apply = () => {};
-    const groupMaps=(group:string):MaterialMaps=>group===primary && sample==="material" ? {...groups[group],...edits} : groups[group] ?? {};
+    const groupMaps=(group:string):MaterialMaps=>group===primary && sample==="material" ? {...groups[group],...edits}
+      : group === partner ? partnerMaps ?? {} : groups[group] ?? {};
     const enabled=(group:string,ch:Channel)=>!hidden[maskKey(group,ch)];
     const depthScale=enabled(primary,"depth") ? 1 : 0;
     function assetMaterial(group:string, params:THREE.MeshStandardMaterialParameters={}){
@@ -829,10 +866,33 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       roomReflection.add(mat);
       return mat;
     }
-    if(sample==="material") {
+    if (sample === "material" && partnerRoomMaterial) {
+      const roomMat = partnerRoomMaterial;
+      const previewTexture = async (group: string, tuning: TextureTuning | undefined) => {
+        const material = assetMaterial(group, { alphaTest: .5 });
+        applyAssetWallTuning(material, tuning);
+        const url = enabled(group, "depth") ? groupMaps(group).depth : undefined;
+        const grid = url ? await loadHeightGrid(url).catch(() => {
+          if (!disposed) setError(t("assetManager.heightError"));
+          return undefined;
+        }) : undefined;
+        return { id: group, grid, tuning, material, options: {
+          wallWidth: 1, wallHeight: 1, depth: reliefDepth * (tuning?.relief ?? 1), reliefZero: tuning?.reliefZero,
+          levels: DEFAULT_SETTINGS.reliefLevels, minIsland: DEFAULT_SETTINGS.reliefMinIsland, aoRadius: 2,
+          smooth: !!catalog[group]?.smooth || reliefMode === "smooth", smoothCells: wallDetail,
+        } };
+      };
+      Promise.all([previewTexture(primary, tune), previewTexture(partner, partnerTuning)])
+        .then(async ([edited, partner]) => {
+          if (disposed) return;
+          apply = () => applyAssetWallTuning(edited.material, tuneRef.current);
+          const room = await buildPartnerPreviewWalls(n, { edited, partner }, roomMat, joinEdges, () => disposed, keep);
+          if (!disposed && room) { scene.add(room); roomReflection.invalidate(); }
+        }).catch(() => { if (!disposed) setError(t("assetManager.heightError")); });
+    } else if(sample==="material") {
       const set=groupMaps(primary);
       const mat=assetMaterial(primary);
-      apply=()=>{const t=tuneRef.current;mat.normalScale.setScalar(t?.normal ?? 1);mat.roughness=mat.roughnessMap?1:Math.min(1,.55*(t?.rough ?? 1));mat.metalness=mat.metalnessMap?1:Math.min(1,.45*(t?.metal ?? 1));};
+      apply=()=>applyAssetWallTuning(mat,tuneRef.current);
       // a depth map that can't be read leaves a flat preview (with the error shown), not a blank view
       const flatGrid = {width:2,height:2,data:new Float32Array(4)};
       const height = set.depth ? loadHeightGrid(set.depth).catch((e)=>{if(!disposed)setError(t("assetManager.heightError")+" ("+(e instanceof Error ? e.message : String(e))+")");return flatGrid;}) : Promise.resolve(flatGrid);
@@ -841,7 +901,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         const joined = joinEdges && layout!=="Single";
         // (the game's own relief: a floor's base depth is its own, and its relief mode, levels and island size are the viewer's defaults,
         // unless the texture asks for smooth - so what shows here at relief 1.0 is what the game builds)
-        const options={wallWidth:1,wallHeight:1,depth:depthScale*(orientation==="Floor" ? FLOOR_BASE_DEPTH : reliefDepth)*(tuneRef.current?.relief ?? 1),levels:DEFAULT_SETTINGS.reliefLevels,minIsland:DEFAULT_SETTINGS.reliefMinIsland,aoRadius:2,smooth:!!catalog[primary]?.smooth || reliefMode==="smooth",smoothCells:wallDetail};
+        const options={wallWidth:1,wallHeight:1,depth:set.depth ? depthScale*(orientation==="Floor" ? FLOOR_BASE_DEPTH : reliefDepth)*(tuneRef.current?.relief ?? 1) : 0,reliefZero:tuneRef.current?.reliefZero,levels:DEFAULT_SETTINGS.reliefLevels,minIsland:DEFAULT_SETTINGS.reliefMinIsland,aoRadius:2,smooth:!!catalog[primary]?.smooth || reliefMode==="smooth",smoothCells:wallDetail};
         const surface=createReliefWallGeometry(grid,{...options,flushEdges:!joined && layout==="Block",
           joinEdges:joined && orientation==="Wall" ? 1 : undefined,
           edgeModes:joined && layout==="Block" ? [1,1] : undefined,
@@ -992,6 +1052,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             const result=createReliefWallGeometry(grid,{
               wallWidth:height*grid.width/grid.height,wallHeight:height,
               depth:depthScale*reliefDepth*PROP_RELIEF_SCALE*.6*(tuneRef.current?.relief ?? 1),
+              reliefZero:tuneRef.current?.reliefZero,
               levels:DEFAULT_SETTINGS.reliefLevels,minIsland:DEFAULT_SETTINGS.reliefMinIsland,aoRadius:2,flushEdges:false,
               smooth,smoothHoles:smooth,smoothCells:Math.min(wallDetail,24),
             });
@@ -1008,6 +1069,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             const depth=depthScale*propReliefAmount(reliefDepth,prop,smooth)*(tuneRef.current?.relief ?? 1);
             const result=createReliefWallGeometry(smooth ? grid : downsampleHeightGrid(grid,2),{
               wallWidth:w,wallHeight:h,depth,levels:DEFAULT_SETTINGS.reliefLevels,minIsland:DEFAULT_SETTINGS.reliefMinIsland,
+              reliefZero:tuneRef.current?.reliefZero,
               aoRadius:2,flushEdges:false,smooth,smoothHoles:smooth,smoothCells:Math.min(wallDetail,propReliefCells(prop)),
               outwardRelief:prop.kind==="cross",
             });
@@ -1110,7 +1172,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       roomReflection.dispose();
       resources.forEach(r=>r.dispose());
     };
-  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,npcSizes[id]]);
+  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,npcSizes[id]]);
   const newInfo: { disabled: boolean; title: string; run?: () => Promise<void> } =
     sample === "material" ? { disabled: false, title: t("assetManager.newTexture"), run: createTexture }
       : sample === "still" ? { disabled: false, title: t("assetManager.newStill"), run: createStill }
@@ -1194,7 +1256,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           </aside> : <button aria-label={t("assetManager.showAssets")} title={t("assetManager.assets")} className={strip} onClick={()=>setListOpen(true)}>▶</button>}
           <main className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex shrink-0 flex-wrap items-center gap-2"><strong>{entry?.label ?? t("assetManager.noAssets")}</strong>
-              {sample==="material" && <>{["Wall","Floor","Ceiling"].map(v=><button className={button} aria-pressed={orientation===v} key={v} onClick={()=>{orient(v);if(v==="Ceiling" || v==="Floor"){const cam=liveCamera.current;if(cam){cam.camera.position.y=v==="Ceiling"?.25:1.7;cam.controls.target.y=v==="Ceiling"?.95:.05;cam.controls.update();}}if(v!=="Wall" && layout==="Block")setLayout("Single");}}>{display(v)}</button>)}{(orientation==="Wall"?["Single","Pair","Block"]:["Single","Pair"]).map(v=><button className={button} aria-pressed={layout===v} key={v} onClick={()=>setLayout(v)}>{display(v)}</button>)}</>}
+              {sample==="material" && <>{["Wall","Floor","Ceiling"].map(v=><button className={button} aria-pressed={orientation===v} key={v} onClick={()=>{orient(v);if(v==="Ceiling" || v==="Floor"){const cam=liveCamera.current;if(cam){cam.camera.position.y=v==="Ceiling"?.25:1.7;cam.controls.target.y=v==="Ceiling"?.95:.05;cam.controls.update();}}if(v!=="Wall" && layout==="Block")setLayout("Single");}}>{display(v)}</button>)}{!partner && (orientation==="Wall"?["Single","Pair","Block"]:["Single","Pair"]).map(v=><button className={button} aria-pressed={layout===v} key={v} onClick={()=>setLayout(v)}>{display(v)}</button>)}</>}
               {sample==="actor" && entry && <>
                 {selectedActor && <label>{t("assetManager.pose")} <select className={selectClass} value={pose} onChange={e=>setPose(+e.target.value)}>
                   <option value={-1}>{t("assetManager.walkCycle")}</option>
@@ -1213,7 +1275,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               <button type="button" className={button} aria-pressed={!inventoryPreview} onClick={()=>setInventoryPreview(false)}>{t("assetManager.pickup.world")}</button>
             </div>}
             {!preview2D && sample!=="door" && <div className="flex flex-wrap gap-1" aria-label={t("assetManager.previewView")}>{["textured","faces","wireframe","normals","depth"].map(v=><button key={v} className={button+" capitalize"} aria-pressed={view===v} onClick={()=>setView(v)}>{display(v)}</button>)}</div>}
-            {sample==="material" && layout!=="Single" && <label className="text-xs"><input type="checkbox" checked={joinEdges} onChange={e=>setJoinEdges(e.target.checked)}/> {t("assetManager.joinEdges")}</label>}
+            {sample==="material" && (partner || layout!=="Single") && <label className="text-xs"><input type="checkbox" checked={joinEdges} onChange={e=>setJoinEdges(e.target.checked)}/> {t("assetManager.joinEdges")}</label>}
             {sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
               reliefMode={reliefMode} reliefDepth={reliefDepth} wallDetail={wallDetail}/> : preview2D
               ? <StillPreview url={previewUrl} alt={entry?.label ?? ""}/>
@@ -1261,6 +1323,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               {tune ? <>
                 <p className="my-1 text-xs text-neutral-400">{t("assetManager.tuningHint")}</p>
                 {TUNING.map(({key,label,max,hint})=><label key={key} className="my-1 block text-sm" title={t(hint)}>{t(label)}: <strong>{(tune[key]??1).toFixed(2)}×</strong><input className="block w-full" type="range" min="0" max={max} step=".05" value={tune[key]??1} onChange={e=>changeTune(key,+e.target.value)}/></label>)}
+                {(sample === "material" || sample === "prop") && <ReliefZeroField depthUrl={(sample === "material" ? edits.depth : undefined) ?? groups[primary]?.depth}
+                  value={tune.reliefZero} onChange={zero => changeTune("reliefZero", zero)} />}
                 {sample === "material" && [catalog[id]?.kind].flat().includes("wall") && <ReliefSeamFields value={tune} onChange={patchTune} />}
                 {(sample === "material" || sample === "prop") && <label className="my-1 flex items-center justify-between gap-2 text-sm">{t("assetManager.roomReflection")}
                   <select className={selectClass} value={String(tune.roomReflection ?? "auto")} onChange={e=>changeTune("roomReflection", e.target.value === "auto" ? undefined : e.target.value === "true")}>
@@ -1276,13 +1340,17 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.roomLights")}</summary>
               <div className="mt-1 flex flex-col gap-2 text-sm">
                 <label>{t("assetManager.room")} <select className={button+" !py-1"} value={background} onChange={e=>setBackground(e.target.value)}>{["Empty","Gray","3×3","5×5",...(sample==="material"?["Selected texture"]:[])].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>
+                {showPartnerPicker && <label>{t("assetManager.partnerTexture")} <select className={selectClass} value={partner} onChange={e=>setPartnerChoice(e.target.value)}>
+                  <option value="">{t("assetManager.mode.none")}</option>
+                  {partnerOptions.map(([key, set]) => <option key={key} value={key}>{set.label}</option>)}
+                </select></label>}
                 <label>{t("assetManager.roomCeiling")} <select className={button+" !py-1"} value={ceiling} onChange={e=>setCeiling(e.target.value)}>{["Auto","On","Off"].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>
                 <label title={t("assetManager.roomReflectionPreviewHint")}><input type="checkbox" checked={previewRoomReflection} disabled={!furnishedRoom || view !== "textured"} onChange={e=>setPreviewRoomReflection(e.target.checked)}/> {t("assetManager.roomReflectionPreview")}</label>
                 <p className="text-xs text-neutral-300">{t("assetManager.walkHint")}</p>
                 <label><input type="checkbox" checked={rgb} onChange={e=>setRgb(e.target.checked)}/> {t("assetManager.rgb")}</label>
                 <label><input type="checkbox" checked={keyLight} onChange={e=>setKeyLight(e.target.checked)}/> {t("assetManager.keyLight")}</label>
                 <label><input type="checkbox" checked={rimLight} onChange={e=>setRimLight(e.target.checked)}/> {t("assetManager.sideLight")}</label>
-                <label>{t("assetManager.rotation")} <input className="block w-full" type="range" min="-180" max="180" value={turn} onChange={e=>setTurn(+e.target.value)}/></label>
+                {!partner && <label>{t("assetManager.rotation")} <input className="block w-full" type="range" min="-180" max="180" value={turn} onChange={e=>setTurn(+e.target.value)}/></label>}
               </div>
             </details>
             {!ownedTexture && <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>

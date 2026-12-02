@@ -13,8 +13,10 @@ export interface BackingPanel {
   rotY: number;
   width: number;
   height: number;
-  floorTop: boolean;
-  deep?: boolean;
+  floorDepthBelow: number;
+  floorDepthAbove?: number;
+  ceilingDepth?: number;
+  windowKit?: WallKit;
   kit: WallKit;
 }
 
@@ -23,7 +25,6 @@ interface WallBackingContext {
   cache: SceneCache;
   group: THREE.Group;
   reliefDepth: number;
-  floorDepth: number;
   backingPositions: number[];
   backingPanels: BackingPanel[];
   backingMat: THREE.MeshBasicMaterial;
@@ -36,7 +37,7 @@ interface WallBackingContext {
 
 export function createWallBacking(context: WallBackingContext) {
   const {
-    cache, group, reliefDepth, floorDepth, backingPositions, backingPanels, backingMat, backingColor,
+    cache, group, reliefDepth, backingPositions, backingPanels, backingMat, backingColor,
     backingColors, geometries, loadWithRetry,
   } = context;
 
@@ -63,7 +64,7 @@ export function createWallBacking(context: WallBackingContext) {
     const back = panels.reduce((depth, panel) => Math.max(
       depth,
       reliefDepth * (textureTuning(panel.kit.id)?.relief ?? 1),
-      panel.deep ? WINDOW_DEPTH : 0,
+      panel.windowKit ? Math.max(WINDOW_DEPTH, reliefDepth * (textureTuning(panel.windowKit.id)?.relief ?? 1)) : 0,
     ), reliefDepth) + 0.02;
     // Split at every change in wall height before finding corners. A tall
     // wall can have a straight neighbor below a step and a corner above it.
@@ -81,13 +82,16 @@ export function createWallBacking(context: WallBackingContext) {
       const nx = Math.sin(panel.rotY), nz = Math.cos(panel.rotY);
       const tx = Math.cos(panel.rotY), tz = -Math.sin(panel.rotY);
       const cx = panel.x - nx * back, cz = panel.z - nz * back;
-      const left = -panel.width / 2 + Math.max(0, backingModes[i][0]) * back;
-      const right = panel.width / 2 - Math.max(0, backingModes[i][1]) * back;
+      const left = -panel.width / 2 + backingModes[i][0] * back;
+      const right = panel.width / 2 - backingModes[i][1] * back;
       // Cover the recess of the lower floor instead of stopping above it.
       // A riser's top stays below the upper floor's deepest recess; an
       // ordinary wall still reaches its ceiling. Internal bands meet flush.
-      const y0 = panel.y - panel.height / 2 - (Math.abs(panel.y - panel.height / 2 - panel.bottom) < 1e-6 ? floorDepth + 0.02 : 0);
-      const y1 = Math.min(panel.y + panel.height / 2, panel.top - (panel.floorTop ? floorDepth + 0.02 : 0));
+      const bandBottom = panel.y - panel.height / 2;
+      const bandTop = panel.y + panel.height / 2;
+      const y0 = bandBottom - (Math.abs(bandBottom - panel.bottom) < 1e-6 ? panel.floorDepthBelow + 0.02 : 0);
+      const y1 = panel.floorDepthAbove !== undefined ? Math.min(bandTop, panel.top - panel.floorDepthAbove - 0.02)
+        : bandTop + (Math.abs(bandTop - panel.top) < 1e-6 ? panel.ceilingDepth ?? 0 : 0);
       if (right <= left || y1 <= y0) return;
       const lx = cx + tx * left, lz = cz + tz * left;
       const rx = cx + tx * right, rz = cz + tz * right;

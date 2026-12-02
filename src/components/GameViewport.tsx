@@ -1147,7 +1147,7 @@ export function GameViewport({
     });
 
     const { buildBacking } = createWallBacking({
-      get disposed() { return disposed; }, cache, group, reliefDepth, floorDepth, backingPositions,
+      get disposed() { return disposed; }, cache, group, reliefDepth, backingPositions,
       backingPanels, backingMat, backingColor, backingColors, geometries,
       get backingObject() { return backingObject; }, set backingObject(value) { backingObject = value; },
       loadWithRetry,
