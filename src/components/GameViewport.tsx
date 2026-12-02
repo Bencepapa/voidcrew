@@ -56,11 +56,14 @@ import { onSharedTexturesChanged } from "../render/sharedTextureEvents";
 import { mapUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
 import { onSharedPropsChanged } from "../editor/sharedProps";
 import { doorType, onSharedDoorsChanged } from "../editor/sharedDoorTypes";
+import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
+import type { DoorAnimation } from "../render/viewport/doorAnimation";
 import {
 onSharedDecalsChanged,
 onSharedPickupsChanged,
 } from "../render/sharedImages";
 import { gameSound } from "../audio/gameSound";
+import { playSplitDoorSound, preloadSplitDoorSound } from "../audio/doorSound";
 import { soundsOn } from "../game/soundOperables";
 import type { TextureSetFiles, TextureSetId } from "../render/textureSets";
 import { draggedWorldItem } from "./slotDrag";
@@ -410,19 +413,22 @@ export function GameViewport({
 
   // door panels (the sliding part) by door cell key ("x,y"); userData holds
   // `open` and its `openPos`/`closedPos`
-  const doorPanelsRef = useRef<Map<string, THREE.Object3D>>(new Map());
-  const doorAnimsRef = useRef(new Map<string, { panel: THREE.Object3D; from: THREE.Vector3; fromYaw: number; start: number }>());
+  const doorPanelsRef = useRef(new Map<string, THREE.Object3D[]>());
+  const doorAnimsRef = useRef(new Map<string, DoorAnimation>());
   const openDoorsRef = useRef(openDoors);
   openDoorsRef.current = openDoors;
 
   // slide every panel whose open state changed (opened, or a lift door
   // shutting) towards its new position
   useEffect(() => {
-    for (const [key, panel] of doorPanelsRef.current) {
+    for (const [key, panels] of doorPanelsRef.current) {
       const open = openDoors.has(key);
-      if (panel.userData.open === open) continue;
-      panel.userData.open = open;
-      doorAnimsRef.current.set(key, { panel, from: panel.position.clone(), fromYaw: panel.rotation.y, start: gameClock.now() });
+      if (panels[0].userData.open === open) continue;
+      const leaves = panels.map(panel => {
+        panel.userData.open = open;
+        return { panel, from: panel.position.clone(), fromYaw: panel.rotation.y };
+      });
+      doorAnimsRef.current.set(key, { leaves, start: gameClock.now() });
     }
   }, [openDoors]);
 
@@ -480,15 +486,16 @@ export function GameViewport({
   // preview. A sound is heard, not built, so a change to them never touches the scene - the audio system takes it in
   // place. (The little viewport that previews a door does not speak for the game.)
   const soundWallHeight = settings.wallHeight;
+  const soundBlocked = (x: number, y: number) => {
+    const cell = cellAt(latestMapRef.current, x, y);
+    return cell === "wall" || (cell === "door" && !openDoorsRef.current.has(`${x},${y}`));
+  };
   useEffect(() => {
     if (doorPreview) return;
     gameSound.setScene({
       sounds: map.sounds ?? [],
       // a wall, the map's edge or a shut door stops sound
-      blocked: (x, y) => {
-        const cell = cellAt(map, x, y);
-        return cell === "wall" || (cell === "door" && !openDoorsRef.current.has(`${x},${y}`));
-      },
+      blocked: soundBlocked,
       floorHeight: (x, y) => floorHeight(map, x, y),
       wallHeight: soundWallHeight,
       // (a lever, button or plate can switch a sound on or off: see game/soundOperables.ts)
@@ -1165,11 +1172,19 @@ export function GameViewport({
 
     // every kit, for per-frame material updates and disposal (the props'
     // made as they're built, after this)
+    const splitPanelKits = new Map<WallKit, Map<DoorHalf, WallKit>>();
+    for (const { motion, leafKit } of doorCells) {
+      if (motion.motion === "split" && !splitPanelKits.has(leafKit)) {
+        splitPanelKits.set(leafKit, new Map(DOOR_HALVES.map(half => [half, createWallKit(leafKit.id, false)])));
+      }
+    }
+    if (splitPanelKits.size && !doorPreview) preloadSplitDoorSound();
     const deckKits = [
       ...kits,
       ...floorKits.values(),
       ...frameKits.values(),
       ...panelKits.values(),
+      ...[...splitPanelKits.values()].flatMap(kits => [...kits.values()]),
       ...ceilingKits.values(),
       ...windowKits.values(),
     ];
@@ -1184,7 +1199,7 @@ export function GameViewport({
     const { hybrid, buildPropRelief } = createStructuralDoors({
       settings,
       doorPanelsRef, openDoorsRef, get disposed() { return disposed; }, group, track, wallHeight,
-      reliefDepth, frameKits, panelKits, doorCells, floorY, buildRelief, lodScale, labeledPanelMaterial,
+      reliefDepth, frameKits, panelKits, splitPanelKits, doorCells, floorY, buildRelief, lodScale, labeledPanelMaterial,
       get doorGroups() { return doorGroups; },
     });
 
@@ -1245,9 +1260,10 @@ export function GameViewport({
 
     // a copy of the kit's panel material whose diffuse has the door's label
     // stenciled into the panel's label field
-    async function labeledPanelMaterial(spec: DoorSpec, kit: WallKit): Promise<THREE.MeshStandardMaterial> {
+    async function labeledPanelMaterial(spec: DoorSpec, kit: WallKit, split: boolean): Promise<THREE.MeshStandardMaterial> {
       // (the door's own leaf texture, if it has one, is what gets the stencil)
-      const setPaths = TEXTURE_SETS[isTextureSetId(spec.leafTexture) ? spec.leafTexture : panelSetFor(spec.kind)];
+      const leafSet = split ? kit.id : spec.leafTexture;
+      const setPaths = TEXTURE_SETS[isTextureSetId(leafSet) ? leafSet : panelSetFor(spec.kind)];
       const image = (await loader.loadAsync(busted(setPaths.diffuse))).image as HTMLImageElement;
       const canvas = document.createElement("canvas");
       canvas.width = image.width;
@@ -1296,7 +1312,7 @@ export function GameViewport({
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.magFilter = THREE.NearestFilter;
-      const material = new THREE.MeshStandardMaterial({
+      const material = split ? kit.wallMat.clone() : new THREE.MeshStandardMaterial({
         map: texture,
         normalMap: kit.wallMat.normalMap,
         aoMap: kit.wallMat.aoMap,
@@ -1305,6 +1321,11 @@ export function GameViewport({
         // (the hybrid doors' pixel edge: see the map's relief mode)
         alphaTest: settings.reliefMode === "smooth" ? 0.5 : 0,
       });
+      if (split) {
+        material.map = texture;
+        viewMaps.set(material, viewMaps.get(kit.wallMat)!);
+        material.userData.tuneId = kit.id;
+      }
       addDirectLightOcclusion(material, cavity);
       // (a door panel is the deck's own: it takes the ship's livery)
       material.userData.accent = true;
@@ -1399,6 +1420,9 @@ export function GameViewport({
       actorMeshes, actorsRef, aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef,
       applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
+      playDoorMotion: ({ x, y }, open, duration) => {
+        playSplitDoorSound({ x, y: floorY(x, y) + wallHeight / 2, z: y }, open, duration, soundBlocked);
+      },
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,

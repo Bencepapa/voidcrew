@@ -2259,7 +2259,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const selectedDecalInfo: DecalInfo | null = (() => {
     const spec = selectedDecal === null ? undefined : map.decals?.[selectedDecal];
     return spec
-      ? { name: spec.decal, rotation: spec.rotation ?? 0, scale: spec.scale ?? 1, action: spec.action, chance: spec.chance ?? 1, links: linksOf(spec), operable: decalOperableInfo(spec, selectedDecal!, map) }
+      ? { name: spec.decal, alphaBlend: spec.alphaBlend, opacity: spec.opacity, rotation: spec.rotation ?? 0, scale: spec.scale ?? 1, action: spec.action, chance: spec.chance ?? 1, links: linksOf(spec), operable: decalOperableInfo(spec, selectedDecal!, map) }
       : null;
   })();
   const changeDecal = (patch: Parameters<typeof updateDecal>[2], merge?: string) => {
@@ -2331,6 +2331,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     const type = PROP_TYPES[spec.prop];
     return {
       name: spec.prop,
+      alphaBlend: spec.alphaBlend,
+      opacity: spec.opacity,
       texture: spec.texture,
       ripple: spec.ripple,
       retexturable: !!type && propRetexturable(type),

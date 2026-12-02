@@ -10,6 +10,7 @@ import type { LightGridUniforms } from "../lightGrid";
 import { isTextureSetId, type TextureSetId } from "../textureSets";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { lightObjectMaterials } from "./materials";
+import { createPropAlphaMaterial, updatePropAlphaMaterial } from "./propAlpha";
 import { propBuildInput } from "./propModelInputs";
 import type { createPropModels } from "./propModels";
 import { placePropShadow, propShadowMesh } from "./propShadows";
@@ -45,6 +46,7 @@ export function createPropScene(deps: {
 
   // the props placed, by index in the map's props (the editor's selection)
   const propObjects = new Map<number, THREE.Object3D>();
+  const alphaMaterials = new WeakMap<THREE.Object3D, THREE.MeshStandardMaterial>();
   const markedProps = new Set<number>();
   // (built again, in place, when the props change - see applyProps)
   let propsVersion = 0;
@@ -76,7 +78,7 @@ export function createPropScene(deps: {
         ? buildPillar(type, Number(h), setId)
         : type.kind === "chamfer"
           ? buildChamfer(type, wallKitFor(setId as TextureSetId), Number(h))
-          : buildPropTemplate(type);
+          : buildPropTemplate(type, h === "alpha");
     made = build.then(finishModel);
     propModels.set(key, made);
     return made;
@@ -98,7 +100,7 @@ export function createPropScene(deps: {
       model.position.set(fencePose.x, 0, fencePose.z);
       model.rotation.y = fencePose.yaw;
     }
-    placePropShadow(obj, type, elevation, reliefDepth + 0.006 - elevation * wallHeight);
+    if (!alphaMaterials.has(obj)) placePropShadow(obj, type, elevation, reliefDepth + 0.006 - elevation * wallHeight);
     obj.userData.propPlacementRevision = (obj.userData.propPlacementRevision ?? 0) + 1;
   }
   // the props as last applied (a build finishing late places its prop where
@@ -129,7 +131,14 @@ export function createPropScene(deps: {
       const clone = made.clone();
       const prop = placement.fencePose ? new THREE.Group().add(clone) : clone;
       const shadow = propShadowMesh(prop);
-      if (shadow) shadow.material = shadow.material.clone();
+      if (key.endsWith("|alpha") && !placement.fencePose) {
+        shadow?.removeFromParent();
+        const material = createPropAlphaMaterial(prop, lightGrid);
+        if (material) {
+          alphaMaterials.set(prop, material);
+          updatePropAlphaMaterial(material, now);
+        }
+      } else if (shadow) shadow.material = shadow.material.clone();
       prop.userData.prop = true;
       // the editor picks it by this (its index in the map's props)
       prop.userData.propIndex = index;
@@ -138,6 +147,7 @@ export function createPropScene(deps: {
       placeProp(prop, now, placement.fencePose);
       const old = propObjects.get(index);
       if (old) {
+        alphaMaterials.get(old)?.dispose();
         propShadowMesh(old)?.material.dispose();
         removePropWires(old);
         group.remove(old);
@@ -176,6 +186,7 @@ export function createPropScene(deps: {
   function clearProps() {
     propsVersion++;
     for (const obj of propObjects.values()) {
+      alphaMaterials.get(obj)?.dispose();
       propShadowMesh(obj)?.material.dispose();
       removePropWires(obj);
       group.remove(obj);
@@ -210,6 +221,8 @@ export function createPropScene(deps: {
       // (meanwhile the old one - or, still building, the new one once it's
       // there - stands where the prop is now)
       if (obj) {
+        const material = alphaMaterials.get(obj);
+        if (material && obj.userData.propKey === key) updatePropAlphaMaterial(material, spec);
         placeProp(obj, spec, obj.userData.propKey === key ? fencePose : undefined);
         if (!obj.matrixAutoUpdate) updateStaticPropTransforms(obj);
       }
@@ -233,6 +246,7 @@ export function createPropScene(deps: {
   }
   function refreshPropWires() {
     for (const prop of propObjects.values()) {
+      alphaMaterials.get(prop)?.dispose();
       removePropWires(prop);
       addCurrentPropWires(prop);
     }

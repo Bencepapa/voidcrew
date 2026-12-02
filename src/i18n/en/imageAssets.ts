@@ -60,6 +60,7 @@ export const imageAssetsEn = {
   "assetManager.doorType.frame": "Frame texture",
   "assetManager.doorType.motion": "Opening motion",
   "assetManager.doorType.slide": "Sliding",
+  "assetManager.doorType.split": "Two leaves sliding apart",
   "assetManager.doorType.swing": "Hinged",
   "assetManager.doorType.rise": "Rising",
   "assetManager.doorType.hinge": "Hinge side",

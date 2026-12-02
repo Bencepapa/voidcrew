@@ -12,6 +12,7 @@ import type { SkyGradient } from "./skyGradient";
 import type { SoundSpec } from "./sounds";
 import type { AcousticZone } from "./acousticZones";
 import type { PuddleRipple } from "./puddle";
+import type { SurfaceAlpha } from "./surfaceAlpha";
 
 export type Direction = "N" | "E" | "S" | "W";
 
@@ -234,7 +235,7 @@ export interface MapLight extends Linked {
 // pulse: an alarm's slow throb
 export type LightEffect = "flicker" | "spark" | "pulse";
 
-export interface PropSpec extends Linked {
+export interface PropSpec extends Linked, SurfaceAlpha {
   interaction?: Interaction;
   ripple?: PuddleRipple;
   // a props.ts PROP_TYPES name, e.g. "crate1"
@@ -486,7 +487,7 @@ export interface ChanceWall extends Linked {
 // A decal (bullet hole, stencil, stain...) projected onto one surface of a
 // walkable cell. Positions are in the surface texture's pixels (256 per
 // cell), so decals line up with the wall's own pixel grid.
-export interface DecalSpec extends Linked {
+export interface DecalSpec extends Linked, SurfaceAlpha {
   interaction?: Interaction;
   // name in public/decals/index.json
   decal: string;

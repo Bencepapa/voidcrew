@@ -35,6 +35,7 @@ import type { PeekState } from "../../components/useViewControls";
 import type { ActorState } from "../../game/actors";
 import type { Weapon } from "../../game/combat";
 import type { DoorType } from "../../game/doorTypes";
+import type { DoorAnimation } from "./doorAnimation";
 import type { FreePose } from "../../game/freeMovement";
 import type { LiftRide, MapTransit } from "../../game/useGameState";
 import type { LightGridUniforms } from "../lightGrid";
@@ -63,7 +64,8 @@ interface FrameLoopDeps {
   ceilingY: (x: number, y: number) => number;
   cullFacing: () => void;
   decals: DecalLibrary;
-  doorAnimsRef: RefObject<Map<string, { panel: THREE.Object3D; from: THREE.Vector3; fromYaw: number; start: number; }>>;
+  doorAnimsRef: RefObject<Map<string, DoorAnimation>>;
+  playDoorMotion: (cell: { x: number; y: number }, open: boolean, duration: number) => void;
   doorPreview: DoorType | undefined;
   downAtRef: RefObject<number | null>;
   editModeRef: RefObject<boolean>;
@@ -126,7 +128,7 @@ interface FrameLoopDeps {
 export function createFrameLoop(deps: FrameLoopDeps) {
   const { getLiveMap, getSightCells, getVisibleProps, isDisposed, isReady, hasPendingSceneWork, actorMeshes, actorsRef,
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
-    bakeRuntime, billboardView, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview,
+    bakeRuntime, billboardView, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview, playDoorMotion,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
@@ -260,14 +262,21 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     for (const [key, anim] of doorAnimsRef.current) {
       if (!reflectedDoorAnimations.has(anim)) {
         reflectedDoorAnimations.add(anim);
-        const cell = anim.panel.parent?.userData.doorCell;
-        if (cell) puddles.invalidateDoor(cell.x, cell.y);
+        const cell = anim.leaves[0].panel.parent?.userData.doorCell;
+        if (cell) {
+          puddles.invalidateDoor(cell.x, cell.y);
+          if (anim.leaves.length > 1 && !doorPreview && !editModeRef.current) {
+            playDoorMotion(cell, anim.leaves[0].panel.userData.open, DOOR_OPEN_MS);
+          }
+        }
       }
       const p = Math.min(1, (gameNow - anim.start) / DOOR_OPEN_MS);
-      const target: THREE.Vector3 = anim.panel.userData.open ? anim.panel.userData.openPos : anim.panel.userData.closedPos;
       const eased = easeOutQuad(p);
-      anim.panel.position.lerpVectors(anim.from, target, eased);
-      anim.panel.rotation.y = lerp(anim.fromYaw, anim.panel.userData.open ? anim.panel.userData.openYaw : 0, eased);
+      for (const { panel, from, fromYaw } of anim.leaves) {
+        const target = panel.userData.open ? panel.userData.openPos : panel.userData.closedPos;
+        panel.position.lerpVectors(from, target, eased);
+        panel.rotation.y = lerp(fromYaw, panel.userData.open ? panel.userData.openYaw : 0, eased);
+      }
       if (p >= 1) {
         doorAnimsRef.current.delete(key);
       }
@@ -487,8 +496,12 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     });
     for (const mat of ownMaterials) {
       const tune = mat.userData.tuneId ? textureTuning(mat.userData.tuneId as string) : undefined;
-      mat.roughness = Math.min(1, s.roughness * (tune?.rough ?? 1));
-      mat.metalness = s.showMetal ? Math.min(1, s.metalness * (tune?.metal ?? 1)) : 0;
+      if (mat.userData.surface) {
+        mat.metalness = s.showMetal ? 1 : 0;
+      } else {
+        mat.roughness = Math.min(1, s.roughness * (tune?.rough ?? 1));
+        mat.metalness = s.showMetal ? Math.min(1, s.metalness * (tune?.metal ?? 1)) : 0;
+      }
       mat.aoMapIntensity = s.showAO ? s.aoIntensity : 0;
       const normal = s.showNormals ? s.normalStrength * (mat.userData.normal ?? 1) * (tune?.normal ?? 1) : 0;
       mat.normalScale.set(normal, normal);

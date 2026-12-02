@@ -12,6 +12,7 @@ import { readLinkTarget } from "./mapLinks";
 import { readDoorTexture } from "./doorTextures";
 import { readOperable, type OperableSpec } from "./operables";
 import { readPropLock, type PropLock } from "./propLocks";
+import { readSurfaceAlpha } from "./surfaceAlpha";
 import type { Lock, Terminal, Trigger } from "./story";
 import { cleanRenderLook } from "./renderLook";
 import { readMapReflections, type MapReflections } from "./mapReflections";
@@ -225,6 +226,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     offset?: [number, number];
     elevation?: number;
     scale?: number;
+    alphaBlend?: boolean;
+    opacity?: number;
     chance?: number;
     texture?: string;
     loot?: { item: string; count: number }[];
@@ -272,6 +275,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     py: number;
     rotation?: number;
     scale?: number;
+    alphaBlend?: boolean;
+    opacity?: number;
     action?: string;
     // a painted lever / button that works (see PropSpec.operable; `kind` says which)
     operable?: OperableSpec;
@@ -492,6 +497,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       if (form === "edge" && !isSide(p.at)) throw new Error(`prop at ${p.x},${p.y}: a fence_edge needs the side of its cell it stands on (at: N, E, S or W)`);
       return {
         prop: p.prop,
+        ...readSurfaceAlpha(p),
         ripple: p.prop === PUDDLE_PROP ? readPuddleRipple(p.ripple) : undefined,
         interaction: readInteraction(p.interaction),
         cell: { x: p.x, y: p.y },
@@ -620,6 +626,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       return [{ cell, side, part: face, interaction: event }];
     }),
     decals: (file.decals ?? []).map((d) => ({
+      ...readSurfaceAlpha(d),
       interaction: readInteraction(d.interaction),
       decal: d.decal,
       cell: { x: d.x, y: d.y },

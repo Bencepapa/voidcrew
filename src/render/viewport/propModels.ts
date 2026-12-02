@@ -113,7 +113,7 @@ export function createPropModels(deps: {
   const billboardShadowMaterials: THREE.Material[] = [];
   const billboardView = createPropBillboardView();
   const shadows = createPropShadows();
-  async function buildPropTemplate(type: PropType): Promise<THREE.Group | null> {
+  async function buildPropTemplate(type: PropType, alphaBlend = false): Promise<THREE.Group | null> {
     const [length, height, depth] = type.size;
     if (type.kind === "puddle") return deps.buildPuddle(length, depth);
     // (its texture sets take its own normal strength)
@@ -163,7 +163,7 @@ export function createPropModels(deps: {
       return template;
     }
 
-    if (type.kind === "billboard") {
+    if (type.kind === "billboard" || (alphaBlend && (type.kind === "panel" || type.kind === "cross"))) {
       const paths = isTextureSetId(type.texture) ? TEXTURE_SETS[type.texture] : textureFolder(type.texture);
       const diffuse = kitTexture(busted(paths.diffuse));
       const normalMap = kitTexture(busted(paths.normal));
@@ -185,6 +185,15 @@ export function createPropModels(deps: {
       const h = height * wallHeight;
       const geo = new THREE.PlaneGeometry(length, h);
       geometries.push(geo);
+      if (type.kind !== "billboard") {
+        for (const turn of type.kind === "cross" ? [0, Math.PI / 2] : [0]) {
+          const plane = new THREE.Mesh(geo, mat);
+          plane.position.y = h / 2 + (type.elevation ?? 0) * wallHeight;
+          plane.rotation.y = turn;
+          template.add(plane);
+        }
+        return template;
+      }
       const sprite = new PropBillboard(geo, mat);
       sprite.name = "propBillboard";
       sprite.position.y = h / 2 + (type.elevation ?? 0) * wallHeight;

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { DOOR_MOTIONS, isDoorTypeId, type DoorType } from "../game/doorTypes";
+import { isDoorTypeId, readDoorType, type DoorType } from "../game/doorTypes";
 import { bundledDefinitions } from "../game/sharedBuiltins";
 import { definitionIdOk } from "../game/sharedContent";
 import { assetInWorld, type WorldId } from "../game/worlds";
@@ -12,23 +12,6 @@ import { textureStatus } from "./textureLibrary";
 import { isPropTexture } from "./textureDrafts";
 
 export interface DoorDraft { id: string; world: WorldId; definition: DoorType }
-
-function readDoorType(raw: unknown): DoorType | undefined {
-  if (!raw || typeof raw !== "object") return;
-  const value = raw as Partial<DoorType>;
-  if (typeof value.name !== "string" || typeof value.leaf !== "string" || typeof value.frame !== "string" ||
-      !/^[a-z0-9_-]+$/i.test(value.leaf) || !/^[a-z0-9_-]+$/i.test(value.frame) ||
-      !value.motion || !DOOR_MOTIONS.includes(value.motion)) return;
-  return {
-    name: value.name.slice(0, 100),
-    leaf: value.leaf,
-    frame: value.frame,
-    motion: value.motion,
-    hinge: value.hinge === "right" ? "right" : "left",
-    swingTo: value.swingTo === "back" ? "back" : "front",
-    angle: Number.isFinite(value.angle) ? Math.max(45, Math.min(140, value.angle ?? 90)) : 90,
-  };
-}
 
 const storageKey = "voidcrew:door-drafts";
 function readDrafts(): DoorDraft[] {

@@ -37,6 +37,7 @@ export interface VoiceState {
 // how a voice is started: the doorway's voice fades in and out more slowly than the direct one
 export interface StartOptions {
   portal?: boolean;
+  durationMs?: number;
 }
 
 export interface SoundBackend<H = unknown> {

@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
+import { register } from "node:module";
 import {
   DoubleSide, Group, MeshNormalMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, ShaderLib, Texture, Vector3,
   type Material,
 } from "three";
 import { copyPropBillboardShader, createPropBillboardView, PropBillboard } from "./propBillboard";
 import { freezeStaticProp, updateStaticPropTransforms } from "./staticPropTransforms";
+
+register("data:text/javascript," + encodeURIComponent(`
+export async function load(url, context, nextLoad) {
+  const result = await nextLoad(url, context);
+  if (result.source && !url.includes("node_modules")) {
+    result.source = String(result.source).replaceAll("import.meta.env", "({BASE_URL:'/'})").replaceAll("import.meta.glob", "((..._)=>({}))");
+  }
+  return result;
+}`), import.meta.url);
+const { createLightGridUniforms, disposeLightGrid } = await import("../lightGrid");
+const { createPropAlphaMaterial, updatePropAlphaMaterial } = await import("./propAlpha");
 
 const view = createPropBillboardView();
 const material = new MeshStandardMaterial({ map: new Texture(), alphaTest: 0.5, side: DoubleSide });
@@ -41,6 +53,28 @@ compile(faces, ShaderLib.normal);
 const clone = sprite.clone();
 assert.equal(clone.customDepthMaterial, sprite.customDepthMaterial);
 assert.equal(clone.customDistanceMaterial, sprite.customDistanceMaterial);
+const blendedSprite = sprite.clone();
+blendedSprite.castShadow = true;
+const lightGrid = createLightGridUniforms();
+const blended = createPropAlphaMaterial(blendedSprite, lightGrid)!;
+assert.equal(blendedSprite.material, blended);
+assert.notEqual(blended, material);
+assert.equal(blendedSprite.castShadow, false);
+assert.equal(blended.transparent, true);
+assert.equal(blended.depthWrite, false);
+assert.equal(blended.alphaTest, 0);
+assert.equal(blended.fog, true);
+assert.equal(material.alphaTest, 0.5);
+updatePropAlphaMaterial(blended, { alphaBlend: true, opacity: 0.25 });
+assert.equal(blended.opacity, 0.25);
+const blendedShader = { ...ShaderLib.standard, uniforms: {} as Record<string, unknown> };
+type CompileArgs = Parameters<Material["onBeforeCompile"]>;
+blended.onBeforeCompile(blendedShader as CompileArgs[0], {} as CompileArgs[1]);
+assert.equal(blendedShader.uniforms.uPropBillboardView, view);
+assert.match(blendedShader.fragmentShader, /uLgReach/);
+blended.dispose();
+disposeLightGrid(lightGrid);
+
 const contactShadow = new Group();
 const prop = new Group().add(clone, contactShadow);
 prop.rotation.y = Math.PI / 3;

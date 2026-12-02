@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createReliefWallGeometry, downsampleHeightGrid, loadHeightGrid, type EdgeSegment } from "../reliefMesh";
 import type { ReliefUvWindow } from "../reliefUvWindow";
+import type { DoorHalf } from "../doorHalf";
 import { textureTuning } from "../textureTuning";
 import type { DecalLibrary } from "../decals";
 import { PropBillboard } from "./propBillboard";
@@ -52,6 +53,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
       holeBackZ?: number;
       rows?: [number, number];
       cols?: [number, number];
+      doorHalf?: DoorHalf;
       uvWindow?: ReliefUvWindow;
       holeLevels?: number;
       // relief depth (default: the settings')
@@ -154,6 +156,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
           holeBackZ: shape.holeBackZ,
           rows: shape.rows,
           cols: shape.cols,
+          doorHalf: shape.doorHalf,
           uvWindow: shape.uvWindow,
           windowCoarse: smoothLod ? undefined : shape.coarse,
           holeLevels: shape.holeLevels,

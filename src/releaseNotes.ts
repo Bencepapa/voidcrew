@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 7,
+    date: "2026-12-02",
+    items: [
+      { title: "Kétfelé csúszó ajtók", text: "Az ajtótípus nyitásmódjánál választható két szárny balra és jobbra csúszik, és mindkét oldalon követi az ajtó textúráját." },
+      { title: "Áttetsző propok és matricák", text: "Az Inspektorban a billboardok, sík propok és matricák alfa keverése bekapcsolható, az átlátszóságuk pedig példányonként állítható." },
+    ],
+  },
+  {
     version: 6,
     date: "2026-12-01",
     items: [

@@ -132,6 +132,8 @@ export const editorBarEn = {
   "editorBar.relief": "Relief",
   "editorBar.turn": "Turn",
   "editorBar.scale": "Scale",
+  "editorBar.opacity": "Opacity",
+  "editorBar.alphaBlend": "Translucent (alpha blending)",
   "editorBar.puddle.speed": "Ripple speed",
   "editorBar.puddle.amplitude": "Ripple amplitude",
   "editorBar.puddle.density": "Ripple density",
