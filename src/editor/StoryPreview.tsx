@@ -3,7 +3,8 @@ import type { Value } from "../game/story/expr";
 import { setVar, type VarOwner } from "../game/story/state";
 import type { DialogueView, Effect, StepResult } from "../game/story/storyEngine";
 import type { StoryBundle, StoryFile } from "../game/story/storyParse";
-import { createStoryPreview, previewInitialState } from "../game/story/storyPreview";
+import { createStoryPreview, previewInitialState, type RollMode } from "../game/story/storyPreview";
+import { STORY_STATS, type StoryStat } from "../game/story/storyCrew";
 import { t } from "../i18n";
 import { storyDiagnosticText } from "./StoryProblems";
 
@@ -22,6 +23,11 @@ function effectText(effect: Effect): string {
     case "chapterBlocked": return t("story.chapterBlocked", { chapter: effect.chapter });
     case "end": return "@end";
     case "storyEnded": return t("story.campaignEnded");
+    case "stat": return `@stat ${effect.who} ${effect.stat} ${effect.delta >= 0 ? "+" : ""}${effect.delta}${effect.durationMs ? ` ${Math.round(effect.durationMs / 60000)}m` : ""}`;
+    case "partyJoin": return `@party join ${effect.who}`;
+    case "partyLeave": return `@party leave ${effect.who}`;
+    case "roll": return t("story.rollDebug", { who: effect.who, stat: effect.stat, roll: effect.roll, modifier: effect.modifier, target: effect.target, result: effect.success ? t("story.rollSuccess") : t("story.rollFailure") });
+    case "window": return t("story.windowOpened", { passage: `${effect.file}/${effect.passage}` });
     case "text": case "banter": return effect.text;
     case "error": return storyDiagnosticText(effect);
   }
@@ -33,14 +39,30 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
   const entry = file.order.includes(picked) ? picked : file.entries[0] ?? file.order[0] ?? "";
   const [inventory, setInventory] = useState("");
   const [party, setParty] = useState("");
+  const [statEdits, setStatEdits] = useState<Record<string, number | "">>({});
+  const [rollMode, setRollMode] = useState<RollMode>("random");
+  const [eventName, setEventName] = useState("");
+  const [eventArg, setEventArg] = useState("");
   const [edits, setEdits] = useState<Record<string, { owner: VarOwner; name: string; value: Value }>>({});
   const [session, setSession] = useState<{ preview: ReturnType<typeof createStoryPreview>; entry: string }>();
   const active = session?.preview.engine.bundle === bundle && session.entry === entry ? session.preview : undefined;
   const [view, setView] = useState<DialogueView | null>(null);
   const [effects, setEffects] = useState<Effect[]>([]);
+  const partyIds = useMemo(() => party.split(/[\s,]+/).filter(Boolean), [party]);
   function show(result: StepResult, restart = false) {
     setView(result.view);
     setEffects(old => (restart ? result.effects : [...old, ...result.effects]).slice(-50));
+  }
+  function statValue(who: string, stat: StoryStat): number | "" {
+    const key = `${who}.${stat}`;
+    const live = active?.stats.get(key);
+    if (live !== undefined) return live;
+    return statEdits[key] ?? "";
+  }
+  function setStat(who: string, stat: StoryStat, raw: string) {
+    const value = raw === "" ? "" : Number(raw);
+    setStatEdits(old => ({ ...old, [`${who}.${stat}`]: value }));
+    if (value !== "" && Number.isFinite(value)) active?.setStat(who, stat, value);
   }
   function run() {
     let state = initial;
@@ -48,9 +70,18 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
       const next = setVar(state, { name }, value, owner);
       if (next.ok) state = next.state;
     }
-    const preview = createStoryPreview(bundle, state, inventory, party);
+    const stats: Record<string, number> = {};
+    for (const who of partyIds) for (const stat of STORY_STATS) {
+      const value = statEdits[`${who}.${stat}`];
+      if (typeof value === "number") stats[`${who}.${stat}`] = value;
+    }
+    const preview = createStoryPreview(bundle, state, inventory, party, { stats, roll: rollMode });
     setSession({ preview, entry });
     show(preview.start(file.id, entry), true);
+  }
+  function fireEvent() {
+    if (!active || !eventName.trim()) return;
+    show(active.fire(eventName.trim(), eventArg.trim() || undefined));
   }
   function edit(key: string, owner: VarOwner, name: string, value: Value) {
     if (active) {
@@ -81,6 +112,32 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
       <label className="flex flex-col gap-1">{t("story.party")}
         <input className={field} value={party} onChange={e => setParty(e.target.value)} placeholder="aldra, borin"/>
       </label>
+    </div>
+    {partyIds.length > 0 && <div className="flex flex-col gap-1">
+      <span className="text-neutral-400">{t("story.stats")}</span>
+      <div className="flex flex-wrap gap-2">
+        {partyIds.map(who => STORY_STATS.map(stat => <label key={`${who}.${stat}`} className="flex items-center gap-1">
+          <span className="text-neutral-400">{who} {stat}</span>
+          <input aria-label={`${who} ${stat}`} type="number" min={0} className={field + " w-20"}
+            value={statValue(who, stat)} onChange={e => setStat(who, stat, e.target.value)}/>
+        </label>))}
+      </div>
+    </div>}
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="flex flex-col gap-1">{t("story.rollMode")}
+        <select aria-label={t("story.rollMode")} className={field} value={rollMode} onChange={e => setRollMode(e.target.value as RollMode)}>
+          <option value="random">{t("story.rollRandom")}</option>
+          <option value="success">{t("story.rollForceSuccess")}</option>
+          <option value="fail">{t("story.rollForceFail")}</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1">{t("story.event")}
+        <input className={field} value={eventName} onChange={e => setEventName(e.target.value)} placeholder="enemy_dead"/>
+      </label>
+      <label className="flex flex-col gap-1">{t("story.eventArg")}
+        <input className={field} value={eventArg} onChange={e => setEventArg(e.target.value)} placeholder="tyrant"/>
+      </label>
+      <button type="button" className={button} disabled={!active || !eventName.trim()} onClick={fireEvent}>{t("story.fireEvent")}</button>
     </div>
     {scopes.some(({ vars }) => Object.keys(vars).length) && <table className="w-full text-left">
       <thead><tr><th>{t("story.scope")}</th><th>{t("story.variable")}</th><th>{t("story.value")}</th></tr></thead>

@@ -18,6 +18,9 @@ import { StoryEngine, type DialogueView, type Effect } from "./storyEngine";
 import type { QuestState, StoryState } from "./state";
 import type { BuiltStory } from "./storyBundle";
 import { baseNpcType } from "./storySources";
+import { getStoryGameBridge } from "./storyGameBridge";
+import { getStoryRollVerbose } from "./storySettings";
+import { t } from "../../i18n";
 
 export interface StoryUiHandlers {
   /** a story `@shop` (its id, or the NPC's own) - open the shop window */
@@ -32,6 +35,8 @@ let engine: StoryEngine | null = null;
 let engineWorld: WorldId | undefined;
 let loaded: BuiltStory | null = null;
 let view: DialogueView | null = null;
+/** an `[on] @window` dialogue over the game (not an NPC talk) */
+let windowView: DialogueView | null = null;
 let ownShop: string | undefined;
 let pendingShop: string | undefined;
 let pendingMapEntry: { world: WorldId; id?: string } | undefined;
@@ -105,6 +110,24 @@ function effectTarget(): StoryEffectTarget {
     chapterBlocked: () => { /* saved after the batch */ },
     questChanged: () => { /* saved after the batch */ },
     emit: () => { /* the engine queued it itself; nothing for the game to do */ },
+    stat: (who, stat, delta, durationMs) => {
+      getStoryGameBridge()?.changeStat(who, stat, delta, durationMs);
+    },
+    partyJoin: (who) => {
+      if (!getStoryGameBridge()?.join(who)) console.warn(`[story] @party join ${who}: no free slot or unknown crew id`);
+    },
+    partyLeave: (who) => {
+      if (!getStoryGameBridge()?.leave(who)) console.warn(`[story] @party leave ${who}: not in the party or the last member`);
+    },
+    roll: (_who, stat, roll, _modifier, target, success) => {
+      const result = success ? t("story.rollSuccess") : t("story.rollFailure");
+      ui.log?.(getStoryRollVerbose() ? t("story.rollCheck", { stat, roll, target, result }) : result);
+    },
+    window: (file, passage, text, choices, ended) => {
+      windowView = { npc: "", file, passage, text, choices, ended };
+      view = windowView;
+      storyDialogue = true;
+    },
     error: (e) => {
       const line = `[story] ${e.file ?? "?"}${e.passage ? `/${e.passage}` : ""}: ${e.message}`;
       if (e.severity === "error") console.error(line); else console.warn(line);
@@ -144,9 +167,15 @@ function ensure(): StoryEngine | null {
     if (problem.severity === "error") console.error(line);
     else console.warn(line);
   }
+  const activeIds = () => {
+    const b = getStoryGameBridge();
+    return b ? b.crew().map((c) => c.id) : crewOf(world).map((c) => c.id);
+  };
   const host = createStoryHost({
     inventory: getInventory,
-    party: () => crewOf(world).map((c) => c.id),
+    party: activeIds,
+    stat: (who, stat) => getStoryGameBridge()?.stat(who, stat),
+    allCrew: () => crewOf(world).map((c) => c.id),
   });
   engine = new StoryEngine(loaded.bundle, host);
   booting = true;
@@ -204,6 +233,7 @@ export function storyTalk(actorType: string, shop?: string): DialogueView | null
   if (!e || !e.resolveEntry(storyNpcId(actorType))) return null;
   ownShop = shop;
   pendingShop = undefined;
+  windowView = null;
   const r = e.talk(storyNpcId(actorType));
   storyDialogue = !!r.view;
   view = r.view;
@@ -215,17 +245,19 @@ export function storyChoose(index: number): DialogueView | null {
   const e = ensure();
   if (!e) return null;
   const r = e.choose(index);
+  if (windowView) windowView = r.view ?? windowView;
   if (r.view) view = r.view;
   apply(r.effects);
   return view;
 }
 
-/** The dialogue window closed (Esc, walk away, Close): the engine settles a chapter that waited for it. */
+/** The dialogue or event window closed (Esc, walk away, Close): the engine settles what waited for it. */
 export function storyEndDialogue() {
   const e = ensure();
   if (!e) return;
   storyDialogue = false;
   view = null;
+  windowView = null;
   ownShop = undefined;
   pendingShop = undefined;
   apply(e.endDialogue());
@@ -234,22 +266,39 @@ export function storyEndDialogue() {
 
 export const storyCurrentView = (): DialogueView | null => view;
 
+/** The `[on] @window` dialogue on screen, if it is one (not an NPC talk). */
+export const storyCurrentWindow = (): DialogueView | null => windowView;
+
 /** An old (non-story) dialogue library's window opened or closed. */
 export function storySetDialogue(on: boolean) {
   externalDialogue = on;
-  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); }
+  engine?.setExternal(on);
+  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); resumeWindows(); }
 }
 
 export function storySetShopOpen(on: boolean) {
   shopOpen = on;
   engine?.setShopOpen(on);
-  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); }
+  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); resumeWindows(); }
 }
 
 export function storySetCutscene(on: boolean) {
   cutscene = on;
   engine?.setCutscene(on);
-  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); }
+  if (!on) { gate.flush(); if (engineWorld !== undefined) ensure(); resumeWindows(); }
+}
+
+/** Combat/aim started or ended: an `@window` handler waits for a calm moment. */
+export function storySetCombat(on: boolean) {
+  engine?.setCombat(on);
+  if (!on) resumeWindows();
+}
+
+/** A window that waited for the calm moment may open now. */
+function resumeWindows() {
+  if (!engine) return;
+  const more = engine.resume();
+  if (more.length) apply(more);
 }
 
 /** A game event (`enemy_dead tyrant`, `item_picked lana_ring`, `level_exit deck1`, `map_entered deck1`). */
@@ -324,6 +373,7 @@ export function storyReset() {
   if (!e) return;
   effects = [];
   view = null;
+  windowView = null;
   apply(e.startCampaign());
 }
 

@@ -324,6 +324,7 @@ export const debugHu = {
   "debug.storyRestart": "Történet újraindítása",
   "debug.storyRestartTip": "A történet állapota visszaáll az elejére, a teszt-sztori tárgyai kikerülnek a hátizsákból, majd az oldal újratölt.",
   "debug.storyLog": "Utolsó hatások",
+  "debug.storyRollVerbose": "Próbák: a teljes próbasor megjelenítése",
   "debug.storyLogEmpty": "(még semmi)",
   "debug.swTitle": "Megosztott fájlok gyorsítótára",
   "debug.swHint": "Egy service worker ebben a böngészőben tartja a megosztott tár közzétett fájljait, így mindegyik csak egyszer töltődik le.",

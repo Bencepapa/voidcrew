@@ -2,14 +2,14 @@ import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 // Expression language of the story engine (see concept/story-example/README.md). Pure code, never throws on bad input:
 // parseExpr returns a typed error so the checker can report it.
 //   == != < <= > >= && || ! ( )   numbers  "strings"  true/false   variables (x, campaign.x, file.x)
-//   queries: has(item) quest(id) party(id) chapter() visited(passage)
+//   queries: has(item) quest(id) party(id) stat(who, STAT) chapter() visited(passage)
 
 export type Value = number | string | boolean;
 
 export interface VarRef { scope?: string; name: string }
 
 export type BinOp = "==" | "!=" | "<" | "<=" | ">" | ">=" | "&&" | "||";
-export const QUERIES = { has: 1, quest: 1, party: 1, chapter: 0, visited: 1 } as const;
+export const QUERIES = { has: 1, quest: 1, party: 1, stat: 2, chapter: 0, visited: 1 } as const;
 export type QueryName = keyof typeof QUERIES;
 
 export type Expr =
@@ -184,6 +184,8 @@ export interface ExprContext {
   has(item: string): number;
   quest(id: string): string;
   party(id: string): boolean;
+  /** a crew member's stat (HP, EN); 0 when unknown */
+  stat?(who: string, stat: string): number;
   chapter(): string;
   visited(passage: string): boolean;
 }
@@ -211,6 +213,7 @@ export function evalExpr(e: Expr, ctx: ExprContext): Value {
         case "has": return ctx.has(a[0]);
         case "quest": return ctx.quest(a[0]);
         case "party": return ctx.party(a[0]);
+        case "stat": return ctx.stat ? ctx.stat(a[0], a[1]) : 0;
         case "visited": return ctx.visited(a[0]);
         case "chapter": return ctx.chapter();
       }
@@ -237,15 +240,20 @@ export function evalExpr(e: Expr, ctx: ExprContext): Value {
 
 export const evalBool = (e: Expr, ctx: ExprContext): boolean => truthy(evalExpr(e, ctx));
 
-/** Variables and query calls an expression mentions (for the checker). `arg` is set when the argument is a literal. */
-export function collectRefs(e: Expr, out: { vars: VarRef[]; calls: { fn: QueryName; arg?: string }[] } = { vars: [], calls: [] }) {
+/** Variables and query calls an expression mentions (for the checker). `arg`/`arg2` are set when the arguments are literals. */
+export function collectRefs(e: Expr, out: { vars: VarRef[]; calls: { fn: QueryName; arg?: string; arg2?: string }[] } = { vars: [], calls: [] }) {
   switch (e.t) {
     case "var": out.vars.push(e.ref); break;
     case "not": collectRefs(e.e, out); break;
     case "bin": collectRefs(e.l, out); collectRefs(e.r, out); break;
     case "call": {
       const first = e.args[0];
-      out.calls.push({ fn: e.fn, arg: first && first.t === "lit" ? String(first.v) : undefined });
+      const second = e.args[1];
+      out.calls.push({
+        fn: e.fn,
+        arg: first && first.t === "lit" ? String(first.v) : undefined,
+        ...(second && second.t === "lit" ? { arg2: String(second.v) } : {}),
+      });
       for (const a of e.args) collectRefs(a, out);
       break;
     }

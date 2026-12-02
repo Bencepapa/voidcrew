@@ -18,7 +18,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { InteractionPopup } from "./components/InteractionPopup";
 import { DialoguePopup } from "./components/DialoguePopup";
 import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
-import { configureStoryUi, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk } from "./game/story/storyRuntime";
+import { StoryWindow } from "./components/StoryWindow";
+import { configureStoryUi, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
 import { getShopIds } from "./game/shopCatalog";
 import { gameClock } from "./game/clock";
@@ -395,13 +396,19 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useEffect(() => setImmortalCrew(settings.immortalCrew), [settings.immortalCrew, setImmortalCrew]);
   useEffect(() => setNoclip(viewSettings.noclip), [viewSettings.noclip, setNoclip]);
   useLayoutEffect(() => setEditing(editMode), [editMode, setEditing]);
+  useStoryRevision();
+  const storyWindowOpen = storyCurrentWindow() !== null;
   const worldPaused = worldPause(activeInteraction, inventoryShown);
-  const interactionPausesWorld = worldPaused.pausesWorld;
+  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen;
   useLayoutEffect(() => {
     setWorldFrozen(editMode || !!runEnd || phase !== "run" || interactionPausesWorld);
     gameClock.setPaused(interactionPausesWorld);
     return () => gameClock.setPaused(false);
   }, [editMode, runEnd, phase, interactionPausesWorld, setWorldFrozen]);
+  useEffect(() => {
+    if (storyWindowOpen) interactionBlocksMovement.current = true;
+    else if (!activeInteractionRef.current) interactionBlocksMovement.current = false;
+  }, [storyWindowOpen]);
   // the talk on screen runs through the story engine (see storyRuntime.ts), not an old dialogue library
   const [storyTalking, setStoryTalking] = useState(false);
   const storyTalkingRef = useRef(false);
@@ -571,7 +578,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const free = useFreeMovement({
     enabled: !grid,
     levelRevision,
-    frozen: inLift || aim !== null || worldPaused.blocksParty,
+    frozen: inLift || aim !== null || worldPaused.blocksParty || storyWindowOpen,
     noclip: viewSettings.noclip,
     map,
     pos,
@@ -3020,6 +3027,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         ? <ShopPanel shopId={activeInteraction.shop} partyDock={partyDock} onClose={closeInteraction}
             intro={{ portrait: activeInteraction.portrait, text: activeInteraction.greeting?.trim() || t("shop.greeting"), npc: activeInteraction.npc ? ACTOR_TYPES[activeInteraction.npc]?.name : undefined }}/>
         : <InteractionPopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>)}
+      {storyWindowOpen && !editMode && <StoryWindow partyDock={partyDock}/>}
       {editMode && <PropEditor />}
       {editMode && (
         <Inspector

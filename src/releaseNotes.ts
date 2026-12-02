@@ -19,6 +19,12 @@ export const RELEASES: Release[] = [
     date: "2026-12-02",
     items: [
       { title: "Sztorifájlok feltöltése", text: "Az Eszközkezelő Párbeszédek lapján világhoz rendelve töltheted fel, ellenőrizheted, próbálhatod ki és teheted közzé a Twee sztorifájlokat." },
+      { title: "Statisztika-parancs (@stat)", text: "A @stat sor csapattag, active vagy all célponttal módosítja a HP/EN statisztikát, opcionális játékidős időtartammal." },
+      { title: "Csapatléptetés (@party)", text: "A @party join és @party leave a négy helyen osztozó csapat tagjait hívja be vagy küldi pihenőre, a statok és a felszerelés megőrzésével; a csapat sosem ürül ki." },
+      { title: "Képességpróba (@roll)", text: "A @roll d20-cal és a statisztika módosítójával dönt, siker- és kudarcpasszusra ágazik; a debug panelen a teljes próbasor vagy csak az eredmény kérhető." },
+      { title: "Új sztori-események", text: "A történet a zónába lépésre, ajtónyitásra, terminálhasználatra, az elesett vagy alacsony HP-jű csapattagra és a játékidőre is reagál, átmenetenként egyszer." },
+      { title: "Sztoriablak (@window)", text: "Az @window fejlécű [on] passzus felugró párbeszédablakot nyit a választásaival, és harc, bolt, másik párbeszéd vagy átvezető alatt a nyugodt pillanatig vár." },
+      { title: "Sztori-ellenőrző és próba", text: "Az ellenőrző ismeri az új parancsokat, a próba pedig szerkeszthető statokkal, kényszerített vagy véletlen próbaeredménnyel és kézzel kiváltott eseménnyel bővült." },
     ],
   },
   {

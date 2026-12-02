@@ -1,0 +1,21 @@
+// The live game's side of the story's crew commands (@stat, @party) and stat queries.
+// useGameState registers it; storyRuntime asks it through the StoryHost and applies the effects.
+// No React, no DOM: a small bridge so the pure engine and a test host stay possible.
+import type { Crewmate } from "../types";
+import type { StoryStat } from "./storyCrew";
+
+export interface StoryGameBridge {
+  /** the active party, in slots */
+  crew(): readonly Crewmate[];
+  /** a stat of an active or benched crewmate */
+  stat(who: string, stat: StoryStat): number | undefined;
+  /** apply immediately; a positive `durationMs` (play time) queues the reverse */
+  changeStat(who: string, stat: StoryStat, delta: number, durationMs?: number): void;
+  join(who: string): boolean;
+  leave(who: string): boolean;
+}
+
+let bridge: StoryGameBridge | null = null;
+
+export const setStoryGameBridge = (next: StoryGameBridge | null) => { bridge = next; };
+export const getStoryGameBridge = (): StoryGameBridge | null => bridge;

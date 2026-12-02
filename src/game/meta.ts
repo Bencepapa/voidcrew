@@ -40,6 +40,8 @@ export interface Meta {
   // (Named storyState because `story` above is the older flag list.)
   storyState?: StoryState;
   storyStates?: Partial<Record<WorldId, StoryState>>;
+  // The party the story's @party join/leave left (crew ids); an older save has none and starts with the whole crew.
+  party?: Partial<Record<WorldId, string[]>>;
 }
 
 export interface SavedInventory {
@@ -151,6 +153,19 @@ export function saveStoryState(world: WorldId, state: StoryState) {
 // The saved story state, or null (none yet, a newer version, or unreadable).
 export const loadStoryState = (world: WorldId): StoryState | null =>
   migrateState(meta.storyStates?.[world] ?? (world === "fantasy" ? meta.storyState : undefined));
+
+// The party @party join/leave left (undefined: none saved, use the world's whole crew).
+export const getParty = (world: WorldId): string[] | undefined => meta.party?.[world];
+
+// Kept like the story state: no re-render of the meta screens.
+export function saveParty(world: WorldId, ids: readonly string[]) {
+  meta = { ...meta, party: { ...meta.party, [world]: [...ids] } };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(meta));
+  } catch {
+    // (no storage: it lasts as long as the page)
+  }
+}
 
 export const getMeta = () => meta;
 export function useMeta(): Meta {

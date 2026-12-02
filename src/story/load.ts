@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { getDialogueDrafts, subscribeDialogueDrafts } from "../editor/dialogueDrafts";
 import { buildStoryFromSources, storySources, type BuiltStory, type StorySource } from "../game/story/storyBundle";
 import { isStoryTwee, mergeStorySources } from "../game/story/storySources";
+import { knownCrew } from "../game/party";
 import type { WorldId } from "../game/worlds";
 import { isTestStoryFile, testStoryOn } from "./tesztsztori-switch";
 
@@ -40,7 +41,7 @@ export function getStorySources(world: WorldId): StorySources {
   const prior = compiled.get(world);
   const same = prior && sources.length === prior.sources.length &&
     sources.every((s, i) => s.id === prior.sources[i].id && s.twee === prior.sources[i].twee);
-  const built = same ? prior.built : sources.length ? buildStoryFromSources(sources) : null;
+  const built = same ? prior.built : sources.length ? buildStoryFromSources(sources, { crew: knownCrew(world) }) : null;
   const snapshot = { published: [...publishedFiles.values()], sources, built };
   compiled.set(world, { sources, built });
   snapshots.set(world, snapshot);

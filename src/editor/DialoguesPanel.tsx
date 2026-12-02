@@ -7,6 +7,7 @@ import { storyItemWarnings, storyRevisionWarnings } from "../game/story/storyAut
 import { buildStoryFromSources } from "../game/story/storyBundle";
 import type { StoryProblem } from "../game/story/storyParse";
 import { isStoryTwee, mergeStorySources } from "../game/story/storySources";
+import { knownCrew } from "../game/party";
 import { WORLDS, type WorldId } from "../game/worlds";
 import { storyBaseSources, useStorySources } from "../story/load";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
@@ -121,7 +122,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
         check(shared, previous) {
           const base = storyBaseSources(world, shared);
           const draftsToCheck = getDialogueDrafts().filter(file => file.world === world);
-          const built = buildStoryFromSources(mergeStorySources(base, draftsToCheck, [draft]));
+          const built = buildStoryFromSources(mergeStorySources(base, draftsToCheck, [draft]), { crew: knownCrew(world) });
           const warnings = previous ? storyRevisionWarnings({ ...previous, id: draft.id }, draft.twee) : [];
           const problems = [...built.problems, ...storyItemWarnings(built.bundle, storyMapItems(world)), ...warnings];
           setPublishProblems({ built: stories.built, problems });
@@ -129,7 +130,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
             onError(t("story.publishBlocked"));
             return false;
           }
-          const needsDrafts = buildStoryFromSources(mergeStorySources(base, [draft])).problems.some(problem => problem.severity === "error");
+          const needsDrafts = buildStoryFromSources(mergeStorySources(base, [draft]), { crew: knownCrew(world) }).problems.some(problem => problem.severity === "error");
           const messages = problems.filter(problem => problem.file === draft.id).map(storyProblemLine);
           if (needsDrafts) messages.unshift(t("story.publishDependencies"));
           return messages.length === 0 || window.confirm(`${t("story.confirmPublish")}\n\n${messages.join("\n")}`);

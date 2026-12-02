@@ -2,11 +2,18 @@
 // {severity, file, passage?, message}. Parse-level problems (duplicate passages, unbalanced @if, unknown commands) come along.
 import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 import { collectRefs, type VarRef } from "./expr";
+import { allKnownCrew } from "../party";
+import { normalizeStat } from "./storyCrew";
 import {
   buildBundle, resolveTarget, type ExprRef, type StoryBundle, type StoryFile, type StoryNode, type StoryPassage, type StoryProblem,
 } from "./storyParse";
 
 export type { StoryProblem } from "./storyParse";
+
+export interface StoryCheckOptions {
+  /** the world's known crew ids; defaults to both worlds' crew */
+  crew?: readonly string[];
+}
 
 const nodeLists = (nodes: StoryNode[]): StoryNode[][] => {
   const out: StoryNode[][] = [nodes];
@@ -26,10 +33,11 @@ function alwaysChoice(nodes: StoryNode[]): boolean {
   return nodes.some(n => (n.k === "choice" && !n.guard) || (n.k === "if" && n.else.length > 0 && alwaysChoice(n.then) && alwaysChoice(n.else)));
 }
 
-export function checkStory(bundle: StoryBundle): StoryProblem[] {
+export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {}): StoryProblem[] {
   const out: StoryProblem[] = [];
   const add = (severity: StoryProblem["severity"], file: string, passage: string | undefined, issue: StoryDiagnostic) => out.push({ severity, file, passage, ...issue });
   const files = bundle.order.map(id => bundle.files[id]);
+  const crew = new Set(options.crew ?? allKnownCrew());
   for (const f of files) out.push(...f.problems);
 
   const campaign = bundle.campaign ? bundle.files[bundle.campaign] : undefined;
@@ -60,6 +68,7 @@ export function checkStory(bundle: StoryBundle): StoryProblem[] {
     for (const v of refs.vars) checkVar(f, p, v, ref.src);
     for (const c of refs.calls) {
       if (c.fn === "quest" && c.arg !== undefined && !questIds.has(c.arg)) add("error", f.id, p, diagnostic("unknownQuestQuery")`Unknown quest "${c.arg}" in ${ref.src}`);
+      if (c.fn === "stat" && c.arg2 !== undefined && !normalizeStat(c.arg2)) add("error", f.id, p, diagnostic("statUnknown")`Unknown stat "${c.arg2}": the crew has HP and EN`);
     }
   };
   const checkSet = (f: StoryFile, p: string, ref: VarRef) => {
@@ -97,6 +106,17 @@ export function checkStory(bundle: StoryBundle): StoryProblem[] {
           } else if (c.kind === "endchapter" && c.target !== undefined && bundle.files[c.target]?.kind !== "chapter") {
             add("error", f.id, name, diagnostic("unknownEndChapter")`@endchapter target "${c.target}" is not a chapter file`);
           } else if (c.kind === "goto") checkTarget(f, name, c.target, "@goto");
+          else if (c.kind === "stat") {
+            if (!normalizeStat(c.stat)) add("error", f.id, name, diagnostic("statUnknown")`Unknown stat "${c.stat}": the crew has HP and EN`);
+            if (c.who !== "active" && c.who !== "all" && !crew.has(c.who)) add("error", f.id, name, diagnostic("statCharacter")`Unknown crew member "${c.who}" in @stat`);
+          } else if (c.kind === "party") {
+            if (!crew.has(c.who)) add("error", f.id, name, diagnostic("partyCharacter")`Unknown crew member "${c.who}" in @party ${c.action}`);
+          } else if (c.kind === "roll") {
+            if (!normalizeStat(c.stat)) add("error", f.id, name, diagnostic("statUnknown")`Unknown stat "${c.stat}": the crew has HP and EN`);
+            if (!crew.has(c.who)) add("error", f.id, name, diagnostic("rollCharacter")`Unknown crew member "${c.who}" in @roll`);
+            checkTarget(f, name, c.success, "@roll success");
+            checkTarget(f, name, c.fail, "@roll fail");
+          }
         }
       });
     }
@@ -194,9 +214,9 @@ export function checkStory(bundle: StoryBundle): StoryProblem[] {
 }
 
 /** Parse the sources and check them: parse problems, bundle-level problems and the static checks. */
-export function checkSources(sources: readonly { id: string; twee: string }[]): { bundle: StoryBundle; problems: StoryProblem[] } {
+export function checkSources(sources: readonly { id: string; twee: string }[], options: StoryCheckOptions = {}): { bundle: StoryBundle; problems: StoryProblem[] } {
   const { bundle, problems: built } = buildBundle(sources);
   const own = new Set(bundle.order.flatMap(id => bundle.files[id].problems));
   const extra = built.filter(p => !own.has(p));
-  return { bundle, problems: [...extra, ...checkStory(bundle)] };
+  return { bundle, problems: [...extra, ...checkStory(bundle, options)] };
 }
