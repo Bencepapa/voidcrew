@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { DIR_VECTOR } from "../../game/movement";
 
-import type { ActorState } from "../../game/actors";
+import { isFriendlySpec, type ActorState } from "../../game/actors";
+import { storyHandles } from "../../game/story/storyRuntime";
 import { PROP_TYPES } from "../../game/props";
 import { hasClickables } from "../../game/operables";
 import { actorInteraction, interactionAt, operableInteraction, sameInteractionCell, touchAt,
@@ -89,11 +90,15 @@ export function createInteractionRaycasts(deps: {
       }
     }
   };
+  function actorTalk(map: GameMap, index: number) {
+    const actor = map.actors?.[index];
+    return actorInteraction(actor, index, !!actor && !actor.dialogue && !actor.shop && isFriendlySpec(actor) && storyHandles(actor.actor));
+  }
   function findInteractionHit(ndc: THREE.Vector2, editing: boolean): { target: InteractionTarget | null; distance: number } | null {
     const m = latestMapRef.current;
     if (!editing && !m.wallInteractions?.length &&
         !m.doors?.some(d => d.interaction) && !m.decals?.some(d => d.interaction) &&
-        !m.props?.some(p => p.interaction) && !m.items?.some(i => i.interaction) && !m.actors?.some(a => a.dialogue || a.shop) && !hasClickables(m)) return null;
+        !m.props?.some(p => p.interaction) && !m.items?.some(i => i.interaction) && !m.actors?.some((_, index) => actorTalk(m, index)) && !hasClickables(m)) return null;
     interactionRay.far = editing ? (topdown.on ? TOPDOWN_REACH : EDIT_REACH) : interactionReach;
     interactionRay.setFromCamera(ndc, camera);
     let solidDistance = Infinity;
@@ -129,7 +134,7 @@ export function createInteractionRaycasts(deps: {
     if (editModeRef.current || interactionOpen || !onInteraction) return false;
     const hit = findInteractionHit(ndc, false);
     const target = hit?.target;
-    const event = target && touchAt(latestMapRef.current, target);
+    const event = target && (target.kind === "actor" ? actorTalk(latestMapRef.current, target.index) : touchAt(latestMapRef.current, target));
     if (event && (source === "pointer" || !event.clickOnly) && (!candidate || event === candidate.event)) {
       return onInteraction(event);
     }
@@ -199,7 +204,7 @@ export function createInteractionRaycasts(deps: {
     // a friendly NPC to talk to: its sprite's middle, and a little above and below it
     for (const actor of actorsRef.current) {
       const entry = actorMeshes.get(actor.id);
-      const event = actor.friendly && actor.diedAt === null && entry?.mesh.visible ? actorInteraction(m.actors?.[actor.id], actor.id) : undefined;
+      const event = actor.friendly && actor.diedAt === null && entry?.mesh.visible ? actorTalk(m, actor.id) : undefined;
       if (!event || !entry) continue;
       bounds.setFromObject(entry.mesh);
       bounds.getCenter(center);

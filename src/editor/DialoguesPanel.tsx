@@ -3,15 +3,25 @@ import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import { choose, parseTwee, startDialogue, type DialogueState } from "../game/dialogue";
 import { getShopIds } from "../game/shopCatalog";
+import { storyItemWarnings, storyRevisionWarnings } from "../game/story/storyAuthorChecks";
+import { buildStoryFromSources } from "../game/story/storyBundle";
+import type { StoryProblem } from "../game/story/storyParse";
+import { isStoryTwee, mergeStorySources } from "../game/story/storySources";
+import { WORLDS, type WorldId } from "../game/worlds";
+import { storyBaseSources, useStorySources } from "../story/load";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { publishDialogue } from "./sharedCommon";
-import { dialogueSlug, deleteDialogueDraft, saveDialogueDraft, useDialogueDrafts } from "./dialogueDrafts";
+import { dialogueDraftKey, dialogueSlug, deleteDialogueDraft, getDialogueDrafts, saveDialogueDraft, useDialogueDrafts } from "./dialogueDrafts";
+import { storyMapItems } from "./storyMapItems";
+import { StoryPreview } from "./StoryPreview";
+import { StoryProblems, storyProblemLine } from "./StoryProblems";
 
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40";
 const field = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-200";
 
-export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) => void; onNotice: (text: string) => void }) {
+export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; onError: (text: string) => void; onNotice: (text: string) => void }) {
   const drafts = useDialogueDrafts();
+  const stories = useStorySources(world);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [passage, setPassage] = useState("");
@@ -19,11 +29,21 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
   const [pasteText, setPasteText] = useState("");
   const [entry, setEntry] = useState("");
   const [state, setState] = useState<DialogueState>();
+  const [checked, setChecked] = useState<{ built: typeof stories.built; problems: StoryProblem[] }>();
+  const [publishProblems, setPublishProblems] = useState<{ built: typeof stories.built; problems: StoryProblem[] }>();
+  const [publishing, setPublishing] = useState(false);
 
   const term = query.trim().toLocaleLowerCase();
-  const shown = drafts.filter(d => !term || `${d.name} ${d.id}`.toLocaleLowerCase().includes(term));
-  const draft = shown.find(d => d.id === selected) ?? shown[0];
-  const parsed = useMemo(() => draft ? parseTwee(draft.twee, draft.id, getShopIds()) : undefined, [draft]);
+  const localRows = drafts.filter(d => !d.world || d.world === world)
+    .map(draft => ({ ...draft, key: dialogueDraftKey(draft.id, draft.world), draft }));
+  const rows = [...localRows, ...stories.published.filter(source => !localRows.some(row => row.world === world && row.id === source.id))
+    .map(source => ({ ...source, name: source.name ?? stories.built?.bundle.files[source.id]?.title ?? source.id,
+      key: `published/${world}/${source.id}`, world, draft: undefined }))];
+  const shown = rows.filter(d => !term || `${d.name} ${d.id}`.toLocaleLowerCase().includes(term));
+  const row = shown.find(d => d.key === selected) ?? shown[0];
+  const draft = row?.draft;
+  const story = row?.world ? stories.built?.bundle.files[row.id] : undefined;
+  const parsed = useMemo(() => draft && !draft.world ? parseTwee(draft.twee, draft.id, getShopIds()) : undefined, [draft]);
   const dialogue = parsed?.dialogue;
 
   // a new library (or a replaced one) restarts the test
@@ -58,12 +78,13 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
   }, [dialogue, state]);
 
   async function importText(id: string, twee: string, fileName?: string) {
-    if (drafts.some(d => d.id === id) && !window.confirm(t("dialogue.confirmReplace", { id }))) return;
+    const target = isStoryTwee(twee) ? world : undefined;
+    if (drafts.some(d => d.id === id && d.world === target) && !window.confirm(t("dialogue.confirmReplace", { id }))) return;
     const { dialogue: d } = parseTwee(twee, id);
     const name = d.title && d.title !== id ? d.title : fileName?.replace(/\.[^./\\]+$/, "") || id;
     try {
-      await saveDialogueDraft({ id, name, twee, updated: Date.now() });
-      setSelected(id);
+      await saveDialogueDraft({ id, name, twee, updated: Date.now(), world: target });
+      setSelected(dialogueDraftKey(id, target));
       setQuery("");
       onError("");
     } catch (error) { onError(error instanceof Error ? error.message : String(error)); }
@@ -76,18 +97,49 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
   }
   async function remove() {
     if (!draft || !window.confirm(t("dialogue.confirmDelete", { name: draft.name }))) return;
-    try { await deleteDialogueDraft(draft.id); onNotice(""); } catch (error) { onError(error instanceof Error ? error.message : String(error)); }
+    try {
+      await deleteDialogueDraft(draft.id, draft.world);
+      if (draft.world && stories.published.some(source => source.id === draft.id)) setSelected(`published/${draft.world}/${draft.id}`);
+      onNotice("");
+    } catch (error) { onError(error instanceof Error ? error.message : String(error)); }
+  }
+
+  function checkStories() {
+    const built = stories.built;
+    setPublishProblems(undefined);
+    setChecked({ built, problems: built ? [...built.problems, ...storyItemWarnings(built.bundle, storyMapItems(world))] : [] });
   }
 
   async function publish() {
     if (!draft) return;
     if (!sharedConfigured) { onError(t("assetManager.sharedNotConfigured")); return; }
     if (!sharedToken()) { onError(t("assetManager.err.signInFirst")); return; }
+    setPublishing(true);
     try {
-      const rev = await publishDialogue(draft.id, draft.name, draft.twee);
+      const rev = await publishDialogue(draft.id, draft.name, draft.twee, draft.world ? {
+        world: draft.world,
+        check(shared, previous) {
+          const base = storyBaseSources(world, shared);
+          const draftsToCheck = getDialogueDrafts().filter(file => file.world === world);
+          const built = buildStoryFromSources(mergeStorySources(base, draftsToCheck, [draft]));
+          const warnings = previous ? storyRevisionWarnings({ ...previous, id: draft.id }, draft.twee) : [];
+          const problems = [...built.problems, ...storyItemWarnings(built.bundle, storyMapItems(world)), ...warnings];
+          setPublishProblems({ built: stories.built, problems });
+          if (problems.some(problem => problem.severity === "error")) {
+            onError(t("story.publishBlocked"));
+            return false;
+          }
+          const needsDrafts = buildStoryFromSources(mergeStorySources(base, [draft])).problems.some(problem => problem.severity === "error");
+          const messages = problems.filter(problem => problem.file === draft.id).map(storyProblemLine);
+          if (needsDrafts) messages.unshift(t("story.publishDependencies"));
+          return messages.length === 0 || window.confirm(`${t("story.confirmPublish")}\n\n${messages.join("\n")}`);
+        },
+      } : undefined);
+      if (rev === undefined) return;
       onError("");
       onNotice(t("dialogue.published", { id: draft.id, rev }));
     } catch (error) { onError(error instanceof Error ? error.message : String(error)); }
+    finally { setPublishing(false); }
   }
 
   const selectedPassage = dialogue && passage ? dialogue.passages[passage] : undefined;
@@ -108,11 +160,12 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
         </label>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto">
-        {shown.map(d => <button key={d.id} type="button" aria-pressed={draft?.id === d.id} onClick={() => setSelected(d.id)}
-          className={"flex w-full items-center gap-2 rounded-sm border px-1 py-1 text-left text-xs " + (draft?.id === d.id ? "border-amber-400 bg-amber-400/10 text-amber-100" : "border-transparent text-neutral-200 hover:bg-neutral-900")}>
+        {shown.map(d => <button key={d.key} type="button" aria-pressed={row?.key === d.key} onClick={() => setSelected(d.key)}
+          className={"flex w-full items-center gap-2 rounded-sm border px-1 py-1 text-left text-xs " + (row?.key === d.key ? "border-amber-400 bg-amber-400/10 text-amber-100" : "border-transparent text-neutral-200 hover:bg-neutral-900")}>
           <span className="min-w-0 flex-1 truncate">{d.name}</span>
+          {d.world && <span className="shrink-0 text-neutral-400">{t("story.label")}</span>}
           <span className="shrink-0 text-neutral-500">{d.id}</span>
-          <span role="img" aria-label={t("assetManager.draftTitle")} title={t("assetManager.draftTitle")} className="h-2 w-2 shrink-0 rounded-full bg-yellow-400"/>
+          {d.draft && <span role="img" aria-label={t("assetManager.draftTitle")} title={t("assetManager.draftTitle")} className="h-2 w-2 shrink-0 rounded-full bg-yellow-400"/>}
         </button>)}
         {!shown.length && <p className="p-2 text-xs text-neutral-500">{drafts.length ? t("assetManager.noAssets") : t("dialogue.none")}</p>}
       </div>
@@ -120,7 +173,7 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
 
     <main className="flex min-w-0 flex-1 flex-col gap-2">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <strong>{draft?.name ?? t("dialogue.test")}</strong>
+        <strong>{row?.name ?? t("dialogue.test")}</strong>
         {dialogue && <>
           <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("dialogue.entry")}
             <select className={field} value={entry} onChange={e => run(e.target.value)} disabled={!dialogue.entries.length}>
@@ -130,7 +183,8 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
           <button type="button" className={button} disabled={!entry} onClick={() => run(entry)}>{t("dialogue.restart")}</button>
         </>}
       </div>
-      {!dialogue ? <p className="text-xs text-neutral-500">{t("dialogue.selectOne")}</p>
+      {story && stories.built ? <StoryPreview key={row?.key} bundle={stories.built.bundle} file={story}/>
+        : !dialogue ? <p className="text-xs text-neutral-500">{t("dialogue.selectOne")}</p>
         : !current || !state ? <p className="text-xs text-neutral-500">{t("dialogue.noEntryToTest")}</p>
         : <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto rounded-sm border border-neutral-800 p-3">
           <div className="text-[11px] text-neutral-500">{current.name}</div>
@@ -150,6 +204,15 @@ export function DialoguesPanel({ onError, onNotice }: { onError: (text: string) 
 
     <aside className="flex w-72 shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-800 pl-2">
       <strong className="text-sm">{t("assetManager.properties")}</strong>
+      <button type="button" className={button} onClick={checkStories}>{t("story.checkAll", { world: WORLDS[world].name })}</button>
+      {story && <div className="text-xs text-neutral-400">{story.id} · {WORLDS[world].name}</div>}
+      {story && draft && <div className="flex gap-2">
+        <button type="button" className={button} disabled={!sharedConfigured || publishing} onClick={() => void publish()}>{t("dialogue.publish")}</button>
+        <button type="button" className={button} onClick={() => void remove()}>{t("dialogue.delete")}</button>
+      </div>}
+      {publishProblems && publishProblems.built === stories.built ? <StoryProblems problems={publishProblems.problems}/>
+        : checked && checked.built === stories.built ? <StoryProblems problems={checked.problems}/>
+        : story && stories.built && <StoryProblems problems={stories.built.problems}/>}
       {draft && dialogue && parsed && <>
         <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
           <span className="text-neutral-400">{t("dialogue.name")}</span><span className="truncate" title={draft.name}>{draft.name}</span>

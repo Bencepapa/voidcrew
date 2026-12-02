@@ -1,9 +1,13 @@
 // Local dialogue libraries (one .twee file each), kept in IndexedDB like the other local drafts.
-// No publishing yet: they stay on this computer.
 import { useSyncExternalStore } from "react";
+import type { WorldId } from "../game/worlds";
 import { idb } from "./idb";
 
-export interface DialogueDraft { id: string; name: string; twee: string; updated: number }
+export interface DialogueDraft { id: string; name: string; twee: string; updated: number; world?: WorldId }
+type StoredDraft = DialogueDraft & { fileId?: string };
+export const dialogueDraftKey = (id: string, world?: WorldId) => world ? `${world}/${id}` : id;
+const keyOf = (draft: DialogueDraft) => dialogueDraftKey(draft.id, draft.world);
+const byName = (a: DialogueDraft, b: DialogueDraft) => a.name.localeCompare(b.name);
 
 let drafts: readonly DialogueDraft[] = [];
 const listeners = new Set<() => void>();
@@ -17,9 +21,10 @@ export const useDialogueDrafts = () => useSyncExternalStore(subscribe, getDialog
 const removed = new Set<string>();
 void (async () => {
   try {
-    const saved = await idb.all<DialogueDraft>("dialogueDrafts");
-    const have = new Set(drafts.map(d => d.id));
-    drafts = [...drafts, ...saved.filter(d => !have.has(d.id) && !removed.has(d.id))].sort((a, b) => a.name.localeCompare(b.name));
+    const saved = await idb.all<StoredDraft>("dialogueDrafts");
+    const have = new Set(drafts.map(keyOf));
+    drafts = [...drafts, ...saved.filter(d => !have.has(d.id) && !removed.has(d.id))
+      .map(({ fileId, ...draft }) => ({ ...draft, id: fileId ?? draft.id }))].sort(byName);
     emit();
   } catch { /* no IndexedDB: the libraries stay for this page only */ }
 })();
@@ -31,15 +36,18 @@ export function dialogueSlug(fileName: string): string {
 }
 
 export async function saveDialogueDraft(draft: DialogueDraft): Promise<void> {
-  removed.delete(draft.id);
-  drafts = [...drafts.filter(d => d.id !== draft.id), draft].sort((a, b) => a.name.localeCompare(b.name));
+  const key = keyOf(draft);
+  // Keep the existing session-only behavior if a browser has no IndexedDB.
+  removed.delete(key);
+  drafts = [...drafts.filter(d => keyOf(d) !== key), draft].sort(byName);
   emit();
-  await idb.put("dialogueDrafts", draft);
+  await idb.put("dialogueDrafts", draft.world ? { ...draft, id: key, fileId: draft.id } : draft);
 }
 
-export async function deleteDialogueDraft(id: string): Promise<void> {
-  removed.add(id);
-  drafts = drafts.filter(d => d.id !== id);
+export async function deleteDialogueDraft(id: string, world?: WorldId): Promise<void> {
+  const key = dialogueDraftKey(id, world);
+  removed.add(key);
+  drafts = drafts.filter(d => keyOf(d) !== key);
   emit();
-  await idb.del("dialogueDrafts", id);
+  await idb.del("dialogueDrafts", key);
 }

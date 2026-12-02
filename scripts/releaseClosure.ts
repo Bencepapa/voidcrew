@@ -180,6 +180,7 @@ export function releaseClosure(input: {
   for (let i = 0; i < mapQueue.length; i++) visitMap(mapQueue[i]);
   let nextMap = mapQueue.length;
   for (const source of input.story ?? []) scanText(source);
+  for (const asset of availableAssets.values()) if (asset.kind === "story") include(asset);
   for (let i = 0; i < assetQueue.length || nextMap < mapQueue.length;) {
     if (nextMap < mapQueue.length) {
       visitMap(mapQueue[nextMap++]);
@@ -187,7 +188,7 @@ export function releaseClosure(input: {
     }
     const asset = assetQueue[i++];
     for (const ref of asset.refs ?? []) include(ref);
-    if (asset.kind === "dialogue") scanText(String(asset.data ?? ""));
+    if (asset.kind === "dialogue" || asset.kind === "story") scanText(String(asset.data ?? ""));
     else scan(asset.data);
   }
   if (input.keepAll) {

@@ -26,6 +26,7 @@ import { ChannelCards, useBlobUrl } from "./ChannelControls";
 import { ownedPropTexture, SURFACE_CHANNELS } from "./channelEditor";
 import { loadSharedTextures } from "./sharedTextures";
 import { loadOnce, type LoadKind } from "./loadGate";
+import { loadSharedStories } from "./sharedCommon";
 import { SharedHttpError, sharedConfigured, sharedToken } from "./sharedAuth";
 import { migrateLegacyPreviews, readPreview, writePreview, type PreviewMaps } from "./previewStore";
 import { Lock, RefreshCw } from "lucide-react";
@@ -324,7 +325,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const stillDrafts = imageDrafts.filter(d => d.type === "portrait");
   const pickupDrafts = imageDrafts.filter(d => d.type === "item");
   const skyDrafts = imageDrafts.filter(d => d.type === "sky");
-  // (the Dialogues and Shops categories are panels of their own, with no asset list, world or preview)
+  // These categories own their list and preview.
   const ownPanel = sample==="dialogue" || sample==="shop" || sample==="sound";
   const entries: Entry[] = ownPanel ? []
     : sample==="material" ? Object.entries(catalog).filter(([,v])=>isTraverse(v)||[v.kind].flat().some(k=>["wall","floor","ceiling"].includes(k))).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
@@ -528,6 +529,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         ...both("doors", (world) => loadSharedDoors(world)),
         ...both("actors", (world) => loadSharedActors(world)),
         ...both("sounds", (world) => loadSharedSounds(world)),
+        ...both("stories", (world) => loadSharedStories(world)),
       ]);
       if (manual) setNotice(t("assetManager.sharedRefreshed"));
     } catch (e) {
@@ -1203,25 +1205,25 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               {categories.map(c=><option key={c.value} value={c.value}>{t(c.label)}</option>)}
             </select>
           </label>
-          {(!ownPanel || sample==="sound") && <><label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.subCategory")}
+          {(!ownPanel || sample==="sound") && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.subCategory")}
             <select className={selectClass} value={sub} onChange={e=>setSub(e.target.value)}>
               {subsOf[sample].map(k=><option key={k} value={k}>{subLabel(sample,k)}</option>)}
             </select>
-          </label>
-          <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.world")}
+          </label>}
+          {sample!=="shop" && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.world")}
             <select className={selectClass} value={world} onChange={e=>{setWorld(e.target.value as typeof world);setPose(-1);}}>
               <option value="All">{t("assetManager.all")}</option>
               <option value="scifi">{t("assetManager.scifi")}</option>
               <option value="fantasy">{t("assetManager.fantasy")}</option>
             </select>
-          </label></>}
+          </label>}
           <button type="button" className={button + " grid h-7 w-7 place-items-center !p-0"} aria-label={t("assetManager.refresh")} title={t("assetManager.refresh")} onClick={()=>void refreshShared(true)}><RefreshCw size={14} aria-hidden="true"/></button>
           <span className={"min-w-0 flex-1 truncate text-xs " + (error ? "text-red-300" : notice ? "text-emerald-300" : "text-neutral-400")} title={error || notice}>{error || notice || (!ownPanel && t("assetManager.orbitHint"))}</span>
           {signInOpen && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2" onDone={()=>{setSignInOpen(false);setError("");void refreshShared(true);}} onCancel={()=>setSignInOpen(false)} onError={setError}/>}
           <button aria-label={t("assetManager.close")} className={button} disabled={openingNpc} onClick={requestClose}>×</button>
         </header>
         <UnsavedBar onError={setError}/>
-        {sample==="dialogue" ? <DialoguesPanel onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel onError={setError} onNotice={setNotice}/> : sample==="sound" ?
+        {sample==="dialogue" ? <DialoguesPanel world={world==="All" ? activeWorld() : world} onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel onError={setError} onNotice={setNotice}/> : sample==="sound" ?
           <SoundAssetsPanel key={selected} initialId={selected} world={world} targetWorld={world==="All" ? activeWorld() : world}
             category={sub} onError={setError} onNotice={setNotice}/> : <div className="flex min-h-0 flex-1 gap-2">
           {listOpen ? <aside className="flex w-64 shrink-0 flex-col gap-1 overflow-hidden border-r border-neutral-800 pr-2">

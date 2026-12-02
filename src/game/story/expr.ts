@@ -1,3 +1,4 @@
+import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 // Expression language of the story engine (see concept/story-example/README.md). Pure code, never throws on bad input:
 // parseExpr returns a typed error so the checker can report it.
 //   == != < <= > >= && || ! ( )   numbers  "strings"  true/false   variables (x, campaign.x, file.x)
@@ -18,7 +19,7 @@ export type Expr =
   | { t: "not"; e: Expr }
   | { t: "bin"; op: BinOp; l: Expr; r: Expr };
 
-export interface ExprError { message: string; pos: number }
+export interface ExprError extends StoryDiagnostic { pos: number }
 export type ParseResult = { ok: true; expr: Expr } | { ok: false; error: ExprError };
 
 type Tok =
@@ -29,7 +30,7 @@ type Tok =
   | { k: "end"; pos: number };
 
 class ParseFail extends Error {
-  constructor(public pos: number, message: string) { super(message); }
+  constructor(public pos: number, readonly issue: StoryDiagnostic) { super(issue.message); }
 }
 
 function tokenize(src: string): Tok[] {
@@ -51,7 +52,7 @@ function tokenize(src: string): Tok[] {
         if (src[j] === "\\" && j + 1 < src.length) j++;
         s += src[j];
       }
-      if (j >= src.length) throw new ParseFail(i, "Unterminated string");
+      if (j >= src.length) throw new ParseFail(i, diagnostic("unterminatedString")`Unterminated string`);
       out.push({ k: "str", v: s, pos: i });
       i = j + 1;
       continue;
@@ -60,7 +61,7 @@ function tokenize(src: string): Tok[] {
       const m = /^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*)?/.exec(src.slice(i))!;
       out.push({ k: "id", v: m[0], pos: i });
       i += m[0].length;
-      if (src[i] === "." ) throw new ParseFail(i, "Only one `.` is allowed in a name (scope.name)");
+      if (src[i] === "." ) throw new ParseFail(i, diagnostic("scopeSeparator")`Only one \`.\` is allowed in a name (scope.name)`);
       continue;
     }
     const two = src.slice(i, i + 2);
@@ -72,9 +73,9 @@ function tokenize(src: string): Tok[] {
       i += 1 + m[0].length;
       continue;
     }
-    if (c === "=") throw new ParseFail(i, "Use `==` to compare");
-    if (c === "&" || c === "|") throw new ParseFail(i, `Use \`${c}${c}\``);
-    throw new ParseFail(i, `Unexpected character "${c}"`);
+    if (c === "=") throw new ParseFail(i, diagnostic("comparisonOperator")`Use \`==\` to compare`);
+    if (c === "&" || c === "|") throw new ParseFail(i, diagnostic("booleanOperator")`Use \`${c}${c}\``);
+    throw new ParseFail(i, diagnostic("unexpectedCharacter")`Unexpected character "${c}"`);
   }
   out.push({ k: "end", pos: src.length });
   return out;
@@ -86,12 +87,12 @@ class Parser {
   private get cur(): Tok { return this.toks[this.i]; }
   private isOp(v: string): boolean { return this.cur.k === "op" && this.cur.v === v; }
   private eat(v: string): void {
-    if (!this.isOp(v)) throw new ParseFail(this.cur.pos, `Expected "${v}"`);
+    if (!this.isOp(v)) throw new ParseFail(this.cur.pos, diagnostic("expectedToken")`Expected "${v}"`);
     this.i++;
   }
   parseAll(): Expr {
     const e = this.or();
-    if (this.cur.k !== "end") throw new ParseFail(this.cur.pos, "Unexpected input after the expression");
+    if (this.cur.k !== "end") throw new ParseFail(this.cur.pos, diagnostic("extraExpressionInput")`Unexpected input after the expression`);
     return e;
   }
   private or(): Expr {
@@ -136,11 +137,11 @@ class Parser {
       const ref: VarRef = dot < 0 ? { name: t.v } : { scope: t.v.slice(0, dot), name: t.v.slice(dot + 1) };
       return { t: "var", ref };
     }
-    if (t.k === "end") throw new ParseFail(t.pos, "Unexpected end of the expression");
-    throw new ParseFail(t.pos, `Unexpected "${t.k === "op" ? t.v : ""}"`);
+    if (t.k === "end") throw new ParseFail(t.pos, diagnostic("unexpectedExpressionEnd")`Unexpected end of the expression`);
+    throw new ParseFail(t.pos, diagnostic("unexpectedToken")`Unexpected "${t.k === "op" ? t.v : ""}"`);
   }
   private call(name: Tok & { k: "id" }): Expr {
-    if (!(name.v in QUERIES)) throw new ParseFail(name.pos, `Unknown function "${name.v}"`);
+    if (!Object.hasOwn(QUERIES, name.v)) throw new ParseFail(name.pos, diagnostic("unknownQuery")`Unknown function "${name.v}"`);
     const fn = name.v as QueryName;
     this.eat("(");
     const args: Expr[] = [];
@@ -152,7 +153,7 @@ class Parser {
       }
     }
     this.eat(")");
-    if (args.length !== QUERIES[fn]) throw new ParseFail(name.pos, `${fn}() takes ${QUERIES[fn]} argument(s)`);
+    if (args.length !== QUERIES[fn]) throw new ParseFail(name.pos, diagnostic("queryArity")`${fn}() takes ${QUERIES[fn]} argument(s)`);
     return { t: "call", fn, args };
   }
   /** a bare name directly in a call (`has(frost_ore)`) is the text itself, not a variable */
@@ -169,10 +170,10 @@ class Parser {
 
 export function parseExpr(src: string): ParseResult {
   try {
-    if (!src.trim()) return { ok: false, error: { message: "Empty expression", pos: 0 } };
+    if (!src.trim()) return { ok: false, error: { ...diagnostic("emptyExpression")`Empty expression`, pos: 0 } };
     return { ok: true, expr: new Parser(tokenize(src)).parseAll() };
   } catch (e) {
-    if (e instanceof ParseFail) return { ok: false, error: { message: e.message, pos: e.pos } };
+    if (e instanceof ParseFail) return { ok: false, error: { ...e.issue, pos: e.pos } };
     throw e;
   }
 }

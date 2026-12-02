@@ -1,32 +1,81 @@
-// The story a build ships: every .twee file in this folder, parsed once at load.
-// Vite-only (import.meta.glob); the pure bundle building is in game/story/storyBundle.ts.
-// No campaign file (or an empty folder): the story layer stays off and the game is unchanged.
-import { buildStoryFromSources, storySources, type BuiltStory } from "../game/story/storyBundle";
-import { isTestStoryFile, testStoryOn } from "./tesztsztori-switch"; // tesztsztori: remove together
+import { useSyncExternalStore } from "react";
+import { getDialogueDrafts, subscribeDialogueDrafts } from "../editor/dialogueDrafts";
+import { buildStoryFromSources, storySources, type BuiltStory, type StorySource } from "../game/story/storyBundle";
+import { isStoryTwee, mergeStorySources } from "../game/story/storySources";
+import type { WorldId } from "../game/worlds";
+import { isTestStoryFile, testStoryOn } from "./tesztsztori-switch";
 
 const RAW = import.meta.glob<string>("./*.twee", { query: "?raw", import: "default", eager: true });
+const PUBLISHED = import.meta.glob<string>("./published/*/*.twee", { query: "?raw", import: "default", eager: true });
+const bundled = storySources(RAW);
+const packaged = (world: WorldId) => storySources(Object.fromEntries(
+  Object.entries(PUBLISHED).filter(([path]) => path.startsWith(`./published/${world}/`)),
+));
+const published = new Map<WorldId, readonly PublishedStorySource[]>();
+const snapshots = new Map<WorldId, StorySources>();
+const compiled = new Map<WorldId, Pick<StorySources, "sources" | "built">>();
+const listeners = new Set<() => void>();
+let includeTest: boolean | undefined;
 
-let built: BuiltStory | null | undefined;
-let logged = false;
+export interface PublishedStorySource extends StorySource { name?: string }
+interface StorySources {
+  published: readonly PublishedStorySource[];
+  sources: readonly StorySource[];
+  built: BuiltStory | null;
+}
 
-/** The bundled story, or null when this folder has no campaign file. The checker's problems are logged once. */
-export function loadStory(): BuiltStory | null {
-  if (built !== undefined) return built;
-  // tesztsztori: remove together - the test story's files only count when the switch says so
-  const sources = storySources(RAW).filter((s) => !isTestStoryFile(s.id) || testStoryOn());
-  built = sources.length ? buildStoryFromSources(sources) : null;
-  if (built && !logged) {
-    logged = true;
-    for (const p of built.problems) {
-      const where = p.passage ? `${p.file}/${p.passage}` : p.file;
-      const line = `[story] ${where}: ${p.message}`;
-      if (p.severity === "error") console.error(line);
-      else console.warn(line);
-    }
-  }
-  if (built && !built.bundle.campaign) {
-    built = null;
-    return null;
-  }
-  return built;
+export function storyBaseSources(world: WorldId, shared: readonly StorySource[]) {
+  includeTest ??= testStoryOn();
+  return mergeStorySources(bundled.filter(s => !isTestStoryFile(s.id) || includeTest), packaged(world), shared);
+}
+
+export function getStorySources(world: WorldId): StorySources {
+  const cached = snapshots.get(world);
+  if (cached) return cached;
+  const shared = published.get(world) ?? [];
+  const sources = mergeStorySources(storyBaseSources(world, shared),
+    getDialogueDrafts().filter(d => d.world === world && isStoryTwee(d.twee)));
+  const publishedFiles = new Map<string, PublishedStorySource>(packaged(world).map(s => [s.id, s]));
+  for (const source of shared) publishedFiles.set(source.id, source);
+  const prior = compiled.get(world);
+  const same = prior && sources.length === prior.sources.length &&
+    sources.every((s, i) => s.id === prior.sources[i].id && s.twee === prior.sources[i].twee);
+  const built = same ? prior.built : sources.length ? buildStoryFromSources(sources) : null;
+  const snapshot = { published: [...publishedFiles.values()], sources, built };
+  compiled.set(world, { sources, built });
+  snapshots.set(world, snapshot);
+  return snapshot;
+}
+
+export function subscribeStorySources(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+function invalidate(world?: WorldId) {
+  if (world) snapshots.delete(world);
+  else snapshots.clear();
+  for (const listener of listeners) listener();
+}
+
+let storyDrafts = getDialogueDrafts().filter(d => d.world);
+subscribeDialogueDrafts(() => {
+  const next = getDialogueDrafts().filter(d => d.world);
+  if (next.length === storyDrafts.length && next.every((draft, i) => draft === storyDrafts[i])) return;
+  storyDrafts = next;
+  invalidate();
+});
+
+export function setPublishedStorySources(world: WorldId, sources: readonly PublishedStorySource[]) {
+  published.set(world, sources);
+  invalidate(world);
+}
+
+export function recordPublishedStorySource(world: WorldId, source: PublishedStorySource) {
+  const previous = published.get(world) ?? [];
+  setPublishedStorySources(world, [...previous.filter(s => s.id !== source.id), source]);
+}
+
+export function useStorySources(world: WorldId) {
+  return useSyncExternalStore(subscribeStorySources, () => getStorySources(world));
 }

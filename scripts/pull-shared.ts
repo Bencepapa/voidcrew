@@ -6,7 +6,9 @@ import sharp from "sharp";
 import { readPickupAppearance } from "../src/game/bundledImages";
 import { skyIssues, SKY_MAX_WIDTH, SKY_MIN_WIDTH } from "../src/game/skyImage";
 import { bundleFileNames, readBundleFiles, type BundleExt, type BundleFiles, type BundleMapKey } from "../src/game/bundleFiles";
-import { actorFiles, bundledActorFolder, COMMON_FOLDER, commonFolder, commonIdOk, readCommonDefinition, revisionNumbers, type CommonKind, type DefinitionKind } from "../src/game/sharedContent";
+import { actorFiles, bundledActorFolder, COMMON_FOLDER, commonFolder, commonIdOk, readCommonDefinition, revisionNumbers, storyFolder, type CommonKind, type DefinitionKind } from "../src/game/sharedContent";
+import { isStoryTwee } from "../src/game/story/storySources";
+import type { WorldId } from "../src/game/worlds";
 import { bakeTexture, type TextureBakeInput } from "./bundleTexture";
 import { encodeSource, type Encoded } from "./imageEncode";
 import { readSoundDefinition } from "../src/audio/sharedSamples";
@@ -32,7 +34,7 @@ const [output] = process.argv.slice(2).filter(arg => !arg.startsWith("--"));
 const dryRun = flags.includes("--list") || flags.includes("--dry-run");
 const release = flags.includes("--release");
 const worldFlag = flags.find(flag => flag.startsWith("--world="));
-const worlds = worldFlag === "--world=fantasy" ? ["fantasy"] : worldFlag === "--world=scifi" ? ["scifi"] : ["fantasy", "scifi"];
+const worlds: WorldId[] = worldFlag === "--world=fantasy" ? ["fantasy"] : worldFlag === "--world=scifi" ? ["scifi"] : ["fantasy", "scifi"];
 for (const flag of flags) if (!["--list", "--dry-run", "--release", "--world=fantasy", "--world=scifi"].includes(flag)) throw new Error(`Unknown option ${flag}.`);
 const root = resolve(output ?? ".");
 if (release && (!output || !/^\.release-stage-[a-zA-Z0-9]+$/.test(basename(root)))) {
@@ -303,14 +305,14 @@ async function pullImages(world: string, type: "portrait" | "decal" | "item" | "
 }
 
 // The latest revision folder of `path` whose meta.json is of the wanted type (half-published folders are skipped).
-async function latestMeta(path: string, type: string) {
+async function latestMeta(path: string, type: string, valid: (meta: unknown) => boolean = () => true) {
   for (const rev of revisionNumbers(await list(path))) {
     const folder = `${path}/r${rev}/`;
     const response = await asset(folder + "meta.json");
     if (response.status === 400 || response.status === 404) continue;
     if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
     const meta = await response.json().catch(() => null);
-    if (meta?.type === type) return { rev, folder, meta };
+    if (meta?.type === type && valid(meta)) return { rev, folder, meta };
   }
 }
 
@@ -380,7 +382,7 @@ async function pullDefinitions(world: string, kind: DefinitionKind) {
 
 // Dialogue libraries (src/dialogues/<id>.twee) and shops (src/shops/<id>.json) are world-independent.
 // A file this script wrote earlier is updated to a newer revision; a hand-made file with the same id is kept.
-async function pullCommon(kind: CommonKind) {
+async function pullCommon(kind: Exclude<CommonKind, "story">) {
   const tracked = (catalog[kind === "dialogue" ? "dialogues" : "shops"] ??= {});
   for (const { name: id } of await list(`${COMMON_FOLDER}/${kind}`)) {
     if (!commonIdOk(id)) continue;
@@ -404,6 +406,30 @@ async function pullCommon(kind: CommonKind) {
 
 await pullCommon("dialogue");
 await pullCommon("shop");
+
+async function pullStories(world: WorldId) {
+  const tracked = ((catalog.stories ??= {})[world] ??= {});
+  const prefix = storyFolder(world);
+  for (const { name: id } of await list(prefix)) {
+    if (!commonIdOk(id)) continue;
+    const found = await latestMeta(`${prefix}/${id}`, "story", meta => {
+      const definition = readCommonDefinition("story", meta, id);
+      return !!definition && isStoryTwee(definition.twee);
+    });
+    const definition = found && readCommonDefinition("story", found.meta, id);
+    if (!found || !definition) continue;
+    const target = join(root, "src/story/published", world, id + ".twee");
+    if (existsSync(target) && Object.hasOwn(tracked, id) && tracked[id] >= found.rev) continue;
+    if (dryRun) { console.log(`Would bundle ${world} story ${id} (r${found.rev}).`); continue; }
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, definition.twee);
+    Object.defineProperty(tracked, id, { value: found.rev, enumerable: true, writable: true, configurable: true });
+    await saveCatalog();
+    console.log(`Bundled ${world} story ${id} (r${found.rev}).`);
+  }
+}
+
+for (const world of worlds) await pullStories(world);
 
 async function pullSounds(world: string) {
   const sounds = catalog.sounds ??= {};

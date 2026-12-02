@@ -176,6 +176,13 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   }
   const storyFiles = filesIn("src/story").filter(file => /^src\/story\/[^/]+\.twee$/.test(file));
   const story = storyFiles.filter(file => world === "fantasy" || !isTestStoryFile(path.basename(file)));
+  const publishedStories = filesIn("src/story/published").filter(file => file.endsWith(".twee"));
+  for (const file of publishedStories) {
+    const owner = worlds.find(candidate => file.startsWith(`src/story/published/${candidate}/`));
+    if (owner !== world) { remove(file); continue; }
+    const id = path.basename(file, ".twee");
+    add({ kind: "story", id, world, data: read(file) }, [file], object(object(catalog.stories)[world])[id]);
+  }
   const candidates = [...assets.values()].map(asset => ({
     ...asset, paths: [...asset.files.keys()].filter(file => file.startsWith("public/")),
   }));
@@ -219,6 +226,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     sounds: filter(sounds, "sound"),
     definitions: Object.fromEntries(Object.entries(definitions).map(([kind, entries]) => [kind, filter(entries, kind)])),
     dialogues: filter(catalog.dialogues, "dialogue"),
+    stories: { [world]: filter(object(catalog.stories)[world], "story") },
     shops: filter(catalog.shops, "shop"),
   };
   write(catalogFile, rewritten);

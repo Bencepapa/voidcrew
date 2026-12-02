@@ -4,7 +4,9 @@ import { useDialogueLibraries } from "../../game/dialogueCatalog";
 import { useShopIds } from "../../game/shopCatalog";
 import { useSharedImages } from "../../render/sharedImages";
 import { isSharedActorId } from "../../game/actorSheets";
-import { assetInWorld } from "../../game/worlds";
+import { activeWorld, assetInWorld } from "../../game/worlds";
+import { storyNpcBindings } from "../../game/story/storySources";
+import { useStorySources } from "../../story/load";
 import { t, type Key } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
 import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle, active } from "./parts";
@@ -39,6 +41,8 @@ function TalkGroup(p: EditorBarProps) {
  const key = "voidcrew-inspector:actor:talk";
  const [open, setOpen] = useState(() => { try { return localStorage.getItem(key) === "true"; } catch { return false; } });
  const actor = p.actor!;
+ const { built } = useStorySources(activeWorld());
+ const bindings = built ? storyNpcBindings(built.bundle, actor.type) : [];
  const library = libraries.find(l => l.id === actor.dialogue?.library);
  const portraits = images.filter(i => i.type === "portrait" && (i.purpose ?? "portrait") === "portrait");
  const entry = actor.dialogue?.entry;
@@ -54,6 +58,12 @@ function TalkGroup(p: EditorBarProps) {
     <input type="checkbox" checked={actor.friendly} onChange={e => p.onActorChange({ friendly: e.target.checked })}/>
     {t("talk.friendly")}
    </label>
+   <div>
+    <span className="text-neutral-400">{t("story.npcBindings")}</span>
+    {bindings.length ? <ul className="mt-1 break-words">{bindings.map(({ file, passage }) =>
+     <li key={JSON.stringify([file, passage])}>{file} / {passage}</li>)}</ul>
+     : <p>{t("talk.none")}</p>}
+   </div>
    <label>{t("talk.library")}
     <select value={actor.dialogue?.library ?? ""} onChange={e => setLibrary(e.target.value)} className={FIELD}>
      <option value="">{t("talk.none")}</option>
@@ -85,7 +95,7 @@ function TalkGroup(p: EditorBarProps) {
     <textarea rows={2} value={actor.greeting ?? ""} onChange={e => p.onActorChange({ greeting: e.target.value || undefined })}
      className="min-w-0 max-w-full flex-1 bg-neutral-800 border border-neutral-700 px-1 py-0.5"/>
    </label>}
-   {!actor.dialogue && <p className="text-neutral-400">{actor.shop ? t("talk.directHint") : t("talk.noShopHint")}</p>}
+   {!actor.dialogue && !bindings.length && <p className="text-neutral-400">{actor.shop ? t("talk.directHint") : t("talk.noShopHint")}</p>}
   </div>
  </details>;
 }
