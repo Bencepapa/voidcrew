@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 11,
+    date: "2026-12-03",
+    items: [
+      { title: "Áttetsző elemek kijelölése", text: "Az áttetszőre állított propok és matricák a 3D nézetben újra kijelölhetők és mozgathatók." },
+    ],
+  },
+  {
     version: 10,
     date: "2026-12-02",
     items: [
@@ -57,7 +64,7 @@ export const RELEASES: Release[] = [
       { title: "Relief alapszint textúránként", text: "A felület síkjába kerülő szürkeszint kézzel vagy a mélységtérkép bal és jobb szélének átlagából állítható be." },
       { title: "Szomszéd textúra az előnézetben", text: "Az Eszközkezelő előnézeti szobájában egyenes falon, belső és külső saroknál is ellenőrizheted két textúra illesztését." },
       { title: "Kétfelé csúszó ajtók", text: "Az ajtótípus nyitásmódjánál választható két szárny balra és jobbra csúszik, és mindkét oldalon követi az ajtó textúráját." },
-      { title: "Áttetsző propok és matricák", text: "Az Inspektorban a billboardok, sík propok és matricák alfa keverése bekapcsolható, az átlátszóságuk pedig példányonként állítható; áttetszőként is kijelölhetők és mozgathatók a 3D nézetben." },
+      { title: "Áttetsző propok és matricák", text: "Az Inspektorban a billboardok, sík propok és matricák alfa keverése bekapcsolható, az átlátszóságuk pedig példányonként állítható." },
     ],
   },
   {
