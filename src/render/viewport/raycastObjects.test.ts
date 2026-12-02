@@ -52,3 +52,9 @@ looseItem.add(transparent);
 delete transparent.userData.pickTransparentProp;
 assert.equal(passesEditTransparency(transparent, true, false), true);
 assert.equal(passesEditTransparency(transparent, false, true), false);
+
+// a translucent decal: only the decal and select tools point at it
+const blendedDecal = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+blendedDecal.userData.decalIndex = 0;
+assert.equal(passesEditTransparency(blendedDecal, true, true), false);
+assert.equal(passesEditTransparency(blendedDecal, false, false, true), true);
