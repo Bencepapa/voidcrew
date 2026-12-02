@@ -217,6 +217,15 @@ function howlFor(spec: WaveSpec): Howl {
   return howl;
 }
 
+export function preloadWave(spec: WaveSpec) {
+  try {
+    const howl = howlFor(spec);
+    if (howl.state() === "unloaded") howl.load();
+  } catch (error) {
+    console.warn("[sound] could not preload a voice", error);
+  }
+}
+
 // ---- panning
 
 // Two ways to place a voice. "stereo" (the default): a StereoPannerNode with the balance the sound logic worked out
@@ -293,6 +302,7 @@ const newSmoother = () =>
 export interface Voice {
   howl: Howl;
   id: number;
+  durationMs?: number;
   // false until the buffer is loaded and the voice is wired
   ready: boolean;
   stopping: boolean;
@@ -435,6 +445,10 @@ function attach(voice: Voice) {
     ensureLimiter();
     const { howl } = voice;
     voice.id = howl.play();
+    const { durationMs } = voice;
+    if (durationMs !== undefined) {
+      howl.once("play", () => setTimeout(() => stop(voice), durationMs), voice.id);
+    }
     howl.volume(1, voice.id);
     if (voice.rate !== 1) howl.rate(voice.rate, voice.id);
     // (a one-shot's end: the chain is taken out at once, before Howler can hand the sound on to another voice)
@@ -516,6 +530,7 @@ function start(spec: WaveSpec, options: StartOptions = {}): Voice | null {
       finished: false,
       howl,
       id: -1,
+      durationMs: options.durationMs,
       ready: false,
       stopping: false,
       portal: options.portal === true,
@@ -532,6 +547,7 @@ function start(spec: WaveSpec, options: StartOptions = {}): Voice | null {
     else if (!failedHowls.has(howl)) {
       // (a sample is loaded now, at its first voice; until it is, the voice waits silently; a failed one never plays)
       howl.once("load", () => attach(voice));
+      if (voice.durationMs !== undefined) howl.once("loaderror", () => stop(voice));
       if (howl.state() === "unloaded") howl.load();
     }
     return voice;

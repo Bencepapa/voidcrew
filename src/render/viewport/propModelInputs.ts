@@ -1,6 +1,7 @@
 import { fenceFormOf, fenceIndex, fenceModelSpec } from "../../game/fences";
 import type { PropType } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
+import { propBlendsAlpha } from "../../game/surfaceAlpha";
 import { fenceModelShape } from "./fenceModelShape";
 import { retextured } from "./propRetexture";
 
@@ -51,7 +52,9 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
   }
   const texture = spec.texture ?? "";
   const type = retextured(propTypes[spec.prop], texture || undefined, isTextureSetId);
-  if (type.kind !== "pillar" && type.kind !== "chamfer") return { key: `${spec.prop}|${texture}` };
+  if (type.kind !== "pillar" && type.kind !== "chamfer") {
+    return { key: `${spec.prop}|${texture}${propBlendsAlpha(spec, type.kind) ? "|alpha" : ""}` };
+  }
   const h = propHeight(m, spec) * wallHeight;
   // its own texture, else the wall texture painted in its cell or beside it, else the deck's
   const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]

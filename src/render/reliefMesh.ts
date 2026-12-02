@@ -3,6 +3,7 @@ import { MAX_BAKED_LEVELS, mostCommonLevel, quantizeHeights, removeSmallIslands 
 import { windowHeightGrid, windowU, type HeightGrid, type ReliefUvWindow } from "./reliefUvWindow";
 import { blendWallSeam, seamDepthAt, type WallEdges, type WallSeam } from "./reliefSeams";
 import { reliefZeroHeight } from "./reliefCalibration";
+import { doorHalfColumns, type DoorHalf } from "./doorHalf";
 
 export type { HeightGrid } from "./reliefUvWindow";
 
@@ -44,6 +45,7 @@ export interface ReliefOptions {
   rows?: [number, number];
   // the same for the map's columns, as fractions of its width from the left
   cols?: [number, number];
+  doorHalf?: DoorHalf;
   // Exact horizontal texture interval. The relief and its AO map are local
   // to this interval, while the material UVs address the original texture.
   uvWindow?: ReliefUvWindow;
@@ -262,8 +264,9 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   // opts.rows / opts.cols)
   const r0 = opts.rows ? Math.round(opts.rows[0] * fullH) : 0;
   const r1 = opts.rows ? Math.max(r0 + 1, Math.round(opts.rows[1] * fullH)) : fullH;
-  const c0 = opts.cols ? Math.round(opts.cols[0] * fullW) : 0;
-  const c1 = opts.cols ? Math.max(c0 + 1, Math.round(opts.cols[1] * fullW)) : fullW;
+  const doorColumns = opts.doorHalf && doorHalfColumns(opts.doorHalf, fullW);
+  const c0 = doorColumns ? doorColumns.first : opts.cols ? Math.round(opts.cols[0] * fullW) : 0;
+  const c1 = doorColumns ? doorColumns.end : opts.cols ? Math.max(c0 + 1, Math.round(opts.cols[1] * fullW)) : fullW;
   const gh = r1 - r0;
   const gw = c1 - c0;
   const crop = <T extends Uint8Array | Int32Array | Uint16Array | Float32Array>(a: T): T => {
@@ -415,6 +418,7 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   // stay open at the sides: the corner join closes them.
   const levelAt = (x: number, y: number) => {
     if (x >= 0 && y >= 0 && x < gw && y < gh) return key[y * gw + x];
+    if (doorColumns) return HOLE;
     if (joined && y >= 0 && y < gh) return key[y * gw + Math.min(gw - 1, Math.max(0, x))];
     const edge = key[Math.min(gh - 1, Math.max(0, y)) * gw + Math.min(gw - 1, Math.max(0, x))];
     return edge === HOLE ? HOLE : plane;
@@ -577,6 +581,10 @@ function buildReliefWallGeometry(grid: HeightGrid, opts: ReliefOptions): ReliefR
   }
 
   const geometry = new THREE.BufferGeometry();
+  if (doorColumns) for (let i = 0; i < uvs.length; i += 2) {
+    uvs[i] = doorColumns.materialU(uvs[i]);
+    uvs1[i] = doorColumns.localU(uvs1[i]);
+  }
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
@@ -722,8 +730,9 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
 
   const r0 = opts.rows ? Math.round(opts.rows[0] * fullH) : 0;
   const r1 = opts.rows ? Math.max(r0 + 1, Math.round(opts.rows[1] * fullH)) : fullH;
-  const c0 = opts.cols ? Math.round(opts.cols[0] * fullW) : 0;
-  const c1 = opts.cols ? Math.max(c0 + 1, Math.round(opts.cols[1] * fullW)) : fullW;
+  const doorColumns = opts.doorHalf && doorHalfColumns(opts.doorHalf, fullW);
+  const c0 = doorColumns ? doorColumns.first : opts.cols ? Math.round(opts.cols[0] * fullW) : 0;
+  const c1 = doorColumns ? doorColumns.end : opts.cols ? Math.max(c0 + 1, Math.round(opts.cols[1] * fullW)) : fullW;
   const gh = r1 - r0;
   const gw = c1 - c0;
   const cellW = opts.wallWidth / gw;
@@ -880,8 +889,10 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
       const py0 = Math.max(0, Math.floor(((r0 + j * stepY) / fullH) * H + 1e-6));
       const py1 = Math.min(H, Math.max(py0 + 1, Math.ceil(((r0 + (j + 1) * stepY) / fullH) * H - 1e-6)));
       for (let i = 0; i < mw; i++) {
-        const px0 = Math.max(0, Math.floor(((c0 + i * stepX) / fullW) * W + 1e-6));
-        const px1 = Math.min(W, Math.max(px0 + 1, Math.ceil(((c0 + (i + 1) * stepX) / fullW) * W - 1e-6)));
+        const leftU = (c0 + i * stepX) / fullW;
+        const rightU = (c0 + (i + 1) * stepX) / fullW;
+        const px0 = Math.max(0, Math.floor((doorColumns ? doorColumns.materialU(leftU) : leftU) * W + 1e-6));
+        const px1 = Math.min(W, Math.max(px0 + 1, Math.ceil((doorColumns ? doorColumns.materialU(rightU) : rightU) * W - 1e-6)));
         const solidCount = sat[py1 * (W + 1) + px1] - sat[py0 * (W + 1) + px1] - sat[py1 * (W + 1) + px0] + sat[py0 * (W + 1) + px0];
         quadHole[j * mw + i] = solidCount === 0 ? 1 : 0;
       }
@@ -967,10 +978,10 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
   const frontIndexCount = indices.length;
   const jambPos: number[] = [];
   const jambUv: number[] = [];
-  if (quadHole) {
+  if (quadHole || doorColumns) {
     const W = grid.width;
     const H = grid.height;
-    const cropped = !!opts.rows || !!opts.cols;
+    const cropped = !!opts.rows || !!opts.cols || !!doorColumns;
     const EPS = 0.002;
     const fx2x = (fx: number) => -opts.wallWidth / 2 + fx * cellW;
     const fy2y = (fy: number) => opts.wallHeight / 2 - fy * cellH;
@@ -1079,31 +1090,32 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
     // A crop still closes along its cuts; an uncropped panel already used
     // the actual image perimeter above.
     if (cropped) {
+      const back = doorColumns ? holeBackZ : 0;
       const skirt = (ax: number, ay: number, za: number, bx: number, by: number, zb2: number, tu: number, tv: number[], outward: number[]) => {
-        if (Math.abs(za) < 1e-4 && Math.abs(zb2) < 1e-4) return;
+        if (Math.abs(za - back) < 1e-4 && Math.abs(zb2 - back) < 1e-4) return;
         // (the face looks toward the lower side, as a stepped step face does)
-        const sign = za + zb2 > 0 ? 1 : -1;
+        const sign = za + zb2 > 2 * back ? 1 : -1;
         face(
-          [[ax, ay, za], [bx, by, zb2], [bx, by, 0], [ax, ay, 0]],
+          [[ax, ay, za], [bx, by, zb2], [bx, by, back], [ax, ay, back]],
           [[tu, tv[0]], [tu, tv[1]], [tu, tv[1]], [tu, tv[0]]],
           outward.map((c) => c * sign),
         );
       };
       for (let j = 0; j < mh; j++) {
         for (const i of [0, mw - 1]) {
-          if (quadHole[j * mw + i]) continue;
+          if (quadHole?.[j * mw + i]) continue;
           const left = i === 0;
           const col = left ? 0 : mw;
           const fy0 = j * stepY;
           const fy1 = (j + 1) * stepY;
           const x = fx2x(col * stepX);
-          const tu = (c0 + (left ? 0.5 * stepX : fullW - c0 - 0.5 * stepX)) / fullW;
+          const tu = (c0 + (left ? 0.5 * stepX : (doorColumns ? gw : fullW - c0) - 0.5 * stepX)) / fullW;
           skirt(x, fy2y(fy0), vz(col, j), x, fy2y(fy1), vz(col, j + 1), tu, [1 - (fy0 + r0) / fullH, 1 - (fy1 + r0) / fullH], [left ? -1 : 1, 0, 0]);
         }
       }
       for (let i = 0; i < mw; i++) {
         for (const j of [0, mh - 1]) {
-          if (quadHole[j * mw + i]) continue;
+          if (quadHole?.[j * mw + i]) continue;
           const top = j === 0;
           const row = top ? 0 : mh;
           const fx0 = i * stepX;
@@ -1155,8 +1167,13 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const aoUvs = uvs.slice();
+  if (doorColumns) for (let i = 0; i < uvs.length; i += 2) {
+    aoUvs[i] = doorColumns.localU(uvs[i]);
+    uvs[i] = doorColumns.materialU(uvs[i]);
+  }
   geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-  geometry.setAttribute("uv1", new THREE.BufferAttribute(uvs.slice(), 2));
+  geometry.setAttribute("uv1", new THREE.BufferAttribute(aoUvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   // (a hybrid one's jambs and skirts are group 1: the side material)

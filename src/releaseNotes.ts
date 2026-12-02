@@ -20,6 +20,8 @@ export const RELEASES: Release[] = [
     items: [
       { title: "Relief alapszint textúránként", text: "A felület síkjába kerülő szürkeszint kézzel vagy a mélységtérkép bal és jobb szélének átlagából állítható be." },
       { title: "Szomszéd textúra az előnézetben", text: "Az Eszközkezelő előnézeti szobájában egyenes falon, belső és külső saroknál is ellenőrizheted két textúra illesztését." },
+      { title: "Kétfelé csúszó ajtók", text: "Az ajtótípus nyitásmódjánál választható két szárny balra és jobbra csúszik, és mindkét oldalon követi az ajtó textúráját." },
+      { title: "Áttetsző propok és matricák", text: "Az Inspektorban a billboardok, sík propok és matricák alfa keverése bekapcsolható, az átlátszóságuk pedig példányonként állítható." },
     ],
   },
   {

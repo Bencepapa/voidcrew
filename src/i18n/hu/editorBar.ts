@@ -132,6 +132,8 @@ export const editorBarHu = {
   "editorBar.relief": "Domborulat",
   "editorBar.turn": "Forgatás",
   "editorBar.scale": "Méret",
+  "editorBar.opacity": "Átlátszóság",
+  "editorBar.alphaBlend": "Áttetsző (alfa keverés)",
   "editorBar.puddle.speed": "Fodrozódás sebessége",
   "editorBar.puddle.amplitude": "Fodrozódás amplitúdója",
   "editorBar.puddle.density": "Fodrozódás sűrűsége",

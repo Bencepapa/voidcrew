@@ -27,6 +27,7 @@ import type { KeyFlag } from "../game/keys";
 import type { PropLock } from "../game/propLocks";
 import type { PropLockInfo } from "./lockEdits";
 import type { PuddleRipple } from "../game/puddle";
+import type { SurfaceAlpha } from "../game/surfaceAlpha";
 
 export interface MapLook extends MapReflections, ReliefSeamSettings {
   weather?: Weather;
@@ -151,12 +152,12 @@ export interface EditorBarProps {
   onDecalChoice: (choice: DecalChoice) => void;
   decalRotation: number;
   decal: DecalInfo | null;
-  onDecalChange: (patch: { rotation?: number; scale?: number; chance?: number; action?: string; operable?: OperableSpec } & Linked, merge?: string) => void;
+  onDecalChange: (patch: { rotation?: number; scale?: number; chance?: number; action?: string; operable?: OperableSpec } & Linked & SurfaceAlpha, merge?: string) => void;
   onDecalDelete: () => void;
   onDecalDeselect: () => void;
   // the selected prop, and what the panel does with it
   prop: PropInfo | null;
-  onPropChange: (patch: { prop?: string; rotation?: number; elevation?: number; scale?: number; chance?: number; texture?: string; at?: Direction; fence?: FenceStyle; operable?: OperableSpec; lock?: PropLock; ripple?: PuddleRipple } & Linked, merge?: string) => void;
+  onPropChange: (patch: { prop?: string; rotation?: number; elevation?: number; scale?: number; chance?: number; texture?: string; at?: Direction; fence?: FenceStyle; operable?: OperableSpec; lock?: PropLock; ripple?: PuddleRipple } & Linked & SurfaceAlpha, merge?: string) => void;
   // every item's name in the map (see Linked), for the link fields
   linkIds: string[];
   // the flags something on the map raises (a door's lock key can be one of them)
@@ -289,7 +290,7 @@ export interface DoorInfo {
 }
 
 // the selected decal as the panel shows it
-export interface DecalInfo {
+export interface DecalInfo extends SurfaceAlpha {
   name: string;
   rotation: number;
   scale: number;
@@ -385,7 +386,7 @@ export interface ItemInfo {
 }
 
 // the selected prop as the panel shows it
-export interface PropInfo {
+export interface PropInfo extends SurfaceAlpha {
   name: string;
   ripple?: PuddleRipple;
   // the texture set it wears instead of its own, and whether it can

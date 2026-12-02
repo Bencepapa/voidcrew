@@ -60,6 +60,7 @@ export const imageAssetsHu = {
   "assetManager.doorType.frame": "Keret textúrája",
   "assetManager.doorType.motion": "Nyitás módja",
   "assetManager.doorType.slide": "Oldalra csúszó",
+  "assetManager.doorType.split": "Kétfelé csúszó",
   "assetManager.doorType.swing": "Kiforduló",
   "assetManager.doorType.rise": "Felfelé húzódó",
   "assetManager.doorType.hinge": "Zsanér oldala",

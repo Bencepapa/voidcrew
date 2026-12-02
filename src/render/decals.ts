@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { projectDecal } from "./decalGeometry";
 import { sharedImage } from "./sharedImages";
 import type { DecalSpec, Vec2 } from "../game/types";
+import { surfaceAlphaMaterial, type SurfaceAlpha } from "../game/surfaceAlpha";
 import { coplanarSurfaces, surfaceFrame, surfaceKey } from "./surfaces";
 import type { CellLevels } from "./surfaces";
 
@@ -80,6 +81,7 @@ const WATER_LIGHTS = 8;
 
 interface DecalAsset {
   material: THREE.Material;
+  lit: THREE.MeshStandardMaterial;
   // image size in surface pixels
   width: number;
   height: number;
@@ -119,10 +121,12 @@ export class DecalLibrary {
   // surface keys each decal landed on (for debugging)
   readonly built: { decal: string; key: string; triangles: number }[] = [];
   private disposables: { dispose(): void }[] = [];
+  private alphaMaterials = new Set<THREE.MeshStandardMaterial>();
   // the lit materials of the decals loaded so far, the layered copies too: the viewer's surface sliders
   // (roughness, metalness, normal strength) drive them like the floors and walls
   forEachLitMaterial(fn: (material: THREE.MeshStandardMaterial) => void) {
     for (const d of this.disposables) if (d instanceof THREE.MeshStandardMaterial) fn(d);
+    for (const material of this.alphaMaterials) fn(material);
   }
   private disposed = false;
   private placementVersion = 0;
@@ -199,6 +203,7 @@ export class DecalLibrary {
   dispose() {
     this.disposed = true;
     for (const d of this.disposables) d.dispose();
+    this.clearAlphaMaterials();
   }
 
   private loadTexture(url: string): Promise<THREE.Texture> {
@@ -242,23 +247,22 @@ export class DecalLibrary {
           normalMap = normalFromDiffuse(map);
           if (normalMap) this.disposables.push(normalMap);
         }
-        const material: THREE.Material = entry.water
-          ? this.waterMaterial(map)
-          : new THREE.MeshStandardMaterial({
-              map,
-              normalMap,
-              // crisp pixel edges, no transparency sorting
-              alphaTest: 0.5,
-              // pull the decal in front of the surface it was cut from
-              polygonOffset: true,
-              polygonOffsetFactor: -4,
-              polygonOffsetUnits: -4,
-              roughness: 0.75,
-              metalness: 0.15,
-            });
-        this.disposables.push(material);
+        const lit = new THREE.MeshStandardMaterial({
+          map,
+          normalMap,
+          ...surfaceAlphaMaterial({}),
+          // Pull the decal in front of the surface it was cut from.
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
+          roughness: 0.75,
+          metalness: 0.15,
+        });
+        const material = entry.water ? this.waterMaterial(map) : lit;
+        this.disposables.push(lit);
+        if (material !== lit) this.disposables.push(material);
         const image = map.image as { width: number; height: number };
-        return { material, width: image.width, height: image.height, water: !!entry.water };
+        return { material, lit, width: image.width, height: image.height, water: !!entry.water };
       });
       this.assets.set(cacheKey, asset);
     }
@@ -292,6 +296,7 @@ export class DecalLibrary {
     const size = new THREE.Vector3(w, h, DECAL_DEPTH);
 
     const reach = Math.ceil(Math.hypot(w, h));
+    const material = spec.alphaBlend ? this.layer(asset.lit, index, spec) : this.layer(asset.material, index);
     return coplanarSurfaces(spec.cell, spec.surface, reach).map((cell) => ({
       decal: spec.decal,
       index,
@@ -301,7 +306,7 @@ export class DecalLibrary {
       position,
       orientation,
       size,
-      material: this.layer(asset.material, index),
+      material,
     }));
   }
 
@@ -438,21 +443,25 @@ export class DecalLibrary {
   private farRise = new Map<number, number>();
 
   // a decal's material pulled forward as far as its place in the list says
-  private layer(base: THREE.Material, index: number): THREE.Material {
+  private layer(base: THREE.Material, index: number, alpha?: SurfaceAlpha): THREE.Material {
     // (water is a shader of its own, all of it sharing one set of light uniforms)
     if (base instanceof THREE.ShaderMaterial) return base;
     const std = base as THREE.MeshStandardMaterial;
     const layer = Math.min(index, DECAL_LAYERS - 1);
     const key = `${base.uuid}|${layer}`;
-    let material = this.layered.get(key);
+    let material = alpha ? undefined : this.layered.get(key);
     if (!material) {
       const lit = std.clone();
       lit.polygonOffsetUnits = std.polygonOffsetUnits - layer * LAYER_UNITS;
+      if (alpha) lit.setValues(surfaceAlphaMaterial(alpha));
       this.opts.lightMaterial?.(lit);
       this.pullOverFarLevels(lit);
       material = lit;
-      this.layered.set(key, material);
-      this.disposables.push(material);
+      if (alpha) this.alphaMaterials.add(lit);
+      else {
+        this.layered.set(key, material);
+        this.disposables.push(material);
+      }
     }
     return material;
   }
@@ -557,7 +566,13 @@ if (uDecalPull.y > 0.0) {
     this.projections.clear();
     this.built.length = 0;
     this.sheets.clear();
+    this.clearAlphaMaterials();
     return this.add(specs);
+  }
+
+  private clearAlphaMaterials() {
+    for (const material of this.alphaMaterials) material.dispose();
+    this.alphaMaterials.clear();
   }
 
   private build(p: Projection, mesh: THREE.Mesh) {

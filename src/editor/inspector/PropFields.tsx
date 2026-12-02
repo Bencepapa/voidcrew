@@ -15,6 +15,8 @@ import { FencePieceFields } from "./FenceFields";
 import { OperableFields } from "./OperableFields";
 import { LockFields } from "./LockFields";
 import { RotationField } from "./RotationField";
+import { supportsPropAlpha } from "../../game/surfaceAlpha";
+import { SurfaceAlphaFields } from "./SurfaceAlphaFields";
 
 export function PropFields(p: EditorBarProps) {
 useTextureVersion();
@@ -45,6 +47,7 @@ return <>
 </div>}
 {p.prop.fence ? <FencePieceFields {...p}/> : <>
 <KindChoice label={t("editorBar.prop")} value={p.prop.name} options={Object.keys(PROP_TYPES).filter(id => assetInWorld(id) && PROP_TYPES[id].kind !== "fence").map(value => ({value,label:value === PUDDLE_PROP ? t("assetTree.name.puddle_prop") : PROP_TYPES[value].name ?? value}))} onChange={prop => p.onPropChange({prop})}/>
+{supportsPropAlpha(PROP_TYPES[p.prop.name]?.kind) && <SurfaceAlphaFields value={p.prop} onChange={p.onPropChange} />}
 {p.prop.name === PUDDLE_PROP && (["speed", "amplitude", "density"] as const).map(key => {
   const { min, max } = PUDDLE_RIPPLE[key];
   return <div key={key}>{slider(t(`editorBar.puddle.${key}`), p.prop?.ripple?.[key] ?? 1, min, max, 0.05,

@@ -3,6 +3,7 @@ import type { EditorBarProps } from "../EditorBar";
 import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle } from "./parts";
 import { OperableFields } from "./OperableFields";
 import { RotationField } from "./RotationField";
+import { SurfaceAlphaFields } from "./SurfaceAlphaFields";
 
 export function DecalFields(p: EditorBarProps) {
 if (!p.decal) return null;
@@ -10,6 +11,9 @@ return <>
 <Section kind="decal" section="transform">
 <RotationField value={p.decal.rotation} onChange={rotation => p.onDecalChange({ rotation })} />
 {slider(t("editorBar.scale"), p.decal.scale, 0.25, 4, 0.05, (v) => p.onDecalChange({ scale: v === 1 ? undefined : v }))}
+</Section>
+<Section kind="decal" section="look">
+<SurfaceAlphaFields value={p.decal} onChange={p.onDecalChange} />
 </Section>
 <Section kind="decal" section="logic">
 <label className="flex items-center gap-1" title={t("editorBar.whatTouchingItDoesTerminalIdOpens")}>

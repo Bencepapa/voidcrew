@@ -1,12 +1,13 @@
 import { BRIDGE_THICKNESS, BRIDGE_WIDTH, floorHeight } from "../game/mapGeometry";
 import { PROP_TYPES, ROOF_THICKNESS, propHeight, propPlacement } from "../game/props";
 import type { GameMap } from "../game/types";
+import { propBlendsAlpha } from "../game/surfaceAlpha";
 import type { LightBakeMap, Occluder, Occluders } from "./bakeOcclusion";
 
 export function propCastsBakedShadow(spec: NonNullable<GameMap["props"]>[number]): boolean {
   const kind = PROP_TYPES[spec.prop]?.kind;
   // Fences and crossed foliage are mostly gaps, thin faces or leaves.
-  return !!kind && kind !== "cross" && kind !== "fence" && kind !== "prism" && kind !== "puddle";
+  return !!kind && !propBlendsAlpha(spec, kind) && kind !== "cross" && kind !== "fence" && kind !== "prism" && kind !== "puddle";
 }
 
 export function occludersOf(map: LightBakeMap, includeRoofs = false): Occluders {
@@ -21,7 +22,7 @@ export function occludersOf(map: LightBakeMap, includeRoofs = false): Occluders 
   for (const spec of map.props ?? []) {
     const sharedType = map.sharedPropTypes?.[spec.prop];
     const type = sharedType ?? PROP_TYPES[spec.prop];
-    if (!type || type.kind === "cross" || type.kind === "prism" || (type.kind === "roof" && !includeRoofs) || type.kind === "fence" || type.kind === "puddle") continue;
+    if (!type || propBlendsAlpha(spec, type.kind) || type.kind === "cross" || type.kind === "prism" || (type.kind === "roof" && !includeRoofs) || type.kind === "fence" || type.kind === "puddle") continue;
     const { x, z, reachX, reachZ } = propPlacement(spec, type);
     const scale = spec.scale ?? 1;
     const lift = sharedType?.elevation ?? 0;
