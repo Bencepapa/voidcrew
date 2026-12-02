@@ -34,10 +34,12 @@ import { loadOnce, type LoadKind } from "./loadGate";
 import { loadSharedStories } from "./sharedCommon";
 import { SharedHttpError, sharedConfigured, sharedToken } from "./sharedAuth";
 import { migrateLegacyPreviews, readPreview, writePreview, type PreviewMaps } from "./previewStore";
-import { Lock, RefreshCw } from "lucide-react";
+import { Lock, RefreshCw, X } from "lucide-react";
 import { DEFAULT_SETTINGS, FLOOR_BASE_DEPTH } from "../components/GameViewport";
 import type { ReliefMode } from "../game/renderLook";
 import { createReliefWallGeometry, downsampleHeightGrid, loadHeightGrid } from "../render/reliefMesh";
+import { display, displayKeys } from "./assetDisplay";
+import { AssetToolbar } from "./AssetToolbar";
 
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 aria-pressed:border-amber-400 aria-pressed:bg-amber-400/15 aria-pressed:text-amber-100 disabled:cursor-not-allowed disabled:opacity-40";
 const selectClass = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-200";
@@ -70,49 +72,6 @@ import { ReliefSeamFields } from "./ReliefSeamFields";
 import { ReliefZeroField } from "./ReliefZeroField";
 import { buildPartnerPreviewWalls } from "./partnerPreviewWalls";
 import { applyAssetWallTuning } from "./assetPreviewTuning";
-const displayKeys: Record<string,
-  Key> = {
-  "All": "assetManager.all",
-  "scifi": "assetManager.scifi",
-  "fantasy": "assetManager.fantasy",
-  "Textures": "assetManager.textures",
-  "Props": "assetManager.props",
-  "NPCs": "assetManager.npcs",
-  "Items": "assetManager.items",
-  "wall": "assetManager.wallFilter",
-  "floor": "assetManager.floorFilter",
-  "ceiling": "assetManager.ceilingFilter",
-  "traverse": "traverse.group",
-  "3D": "assetManager.threeD",
-  "billboard": "assetManager.billboard",
-  "decal": "assetManager.decal",
-  "Wall": "assetManager.wall",
-  "Floor": "assetManager.floor",
-  "Ceiling": "assetManager.ceiling",
-  "Single": "assetManager.single",
-  "Pair": "assetManager.pair",
-  "Block": "assetManager.block",
-  "Auto": "assetManager.auto",
-  "On": "assetManager.on",
-  "Off": "assetManager.off",
-  "Empty": "assetManager.emptyRoom",
-  "Gray": "assetManager.gray",
-  "3×3": "assetManager.room3",
-  "5×5": "assetManager.room5",
-  "Selected texture": "assetManager.selectedTexture",
-  "textured": "assetManager.textured",
-  "faces": "assetManager.faces",
-  "wireframe": "assetManager.wireframe",
-  "normals": "assetManager.normals",
-  "depth": "assetManager.depth",
-  "diffuse": "assetManager.diffuse",
-  "normal": "assetManager.normal",
-  "glow": "assetManager.glow",
-  "emissive": "assetManager.emissive",
-  "gloss": "assetManager.gloss",
-  "metal": "assetManager.metal"
-};
-const display = (value: string) => t(displayKeys[value]);
 const categories: { value: Sample; label: Key }[] = [
   { value: "material", label: "assetManager.textures" },
   { value: "prop", label: "assetManager.props" },
@@ -427,6 +386,13 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     key !== primary && key !== "sky" && !!set.diffuse && [set.kind].flat().includes("wall") && (world === "All" || assetInWorld(key, world)),
   ) : [];
   const partner = partnerOptions.some(([key]) => key === partnerChoice) ? partnerChoice : "";
+  const showLayout = !partner;
+  const showJoinEdges = sample === "material" && (!!partner || layout !== "Single");
+  const showView = !ownPanel && !preview2D && sample !== "door";
+  // These preview-room controls only affect the 3D previews that are built in a room.
+  const showPreviewRoom = !ownPanel && !isPuddle && !isDecal && sample !== "door"
+    && sample !== "still" && sample !== "sky" && !(sample === "item" && (isPickupDraft || entry?.image?.pickup));
+  const showToolbar = !ownPanel && sample !== "still" && sample !== "sky" && sample !== "door" && !isPuddle;
   const partnerTuning = partner ? savedTextureTuning(partner) : undefined;
   const partnerFiles = partner ? catalog[partner] : undefined;
   const [partnerLayers, setPartnerLayers] = useState<{ files: TextureSetPaths; maps: MaterialMaps }>();
@@ -719,6 +685,18 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const lights = useRef({ keyLight, rimLight, turn, previewRoomReflection });
   lights.current = { keyLight, rimLight, turn, previewRoomReflection };
   const liveCamera = useRef<{camera:THREE.PerspectiveCamera,controls:OrbitControls} | null>(null);
+  function changeOrientation(value: string) {
+    orient(value);
+    if (value === "Ceiling" || value === "Floor") {
+      const cam = liveCamera.current;
+      if (cam) {
+        cam.camera.position.y = value === "Ceiling" ? .25 : 1.7;
+        cam.controls.target.y = value === "Ceiling" ? .95 : .05;
+        cam.controls.update();
+      }
+    }
+    if (value !== "Wall" && layout === "Block") setLayout("Single");
+  }
   const host = useRef<HTMLDivElement>(null);
   const previewRenderer = useRef<THREE.WebGLRenderer | null>(null);
   useEffect(() => {
@@ -1222,28 +1200,44 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           : npcEditor ? <NpcAssetEditor key={npcEditor.id} initial={npcEditor} onBack={() => setNpcEditor(null)}
             onPublished={webpRefused => { setNpcEditor(null); setNotice(t(webpRefused ? "assetManager.npcSheet.webpRefused" : "assetManager.npcSheet.published")); }}/>
           : <>
-        <header className="mb-2 flex shrink-0 flex-wrap items-center gap-2 border-b border-neutral-700 pb-2">
-          <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.mainCategory")}
-            <select className={selectClass} value={sample} onChange={e=>changeSample(e.target.value as Sample)}>
-              {categories.map(c=><option key={c.value} value={c.value}>{t(c.label)}</option>)}
-            </select>
-          </label>
-          {(!ownPanel || sample==="sound") && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.subCategory")}
-            <select className={selectClass} value={sub} onChange={e=>setSub(e.target.value)}>
-              {subsOf[sample].map(k=><option key={k} value={k}>{subLabel(sample,k)}</option>)}
-            </select>
-          </label>}
-          {sample!=="shop" && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.world")}
-            <select className={selectClass} value={world} onChange={e=>{setWorld(e.target.value as typeof world);setPose(-1);}}>
-              <option value="All">{t("assetManager.all")}</option>
-              <option value="scifi">{t("assetManager.scifi")}</option>
-              <option value="fantasy">{t("assetManager.fantasy")}</option>
-            </select>
-          </label>}
-          <button type="button" className={button + " grid h-7 w-7 place-items-center !p-0"} aria-label={t("assetManager.refresh")} title={t("assetManager.refresh")} onClick={()=>void refreshShared(true)}><RefreshCw size={14} aria-hidden="true"/></button>
-          <span className={"min-w-0 flex-1 truncate text-xs " + (error ? "text-red-300" : notice ? "text-emerald-300" : "text-neutral-400")} title={error || notice}>{error || notice || (!ownPanel && t("assetManager.orbitHint"))}</span>
-          {signInOpen && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2" onDone={()=>{setSignInOpen(false);setError("");void refreshShared(true);}} onCancel={()=>setSignInOpen(false)} onError={setError}/>}
-          <button aria-label={t("assetManager.close")} className={button} disabled={openingNpc} onClick={requestClose}>×</button>
+        <header className="mb-2 flex shrink-0 flex-col gap-2 border-b border-neutral-700 pb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.mainCategory")}
+              <select className={selectClass} value={sample} onChange={e=>changeSample(e.target.value as Sample)}>
+                {categories.map(c=><option key={c.value} value={c.value}>{t(c.label)}</option>)}
+              </select>
+            </label>
+            {(!ownPanel || sample==="sound") && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.subCategory")}
+              <select className={selectClass} value={sub} onChange={e=>setSub(e.target.value)}>
+                {subsOf[sample].map(k=><option key={k} value={k}>{subLabel(sample,k)}</option>)}
+              </select>
+            </label>}
+            {sample!=="shop" && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.world")}
+              <select className={selectClass} value={world} onChange={e=>{setWorld(e.target.value as typeof world);setPose(-1);}}>
+                <option value="All">{t("assetManager.all")}</option>
+                <option value="scifi">{t("assetManager.scifi")}</option>
+                <option value="fantasy">{t("assetManager.fantasy")}</option>
+              </select>
+            </label>}
+            <button type="button" className={button + " grid h-7 w-7 place-items-center !p-0"} aria-label={t("assetManager.refresh")} title={t("assetManager.refresh")} onClick={()=>void refreshShared(true)}><RefreshCw size={14} aria-hidden="true"/></button>
+            <span className={"min-w-0 flex-1 truncate text-xs " + (error ? "text-red-300" : notice ? "text-emerald-300" : "text-neutral-400")} title={error || notice}>{error || notice || (!ownPanel && t("assetManager.orbitHint"))}</span>
+            {signInOpen && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2" onDone={()=>{setSignInOpen(false);setError("");void refreshShared(true);}} onCancel={()=>setSignInOpen(false)} onError={setError}/>}
+            <button aria-label={t("assetManager.close")} title={t("assetManager.close")} className={button + " grid h-7 w-7 place-items-center !p-0"} disabled={openingNpc} onClick={requestClose}><X size={15} aria-hidden="true"/></button>
+          </div>
+          {showToolbar && <AssetToolbar
+            sample={sample} orientation={orientation} onOrientation={changeOrientation}
+            layout={layout} onLayout={setLayout} view={view} onView={setView} showView={showView}
+            partner={partner} showLayout={showLayout} showJoinEdges={showJoinEdges}
+            joinEdges={joinEdges} onJoinEdges={setJoinEdges}
+            inventoryPreview={inventoryPreview} onInventoryPreview={setInventoryPreview}
+            showPreviewRoom={showPreviewRoom} background={background} onBackground={setBackground}
+            ceiling={ceiling} onCeiling={setCeiling} showPartnerPicker={showPartnerPicker}
+            partnerOptions={partnerOptions.map(([value, set]) => ({ value, label: set.label }))} onPartner={setPartnerChoice}
+            previewRoomReflection={previewRoomReflection} onPreviewRoomReflection={setPreviewRoomReflection}
+            furnishedRoom={furnishedRoom} rgb={rgb} onRgb={setRgb}
+            keyLight={keyLight} onKeyLight={setKeyLight} rimLight={rimLight} onRimLight={setRimLight}
+            turn={turn} onTurn={setTurn}/>
+          }
         </header>
         <UnsavedBar onError={setError}/>
         {sample==="dialogue" ? <DialoguesPanel world={world==="All" ? activeWorld() : world} onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel onError={setError} onNotice={setNotice}/> : sample==="sound" ?
@@ -1281,7 +1275,6 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           </aside> : <button aria-label={t("assetManager.showAssets")} title={t("assetManager.assets")} className={strip} onClick={()=>setListOpen(true)}>▶</button>}
           <main className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex shrink-0 flex-wrap items-center gap-2"><strong>{entry?.label ?? t("assetManager.noAssets")}</strong>
-              {sample==="material" && <>{["Wall","Floor","Ceiling"].map(v=><button className={button} aria-pressed={orientation===v} key={v} onClick={()=>{orient(v);if(v==="Ceiling" || v==="Floor"){const cam=liveCamera.current;if(cam){cam.camera.position.y=v==="Ceiling"?.25:1.7;cam.controls.target.y=v==="Ceiling"?.95:.05;cam.controls.update();}}if(v!=="Wall" && layout==="Block")setLayout("Single");}}>{display(v)}</button>)}{!partner && (orientation==="Wall"?["Single","Pair","Block"]:["Single","Pair"]).map(v=><button className={button} aria-pressed={layout===v} key={v} onClick={()=>setLayout(v)}>{display(v)}</button>)}</>}
               {sample==="actor" && entry && <>
                 {selectedActor && <label>{t("assetManager.pose")} <select className={selectClass} value={pose} onChange={e=>setPose(+e.target.value)}>
                   <option value={-1}>{t("assetManager.walkCycle")}</option>
@@ -1295,18 +1288,12 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 } else { setOpen(false); propEdit.set({name:id,part:0}); }
               }}>{t("assetManager.propEditor")}</button>}
               {!isDecal && !isPuddle && sample==="prop" && <label>{t("assetManager.mount")} <select className={selectClass} value={placement} onChange={e=>setPlacement(e.target.value)}>{["Auto","Floor","Wall"].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>}</div>
-            {sample==="item" && <div className="flex gap-1">
-              <button type="button" className={button} aria-pressed={inventoryPreview} onClick={()=>setInventoryPreview(true)}>{t("assetManager.pickup.icon")}</button>
-              <button type="button" className={button} aria-pressed={!inventoryPreview} onClick={()=>setInventoryPreview(false)}>{t("assetManager.pickup.world")}</button>
-            </div>}
-            {!preview2D && sample!=="door" && <div className="flex flex-wrap gap-1" aria-label={t("assetManager.previewView")}>{["textured","faces","wireframe","normals","depth"].map(v=><button key={v} className={button+" capitalize"} aria-pressed={view===v} onClick={()=>setView(v)}>{display(v)}</button>)}</div>}
-            {sample==="material" && (partner || layout!=="Single") && <label className="text-xs"><input type="checkbox" checked={joinEdges} onChange={e=>setJoinEdges(e.target.checked)}/> {t("assetManager.joinEdges")}</label>}
             {sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
               reliefMode={reliefMode} reliefDepth={reliefDepth} wallDetail={wallDetail}/> : preview2D
               ? <StillPreview url={previewUrl} alt={entry?.label ?? ""}/>
               : <div className="min-h-0 max-h-[65vh] flex-1 overflow-hidden rounded-sm border border-neutral-800 [&>canvas]:block" ref={host}/>}
           </main>
-          {panelOpen ? <aside className="flex w-72 shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-800 pl-2">
+          {panelOpen ? <aside className="flex shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-800 pl-2" style={{ width: "clamp(18rem, 22vw, 30rem)" }}>
             <div className="flex items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.properties")}</strong><button aria-label={t("assetManager.collapseProperties")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setPanelOpen(false)}>▶</button></div>
             {isPuddle ? <p className="text-xs text-neutral-400">{t("assetTree.puddlePreviewHint")}</p>
               : sample==="door" ? doorAsset && <DoorAssetFields key={id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
@@ -1366,22 +1353,6 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 {copyNote && <p className="mt-1 text-xs text-neutral-300">{copyNote}</p>}
                 {!dev && !tuneEditable && <p className="mt-1 text-xs text-neutral-400">{t("assetManager.downloadHint")}</p>}
               </> : <p className="my-1 text-xs text-neutral-400">{sample==="actor" ? t("assetManager.actorTuning") : t("assetManager.noTuningHint")}</p>}
-            </details>
-            <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.roomLights")}</summary>
-              <div className="mt-1 flex flex-col gap-2 text-sm">
-                <label>{t("assetManager.room")} <select className={button+" !py-1"} value={background} onChange={e=>setBackground(e.target.value)}>{["Empty","Gray","3×3","5×5",...(sample==="material"?["Selected texture"]:[])].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>
-                {showPartnerPicker && <label>{t("assetManager.partnerTexture")} <select className={selectClass} value={partner} onChange={e=>setPartnerChoice(e.target.value)}>
-                  <option value="">{t("assetManager.mode.none")}</option>
-                  {partnerOptions.map(([key, set]) => <option key={key} value={key}>{set.label}</option>)}
-                </select></label>}
-                <label>{t("assetManager.roomCeiling")} <select className={button+" !py-1"} value={ceiling} onChange={e=>setCeiling(e.target.value)}>{["Auto","On","Off"].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>
-                <label title={t("assetManager.roomReflectionPreviewHint")}><input type="checkbox" checked={previewRoomReflection} disabled={!furnishedRoom || view !== "textured"} onChange={e=>setPreviewRoomReflection(e.target.checked)}/> {t("assetManager.roomReflectionPreview")}</label>
-                <p className="text-xs text-neutral-300">{t("assetManager.walkHint")}</p>
-                <label><input type="checkbox" checked={rgb} onChange={e=>setRgb(e.target.checked)}/> {t("assetManager.rgb")}</label>
-                <label><input type="checkbox" checked={keyLight} onChange={e=>setKeyLight(e.target.checked)}/> {t("assetManager.keyLight")}</label>
-                <label><input type="checkbox" checked={rimLight} onChange={e=>setRimLight(e.target.checked)}/> {t("assetManager.sideLight")}</label>
-                {!partner && <label>{t("assetManager.rotation")} <input className="block w-full" type="range" min="-180" max="180" value={turn} onChange={e=>setTurn(+e.target.value)}/></label>}
-              </div>
             </details>
             {!ownedTexture && <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
               {elsewhereTexture && <div className="mt-1 flex flex-col gap-1 text-xs text-neutral-300">
