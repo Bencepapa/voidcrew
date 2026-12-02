@@ -164,7 +164,9 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
         {shown.map(d => <button key={d.key} type="button" aria-pressed={row?.key === d.key} onClick={() => setSelected(d.key)}
           className={"flex w-full items-center gap-2 rounded-sm border px-1 py-1 text-left text-xs " + (row?.key === d.key ? "border-amber-400 bg-amber-400/10 text-amber-100" : "border-transparent text-neutral-200 hover:bg-neutral-900")}>
           <span className="min-w-0 flex-1 truncate">{d.name}</span>
-          {d.world && <span className="shrink-0 text-neutral-400">{t("story.label")}</span>}
+          {d.world && <span className="shrink-0 text-neutral-400">
+            {t(stories.built?.bundle.files[d.id]?.harlowe ? "story.harloweLabel" : "story.label")}
+          </span>}
           <span className="shrink-0 text-neutral-500">{d.id}</span>
           {d.draft && <span role="img" aria-label={t("assetManager.draftTitle")} title={t("assetManager.draftTitle")} className="h-2 w-2 shrink-0 rounded-full bg-yellow-400"/>}
         </button>)}

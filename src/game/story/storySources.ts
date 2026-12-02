@@ -1,17 +1,9 @@
-import { parseHeader } from "../dialogue";
 import type { StorySource } from "./storyBundle";
 import type { StoryBundle } from "./storyParse";
+import { readTweeSource, tweeDialect } from "./storyTweeSource";
 
 export function isStoryTwee(twee: string): boolean {
-  let inPassage = false;
-  for (const line of twee.replace(/^\uFEFF/, "").split(/\r\n?|\n/)) {
-    if (line.startsWith("::")) {
-      const { name } = parseHeader(line.slice(2));
-      if (name === "FileData") return true;
-      inPassage = name !== "StoryTitle" && name !== "StoryData";
-    } else if (inPassage && /^\s*@npc[\t ]+\S/i.test(line)) return true;
-  }
-  return false;
+  return tweeDialect(readTweeSource(twee).passages) !== "dialogue";
 }
 
 export function mergeStorySources(...layers: readonly (readonly StorySource[])[]): StorySource[] {

@@ -3,6 +3,8 @@ import { storyDiagnosticsEn } from "./storyDiagnostics";
 export const dialogueEn = {
   ...storyDiagnosticsEn,
   "story.label": "Story",
+  "story.harloweLabel": "Harlowe",
+  "story.sourceLine": "line {line}",
   "story.checkAll": "Check all story files in {world}",
   "story.problems": "Story problems ({count})",
   "story.severity.error": "Error",

@@ -1,36 +1,41 @@
 // Parser of the story-engine Twee dialect (concept/story-example/README.md) on top of the dialogue parser's header/link helpers.
 // Pure code. Nothing throws: every complaint is a StoryProblem, and a bad expression is kept as an ExprRef with its error.
 import { diagnostic, withCommandLine, type StoryDiagnostic } from "./storyDiagnostics";
-import { parseHeader, parseLink } from "../dialogue";
+import { parseLink } from "../dialogue";
 import { EMPTY_CONTEXT, evalExpr, parseExpr, type Expr, type ExprError, type Value, type VarRef } from "./expr";
 import type { FileKind } from "./state";
+import { convertHarlowe, type LocatedStoryLine } from "./storyHarlowe";
+import { readTweeSource, tweeDialect } from "./storyTweeSource";
 
-export interface StoryProblem extends StoryDiagnostic { severity: "error" | "warning"; file: string; passage?: string }
+export interface StoryProblem extends StoryDiagnostic { severity: "error" | "warning"; file: string; passage?: string; line?: number }
 
 /** An expression as written plus its parse result (src is kept for messages and the debug panel). */
-export interface ExprRef { src: string; expr?: Expr; error?: ExprError }
+export interface ExprRef { src: string; expr?: Expr; error?: ExprError; line?: number }
+export interface SetCommand { kind: "set"; target: VarRef; op: "=" | "+=" | "-="; value: ExprRef }
 
 export type StoryCommand =
   | { kind: "end" }
   | { kind: "shop"; shop?: string }
-  | { kind: "set"; target: VarRef; op: "=" | "+=" | "-="; value: ExprRef }
+  | SetCommand
   | { kind: "give" | "take"; item: string; n: number }
   | { kind: "reward"; what: string; n: number }
   | { kind: "quest"; action: "start" | "done" | "fail"; id: string }
   | { kind: "emit"; event: string; arg?: string }
   | { kind: "endchapter"; target?: string }
-  | { kind: "goto"; target: string }
+  | { kind: "goto"; target: string; replaceText?: true }
   /** `@stat who STAT +N [10m]`: who is a crew id, "active" or "all"; the duration is play minutes */
   | { kind: "stat"; who: string; stat: string; delta: number; durationMs?: number }
   | { kind: "party"; action: "join" | "leave"; who: string }
   | { kind: "roll"; who: string; stat: string; target: number; success: string; fail: string }
   | { kind: "unknown"; raw: string };
 
-export type StoryNode =
-  | { k: "text"; text: string }
+export type StoryNode = { line?: number } & (
+  | { k: "text"; text: string; inline?: true }
+  | { k: "print"; value: ExprRef }
+  | { k: "setBatch"; edits: { cmd: SetCommand; line: number }[] }
   | { k: "choice"; label: string; to: string; guard?: ExprRef }
   | { k: "cmd"; cmd: StoryCommand }
-  | { k: "if"; cond: ExprRef; then: StoryNode[]; else: StoryNode[] };
+  | { k: "if"; cond: ExprRef; then: StoryNode[]; else: StoryNode[] });
 
 export interface PassageHeader {
   npc?: string;
@@ -60,6 +65,9 @@ export interface StoryFile {
   id: string;
   title: string;
   kind: FileKind;
+  harlowe?: true;
+  bindings?: ReadonlyMap<string, string>;
+  sourceLines?: ReadonlyMap<string, number>;
   vars: Record<string, Value>;
   returns: string[];
   start?: string;
@@ -103,8 +111,11 @@ function parseDelay(s: string | undefined): number | undefined {
 }
 
 class Ctx {
+  line?: number;
   constructor(private file: string, private passage: string | undefined, private problems: StoryProblem[]) {}
-  report(severity: StoryProblem["severity"], issue: StoryDiagnostic) { this.problems.push({ severity, file: this.file, passage: this.passage, ...issue }); }
+  report(severity: StoryProblem["severity"], issue: StoryDiagnostic) {
+    this.problems.push({ severity, file: this.file, passage: this.passage, ...issue, ...(this.line !== undefined && { line: this.line }) });
+  }
 }
 
 function parseCommand(line: string, c: Ctx): StoryCommand {
@@ -165,13 +176,14 @@ function parseHeaderLine(line: string, h: PassageHeader, c: Ctx) {
   const word = m[1].toLowerCase();
   const rest = m[2].trim();
   const parts = rest.split(/\s+/).filter(Boolean);
+  const headerExpr = (src: string): ExprRef => ({ ...exprRef(src), ...(c.line !== undefined && { line: c.line }) });
   switch (word) {
     case "npc": if (parts.length === 1) h.npc = parts[0]; else c.report("error", diagnostic("npcArguments")`@npc takes one id: ${line.trim()}`); break;
     case "overlay": h.overlay = true; break;
     case "window": h.window = true; break;
     case "once": h.once = true; break;
-    case "when": h.when = exprRef(rest); break;
-    case "ready_when": h.readyWhen = exprRef(rest); break;
+    case "when": h.when = headerExpr(rest); break;
+    case "ready_when": h.readyWhen = headerExpr(rest); break;
     case "priority": if (/^-?\d+$/.test(rest)) h.priority = Number(rest); else c.report("error", diagnostic("priorityArguments")`@priority wants a whole number: ${line.trim()}`); break;
     case "on": if (parts.length >= 1 && parts.length <= 2) h.on = { event: parts[0], arg: parts[1] }; else c.report("error", diagnostic("onSyntax")`Malformed @on (want \`@on event [arg]\`): ${line.trim()}`); break;
     case "speaker": if (parts.length === 1) h.speaker = parts[0]; else c.report("error", diagnostic("speakerArguments")`@speaker takes one id: ${line.trim()}`); break;
@@ -187,14 +199,14 @@ function parseHeaderLine(line: string, h: PassageHeader, c: Ctx) {
     case "chapter": h.chapter = rest; break;
     case "next": {
       const n = /^(\S+)(?:\s+@if\s+(.+))?$/.exec(rest);
-      if (n) h.nexts.push({ target: n[1], when: n[2] ? exprRef(n[2]) : undefined });
+      if (n) h.nexts.push({ target: n[1], when: n[2] ? headerExpr(n[2]) : undefined });
       else c.report("error", diagnostic("nextSyntax")`Malformed @next (want \`@next chapter-file [@if expression]\`): ${line.trim()}`);
       break;
     }
   }
 }
 
-function parseNodes(lines: string[], header: PassageHeader, c: Ctx): StoryNode[] {
+function parseNodes(lines: readonly (string | LocatedStoryLine)[], header: PassageHeader, c: Ctx): StoryNode[] {
   const root: StoryNode[] = [];
   type Frame = { node: Extract<StoryNode, { k: "if" }>; inElse: boolean };
   const stack: Frame[] = [];
@@ -202,12 +214,26 @@ function parseNodes(lines: string[], header: PassageHeader, c: Ctx): StoryNode[]
     const top = stack[stack.length - 1];
     return top ? (top.inElse ? top.node.else : top.node.then) : root;
   };
-  for (const raw of lines) {
+  const add = (node: StoryNode) => target().push(c.line === undefined ? node : { ...node, line: c.line });
+  for (const entry of lines) {
+    c.line = typeof entry === "string" ? undefined : entry.line;
+    if (typeof entry !== "string" && "node" in entry) { add(entry.node); continue; }
+    if (typeof entry !== "string" && "branch" in entry) {
+      const { cond, then, else: otherwise } = entry.branch;
+      const yes = parseNodes(then, header, c);
+      const no = parseNodes(otherwise, header, c);
+      c.line = entry.line;
+      add({ k: "if", cond, then: yes, else: no });
+      continue;
+    }
+    const raw = typeof entry === "string" ? entry : entry.raw;
     const t = raw.trim();
     if (t.startsWith("@")) {
       const word = (/^@(\S+)/.exec(t)?.[1] ?? "").toLowerCase();
       if (word === "if") {
-        const node: Extract<StoryNode, { k: "if" }> = { k: "if", cond: exprRef(t.slice(3).trim()), then: [], else: [] };
+        const node: Extract<StoryNode, { k: "if" }> = {
+          k: "if", cond: exprRef(t.slice(3).trim()), then: [], else: [], ...(c.line !== undefined && { line: c.line }),
+        };
         target().push(node);
         stack.push({ node, inElse: false });
       } else if (word === "else") {
@@ -217,7 +243,7 @@ function parseNodes(lines: string[], header: PassageHeader, c: Ctx): StoryNode[]
       } else if (word === "endif") {
         if (!stack.pop()) c.report("error", diagnostic("endIfWithoutIf")`@endif without a matching @if`);
       } else if (HEADER_WORDS.has(word)) parseHeaderLine(t, header, c);
-      else target().push({ k: "cmd", cmd: parseCommand(t, c) });
+      else add({ k: "cmd", cmd: parseCommand(t, c) });
       continue;
     }
     let hadLink = false;
@@ -231,7 +257,10 @@ function parseNodes(lines: string[], header: PassageHeader, c: Ctx): StoryNode[]
     for (const l of links) target().push({ k: "choice", label: l.label, to: l.to, guard });
     if (leftover.trim()) target().push({ k: "text", text: leftover.trimEnd() });
   }
-  if (stack.length) c.report("error", diagnostic("ifWithoutEndIf")`${stack.length} @if without @endif`);
+  if (stack.length) {
+    c.line = stack[0].node.line;
+    c.report("error", diagnostic("ifWithoutEndIf")`${stack.length} @if without @endif`);
+  }
   return root;
 }
 
@@ -247,26 +276,29 @@ export function allNodes(nodes: StoryNode[], out: StoryNode[] = []): StoryNode[]
 const KINDS: FileKind[] = ["campaign", "chapter", "global"];
 
 export function parseStoryFile(source: string, id: string): StoryFile {
-  const lines = source.replace(/^﻿/, "").split(/\r\n|\r|\n/);
-  const problems: StoryProblem[] = [];
-  const raw: { name: string; tags: string[]; body: string[] }[] = [];
-  for (const line of lines) {
-    if (line.startsWith("::")) raw.push({ ...parseHeader(line.slice(2)), body: [] });
-    else raw[raw.length - 1]?.body.push(line);
-  }
+  const { passages, preamble } = readTweeSource(source);
+  const converted = tweeDialect(passages) === "harlowe" ? convertHarlowe(id, passages, preamble) : undefined;
+  const problems = converted?.problems ?? [];
+  const raw = converted?.passages ?? passages;
 
   const file: StoryFile = {
-    id, title: id, kind: "global", vars: {}, returns: [], passages: Object.create(null), order: [], entries: [], handlers: [], banters: [], quests: [], chain: [], problems,
+    id, title: id, kind: "global", vars: converted?.vars ?? {}, returns: [], passages: Object.create(null), order: [], entries: [], handlers: [], banters: [], quests: [], chain: [], problems,
+    ...(converted && { harlowe: true, bindings: converted.bindings, sourceLines: new Map(raw.map(p => [p.name, p.line])) }),
   };
   let sawFileData = false;
-  for (const { name, tags, body } of raw) {
-    if (name === "StoryTitle") { file.title = body.join(" ").trim() || id; continue; }
+  for (const { name, tags: originalTags, body, line } of raw) {
+    const rawText = (entry: string | LocatedStoryLine): string => typeof entry === "string" ? entry : "raw" in entry ? entry.raw : "";
+    if (name === "StoryTitle") { file.title = body.map(rawText).join(" ").trim() || id; continue; }
     if (name === "StoryData") continue;
-    if (name === "FileData") { sawFileData = true; parseFileData(file, body); continue; }
+    if (name === "FileData") { sawFileData = true; parseFileData(file, body.map(rawText), converted ? line : undefined); continue; }
     const c = new Ctx(id, name, problems);
+    if (converted) c.line = line;
     if (name in file.passages) { c.report("error", diagnostic("duplicatePassage")`Duplicate passage name "${name}"`); continue; }
     const header = emptyHeader();
     const nodes = parseNodes(body, header, c);
+    if (converted) c.line = line;
+    const tags = converted && header.on && !originalTags.includes("on") && !originalTags.includes("banter")
+      ? [...originalTags, "on"] : originalTags;
     file.passages[name] = { name, tags, header, nodes };
     file.order.push(name);
     const special = ["on", "banter", "quest", "chapter"].find(t => tags.includes(t));
@@ -285,14 +317,15 @@ export function parseStoryFile(source: string, id: string): StoryFile {
       else file.chain.push({ chapter: header.chapter, passage: name, nexts: header.nexts });
     }
   }
-  if (!sawFileData && !file.entries.length) problems.push({ severity: "error", file: id, ...diagnostic("missingFileData")`No FileData passage (needs at least \`@kind campaign|chapter|global\`)` });
+  if (!converted && !sawFileData && !file.entries.length) problems.push({ severity: "error", file: id, ...diagnostic("missingFileData")`No FileData passage (needs at least \`@kind campaign|chapter|global\`)` });
   return file;
 }
 
-function parseFileData(file: StoryFile, body: string[]) {
+function parseFileData(file: StoryFile, body: string[], headerLine?: number) {
   const c = new Ctx(file.id, "FileData", file.problems);
   let sawKind = false;
-  for (const line of body) {
+  for (const [index, line] of body.entries()) {
+    if (headerLine !== undefined) c.line = headerLine + index + 1;
     const t = line.trim();
     if (!t) continue;
     const m = /^@(\S+)\s*(.*)$/.exec(t);
@@ -317,7 +350,7 @@ function parseFileData(file: StoryFile, body: string[]) {
     } else if (word === "start") file.start = rest;
     else c.report("warning", diagnostic("unknownFileDataCommand")`Unknown FileData command ${t}`);
   }
-  if (!sawKind) c.report("error", diagnostic("missingKind")`FileData has no @kind`);
+  if (!sawKind && !file.harlowe) c.report("error", diagnostic("missingKind")`FileData has no @kind`);
 }
 
 export function buildBundle(sources: readonly { id: string; twee: string }[]): { bundle: StoryBundle; problems: StoryProblem[] } {

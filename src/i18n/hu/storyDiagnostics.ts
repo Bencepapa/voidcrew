@@ -1,4 +1,7 @@
 export const storyDiagnosticsHu = {
+  "story.diagnostic.harloweUnsupported": "Nem támogatott Harlowe-elem: „{0}”",
+  "story.diagnostic.harloweInvalid": "Hibás vagy nem támogatott argumentumok vagy elhelyezés ennél a Harlowe-elemnél: „{0}”",
+  "story.diagnostic.boundVariableWrite": "A(z) „{0}” kötött változó csak olvasható",
   "story.diagnostic.storyLoop": "Az események vagy fejezetek ismétlődően kiváltották egymást.",
   "story.diagnostic.missingRuntimePassage": "A(z) „{0}” passzus nem létezik.",
   "story.diagnostic.brokenRuntimeLink": "Hibás link („{0}” → „{1}”).",

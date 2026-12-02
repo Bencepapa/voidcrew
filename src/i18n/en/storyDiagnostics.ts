@@ -1,4 +1,7 @@
 export const storyDiagnosticsEn = {
+  "story.diagnostic.harloweUnsupported": "Unsupported Harlowe construct \"{0}\"",
+  "story.diagnostic.harloweInvalid": "Malformed or unsupported arguments or placement for Harlowe construct \"{0}\"",
+  "story.diagnostic.boundVariableWrite": "Bound variable \"{0}\" is read-only",
   "story.diagnostic.storyLoop": "Story loop did not settle (events or chapters keep triggering each other)",
   "story.diagnostic.missingRuntimePassage": "No passage \"{0}\"",
   "story.diagnostic.brokenRuntimeLink": "Broken link \"{0}\" -> \"{1}\"",

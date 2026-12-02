@@ -1,0 +1,36 @@
+:: StoryTitle
+The alchemist's counter
+
+:: StoryData
+{
+  "ifid": "55BA59F4-DBEE-4CA5-A84D-7F2B282843A5",
+  "format": "Harlowe",
+  "format-version": "3.3.8",
+  "start": "Start"
+}
+
+:: Start
+@npc smith
+@bind $has_potion = has(potion)
+(set: $visits to it + 1)
+You have visited (print: $visits) times.
+[[Check your supplies->Supplies]]
+
+:: Supplies
+(if: $has_potion is true)[
+You brought a potion.
+@take potion
+](else-if: $visits > 1)[
+Welcome back. Bring a potion next time.
+](else:)[
+Bring a potion next time.
+]
+(link-goto: "Back to the counter", "Start")
+[[Leave]]
+
+:: Leave
+See you next time.
+@end
+
+:: Test inventory [debug-startup]
+(set: $has_potion to true, $visits to 2)
