@@ -144,9 +144,14 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
       if (settings.wallProfile !== "relief") continue;
       const height = variantHeight(slot.variant ?? "full") * wallHeight;
       const bounds = wallBoundaries(slot);
-      if (!bounds.bottom && !(bounds.top && seam?.top)) continue;
-      const ceilingKit = bounds.top && seam?.top ? ceilingKitAt(bounds.x, bounds.z) : null;
-      const ceilingDepth = ceilingKit ? context.reliefDepth * (textureTuning(ceilingKit.id)?.relief ?? 1) : 0;
+      const ceilingId = map.ceilingTextureAt?.(bounds.x, bounds.z) ?? map.textures?.ceiling;
+      const ceilingKit = bounds.top && ceilingId !== "sky" ? ceilingKitAt(bounds.x, bounds.z) : null;
+      const ceilingTuning = ceilingKit ? textureTuning(ceilingKit.id) : undefined;
+      const coverTop = bounds.top && (seam?.top || (ceilingTuning && ceilingTuning.reliefZero !== undefined));
+      if (!bounds.bottom && !coverTop) continue;
+      const ceilingDepth = ceilingKit ? context.reliefDepth * (ceilingTuning?.relief ?? 1) : 0;
+      const floorKit = bounds.bottom ? floorKitAt(bounds.x, bounds.z) : null;
+      const floorClearance = floorKit ? floorDepth * Math.max(1, textureTuning(floorKit.id)?.relief ?? 1) : floorDepth;
       function apron(geometry: THREE.BufferGeometry, direction: -1 | 1, depth: number) {
         const edgeY = direction * height / 2;
         const positions = geometry.getAttribute("position"), uv = geometry.getAttribute("uv");
@@ -195,10 +200,10 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
       const levels = surface instanceof THREE.LOD ? surface.levels.map(({ object }, i) => ({ object, geometry: i ? far[i - 1].geometry : geo })) : [{ object: surface, geometry: geo }];
       for (const { object, geometry } of levels) {
         if (bounds.bottom) {
-          const skirt = apron(geometry, -1, floorDepth + 0.02);
+          const skirt = apron(geometry, -1, floorClearance + 0.02);
           if (skirt) object.add(skirt);
         }
-        if (bounds.top && seam?.top) {
+        if (coverTop) {
           const skirt = apron(geometry, 1, ceilingDepth + 0.02);
           if (skirt) object.add(skirt);
         }
@@ -353,12 +358,19 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
             // No backing behind the side face of a raised floor (a riser): behind it is
             // the raised block, and a black plane there only shows through the seams.
             if (span.part === "riser") continue;
+            const upperFloor = cellAt(map, nx, ny) !== "wall" && span.top === floorHeight(map, nx, ny);
+            const upperFloorKit = upperFloor ? floorKitAt(nx, ny) : null;
+            const windowSet = windowFaces.get(face.key);
+            const ceilingTuning = ceilingKit && textureTuning(ceilingKit.id);
             backingPanels.push({
               ...face, width: 1,
               y: ((span.bottom + span.top) / 2) * wallHeight,
               height: (span.top - span.bottom) * wallHeight,
-              floorTop: cellAt(map, nx, ny) !== "wall" && span.top === floorHeight(map, nx, ny),
-              deep: windowFaces.has(face.key),
+              floorDepthBelow: floorDepth * Math.max(1, (floorKit && textureTuning(floorKit.id)?.relief) ?? 1),
+              floorDepthAbove: upperFloor ? floorDepth * Math.max(1, (upperFloorKit && textureTuning(upperFloorKit.id)?.relief) ?? 1) : undefined,
+              ceilingDepth: span.top === ceiling && ceilingTuning && ceilingTuning.reliefZero !== undefined
+                ? context.reliefDepth * (ceilingTuning.relief ?? 1) + 0.02 : undefined,
+              windowKit: windowSet ? windowKitFor(windowSet) : undefined,
               // (a texture with holes - a grate, a fence, an arch - never gets one: see buildBacking)
               kit,
             });

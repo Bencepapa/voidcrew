@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 7,
+    date: "2026-12-02",
+    items: [
+      { title: "Relief alapszint textúránként", text: "A felület síkjába kerülő szürkeszint kézzel vagy a mélységtérkép bal és jobb szélének átlagából állítható be." },
+      { title: "Szomszéd textúra az előnézetben", text: "Az Eszközkezelő előnézeti szobájában egyenes falon, belső és külső saroknál is ellenőrizheted két textúra illesztését." },
+    ],
+  },
+  {
     version: 6,
     date: "2026-12-01",
     items: [

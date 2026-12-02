@@ -1,4 +1,9 @@
 export const assetManagerEn = {
+  "assetManager.reliefZero": "Zero level",
+  "assetManager.reliefZeroDefault": "Default",
+  "assetManager.reliefZeroAuto": "Automatic",
+  "assetManager.reliefZeroHint": "Choose the depth-map gray at the surface plane (0% black, 100% white). Automatic averages the left and right columns.",
+  "assetManager.partnerTexture": "Partner texture",
   "assetManager.reliefSeamWidth": "Seam smoothing",
   "assetManager.reliefSeamWidthHint": "Width of the falloff at a join between different wall textures, as a fraction of a tile. 0 keeps the original join.",
   "assetManager.reliefSeamOverride": "Override seam smoothing",

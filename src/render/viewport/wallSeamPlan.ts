@@ -5,21 +5,22 @@ import { textureTuning } from "../textureTuning";
 import { variantHeight, type WallKit, type WallSlot } from "./walls";
 
 interface Panel {
-  kit: WallKit;
+  kit: Pick<WallKit, "id">;
   slot: WallSlot;
   modes: WallEdges<number>;
 }
 
-export async function planWallSeams(
-  panels: readonly Panel[],
+export async function planWallSeams<P extends Panel>(
+  panels: readonly P[],
   wallHeight: number,
   override: ReliefSeamSettings | undefined,
-  readRelief: (panel: Panel) => Promise<ReliefResult | null>,
+  readRelief: (panel: P) => Promise<ReliefResult | null>,
   boundaries: (slot: WallSlot) => { top: boolean; bottom: boolean },
+  tuningFor: (id: string) => ReliefSeamSettings | undefined = textureTuning,
 ): Promise<Map<WallSlot, WallSeam>> {
   const seams = new Map<WallSlot, WallSeam>();
   const tuning = panels.map(({ kit }) => {
-    const texture = readReliefSeamSettings(textureTuning(kit.id) ?? {});
+    const texture = readReliefSeamSettings(tuningFor(kit.id) ?? {});
     return {
       width: override?.reliefSeamWidth ?? texture.reliefSeamWidth ?? DEFAULT_RELIEF_SEAM_WIDTH,
       depth: override?.reliefSeamDepth ?? texture.reliefSeamDepth ?? "average",
