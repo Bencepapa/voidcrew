@@ -1,0 +1,13 @@
+// The map's background music follows the open map (see audio/mapMusic.ts): a new map, a lift or an exit crossfades,
+// while an edit to the same map's music keeps the track running. A shared sound that finishes loading is retried too.
+import { useEffect } from "react";
+import type { GameMap } from "../game/types";
+import { useSharedSounds } from "../editor/sharedSounds";
+import { setMapMusic } from "./mapMusic";
+
+export function useMapMusic(map: GameMap) {
+  const sharedSounds = useSharedSounds();
+  useEffect(() => {
+    setMapMusic(map.music ?? null);
+  }, [map.music, sharedSounds]);
+}

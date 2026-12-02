@@ -84,6 +84,11 @@ const published = releaseClosure({ ...request, assets: [...assets,
 assert.equal(published.maps.get("unreachable")?.why, "story");
 assert.ok(published.assets.has("story:published"));
 assert.ok(!published.assets.has("story:other-world"));
+// the map's background music is a sound the package must carry
+const music = releaseClosure({ ...request, maps: [map("start", { music: { sound: "theme" } })],
+  assets: [...assets, { kind: "sound", id: "theme" }] });
+assert.ok(music.assets.has(assetKey({ kind: "sound", id: "theme" })));
+
 assert.ok(isDepthFile("public/textures/tree/depth.webp"));
 assert.ok(isDepthFile("public/shared-images/item.depth.png"));
 assert.ok(!isDepthFile("public/textures/tree/surface.png"));

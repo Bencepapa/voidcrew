@@ -3,6 +3,7 @@ import type { GameMap, Vec2 } from "../game/types";
 import { t } from "../i18n";
 import { markEditorPerformance } from "./editPerformance";
 import { ProblemsPanel } from "./ProblemsPanel";
+import { useSharedSounds } from "./sharedSounds";
 import { validateMap, type Problem } from "./validate";
 
 interface MapProblemsProps {
@@ -15,6 +16,8 @@ interface MapProblemsProps {
 const EDIT_SETTLE_MS = 120;
 
 export function MapProblems({ map, skyLoaded, onFix, onGoto }: MapProblemsProps) {
+  // (a shared sound may finish loading while the panel is open: its warning goes away without an edit)
+  const sharedSounds = useSharedSounds();
   const [report, setReport] = useState<{ map: GameMap; skyLoaded: boolean; problems: Problem[] }>();
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export function MapProblems({ map, skyLoaded, onFix, onGoto }: MapProblemsProps)
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [map, skyLoaded]);
+  }, [map, skyLoaded, sharedSounds]);
 
   const problems = report?.map === map && report.skyLoaded === skyLoaded ? report.problems : undefined;
   const summary = problems ? t("minimap.problems", { count: problems.length }) : t("minimap.checkingProblems");

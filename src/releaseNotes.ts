@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 9,
+    date: "2026-12-02",
+    items: [
+      { title: "Pályazene", text: "A pálya beállításaiban háttérzene választható hangerővel és ismétléssel; a játék a pályákkal indítja és áttűnéssel váltja, a zene hangereje és némítása pedig külön állítható." },
+    ],
+  },
+  {
     version: 8,
     date: "2026-12-02",
     items: [

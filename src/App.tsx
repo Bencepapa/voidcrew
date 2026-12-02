@@ -57,6 +57,8 @@ import { doorType, loadSharedDoors } from "./editor/sharedDoorTypes";
 import { loadSharedActors } from "./editor/sharedActors";
 import { isSharedActorId } from "./game/actorSheets";
 import { loadSharedTextures } from "./editor/sharedTextures";
+import { loadSharedSounds } from "./editor/sharedSounds";
+import { isSharedSampleId, sharedSample } from "./audio/sharedSamples";
 import { sharedImage, useSharedImages } from "./render/sharedImages";
 import { isSharedSkyId } from "./game/skyImage";
 import { PropEditor } from "./editor/PropEditor";
@@ -93,6 +95,7 @@ import type { ActorInfo, DecalChoice, DecalInfo, DoorInfo, LightInfo, LightPlace
 import { newSound, resolveSound, type SoundSpec } from "./game/sounds";
 import { DEFAULT_SAMPLE } from "./audio/samples";
 import { useGameAcoustics } from "./audio/useGameAcoustics";
+import { useMapMusic } from "./audio/useMapMusic";
 import { useAcousticsEditor } from "./editor/useAcousticsEditor";
 import { accentOf, moodOf, moodText, newSeed } from "./game/variation";
 import type { ShipMood } from "./game/variation";
@@ -568,6 +571,12 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useEffect(() => {
     if (needsSharedActors && sharedFull) void loadOnce("actors", map.world, () => loadSharedActors(map.world)).catch(console.warn);
   }, [map.world, needsSharedActors, sharedFull]);
+  // the map's music (and its sound emitters) may name shared sounds: in a full-store editor load them with the rest
+  const needsSharedSounds = (!!map.music && isSharedSampleId(map.music.sound) && !sharedSample(map.music.sound)) ||
+    !!map.sounds?.some(sound => sound.kind === "sample" && isSharedSampleId(sound.sample) && !sharedSample(sound.sample));
+  useEffect(() => {
+    if (needsSharedSounds && sharedFull) void loadOnce("sounds", map.world, () => loadSharedSounds(map.world)).catch(console.warn);
+  }, [map.world, needsSharedSounds, sharedFull]);
   const interactionImage = activeInteraction?.kind === "image" ? activeInteraction.image : undefined;
   useEffect(() => {
     if (!sharedFull && sharedConfigured) void loadSharedForMap(map, interactionImage ? [interactionImage] : []).catch(console.warn);
@@ -1617,6 +1626,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useSharedImages();
   // (the sound zones and the rooms' echo of the map being played or edited)
   useGameAcoustics(map);
+  // (the map's own background music, crossfading on a map change)
+  useMapMusic(map);
   const skyLoaded = isSharedSkyId(map.textures?.sky) && !!sharedImage(map.textures.sky);
   const repairProblems = (code:"inWall"|"duplicate") => {
     const result=applyEdit(map.id,code==="inWall"?removeInWall:removeDuplicates);
@@ -3096,7 +3107,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           onNewMap={newMap}
           onSaveMapAs={saveMapAs}
           onRenameMap={renameCurrentMap}
-          mapLook={{ weather: map.weather, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
+          mapLook={{ weather: map.weather, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}

@@ -166,6 +166,13 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
           data[field] = own;
         }
       }
+      // a map's music is a single sound, filtered like a placement: a sound of the other world cannot be shipped
+      const music = object(data.music);
+      const musicWorld = typeof music.sound === "string" ? assets.get("sound:" + music.sound)?.world ?? worldOf(music.sound) : undefined;
+      if (music.sound && musicWorld && musicWorld !== owner) {
+        changed = true;
+        delete data.music;
+      }
       const refs = owner === world ? mapResources(data, knownTextures) : [];
       if (owner === world && id === WORLDS[world].startMap) refs.push(...rootRefs);
       // Each ship class can be boarded directly from the Sci-fi base.

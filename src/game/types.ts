@@ -10,6 +10,7 @@ import type { OperableSpec } from "./operables";
 import type { PropLock } from "./propLocks";
 import type { SkyGradient } from "./skyGradient";
 import type { SoundSpec } from "./sounds";
+import type { MapMusic } from "./mapMusic";
 import type { AcousticZone } from "./acousticZones";
 import type { PuddleRipple } from "./puddle";
 import type { SurfaceAlpha } from "./surfaceAlpha";
@@ -144,6 +145,8 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   smokes?: SmokeSpec[];
   // generated sounds placed in cells (see sounds.ts), cleaned by parseMap; heard in the game, not in the editor
   sounds?: SoundSpec[];
+  // the deck's background music (see mapMusic.ts), cleaned by parseMap: one track, heard everywhere on the map
+  music?: MapMusic;
   // sound zones (see acousticZones.ts), cleaned by parseMap: the listener's zone gives every sound its echo
   acoustics?: AcousticZone[];
   actors?: ActorSpec[];
