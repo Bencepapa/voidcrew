@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     version: 7,
     date: "2026-12-02",
     items: [
+      { title: "Pálya újraindítása", text: "A Hibakeresés menüből játék és szerkesztés közben is újrakezdhető az aktuális pálya." },
+      { title: "NPC-k visszaállítása szerkesztéskor", text: "A Hibakeresés menü kapcsolója a szerkesztőbe belépve és onnan kilépve a kezdőhelyükre állítja az élő NPC-ket." },
       { title: "Relief alapszint textúránként", text: "A felület síkjába kerülő szürkeszint kézzel vagy a mélységtérkép bal és jobb szélének átlagából állítható be." },
       { title: "Szomszéd textúra az előnézetben", text: "Az Eszközkezelő előnézeti szobájában egyenes falon, belső és külső saroknál is ellenőrizheted két textúra illesztését." },
       { title: "Kétfelé csúszó ajtók", text: "Az ajtótípus nyitásmódjánál választható két szárny balra és jobbra csúszik, és mindkét oldalon követi az ajtó textúráját." },

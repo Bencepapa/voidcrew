@@ -93,12 +93,13 @@ export function createItemsLoot(ctx: ItemsLootContext) {
   // the loose items, by index in map.items; and what's flying (spilled
   // out of a container, or drawn in to the party's feet)
   // (`toss`: an item the party has just dropped, flying from its hands to where it lies)
-  const looseItems = new Map<number, { obj: THREE.Object3D; cell: string; taken: boolean; toss?: { start: number; from?: THREE.Vector3; rest: THREE.Vector3 } }>();
+  const looseItems = new Map<number, { obj: THREE.Object3D; cell: string; taken: boolean; home: THREE.Vector3; toss?: { start: number; from?: THREE.Vector3; rest: THREE.Vector3 } }>();
   interface Flyer {
     obj: THREE.Object3D;
     from: THREE.Vector3;
     rest: THREE.Vector3;
     start: number;
+    spillId?: number;
   }
   const flyers: Flyer[] = [];
   // (built again, in place, when the map's items change - see applyLightsRef)
@@ -125,6 +126,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
         // (one taken before this build - a deck entered again, items changed in place - is not drawn in again)
         looseItems.set(index, {
           obj,
+          home: obj.position.clone(),
           cell: cellKey(spec.cell.x, spec.cell.y),
           taken: !!lootRef.current.takenItems?.has(index),
           // (real time: the game's clock stands still while the inventory is open, which is where an item is dropped from)
@@ -149,7 +151,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
     let n = 0;
     for (const stack of event.items) {
       const template = await itemTemplate(stack.item);
-      if (!template || isDisposed()) continue;
+      if (!template || isDisposed() || !lootRef.current.spills?.includes(event)) continue;
       for (let k = 0; k < Math.min(stack.count, 3); k++, n++) {
         const obj = template.clone();
         obj.userData.item = true;
@@ -164,7 +166,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
         obj.position.copy(from);
         group.add(obj);
         // one after another, a little apart
-        flyers.push({ obj, from: from.clone(), rest, start: now + n * 60 });
+        flyers.push({ obj, from: from.clone(), rest, start: now + n * 60, spillId: event.id });
       }
     }
   }
@@ -181,7 +183,16 @@ export function createItemsLoot(ctx: ItemsLootContext) {
       spill(event).catch((err) => console.error("Spill failed:", err));
     }
     for (const [index, item] of looseItems) {
-      if (!item.taken && loot.takenItems?.has(index)) {
+      const taken = loot.takenItems?.has(index) ?? false;
+      if (item.taken && !taken) {
+        const flyer = flyers.findIndex(f => f.obj === item.obj);
+        if (flyer >= 0) flyers.splice(flyer, 1);
+        item.taken = false;
+        item.obj.position.copy(item.home);
+        item.obj.scale.setScalar(1);
+        group.add(item.obj);
+      }
+      if (!item.taken && taken) {
         // taken: drawn in from where it lies
         item.taken = true;
         flyers.push({ obj: item.obj, from: item.obj.position.clone(), rest: item.obj.position.clone(), start: now - SPILL_REST_MS });
@@ -208,6 +219,11 @@ export function createItemsLoot(ctx: ItemsLootContext) {
     const feet = new THREE.Vector3(camX, feetY + ITEM_LIFT, camZ);
     for (let i = flyers.length - 1; i >= 0; i--) {
       const f = flyers[i];
+      if (f.spillId !== undefined && !loot.spills?.some(event => event.id === f.spillId)) {
+        group.remove(f.obj);
+        flyers.splice(i, 1);
+        continue;
+      }
       const t = now - f.start;
       const obj = f.obj;
       if (t < 0) {

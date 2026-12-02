@@ -100,6 +100,8 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.play.wallBacking", "debug.blackWallPillarBacking", ["fal hátlap", "wall backing"]),
   d("debug.play.backingInspect", "debug.inspectBackingTranslucentWallsColouredPanels", ["hátlap vizsgálat", "inspect backing"]),
   d("debug.play.enemyScanner", "debug.scannerEnemyOutlinesCrewGear", ["szkenn", "scanner", "enemy outlines"]),
+  d("debug.play.restartLevel", "debug.restartLevel", ["pálya újraindítása", "restart level", "reset map"]),
+  d("debug.play.resetEditorActors", "debug.resetEditorActors", ["NPC kezdőhely", "reset editor NPCs"]),
   d("debug.play.enemiesInactive", "debug.enemiesInactive", ["ellenségek ki", "enemies off"]),
   d("debug.play.pickupMode", "pickup.mode", ["tárgyfelvétel", "pickup mode"]),
 

@@ -32,6 +32,7 @@ import { operableArea } from "./editor/operableArea";
 import { operableLink } from "./editor/operableLink";
 import { propLockInfo } from "./editor/lockEdits";
 import { keyFlags } from "./game/keys";
+import { readResetEditorActors, saveResetEditorActors } from "./editor/resetEditorActorsPreference";
 import { useGameState } from "./game/useGameState";
 import { GameViewport, DEFAULT_SETTINGS } from "./components/GameViewport";
 import { pickRender, renderDefaults } from "./game/renderLook";
@@ -160,6 +161,11 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     return query.has("map") || query.has("seed") || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
   const [editMode, setEditMode] = useState(false);
+  const [resetEditorActors, setResetEditorActors] = useState(readResetEditorActors);
+  const changeResetEditorActors = (value: boolean) => {
+    setResetEditorActors(value);
+    saveResetEditorActors(value);
+  };
   const [eventKind, setEventKind] = useState<Interaction["kind"]>("message");
   const [eventTarget, setEventTarget] = useState<InteractionTarget | null>(null);
   const [activeInteraction, setActiveInteraction] = useState<Interaction | null>(null);
@@ -225,6 +231,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     crew,
     log,
     respawn,
+    restartLevel,
+    levelRevision,
     moveForward,
     moveBackward,
     strafeLeft,
@@ -237,7 +245,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     syncPose,
     openDoorAt,
     faceActor,
-  } = useGameState(initialMap, variation, interactionBlocksMovement);
+  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors);
   // (the interface's language: everything below renders again when it changes)
   useLang();
   // The inventory (I, or the Inventory action): modal like a dialogue - the
@@ -561,6 +569,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const finePointer = useMediaQuery("(pointer: fine)");
   const free = useFreeMovement({
     enabled: !grid,
+    levelRevision,
     frozen: inLift || aim !== null || worldPaused.blocksParty,
     noclip: viewSettings.noclip,
     map,
@@ -3316,6 +3325,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               {SHOW_ACTION_MENU && actionMenu}
               <DebugPanel
                 onReleaseNotes={releaseNotes.openArchive}
+                onRestartLevel={restartLevel}
+                restartLevelDisabled={inLift || transit !== null}
+                resetEditorActors={resetEditorActors}
+                onResetEditorActorsChange={changeResetEditorActors}
                 settings={settings}
                 onChange={setSettings}
                 stats={stats}
@@ -3442,6 +3455,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
             {editMode && <button className="mb-2 w-full rounded border border-neutral-600 px-2 py-1 text-neutral-200" onClick={()=>setEditorDebug(false)}>{t("editorShell.closeDebug")} ×</button>}
             <DebugPanel
               onReleaseNotes={releaseNotes.openArchive}
+              onRestartLevel={restartLevel}
+              restartLevelDisabled={inLift || transit !== null}
+              resetEditorActors={resetEditorActors}
+              onResetEditorActorsChange={changeResetEditorActors}
               settings={settings}
               onChange={setSettings}
               stats={stats}

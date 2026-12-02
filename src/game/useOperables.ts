@@ -25,6 +25,7 @@ export interface OperableEnv {
   active: boolean;
   mapRef: MutableRefObject<GameMap>;
   mapId: string;
+  levelRevision: number;
   pos: Vec2;
   elevation: number;
   openDoorsRef: MutableRefObject<ReadonlySet<string>>;
@@ -181,10 +182,17 @@ export function useOperables(env: OperableEnv) {
     return true;
   }, [apply, context, publish]);
 
-  // the deck is entered (or the game starts / leaves the editor): the state anew, from the story flags
+  // Restore flagged sources when entering a deck, but do not replay their targets on a level restart.
+  const restoredLevel = useRef({ mapId: env.mapId, revision: env.levelRevision });
   useEffect(() => {
     const e = envRef.current;
-    if (!e.active) {
+    const previous = restoredLevel.current;
+    const restarted = previous.mapId === e.mapId && previous.revision !== e.levelRevision;
+    // Keep an editor restart pending until play resumes on this deck.
+    if (e.active || previous.mapId !== e.mapId) {
+      restoredLevel.current = { mapId: e.mapId, revision: e.levelRevision };
+    }
+    if (!e.active || restarted) {
       publish(initialOperableState());
       return;
     }
@@ -193,7 +201,7 @@ export function useOperables(env: OperableEnv) {
     apply(restored.effects, true);
     // (stepping onto a plate is looked at below, by the position)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [env.mapId, env.active]);
+  }, [env.mapId, env.active, env.levelRevision]);
 
   // the party stepped onto or off a plate or a trap cell - or an item was put down on a plate or taken off it
   useEffect(() => {
@@ -203,7 +211,7 @@ export function useOperables(env: OperableEnv) {
     publish(step.state);
     apply(step.effects);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [env.pos.x, env.pos.y, env.elevation, env.mapId, env.active, env.itemsKey]);
+  }, [env.pos.x, env.pos.y, env.elevation, env.mapId, env.active, env.itemsKey, env.levelRevision]);
 
   // momentary buttons spring back
   useEffect(() => {
@@ -237,7 +245,7 @@ export function useOperables(env: OperableEnv) {
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [env.active, env.mapId, context]);
+  }, [env.active, env.mapId, env.levelRevision, context]);
 
   return { touch };
 }

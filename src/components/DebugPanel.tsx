@@ -42,6 +42,10 @@ interface DebugPanelProps {
   // opens the map editor
   onEditMap?: () => void;
   onReleaseNotes?: () => void;
+  onRestartLevel: () => void;
+  restartLevelDisabled: boolean;
+  resetEditorActors: boolean;
+  onResetEditorActorsChange: (value: boolean) => void;
   // the deck variation being played (see variation.ts), and a new one
   seed?: number;
   onReroll?: () => void;
@@ -96,6 +100,10 @@ export function DebugPanel({
   mapId,
   onEditMap,
   onReleaseNotes,
+  onRestartLevel,
+  restartLevelDisabled,
+  resetEditorActors,
+  onResetEditorActorsChange,
   seed,
   onReroll,
   mood,
@@ -720,6 +728,14 @@ export function DebugPanel({
             <input type="checkbox" {...searchAnchor("debug.play.enemiesInactive")} checked={enemiesInactive} onChange={(e) => setEnemiesOff(e.target.checked)} />
             {t("debug.enemiesInactive")}
           </label>
+          <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+            <input type="checkbox" {...searchAnchor("debug.play.resetEditorActors")} checked={resetEditorActors} onChange={(e) => onResetEditorActorsChange(e.target.checked)} />
+            {t("debug.resetEditorActors")}
+          </label>
+          <button type="button" {...searchAnchor("debug.play.restartLevel")} onClick={onRestartLevel} disabled={restartLevelDisabled}
+            className="self-start border border-neutral-600 rounded-sm px-2 py-0.5 text-[11px] hover:bg-neutral-800 disabled:opacity-50">
+            {t("debug.restartLevel")}
+          </button>
           {select(
             t("pickup.mode"),
             <select
