@@ -15,6 +15,7 @@ import { PROP_TYPES } from "../game/props";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
 import { sharedImage } from "../render/sharedImages";
+import { textureTuning } from "../render/textureTuning";
 import { isTextureSetId } from "../render/textureSets";
 import { sharedConfigured } from "./sharedAuth";
 import { loadSharedActorsById } from "./sharedActors";
@@ -49,6 +50,7 @@ function missing(map: GameMap, extraImages: readonly string[]) {
       return prop.kind === "prism" ? [prop.texture, prop.textureB] : [prop.texture];
     },
     doorTextures: (id) => { const type = doorType(id); return type ? [type.leaf, type.frame] : []; },
+    tuning: textureTuning,
   });
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);
   const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => !asked.has(id) && !known(id));

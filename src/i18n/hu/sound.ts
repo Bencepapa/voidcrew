@@ -64,6 +64,12 @@ export const soundHu = {
   "sound.assets.title": "Hang",
   "sound.assets.category.effect": "Hangeffekt",
   "sound.assets.category.music": "Zene",
+  "sound.assets.category.footstep": "Lépéshang",
+  "sound.assets.use": "Használat",
+  "sound.assets.use.floor": "Padló",
+  "sound.assets.use.snow": "Hó",
+  "sound.assets.use.water": "Víz",
+  "sound.assets.defaultBadge": "alapértelmezett",
   // a pálya háttérzenéje (a pályabeállítások mezője és a lejátszó saját hangerője)
   "sound.mapMusic": "Zene",
   "sound.mapMusicHint": "Egy hang szól a pálya minden pontján. A pályával indul, és áttűnéssel vált, ha másik pályára lépsz.",

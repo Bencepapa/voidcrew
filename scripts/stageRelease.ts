@@ -7,6 +7,8 @@ import { WORLDS, type WorldId } from "../src/game/worlds";
 import { crewOf } from "../src/game/crew";
 import { isTestStoryFile } from "../src/story/tesztsztori-switch";
 import { releaseBuiltins } from "./releaseBuiltins";
+import { defaultFootstep } from "../src/audio/footsteps";
+import { readSoundDefinition } from "../src/audio/sharedSamples";
 import { assetKey, isDepthFile, object, releaseClosure, type Ref, type ReleaseAsset, type ReleaseMap } from "./releaseClosure";
 import { restrictReleaseRegistries } from "./releaseRegistries";
 import type { PropType } from "../src/game/props";
@@ -31,6 +33,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const remove = (file: string) => fs.rmSync(full(file), { force: true });
   const catalogFile = "src/game/sharedBuiltins.json";
   const catalog = object(json(catalogFile));
+  const textureTunings = object(json("src/render/textureTuning.json"));
   const retired = new Set(names(catalog.retiredAssets));
   const isRetired = (kind: AssetKind, id: string, owner?: WorldId) => retired.has(retiredFile({ kind, world: owner, id }));
   const builtin = await releaseBuiltins(stage);
@@ -54,6 +57,11 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const images = object(catalog.images);
   const definitions = object(catalog.definitions);
   const sounds = object(catalog.sounds);
+  const soundRows = Object.entries(sounds).flatMap(([id, entry]) => {
+    const definition = readSoundDefinition(object(entry).definition);
+    const owner = worldOf(id);
+    return definition && owner ? [{ ...definition, id, world: owner }] : [];
+  });
   const revisions = object(catalog.maps);
   const directories: Record<string, string> = { textures: "texture", decals: "decal", actors: "actorSheet", "shared-actors": "actor", "shared-sounds": "sound", models: "model" };
   const flattened: Record<string, string> = { "shared-images": "image", skies: "sky", portraits: "portrait", sounds: "sound", particles: "particle" };
@@ -138,11 +146,24 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
       add({ kind, id, data }, [file], object(catalog[kind === "shop" ? "shops" : "dialogues"])[name]);
     }
   }
+  // A texture's footstep override is a sound the package must carry (built-in tuning file, or a shared texture's meta).
+  const footstepRef = (id: string): Ref | undefined => {
+    const builtin = object(textureTunings[id]);
+    const shared = object(object(textures[id]).tuning);
+    const sound = typeof builtin.footstepSound === "string" ? builtin.footstepSound
+      : typeof shared.footstepSound === "string" ? shared.footstepSound : undefined;
+    return sound && assets.has("sound:" + sound) ? { kind: "sound", id: sound } : undefined;
+  };
   // Common renderer resources and the party are reachable from every map.
   const rootRefs: Ref[] = [
     texture("flat"), texture("trim_paint", false), texture("trim_hazard", false),
     ...crewOf(world).map(mate => ({ kind: "portrait", id: mate.id })),
   ];
+  // the shipped world's default floor, snow and water footstep sounds (the first of each use)
+  for (const use of ["floor", "snow", "water"] as const) {
+    const sound = defaultFootstep(soundRows, world, use);
+    if (sound && assets.has("sound:" + sound.id)) rootRefs.push({ kind: "sound", id: sound.id });
+  }
   const knownTextures = new Set(Object.keys(builtin.TEXTURE_SETS).filter(id => {
     const owner = assets.get("texture:" + id)?.world ?? worldOf(id);
     return !isRetired("texture", id, owner) && (!owner || owner === world);
@@ -200,9 +221,14 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     if ((type === "shop" || type === "dialogue") && !Object.hasOwn(object(catalog[type === "shop" ? "shops" : "dialogues"]), id)) continue;
     if (isRetired(type as AssetKind, id, owner)) retiredKeys.add(key);
   }
-  const candidates = [...assets.values()].filter(asset => !retiredKeys.has(assetKey(asset))).map(asset => ({
-    ...asset, paths: [...asset.files.keys()].filter(file => file.startsWith("public/")),
-  }));
+  const candidates = [...assets.values()].filter(asset => !retiredKeys.has(assetKey(asset))).map(asset => {
+    const footstep = asset.kind === "texture" ? footstepRef(asset.id) : undefined;
+    return {
+      ...asset,
+      paths: [...asset.files.keys()].filter(file => file.startsWith("public/")),
+      refs: [...(asset.refs ?? []), ...(footstep ? [footstep] : [])],
+    };
+  });
   const closure = releaseClosure({
     world, startMap: WORLDS[world].startMap, maps, assets: candidates, story: story.map(read), keepAll,
   });

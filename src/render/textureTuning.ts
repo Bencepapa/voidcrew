@@ -5,6 +5,7 @@
 
 import saved from "./textureTuning.json";
 import { bundledTextures } from "../game/sharedBuiltins";
+import { isSharedSampleId } from "../audio/sharedSamples";
 import { readReliefSeamSettings, type ReliefSeamSettings } from "../game/reliefSeamSettings";
 import { readReliefZero } from "./reliefCalibration";
 
@@ -19,6 +20,8 @@ export interface TextureTuning extends ReliefSeamSettings {
   rough?: number;
   metal?: number;
   roomReflection?: boolean;
+  // a floor texture's own footstep sound (over the world's default); a shared footstep sound id
+  footstepSound?: string;
 }
 
 export type TextureTuningTable = Record<string, TextureTuning>;
@@ -51,6 +54,7 @@ export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   const zero = readReliefZero(value?.reliefZero);
   if (zero !== undefined) clean.reliefZero = zero;
   if (typeof value?.roomReflection === "boolean") clean.roomReflection = value.roomReflection;
+  if (isSharedSampleId(value?.footstepSound)) clean.footstepSound = value.footstepSound;
   for (const key of ["normal", "relief", "rough", "metal"] as const) {
     const v = value?.[key];
     if (typeof v === "number" && Number.isFinite(v) && v !== 1) clean[key] = v;

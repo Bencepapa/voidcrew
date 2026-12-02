@@ -21,16 +21,28 @@ export function installBundledSounds() {
   }));
 }
 
+const readSharedSound = (raw: unknown, base: string) => {
+  const definition = readSoundDefinition(raw);
+  if (definition) return { ...definition, url: base + soundFile(definition) };
+};
+
 export async function loadSharedSounds(world: WorldId, init?: RequestInit, only?: ReadonlySet<string>) {
-  const definitions = await loadDefinitions(world, "sound", (raw, base) => {
-    const definition = readSoundDefinition(raw);
-    if (definition) return { ...definition, url: base + soundFile(definition) };
-  }, init, only);
+  const definitions = await loadDefinitions(world, "sound", readSharedSound, init, only);
   registerSharedSamples([...definitions].map(([id, definition]) => ({ ...definition, id, world })));
 }
 
+/** The world's footstep sounds (for the default and the snow / water choices), without the rest of the sound list. */
+export async function loadSharedFootstepSounds(world: WorldId, init?: RequestInit) {
+  const definitions = await loadDefinitions(world, "sound", readSharedSound, init);
+  registerSharedSamples([...definitions].flatMap(([id, definition]) =>
+    definition.category === "footstep" ? [{ ...definition, id, world }] : []));
+}
+
 export async function publishSharedSound(world: WorldId, id: string, definition: SoundDefinition, blob: Blob) {
-  const name = soundFile(definition);
-  const base = await publishDefinition(world, "sound", id, definition, [{ name, blob }]);
-  registerSharedSamples([{ ...definition, id, world, url: base + name }]);
+  // the first publish stamps the sound's age: the world's oldest floor footstep is the default (see audio/footsteps.ts)
+  const stamped: SoundDefinition = definition.category === "footstep" && definition.order === undefined
+    ? { ...definition, order: Date.now() } : definition;
+  const name = soundFile(stamped);
+  const base = await publishDefinition(world, "sound", id, stamped, [{ name, blob }]);
+  registerSharedSamples([{ ...stamped, id, world, url: base + name }]);
 }

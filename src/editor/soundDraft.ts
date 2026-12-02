@@ -2,7 +2,7 @@ import { SOUND_MAX_BYTES, SOUND_MIME, isSoundFormat, type SharedSample, type Sou
 import type { WorldId } from "../game/worlds";
 
 export type SoundDraft = Pick<SharedSample, "id" | "world"> & Pick<SoundDefinition, "name" | "category" | "volume" | "rate">
-  & Partial<Pick<SoundDefinition, "format" | "bytes" | "duration">> & { blob?: Blob; originalUrl?: string };
+  & Partial<Pick<SoundDefinition, "format" | "bytes" | "duration" | "use" | "order">> & { blob?: Blob; originalUrl?: string };
 
 export async function readSoundFile(file: File) {
   const format = file.name.split(".").pop()?.toLowerCase();

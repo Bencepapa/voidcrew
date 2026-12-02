@@ -1,4 +1,5 @@
-import { sharedSample, isSharedSampleId } from "../audio/sharedSamples";
+import { sharedSample } from "../audio/sharedSamples";
+import { textureTuning } from "../render/textureTuning";
 import { ACTOR_TYPES } from "../game/actors";
 import { mapSharedRefs } from "../game/mapSharedRefs";
 import { PROP_TYPES } from "../game/props";
@@ -18,8 +19,10 @@ export function missingSharedAssets(map: GameMap) {
       const door = doorType(id);
       return door ? [door.leaf, door.frame] : [];
     },
+    tuning: textureTuning,
   });
-  const sounds = new Set(map.sounds?.map(sound => sound.sample).filter(isSharedSampleId));
+  // (the map's music is checked separately, see musicProblem; the rest here, footstep overrides included)
+  const sounds = new Set([...refs.sounds].filter(id => id !== map.music?.sound));
   return [
     ...[...refs.textures].filter(id => !isTextureSetId(id)),
     ...[...refs.images].filter(id => id !== map.textures?.sky && !sharedImage(id)),
