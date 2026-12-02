@@ -15,6 +15,8 @@ import {
 } from "./dropItem";
 import { PROP_TYPES, propHeight, propPlacement } from "./props";
 import type { ShipMood } from "./variation";
+import { carryEditorActors } from "./editorActorTransition";
+import { clearLevelKeys, clearLevelLocks, levelScope, restoreCrew } from "./levelRestart";
 import { ACTOR_TYPES, SPOTTED_MS, actorAt, actorFromSpec, actorWake, createActors, faceParty, partyHitChance, scared, spawnActors as spawnFromSpecs, stepActors, type Spotted } from "./actors";
 import { onSharedActorsChanged } from "../editor/sharedActors";
 import { moodOdds } from "./variation";
@@ -166,7 +168,7 @@ function directionTo(from: Vec2, to: Vec2): Direction | undefined {
   );
 }
 
-export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }) {
+export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean) {
   // the deck as its map has it; `map` - what's played - is its variation
   // (see variation.ts), unless there's none (the editor shows everything)
   const [fullMap, setMap] = useState<GameMap>(initialMap);
@@ -180,7 +182,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const dropIdRef = useRef(0);
   // the deck and variation the party is in: what it dropped lies in this scope only (a deck visited again in the
   // same run has its drops back; another seed's variation does not)
-  const dropScope = `${variation?.seed ?? 0}|${fullMap.id}`;
+  const dropScope = levelScope(seed, fullMap.id);
+  const [levelRevision, setLevelRevision] = useState(0);
   const playedMap = useMemo(
     () =>
       variation === null
@@ -206,6 +209,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   mapRef.current = map;
   const fullMapRef = useRef(fullMap);
   fullMapRef.current = fullMap;
+  const seedRef = useRef(seed);
+  seedRef.current = seed;
   const variationRef = useRef(variation);
   variationRef.current = variation;
   // arriving in the lift, facing its door
@@ -343,6 +348,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // no moving or turning until a ladder climb or a lift ride is over, or
   // while the map loads
   const busyUntilRef = useRef(0);
+  const levelGeneration = useRef(0);
+  const afterLevelDelay = useCallback((callback: () => void, delay: number) => {
+    const generation = levelGeneration.current;
+    setTimeout(() => {
+      if (generation === levelGeneration.current) callback();
+    }, delay);
+  }, []);
   const busy = () =>
     interactionBlocksMovement.current ||
     // (a wipe from play doesn't pin the party while the editor is on: it walks about to look at the map)
@@ -500,8 +512,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const actorKey = useCallback(
     (m: GameMap, id: number) =>
       id >= SPAWN_ID
-        ? `${variationRef.current?.seed ?? 0}|${m.id}|spawn ${id}`
-        : `${variationRef.current?.seed ?? 0}|${m.id}|actor ${(fullMapRef.current.actors ?? []).indexOf(m.actors?.[id] as never)}`,
+        ? `${levelScope(seedRef.current, m.id)}|spawn ${id}`
+        : `${levelScope(seedRef.current, m.id)}|actor ${(fullMapRef.current.actors ?? []).indexOf(m.actors?.[id] as never)}`,
     [],
   );
   const updateActors = useCallback(
@@ -522,16 +534,33 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   );
   const updateActorsRef = useRef(updateActors);
   updateActorsRef.current = updateActors;
-  useEffect(() => {
+  const defaultActors = useCallback((current: GameMap) => {
     const now = gameClock.now();
-    nextArrivalRef.current = new Map();
-    updateActors(
-      createActors(map, now, alertLevelRef.current, variationRef.current === null, stanceRef.current ?? variationRef.current?.mood.robots).map((a) =>
-        killedRef.current.has(actorKey(map, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : applyFixtureModeRef.current(a),
-      ),
+    const variation = variationRef.current;
+    return createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots).map(a =>
+      killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : applyFixtureModeRef.current(a),
     );
+  }, [actorKey]);
+  const showAllActors = variation === null;
+  const restartActorLayout = useRef(false);
+  const previousActorLayout = useRef<{ map: GameMap; fullMap: GameMap; seed: number; all: boolean } | null>(null);
+  useEffect(() => {
+    const previous = previousActorLayout.current;
+    previousActorLayout.current = { map, fullMap, seed, all: showAllActors };
+    const defaults = defaultActors(map);
+    const preserve = !resetEditorActors && !restartActorLayout.current;
+    if (!showAllActors) restartActorLayout.current = false;
+    if (preserve && previous?.fullMap === fullMap && previous.seed === seed && previous.all !== showAllActors) {
+      const carried = carryEditorActors(previous.map, map, actorsRef.current, defaults, nextArrivalRef.current, showAllActors);
+      nextArrivalRef.current = carried.arrivals;
+      updateActors(carried.actors);
+      return;
+    }
+    nextArrivalRef.current.clear();
+    updateActors(defaults);
+    // Geometry edits and preference changes alone do not recreate actors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map.id, actorsKey, updateActors, actorKey]);
+  }, [map.id, actorsKey, seed, showAllActors, defaultActors, updateActors]);
   useEffect(() => onSharedActorsChanged(ids => {
     const current = mapRef.current;
     if (!current.actors?.some(spec => ids.has(spec.actor))) return;
@@ -929,13 +958,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       busyUntilRef.current = performance.now() + ms;
       pushLog(`${h.name} jacks into the lock... (-${cost} EN)`);
       raiseAlert(ALERT_NOISE.hack);
-      setTimeout(() => {
+      afterLevelDelay(() => {
         pushLog(`${h.name} cracks it: the lock clicks open.`, "success");
         done();
       }, ms);
       return true;
     },
-    [pushLog],
+    [afterLevelDelay, pushLog],
   );
   // A code lock's keypad on the screen: its code typed in opens the lock -
   // or the hacker breaks it (see enterCode, hackKeypad).
@@ -1049,9 +1078,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       busyUntilRef.current = performance.now() + FORCE_DOOR_MS;
       raiseAlert(ALERT_NOISE.force);
       pushLog(`${who.name} braces against the dead door and forces it open...`);
-      setTimeout(() => storyRef.current.open(cell), FORCE_DOOR_MS);
+      afterLevelDelay(() => storyRef.current.open(cell), FORCE_DOOR_MS);
     },
-    [pushLog, raiseAlert],
+    [afterLevelDelay, pushLog, raiseAlert],
   );
   // the lock still on a door, if any: as the ship's plan has it (off in
   // this ship, or on - with its code), until the party's opened it
@@ -1169,7 +1198,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     open: (cell) => {
       if (cellAt(mapRef.current, cell.x, cell.y) !== "door" || openDoorsRef.current.has(doorCellKey(cell))) return;
       startOpening(cell);
-      setTimeout(() => setOpeningDoor(null), DOOR_ANIM_MS);
+      afterLevelDelay(() => setOpeningDoor(null), DOOR_ANIM_MS);
     },
   };
   // the deck arrived on, then each cell stepped into
@@ -1191,6 +1220,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     active: variation !== null,
     mapRef,
     mapId: map.id,
+    levelRevision,
     pos,
     elevation,
     openDoorsRef,
@@ -1438,7 +1468,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         return;
       }
       startOpening(door);
-      setTimeout(() => {
+      afterLevelDelay(() => {
         setPos(next);
         setElevation(way.y);
         setOpeningDoor(null);
@@ -1448,7 +1478,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
     setPos(next);
     setElevation(way.y);
-  }, [pos, dir, elevation, map, pushLog, openingDoor, openDoors, startOpening, startLift, doorLock, unlockDoor]);
+  }, [pos, dir, elevation, map, pushLog, openingDoor, openDoors, startOpening, startLift, doorLock, unlockDoor, afterLevelDelay]);
 
   const moveForward = useCallback(() => step(dir), [step, dir]);
   const moveBackward = useCallback(() => step(behindOf(dir)), [step, dir]);
@@ -1463,11 +1493,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // some out); and the spills the view shows
   const inventory = useInventory();
   const haul = useMemo(() => haulOf(inventory), [inventory]);
-  const [spills, setSpills] = useState<LootSpill[]>([]);
+  const [scopedSpills, setSpills] = useState<(LootSpill & { scope: string })[]>([]);
+  const spills = useMemo(() => scopedSpills.filter(spill => spill.scope === dropScope), [scopedSpills, dropScope]);
   const spillIdRef = useRef(0);
   const lootKey = useCallback(
-    (kind: "prop" | "item", index: number) => `${variation?.seed ?? 0}|${fullMap.id}|${kind === "item" ? "item " : ""}${index}`,
-    [variation, fullMap.id],
+    (kind: "prop" | "item", index: number) => `${dropScope}|${kind === "item" ? "item " : ""}${index}`,
+    [dropScope],
   );
   // what marks a loose item taken: its place in the deck's full map - or, for one the party dropped, its drop
   const itemKey = useCallback(
@@ -1768,7 +1799,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const stacks = [...parts].map(([item, count]) => ({ item, count }));
       pushLog(stacks.length ? `You salvage ${stacksText(stacks)} from the wreck.` : "You search the wreck: nothing worth taking.", stacks.length ? "success" : "warn");
       addToHaul(stacks);
-      setSpills((prev) => [...prev.slice(-8), ...wreckSpills]);
+      setSpills((prev) => [...prev.slice(-8), ...wreckSpills.map(spill => ({ ...spill, scope: dropScope }))]);
       setLooted((prev) => new Set([...prev, ...wrecks.map((a) => `${actorKey(map, a.id)} wreck`)]));
       if (!containers.length) return;
     }
@@ -1821,10 +1852,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     } else {
       pushLog(`You take ${stacksText(stacks)} from ${what}.`, "success");
       addToHaul(stacks);
-      setSpills((prev) => [...prev.slice(-8), ...newSpills]);
+      setSpills((prev) => [...prev.slice(-8), ...newSpills.map(spill => ({ ...spill, scope: dropScope }))]);
     }
     setLooted((prev) => new Set([...prev, ...keys]));
-  }, [map, pos, dir, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, doorLock, openLock, raiseFlag, lockGate]);
+  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, doorLock, openLock, raiseFlag, lockGate]);
 
   // The breaker: the ship's power back on (if it's down)
   const throwBreaker = () => {
@@ -1960,6 +1991,60 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setAlertShown(0);
     setCrew(crewOf(mapRef.current.world));
   }, []);
+  const restartLevel = useCallback(() => {
+    if (inLift || transitBusyRef.current) return;
+    const current = mapRef.current;
+    const scope = levelScope(seedRef.current, current.id);
+
+    levelGeneration.current++;
+    busyUntilRef.current = 0;
+    closeTimers.current.forEach(timer => clearTimeout(timer));
+    closeTimers.current.clear();
+    endAim();
+    closeKeypad();
+    closeTerminal();
+    setOpeningDoor(null);
+    openDoorsRef.current = new Set();
+    setOpenDoors(openDoorsRef.current);
+    flagsRef.current = clearLevelLocks(flagsRef.current, current.id);
+    setFlags(flagsRef.current);
+
+    killedRef.current = clearLevelKeys(killedRef.current, scope);
+    setKills(killedRef.current.size);
+    setLooted(previous => clearLevelKeys(previous, scope));
+    revealedItemsRef.current = clearLevelKeys(revealedItemsRef.current, scope);
+    setDrops(previous => previous.filter(drop => drop.scope !== scope));
+    setSpills(previous => previous.filter(spill => spill.scope !== scope));
+
+    wipedRef.current = null;
+    setWipedAt(null);
+    setHurtAt(0);
+    crewRef.current = restoreCrew(crewRef.current);
+    setCrew(crewRef.current);
+    setReadyAt({});
+    alertRef.current = 0;
+    alertLevelRef.current = 0;
+    alertShownRef.current = 0;
+    setAlertShown(0);
+    stanceRef.current = null;
+    lastHuntRef.current = 0;
+    nextArrivalRef.current.clear();
+    restartActorLayout.current = editingRef.current;
+    updateActors(defaultActors(current));
+
+    const { cell, facing } = current.start;
+    const height = floorHeight(current, cell.x, cell.y);
+    prevPosRef.current = cell;
+    posRef.current = cell;
+    elevationRef.current = height;
+    setPos(cell);
+    setDir(facing);
+    setElevation(height);
+    setQuietLink(`${current.id}:${cell.x},${cell.y}`);
+    setRunStart(gameClock.now());
+    setRunEnd(null);
+    setLevelRevision(revision => revision + 1);
+  }, [inLift, endAim, closeKeypad, closeTerminal, defaultActors, updateActors]);
   // standing on a way out says so
   const exitHere = (map.exits ?? []).find((e) => e.cell.x === pos.x && e.cell.y === pos.y);
   const exitName = exitHere && !exitHere.to ? (exitHere.name ?? "An airlock") : null;
@@ -2053,9 +2138,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         return;
       }
       startOpening(cell);
-      setTimeout(() => setOpeningDoor(null), DOOR_ANIM_MS);
+      afterLevelDelay(() => setOpeningDoor(null), DOOR_ANIM_MS);
     },
-    [openingDoor, openDoors, startOpening, doorLock, unlockDoor],
+    [openingDoor, openDoors, startOpening, doorLock, unlockDoor, afterLevelDelay],
   );
 
   // dev-only: jump anywhere from the console, e.g. __voidcrewTeleport(6, 3, "S")
@@ -2157,6 +2242,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     log,
     moveForward,
     respawn,
+    restartLevel,
+    levelRevision,
     moveBackward,
     strafeLeft,
     strafeRight,

@@ -188,6 +188,8 @@ export const debugHu = {
   "debug.smokeBumpsIntoWallsFloorsCeilings": "Füst ütközése fallal, padlóval és plafonnal",
   "debug.smokeBumpsIntoProps": "Füst ütközése tárgyakkal",
   "debug.robotsPushSmokeAside": "A robotok félretolják a füstöt",
+  "debug.restartLevel": "Pálya újraindítása",
+  "debug.resetEditorActors": "Szerkesztőbe lépéskor NPC-k a kezdőhelyre",
   "debug.playTesting": "Játék és tesztelés",
   "debug.autoLoadShared": "A legfrissebb megosztott tartalom automatikus betöltése",
   "debug.gridMovementOffFreeJoysticks": "Rácsmozgás (ki: szabad, botkormány)",

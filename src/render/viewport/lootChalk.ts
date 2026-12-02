@@ -57,7 +57,17 @@ export function createLootChalk(deps: {
     chalked.set(mat, material);
     return material;
   }
+  const removeMark = new Map<number, () => void>();
   function markLooted(looted: ReadonlySet<number> | undefined) {
+    for (const [index, restore] of removeMark) {
+      if (!markedProps.has(index)) {
+        removeMark.delete(index);
+      } else if (!looted?.has(index)) {
+        restore();
+        removeMark.delete(index);
+        markedProps.delete(index);
+      }
+    }
     for (const index of looted ?? []) {
       if (markedProps.has(index)) continue;
       const obj = propObjects.get(index);
@@ -76,18 +86,29 @@ export function createLootChalk(deps: {
       if (!ready) continue;
       markedProps.add(index);
       for (const { mesh, mats, chalk } of faces) mesh.material = [chalk, ...mats.slice(1)];
-      if (PROP_TYPES[spec.prop].kind === "box") {
-        // the lid (the box's last face - see buildPropTemplate) lifted a
-        // little and askew
-        const lid = obj.children[obj.children.length - 1];
+      // The box's last face is the lid (see buildPropTemplate).
+      const lid = PROP_TYPES[spec.prop].kind === "box" ? obj.children.at(-1) : undefined;
+      const lidPosition = lid?.position.clone();
+      const lidRotation = lid?.rotation.x ?? 0;
+      if (lid) {
         lid.position.y += 0.03;
         lid.position.z -= 0.02;
         lid.rotation.x += 0.12;
         if (!obj.matrixAutoUpdate) updateStaticPropTransforms(lid);
       }
+      removeMark.set(index, () => {
+        for (const { mesh, mats, chalk } of faces) {
+          if (Array.isArray(mesh.material) && mesh.material[0] === chalk) mesh.material = mats;
+        }
+        if (lid && lidPosition) {
+          lid.position.copy(lidPosition);
+          lid.rotation.x = lidRotation;
+          if (!obj.matrixAutoUpdate) updateStaticPropTransforms(lid);
+        }
+      });
     }
   }
 
   // The viewport owns the registered materials and kit textures.
-  return { markLooted, dispose: () => chalked.clear() };
+  return { markLooted, dispose: () => { chalked.clear(); removeMark.clear(); } };
 }

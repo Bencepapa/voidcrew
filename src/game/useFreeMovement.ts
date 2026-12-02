@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { nearestDirection, poseCell, stepFreePose, yawOf } from "./freeMovement";
 import type { FreeInput, FreePose } from "./freeMovement";
 import { keysFor } from "./controls";
@@ -8,6 +8,7 @@ import type { Direction, GameMap, Vec2 } from "./types";
 
 interface FreeMovementOptions {
   enabled: boolean;
+  levelRevision: number;
   // no moving or turning (riding a lift)
   frozen: boolean;
   // testing: no collisions, no falling (see stepFreePose)
@@ -50,12 +51,13 @@ export function useFreeMovement(opts: FreeMovementOptions) {
 
   // entering free mode starts from where the grid movement left the player,
   // and a new map (a lift ride) from where the game state put them in it
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
+    pendingYawRef.current = 0;
     const { pos, dir, elevation } = latest.current;
     poseRef.current = gridPose(pos, dir, elevation);
     lastSyncRef.current = "";
-  }, [enabled, opts.map]);
+  }, [enabled, opts.map, opts.levelRevision]);
 
   useEffect(() => {
     if (!enabled) return;

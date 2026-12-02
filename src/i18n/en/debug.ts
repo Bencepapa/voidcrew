@@ -188,6 +188,8 @@ export const debugEn = {
   "debug.smokeBumpsIntoWallsFloorsCeilings": "Smoke bumps into walls, floors, ceilings",
   "debug.smokeBumpsIntoProps": "Smoke bumps into props",
   "debug.robotsPushSmokeAside": "Robots push smoke aside",
+  "debug.restartLevel": "Restart level",
+  "debug.resetEditorActors": "Reset NPCs to starting positions when entering the editor",
   "debug.playTesting": "Play & testing",
   "debug.autoLoadShared": "Load the latest shared content automatically",
   "debug.gridMovementOffFreeJoysticks": "Grid movement (off: free, joysticks)",
