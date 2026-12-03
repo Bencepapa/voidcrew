@@ -4,8 +4,9 @@ import type { GameMap, Vec2 } from "../game/types";
 import { sharedImage } from "../render/sharedImages";
 import { t, type Key } from "../i18n";
 import { isTextEntry } from "../keyboardFocus";
+import { isSearchControl } from "../search/searchKeyboard";
 import { clipSkipped, collectArea, clipThings, knownDecalSize, loadClip, orientClip, pasteArea, rememberDecalSize, saveClip, type AreaClip } from "./areaClipboard";
-import type { Rect } from "./mapEdits";
+import { cellKey } from "./cellSet";
 
 // The editor's side of the area clipboard (see areaClipboard.ts for what is copied and how): Ctrl+C on the big
 // minimap's block of cells copies it, Ctrl+V starts pasting - the area's outline follows the pointer over the
@@ -17,8 +18,7 @@ export interface AreaClipboardParams {
   editMode: boolean;
   // the map being edited (a paste into another map takes the clipboard along: it is kept in the browser's storage)
   mapId: string;
-  // the minimap's block of cells, if one is selected
-  selection: Rect | null;
+  selection: readonly Vec2[];
   getFile: () => MapFile | null;
   // an edit of the map (mapStore.applyEdit for this map); the new map goes to `applied`
   edit: (change: (file: MapFile) => MapFile) => { map: GameMap } | { error: string };
@@ -27,12 +27,9 @@ export interface AreaClipboardParams {
 }
 
 export interface AreaGhost {
-  w: number;
-  h: number;
   // the cell under the pointer: where its top-left corner is
   at: Vec2;
-  // the area's cells as it will be put down, turned and mirrored (W wall, . floor, D door)
-  layout: string[];
+  clip: AreaClip;
 }
 
 // the pictures' sizes, found as the copy is made (a floor decal turns about its picture's middle)
@@ -69,6 +66,7 @@ export function useAreaClipboard(params: AreaClipboardParams) {
   live.current = { params, clip, oriented, pasting, turns, flip, hover };
   // which of the two clipboards - this one or the single selected thing's (App.tsx) - was filled last
   const latest = useRef<"area" | "single">("area");
+  const copyRequest = useRef(0);
 
   const cancel = useCallback((silent = false) => {
     if (!live.current.pasting) return;
@@ -78,15 +76,17 @@ export function useAreaClipboard(params: AreaClipboardParams) {
   }, []);
 
   const copy = useCallback(async () => {
-    const { selection } = live.current.params;
-    if (!selection) return;
-    const first = live.current.params.getFile();
-    if (!first) return;
-    const names = [...new Set((first.decals ?? []).filter((d) => d.x >= selection.x0 && d.x <= selection.x1 && d.y >= selection.y0 && d.y <= selection.y1).map((d) => d.decal))];
+    const { selection, getFile, mapId } = live.current.params;
+    if (!selection.length) return;
+    const file = getFile();
+    if (!file) return;
+    const request = ++copyRequest.current;
+    const keys = new Set(selection.map(cellKey));
+    const names = [...new Set((file.decals ?? []).filter((d) => keys.has(cellKey(d))).map((d) => d.decal))];
     await loadDecalSizes(names);
     const { params: now } = live.current;
-    const file = now.getFile();
-    const made = file && collectArea(file, selection, { source: now.mapId, decalSize: knownDecalSize });
+    if (request !== copyRequest.current || !now.editMode || now.mapId !== mapId) return;
+    const made = collectArea(file, selection, { source: mapId, decalSize: knownDecalSize });
     if (!made) {
       now.log(t("area.outside"), "error");
       return;
@@ -152,7 +152,7 @@ export function useAreaClipboard(params: AreaClipboardParams) {
   useEffect(() => {
     if (!params.editMode) return;
     const onKey = (e: KeyboardEvent) => {
-      if (isTextEntry(e.target)) return;
+      if (isTextEntry(e.target) || isSearchControl(e.target)) return;
       const { params: now, clip: current, pasting: active, hover: at } = live.current;
       const key = e.key.toLowerCase();
       const own = () => {
@@ -162,7 +162,7 @@ export function useAreaClipboard(params: AreaClipboardParams) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "c" || key === "v")) {
         if (key === "c") {
           // (a block of cells is selected: the area, else it is the single selected thing's copy - App.tsx)
-          if (now.selection) {
+          if (now.selection.length) {
             own();
             void copy();
           }
@@ -194,7 +194,8 @@ export function useAreaClipboard(params: AreaClipboardParams) {
   // leaving the editor or the map ends the paste (the clipboard stays: another map can paste it)
   useEffect(() => cancel(true), [params.editMode, params.mapId, cancel]);
 
-  const ghost: AreaGhost | null = pasting && oriented && hover ? { w: oriented.w, h: oriented.h, at: hover, layout: oriented.layout } : null;
+  const ghost = useMemo<AreaGhost | null>(() =>
+    pasting && oriented && hover ? { at: hover, clip: oriented } : null, [pasting, oriented, hover]);
   return {
     clip,
     pasting,
@@ -210,6 +211,7 @@ export function useAreaClipboard(params: AreaClipboardParams) {
     onHover,
     // the single-thing copy (Ctrl+C on a selected prop, light...) was made: Ctrl+V pastes that now
     noteSingleCopy: () => {
+      copyRequest.current++;
       latest.current = "single";
     },
     latestIsArea: () => latest.current === "area",

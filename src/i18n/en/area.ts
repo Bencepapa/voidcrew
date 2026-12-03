@@ -1,5 +1,15 @@
 // Copying and pasting an area of the map (see docs/szerkeszto-masolas-beillesztes.md, editor/areaClipboard.ts)
 export const areaEn = {
+  "area.selectionMode": "Selection mode",
+  "area.mode.entities": "Entities",
+  "area.mode.area": "Area",
+  "area.entityCount": "Selected entities: {count}",
+  "area.cellCount": "Selected cells: {count}",
+  "area.gestures.entities": "Drag to select entities, Ctrl+click to toggle a cell's entities, or press Delete to remove the selection.",
+  "area.gestures.area": "Drag to select cells, Ctrl+click to toggle a cell, or Ctrl+drag to add cells.",
+  "area.clear": "Clear contents",
+  "area.clearTitle": "Remove placed contents and sound-zone cells from the selected cells",
+  "area.cleared": "Cleared contents from {count} cells.",
   "area.group": "Copy / paste an area",
   "area.copy": "Copy",
   "area.copyTitle": "Copy everything in the selected block of cells (Ctrl+C)",

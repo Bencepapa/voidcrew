@@ -6,6 +6,7 @@ import { removeInWall, removeDuplicates } from "./editor/validate";
 import { EditorStatusBar } from "./editor/EditorStatusBar";
 import { AreaClipButtons } from "./editor/AreaClipButtons";
 import { useAreaClipboard } from "./editor/useAreaClipboard";
+import { useMultiSelection } from "./editor/useMultiSelection";
 import { useMapDrafts } from "./editor/DraftNotice";
 import { editorPerformanceEnabled, markEditorPerformance, startEditorPerformance } from "./editor/editPerformance";
 import { FloatToolbar } from "./editor/FloatToolbar";
@@ -91,7 +92,7 @@ import { MAPS, START_MAP } from "./game/map";
 import { updateMapUrl } from "./editor/mapUrl";
 import { WORLDS, assetInWorld, setActiveWorld } from "./game/worlds";
 import type { GameMap, Linked } from "./game/types";
-import { blankMap, resizeMap, addDecal, removeDecal, updateDecal, addLight, addProp, anchorAt, dig, fill, paintTexture, removeLight, removeProp, removePropIndex, updateProp, setHeight, toggleBridge, toggleDoor, toggleLadder, updateDoor, addActor, removeActor, updateActor, updateLight, addChanceWall, removeChanceWall, updateChanceWall, addItem, removeItem, updateItem, updateExit, toggleExit, toggleStairs, updateStairs, toggleRestricted, addSmoke, removeSmoke, updateSmoke, addSound, removeSound, updateSound, setStart, digCells, fillCells, rectCells } from "./editor/mapEdits";
+import { blankMap, resizeMap, addDecal, removeDecal, updateDecal, addLight, addProp, anchorAt, dig, fill, paintTexture, removeLight, removeProp, removePropIndex, updateProp, setHeight, toggleBridge, toggleDoor, toggleLadder, updateDoor, addActor, removeActor, updateActor, updateLight, addChanceWall, removeChanceWall, updateChanceWall, addItem, removeItem, updateItem, updateExit, toggleExit, toggleStairs, updateStairs, toggleRestricted, addSmoke, removeSmoke, updateSmoke, addSound, removeSound, updateSound, setStart, clearCells, digCells, fillCells } from "./editor/mapEdits";
 import { PROP_TYPES, flamePosition, isSharedPropId, propBlocks, propPlacement, propRetexturable } from "./game/props";
 import { MIN_HEADROOM } from "./game/heights";
 import type { ActorInfo, DecalChoice, DecalInfo, DoorInfo, LightInfo, LightPlace, MapLook, PropInfo, ItemInfo, SmokeInfo, SoundInfo } from "./editor/EditorBar";
@@ -108,7 +109,7 @@ import { DOOR_EDGE_OFFSET, cellAt, ceilingHeight, doorAt, doorFacingAt, floorHei
 import type { Direction, MapLight, PropAnchor, PropSpec, Vec2 } from "./game/types";
 import { DIR_VECTOR, behindOf, rightOf } from "./game/movement";
 import { fireLightColor, generateLights, ownCeilingLight } from "./game/lights";
-import type { EditSurface, EditTool, Rect, TextureLayer } from "./editor/mapEdits";
+import type { EditSurface, EditTool, TextureLayer } from "./editor/mapEdits";
 import { paintFace } from "./editor/mapEdits";
 import { FpsCounter } from "./components/RenderExperimentControls";
 import { doorTextureIds } from "./game/doorTextures";
@@ -1205,6 +1206,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       else areaClip.place(target.cell);
       return;
     }
+    multiSelection.clearGroup();
     if (operableLinkClick(target, alt)) return;
     let result: ReturnType<typeof applyEdit> | null = null;
     if (!(["dig", "fill", "height", "texture"] as EditTool[]).includes(editTool) && target.cell) lastTouched.current = { x: target.cell.x, y: target.cell.y };
@@ -1632,9 +1634,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const minimapCell = useRef(onMinimapCell);
   minimapCell.current = onMinimapCell;
   const [miniZoom, setMiniZoom] = useState(false);
-  const [miniSel, setMiniSel] = useState<Rect | null>(null);
-  // (the operable props' panel can take the selected block as an area target)
-  useEffect(() => operableArea.set(editMode && miniZoom ? miniSel : null), [editMode, miniZoom, miniSel]);
+  const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<string>>(() => new Set());
+  const [lockedLayers, setLockedLayers] = useState<ReadonlySet<string>>(() => new Set());
   // (the minimap block folds away to give the asset tree the column's height)
   const [minimapCollapsed, setMinimapCollapsed] = useState(() => {
     try {
@@ -1659,10 +1660,28 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     setEdits(n=>n+1);
   };
   const zoomed = editMode && miniZoom && !compact;
+  const multiSelection = useMultiSelection({
+    active: zoomed,
+    map,
+    hiddenLayers,
+    lockedLayers,
+    getFile: () => mapFile(map.id),
+    isPasting: (): boolean => areaClip.pasting,
+    onGroupSelected: () => selectOnly(null),
+    edit: (change) => {
+      const result = applyEdit(map.id, change);
+      if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
+      else replaceMap(result.map);
+      setEdits((n) => n + 1);
+    },
+  });
+  // The operable and acoustic block controls accept rectangles.
+  const miniBlock = multiSelection.rectangle;
+  useEffect(() => operableArea.set(miniBlock), [miniBlock]);
   // The sound zones: Shift+click a room on the minimap picks it, the map settings' panel makes a zone of the pick
   const acoustics = useAcousticsEditor({
     map,
-    block: zoomed ? miniSel : null,
+    block: miniBlock,
     edit: (change, merge) => {
       const result = applyEdit(map.id, change, merge);
       if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
@@ -1675,7 +1694,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const areaClip = useAreaClipboard({
     editMode,
     mapId: map.id,
-    selection: zoomed ? miniSel : null,
+    selection: multiSelection.cells,
     getFile: () => mapFile(map.id),
     edit: (change) => applyEdit(map.id, change),
     applied: (next) => {
@@ -1685,8 +1704,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     log: (text, kind) => pushLog(text, kind),
   });
   const editArea =(message: Key, change: (file: NonNullable<ReturnType<typeof mapFile>>, cells: Vec2[]) => NonNullable<ReturnType<typeof mapFile>>) => {
-    if (!miniSel) return;
-    const cells = rectCells(miniSel).filter((c) => c.x < map.width && c.y < map.height);
+    const cells = multiSelection.cells;
+    if (!cells.length) return;
     const result = applyEdit(map.id, (file) => change(file, cells));
     if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
     else {
@@ -1697,6 +1716,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   };
   const openCells = (cells: Vec2[]) => cells.filter((c) => cellAt(map, c.x, c.y) !== "wall");
   const areaDig = () => editArea("app.areaDig", (file, cells) => digCells(file, cells));
+  const areaClear = () => editArea("area.cleared", clearCells);
   const areaFill = () =>
     editArea("app.areaFill", (file, cells) =>
       fillCells(
@@ -1721,17 +1741,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       for (const c of openCells(cells)) paintTexture(file, layer, c, paint[surface]);
       return file;
     });
-  // Escape lets go of the selection
-  useEffect(() => {
-    if (!miniSel) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMiniSel(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [miniSel]);
-  // layers hidden from the view while editing (NPCs, particles, props, decals, items)
-  const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<string>>(() => new Set());
   const toggleLayer = (layer: string) =>
     setHiddenLayers((prev) => {
       const next = new Set(prev);
@@ -1739,7 +1748,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       return next;
     });
   // layers locked from picking and editing in the view (they stay visible)
-  const [lockedLayers, setLockedLayers] = useState<ReadonlySet<string>>(() => new Set());
   const toggleLayerLock = (layer: string) =>
     setLockedLayers((prev) => {
       const next = new Set(prev);
@@ -2606,6 +2614,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // Choosing a tool lets go of what was selected (a light or a prop left selected while other kinds
   // of thing are picked is just in the way): the inspector then shows the new thing's settings.
   const chooseTool = (tool: EditTool) => {
+    multiSelection.clearGroup();
     setEventTarget(null);
     setSelectedProp(null);
     setSelectedDecal(null);
@@ -3299,7 +3308,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         editMode
           ? {
               hiddenCategories: hiddenLayers,
-              onMarker: (category,index) => {
+              onMarker: areaClip.pasting ? undefined : (category,index) => {
+                multiSelection.clearGroup();
                 switch(category){
                   case "prop":setEditTool("prop");setSelectedProp(index);break;
                   case "npc":setEditTool("robot");setSelectedActor(index);break;
@@ -3317,10 +3327,15 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               zoomed,
               onZoom: () => {
                 setMiniZoom((z) => !z);
-                setMiniSel(null);
+                multiSelection.clear();
               },
-              selection: zoomed ? miniSel : null,
-              onSelect: zoomed && !areaClip.pasting ? setMiniSel : undefined,
+              selection: zoomed ? {
+                mode: multiSelection.mode,
+                cells: multiSelection.mode === "area" ? multiSelection.cells : multiSelection.entityCells,
+                count: multiSelection.count,
+                onMode: multiSelection.changeMode,
+              } : undefined,
+              onSelect: zoomed && !areaClip.pasting ? multiSelection.onSelect : undefined,
               paste: areaClip.ghost,
               onHover: areaClip.onHover,
               zones: acoustics.minimap,
@@ -3431,16 +3446,17 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           )}
           {zoomed ? (
             <div className="shrink-0 border border-green-800 bg-black/60 p-2 text-[10px] font-mono text-neutral-200 flex flex-wrap items-center gap-1">
-              {miniSel ? (
+              {multiSelection.cells.length ? (
                 (() => {
                   const btn = "border border-neutral-600 rounded-sm px-2 py-0.5 hover:bg-neutral-800";
                   return (
                     <>
                       <span className="text-amber-200">
-                        {t("app.block", { w: miniSel.x1 - miniSel.x0 + 1, h: miniSel.y1 - miniSel.y0 + 1 })}
+                        {t("area.cellCount", { count: multiSelection.cells.length })}
                       </span>
                       <button className={btn} onClick={areaDig} title={t("app.digTitle")}>{t("app.dig")}</button>
                       <button className={btn} onClick={areaFill} title={t("app.fillTitle")}>{t("app.fill")}</button>
+                      <button className={btn} onClick={areaClear} title={t("area.clearTitle")}>{t("area.clear")}</button>
                       <span className="text-neutral-400">{t("app.floor")}</span>
                       <button className={btn} onClick={() => areaHeight("floor", 0.25)} title={t("app.raiseFloor")}>▲</button>
                       <button className={btn} onClick={() => areaHeight("floor", -0.25)} title={t("app.lowerFloor")}>▼</button>
@@ -3455,13 +3471,13 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
                         </button>
                       ))}
                       <AreaClipButtons area={areaClip} canCopy className={btn} />
-                      <button className={`${btn} ml-auto`} onClick={() => setMiniSel(null)} title={t("app.release")}>✕</button>
+                      <button className={`${btn} ml-auto`} onClick={multiSelection.clear} title={t("app.release")}>✕</button>
                     </>
                   );
                 })()
               ) : (
                 <>
-                  <span className="text-neutral-400">{t("app.blockHint")}</span>
+                  <span className="text-neutral-400">{t(`area.gestures.${multiSelection.mode}`)}</span>
                   <AreaClipButtons area={areaClip} canCopy={false} className="border border-neutral-600 rounded-sm px-2 py-0.5 hover:bg-neutral-800" />
                 </>
               )}
@@ -3492,7 +3508,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           {SHOW_ACTION_MENU && actionMenu}
           {/* the map editor's tools dock here while editing (see EditorBar) */}
           {editMode && <section className="flex min-h-0 flex-1 flex-col rounded border border-neutral-700 bg-neutral-900 p-2 text-neutral-200"><strong className="mb-2 text-xs">{t("editorShell.properties")}</strong><div ref={setEditDock} className="min-h-0 flex-1 overflow-auto"/>
-              <MapProblems map={map} skyLoaded={skyLoaded} onFix={repairProblems} onGoto={cell=>{setMiniZoom(true);setMiniSel({x0:cell.x,y0:cell.y,x1:cell.x,y1:cell.y});}}/>
+              <MapProblems map={map} skyLoaded={skyLoaded} onFix={repairProblems} onGoto={cell=>{setMiniZoom(true);multiSelection.focusCell(cell);}}/>
             </section>}
           {(!editMode || editorDebug) && <div className={editMode ? "absolute right-2 top-2 bottom-2 z-50 w-[min(26rem,96vw)] overflow-auto border border-neutral-500 bg-neutral-950 p-2 shadow-xl" : "flex-1 min-h-0"}>
             {editMode && <button className="mb-2 w-full rounded border border-neutral-600 px-2 py-1 text-neutral-200" onClick={()=>setEditorDebug(false)}>{t("editorShell.closeDebug")} ×</button>}
