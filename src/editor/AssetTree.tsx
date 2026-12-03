@@ -129,7 +129,10 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     const id = p.searchRequest?.id;
     if (!id) return;
     search("");
-    const group = assetToolGroup(id);
+    const tree = p.searchRequest?.tree;
+    const group = tree?.group ?? assetToolGroup(id);
+    if (tree?.group === "texture" && (tree.tab === "wall" || tree.tab === "floor" || tree.tab === "ceiling")) setSurface(tree.tab);
+    if (tree?.group === "prop" && tree.tab) setPropTab(tree.tab);
     setPanelOpen(true);
     if (group) setOpenGroup(group);
   }, [p.searchRequest]);
@@ -224,6 +227,13 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {id:"events",label:t("events.group"),entries:events,bare:true}
   ];
   const term=query.trim().toLocaleLowerCase();
+  function entryAnchor(group: string, entry: string) {
+    const request = p.searchRequest;
+    if (request?.tree?.group === group && request.tree.entry === entry) {
+      return { ...searchAnchor(request.id), "data-search-pick": true };
+    }
+    return TOOL_ANCHOR[`${group}|${entry}`] ?? {};
+  }
   return <aside data-tone="green" style={{...neutralStyle, ...toneStyle("green")}} className="voidcrew-editor-controls flex h-full min-h-0 flex-col overflow-hidden bg-neutral-900 text-[11px] text-neutral-200" aria-label={t("assetTree.title")} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} onClick={e=>(e.target as HTMLElement).closest<HTMLElement>("button, summary")?.blur()}>
     <button type="button" className="tone-head flex shrink-0 items-center gap-2 p-2 text-left" aria-expanded={panelOpen} onClick={() => setPanelOpen(open => !open)}><Shapes size={14} aria-hidden="true"/>{t("assetTree.title")}</button>
     {panelOpen&&
@@ -255,7 +265,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
             }}/>
           </div>}
           {group.id === "decal" && decalUploadError && <p role="alert" className="p-1 text-red-300">{decalUploadError}</p>}
-          {entries.map(e=><button key={e.id} type="button" {...(TOOL_ANCHOR[`${group.id}|${e.id}`] ?? {})} title={e.id.includes("_shared_") ? e.label : `${e.label} (${e.id})`} aria-pressed={p.tool===(e.tool??group.id)&&!!e.active} className="flex w-full items-center gap-1 border border-transparent p-1 text-left hover:bg-neutral-800 aria-pressed:border-amber-400" onClick={event=>{setOpenGroup(group.id);search("");e.pick(event.currentTarget);}} onDoubleClick={()=>{if(e.manager)openAssetManager(e.manager,e.managerId??e.id);}}>
+          {entries.map(e=><button key={e.id} type="button" {...entryAnchor(group.id, e.id)} title={e.id.includes("_shared_") ? e.label : `${e.label} (${e.id})`} aria-pressed={p.tool===(e.tool??group.id)&&!!e.active} className="flex w-full items-center gap-1 border border-transparent p-1 text-left hover:bg-neutral-800 aria-pressed:border-amber-400" onClick={event=>{setOpenGroup(group.id);search("");e.pick(event.currentTarget);}} onDoubleClick={()=>{if(e.manager)openAssetManager(e.manager,e.managerId??e.id);}}>
             {e.actor?<ActorThumb type={e.actor} className="block h-12 w-12 shrink-0"/>:(e.image||e.style||e.icon)&&<span className="flex h-12 w-12 shrink-0 items-center justify-center bg-contain bg-center bg-no-repeat" style={{...e.style,imageRendering:"auto"}}>{e.icon}{e.image&&<Thumb src={e.image} className="h-full w-full object-contain"/>}</span>}<span className="min-w-0 break-words">{e.label}</span>
           </button>)}
           {!entries.length&&<p className="p-1 text-neutral-500">{t("assetTree.empty")}</p>}

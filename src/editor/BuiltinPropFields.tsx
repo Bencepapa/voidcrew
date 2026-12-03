@@ -6,6 +6,7 @@ import { defaultPropShadow } from "../game/propShadow";
 import { PROP_TYPES } from "../game/props";
 import { assetInWorld, assetWorld } from "../game/worlds";
 import { t, type Key } from "../i18n";
+import { searchAnchor } from "../search/searchAnchor";
 import { isTextureSetId, TEXTURE_SETS } from "../render/textureSets";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinPropDraft, newBuiltinPropDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
@@ -13,6 +14,20 @@ import { propTextures } from "./sharedProps";
 import { errorText } from "./TexturePanel";
 
 const field = "min-w-0 rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5";
+const sizeAnchors = {
+  0: searchAnchor("assetManager.prop.width"),
+  1: searchAnchor("assetManager.prop.height"),
+  2: searchAnchor("assetManager.prop.depth"),
+};
+const numberAnchors = {
+  elevation: searchAnchor("assetManager.prop.elevation"),
+  relief: searchAnchor("assetManager.prop.relief"),
+  shadow: searchAnchor("assetManager.prop.shadow"),
+};
+const booleanAnchors = {
+  blocks: searchAnchor("assetManager.prop.blocks"),
+  wall: searchAnchor("assetManager.prop.wall"),
+};
 const textureLabels = {
   texture: "assetManager.builtin.propTexture", textureB: "assetManager.builtin.propTextureB", side: "assetManager.builtin.propSide",
   top: "editorShell.propEditor.topView", views: "assetManager.builtin.propViews", door: "assetManager.doorType.leaf",
@@ -42,7 +57,7 @@ export function BuiltinPropFields({ id, label, openBoxes }: { id: string; label:
     <BuiltinDefinitionActions kind="props" id={id} name={label} valid={fields.name === undefined || !!fields.name.trim()} onBusy={setBusy}/>
     <fieldset disabled={busy || draft?.restore} className="grid gap-2">
       <label className="grid gap-1">{t("assetManager.nameLabel")}
-        <input className={field} maxLength={100} value={fields.name ?? ""} placeholder={label}
+        <input {...searchAnchor("assetManager.prop.name")} className={field} maxLength={100} value={fields.name ?? ""} placeholder={label}
           onChange={event => change({ name: event.target.value || undefined })}/>
       </label>
       {propAppearanceTextures(type.kind).map(key => {
@@ -53,7 +68,7 @@ export function BuiltinPropFields({ id, label, openBoxes }: { id: string; label:
         }) : [...textures.keys()];
         const options = new Set([fields[key] ?? "", ...ids]);
         return <label key={key} className="grid gap-1">{t(textureLabels[key])}
-          <select className={field} value={fields[key] ?? ""} onChange={event => change({ [key]: event.target.value || undefined })}>
+          <select {...(key === "texture" ? searchAnchor("assetManager.prop.texture") : key === "textureB" ? searchAnchor("assetManager.prop.textureB") : {})} className={field} value={fields[key] ?? ""} onChange={event => change({ [key]: event.target.value || undefined })}>
             {(optionalPropTexture(type.kind, key) || !fields[key]) && <option value="">{t("assetManager.builtin.defaultTexture")}</option>}
             {[...options].filter(Boolean).map(option => <option key={option} value={option}>{textures.get(option)?.label ?? option}</option>)}
           </select>
@@ -62,7 +77,7 @@ export function BuiltinPropFields({ id, label, openBoxes }: { id: string; label:
       {propAppearanceSized(type.kind) && <>
         <div className="grid gap-1"><span>{t("editorShell.propEditor.size")}</span>
           <div className="grid grid-cols-3 gap-1">{([0, 1, 2] as const).map(axis =>
-            <input key={axis} aria-label={t("assetManager.builtin.propDimension", { axis: "XYZ"[axis] })}
+            <input {...sizeAnchors[axis]} key={axis} aria-label={t("assetManager.builtin.propDimension", { axis: "XYZ"[axis] })}
               className={field} type="number" step="any" min={0.001} value={type.size[axis]} onChange={event => {
                 if (!(event.target.valueAsNumber > 0)) return;
                 const size = [...type.size] as typeof type.size;
@@ -72,14 +87,14 @@ export function BuiltinPropFields({ id, label, openBoxes }: { id: string; label:
           )}</div>
         </div>
         {numbers.map(([key, title, fallback]) => <label key={key} className="flex items-center justify-between gap-2">{t(title)}
-          <input className={field + " w-20"} type="number" step="any" min={key === "elevation" ? undefined : 0}
+          <input {...(key === "elevation" || key === "relief" || key === "shadow" ? numberAnchors[key] : {})} className={field + " w-20"} type="number" step="any" min={key === "elevation" ? undefined : 0}
             max={key === "shadow" ? 1 : undefined} value={fields[key] ?? (key === "shadow" ? defaultPropShadow(type.kind) : fallback)} onChange={event => {
               const value = event.target.valueAsNumber;
               if (Number.isFinite(value) && event.target.validity.valid) change({ [key]: value });
             }}/>
         </label>)}
         {(["blocks", "wall"] as const).map(key => <label key={key} className="flex items-center gap-2">
-          <input type="checkbox" checked={fields[key] === true} onChange={event => change({ [key]: event.target.checked })}/>
+          <input {...booleanAnchors[key]} type="checkbox" checked={fields[key] === true} onChange={event => change({ [key]: event.target.checked })}/>
           {t(`assetManager.propDraft.${key}`)}
         </label>)}
       </>}
