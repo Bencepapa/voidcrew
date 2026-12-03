@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 17,
+    date: "2026-12-03",
+    items: [
+      { title: "Többszörös kijelölés a minitérképen", text: "A nagyított minitérképen külön jelölhetők ki az együtt törölhető entitások és a szerkeszthető, másolható cellák, akár kihagyásokkal is." },
+    ],
+  },
+  {
     version: 16,
     date: "2026-12-03",
     items: [
