@@ -28,7 +28,8 @@ export const revisionNumbers = (names: readonly { name: string }[]): number[] =>
 
 export const nextRevision = (names: readonly { name: string }[]) => (revisionNumbers(names)[0] ?? 0) + 1;
 
-export const commonMeta = (kind: CommonKind, rev: number, definition: object) => ({ v: 1, type: kind, rev, definition });
+export const commonMeta = (kind: CommonKind, rev: number, definition: object, publishedAt?: string) =>
+  ({ v: 1, type: kind, rev, definition, ...(publishedAt && { publishedAt }) });
 
 /** The definition inside a revision's meta.json, checked; undefined when it is not a usable `kind`. */
 export function readCommonDefinition(kind: "dialogue" | "story", meta: unknown, id: string): SharedDialogueDefinition | undefined;

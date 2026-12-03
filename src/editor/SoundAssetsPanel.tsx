@@ -1,3 +1,4 @@
+import { PublishSlot } from "./publishSlot";
 import { builtinMediaBaseline } from "../game/builtinMediaState";
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
 import { publishBuiltinSound, reviseBuiltinSound } from "./builtinSoundDraft";
@@ -14,6 +15,7 @@ import { idb } from "./idb";
 import { SharedHttpError, sharedConfigured, sharedToken } from "./sharedAuth";
 import { publishSharedSound, useSharedSounds } from "./sharedSounds";
 import { newSoundId, readSoundFile, type SoundDraft } from "./soundDraft";
+import { searchAnchor } from "../search/searchAnchor";
 import { SoundPreview } from "./SoundPreview";
 import { SignInPopover } from "./TexturePanel";
 
@@ -35,8 +37,8 @@ function useAudioBlob(blob: Blob | undefined) {
   return source?.blob === blob ? source?.url : undefined;
 }
 
-export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNotice, onError }: {
-  world: WorldId | "All"; targetWorld: WorldId; category: string; initialId?: string;
+export function SoundAssetsPanel({ world, targetWorld, category, initialId, searchTargetId, onNotice, onError }: {
+  world: WorldId | "All"; targetWorld: WorldId; category: string; initialId?: string; searchTargetId?: string;
   onNotice: (message: string) => void; onError: (message: string) => void;
 }) {
   const published = useSharedSounds();
@@ -171,7 +173,7 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
       </div>
     </aside>
     {(item || builtin) && <section className="min-w-0 max-w-lg flex-1 space-y-3 overflow-auto pr-2" aria-label={t("assetManager.properties")}>
-      <h2 className="text-base font-semibold">{item?.name || (builtin ? t(`sound.sample.${builtin}`) : t("sound.assets.newName"))}</h2>
+      <h2 {...(searchTargetId && initialId === selected ? searchAnchor(searchTargetId) : {})} tabIndex={-1} className="text-base font-semibold">{item?.name || (builtin ? t(`sound.sample.${builtin}`) : t("sound.assets.newName"))}</h2>
       {item && <p className="text-neutral-400">{worldLabel(item.world)} · {kindLabel(item)}</p>}
       {baseline && <p className="text-neutral-400">{builtinStatus(baseline.entry?.rev)}</p>}
       {draft?.builtin && <BuiltinDraftBar restore={draft.builtin.restore} disabled={!definition && !draft.builtin.restore}
@@ -209,7 +211,7 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
         <label className="grid gap-1">{t("sound.assets.defaultRate")} · {draft.rate.toLocaleString()}×
           <input type="range" min={0.5} max={2} step={0.05} value={draft.rate} onChange={event => void save({ ...draft, rate: Number(event.target.value) })} />
         </label>
-        {!draft.builtin && <button className={button} type="button" disabled={!definition} onClick={() => void publish()}>{t("assetManager.publish")}</button>}
+        {!draft.builtin && <PublishSlot><button className={button} type="button" disabled={busy || login || !definition} onClick={() => void publish()}>{t("assetManager.publish")}</button></PublishSlot>}
 
       </fieldset> : <>{preview}{remote && <>
         <p>{t("sound.assets.defaultVolume")} · {Math.round(remote.volume * 100)}%</p>

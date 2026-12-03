@@ -1,3 +1,5 @@
+import { CATEGORY_TONES, toned, toneStyle } from "./groupTones";
+import { PublishSlotContext } from "./publishSlot";
 import { builtinImage } from "../render/builtinImages";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { assetLocation, type AssetTarget } from "./assetDeletionLogic";
@@ -65,6 +67,9 @@ import { PropAssetFields } from "./PropAssetFields";
 import { DialoguesPanel } from "./DialoguesPanel";
 import { ShopsPanel } from "./ShopsPanel";
 import { SoundAssetsPanel } from "./SoundAssetsPanel";
+import { searchAnchor } from "../search/searchAnchor";
+import { isPrismField, type AssetManagerSearchRequest } from "../search/assetManagerTargets";
+import { findSearchProp, searchPropExample } from "./assetManagerSearchProps";
 import { loadSharedSounds } from "./sharedSounds";
 import { SOUND_CATEGORIES, isSoundCategory } from "../audio/sharedSamples";
 import { prismFaces, prismInset, prismSides } from "../game/propPrism";
@@ -192,8 +197,8 @@ const TUNING: { key: "normal" | "relief" | "rough" | "metal"; label: Key; max: n
 ];
 
 
-export function openAssetManager(sample: Sample, id: string) {
-  window.dispatchEvent(new CustomEvent("voidcrew:open-asset", {detail: {sample, id}}));
+export function openAssetManager(sample: Sample, id: string, search?: AssetManagerSearchRequest) {
+  window.dispatchEvent(new CustomEvent("voidcrew:open-asset", {detail: {sample, id, search}}));
 }
 
 export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
@@ -201,6 +206,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   reliefDepth: number;
   wallDetail: number;
 }) {
+  const [publishSlot, setPublishSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const imageCatalog = useSharedImages();
@@ -214,6 +220,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [world, setWorld] = useState<WorldId | "All">("All");
   const [sub, setSub] = useState("All");
   const [query, setQuery] = useState("");
+  const [searchRequest, setSearchRequest] = useState<AssetManagerSearchRequest>();
   const drafts = useDrafts();
   const imageDrafts = useImageDrafts();
   const propDrafts = usePropDrafts();
@@ -227,7 +234,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   useTextureVersion();
   useEffect(() => {
     const openAsset = (event: Event) => {
-      const {sample, id} = (event as CustomEvent<{sample: Sample; id: string}>).detail;
+      const {sample, id: requestedId, search} = (event as CustomEvent<{sample: Sample; id: string; search?: AssetManagerSearchRequest}>).detail;
+      const id = requestedId || (search?.propField ? findSearchProp(search.propField, activeWorld(), getPropDrafts(), PROP_TYPES, assetInWorld, isBuiltinProp) : "");
+      setSearchRequest(search);
+      setQuery("");
+      if (search?.propField) setPanelOpen(true);
       const imageDraft = getImageDrafts().find(d => d.id === id);
       // Select the category, sub-category and world that make the item visible.
       const propDraft = getPropDrafts().find(draft => draft.id === id);
@@ -317,7 +328,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     (sub==="All" || e.groups.includes(sub) || (e.propDraft && e.key===selected && sub!=="decal")));
   const term = query.trim().toLocaleLowerCase();
   const shown = term ? visible.filter(e=>`${e.label} ${e.key}`.toLocaleLowerCase().includes(term)) : visible;
-  const entry = shown.find(e=>e.key===selected) ?? shown[0];
+  const entry = shown.find(e=>e.key===selected) ?? (searchRequest?.propField && !selected ? undefined : shown[0]);
   const id = entry?.key ?? "";
   const selectedActor = sample === "actor" ? ACTOR_TYPES[id] : undefined;
   const doorDraft = sample === "door" ? doorDrafts.find(draft => draft.id === id) : undefined;
@@ -343,6 +354,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const previewUrl = restoredImage?.url ?? (selectedDecalDraft ? decalDraftPreview : selectedStillDraft ? stillDraftPreview : selectedSkyDraft ? skyDraftPreview : isPickupDraft ? pickupDraftPreview : (entry?.img ?? ""));
   const isDecal = sample === "prop" && !!entry && entry.groups.includes("decal");
   const propDraft = entry?.propDraft;
+  const searchProp = searchRequest?.propField && !propDraft && !isBuiltinProp(id)
+    ? searchPropExample(searchRequest.propField, world === "All" ? activeWorld() : world, id, PROP_TYPES[id])
+    : undefined;
   // the prop's own texture: a draft's, or a published prop's when that texture is editable (it is then edited in place; the
   // first change makes the prop's draft, so that Publish carries the texture along)
   const sharedPropId = sample==="prop" && !propDraft && isSharedPropId(id) ? id : "";
@@ -556,7 +570,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   async function createProp() {
     try {
       const targetWorld = world === "All" ? activeWorld() : world;
-      const draft = createPropDraft(targetWorld, sub === "billboard" ? "billboard" : "panel");
+      const draft = createPropDraft(targetWorld, searchRequest?.propField && isPrismField(searchRequest.propField) ? "prism" : sub === "billboard" ? "billboard" : "panel");
       await attachPropTexture(draft);
       setQuery("");
       setPose(-1); setTurn(0); setPlacement("Auto");
@@ -603,11 +617,13 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   }
   // the dialog always opens in the world the editor is working in
   function openManager() {
+    setSearchRequest(undefined);
     if (document.pointerLockElement) document.exitPointerLock();
     setWorld(activeWorld());
     setOpen(true);
   }
   function changeSample(next: Sample) {
+    setSearchRequest(undefined);
     setSample(next);
     setSub("All");
     setPose(-1); setTurn(0); setPlacement("Auto");
@@ -618,11 +634,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   // a narrow window folds both side panels away; the strips still open them
   useEffect(() => {
     if (!open) return;
-    const fit = () => { if (window.innerWidth < 900) { setListOpen(false); setPanelOpen(false); } };
+    const fit = () => { if (window.innerWidth < 900) { setListOpen(false); if (!searchRequest?.propField) setPanelOpen(false); } };
     window.addEventListener("resize", fit);
     fit();
     return () => window.removeEventListener("resize", fit);
-  }, [open]);
+  }, [open, searchRequest]);
   const [tuneStamp, setTuneStamp] = useState(0);
   const [saveNote, setSaveNote] = useState("");
   const [copyNote, setCopyNote] = useState("");
@@ -1179,6 +1195,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     <div role="dialog" aria-label={t("assetManager.title")} aria-modal="true" className="fixed inset-0 z-[2147483647] bg-black/75 p-2 text-white pointer-events-auto" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation(); if(e.key==="Escape" && !npcEditor && !openingNpc)requestClose();}}>
       <section className="voidcrew-editor-controls flex h-full w-full flex-col rounded-lg border border-neutral-700 bg-neutral-950 p-3 text-neutral-200" style={neutralStyle}>
         <style>{".theme-fantasy .voidcrew-editor-controls .border { box-shadow: none; }"}</style>
+        <PublishSlotContext.Provider value={publishSlot}>
         {typeof npcEditor === "string" ? <ActorEditor key={npcEditor} initialActor={npcEditor} onBack={() => setNpcEditor(null)}/>
           : npcEditor ? <NpcAssetEditor key={npcEditor.id} initial={npcEditor} onBack={() => setNpcEditor(null)}
             onPublished={webpRefused => { setNpcEditor(null); setNotice(t(webpRefused ? "assetManager.npcSheet.webpRefused" : "assetManager.npcSheet.published")); }}/>
@@ -1205,6 +1222,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             <button type="button" className={button + " grid h-7 w-7 place-items-center !p-0"} aria-label={t("assetManager.refresh")} title={t("assetManager.refresh")} onClick={()=>void refreshShared(true)}><RefreshCw size={14} aria-hidden="true"/></button>
             <span className={"min-w-0 flex-1 truncate text-xs " + (error ? "text-red-300" : notice ? "text-emerald-300" : "text-neutral-400")} title={error || notice}>{error || notice || (!ownPanel && t("assetManager.orbitHint"))}</span>
             {signInOpen && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2" onDone={()=>{setSignInOpen(false);setError("");void refreshShared(true);}} onCancel={()=>setSignInOpen(false)} onError={setError}/>}
+            <div ref={setPublishSlot} className="publish-slot flex flex-wrap items-center gap-2"/>
             <button aria-label={t("assetManager.close")} title={t("assetManager.close")} className={button + " grid h-7 w-7 place-items-center !p-0"} disabled={openingNpc} onClick={requestClose}><X size={15} aria-hidden="true"/></button>
           </div>
           {showToolbar && <AssetToolbar
@@ -1225,9 +1243,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         <UnsavedBar onError={setError}/>
         {sample==="dialogue" ? <DialoguesPanel world={world==="All" ? activeWorld() : world} onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel onError={setError} onNotice={setNotice}/> : sample==="sound" ?
           <SoundAssetsPanel key={selected} initialId={selected} world={world} targetWorld={world==="All" ? activeWorld() : world}
-            category={sub} onError={setError} onNotice={setNotice}/> : <div className="flex min-h-0 flex-1 gap-2">
-          {listOpen ? <aside className="flex w-64 shrink-0 flex-col gap-1 overflow-hidden border-r border-neutral-800 pr-2">
-            <div className="flex items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.assets")}</strong><button aria-label={t("assetManager.collapseAssets")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setListOpen(false)}>◀</button></div>
+            category={sub} searchTargetId={searchRequest?.targetId} onError={setError} onNotice={setNotice}/> : <div className="flex min-h-0 flex-1 gap-2">
+          {listOpen ? <aside {...toned(CATEGORY_TONES[sample])} className="tone-boxed flex w-64 shrink-0 flex-col gap-1 overflow-hidden p-2">
+            <div className="tone-head flex items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.assets")}</strong><button aria-label={t("assetManager.collapseAssets")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setListOpen(false)}>◀</button></div>
             <div className="flex items-center gap-1">
               <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("assetManager.searchAssets")} aria-label={t("assetManager.searchAssets")}
                 className="min-w-0 flex-1 rounded-sm border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs text-neutral-100"/>
@@ -1242,7 +1260,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 return <button key={e.key} type="button" data-key={e.key}
                   ref={node=>{if(node && pendingScroll.current===e.key){node.scrollIntoView({block:"nearest"});pendingScroll.current=null;}}}
                   className={"flex w-full items-center gap-2 rounded-sm border px-1 py-0.5 text-left text-xs "+(id===e.key?"border-amber-400 bg-amber-400/10 text-amber-100":"border-transparent text-neutral-200 hover:bg-neutral-900")}
-                  aria-pressed={id===e.key} onClick={()=>{select(e.key);setPose(-1);setPlacement("Auto");}}>
+                  aria-pressed={id===e.key} onClick={()=>{setSearchRequest(undefined);select(e.key);setPose(-1);setPlacement("Auto");}}>
                   {a?<ActorThumb type={a} className="block h-9 w-9 shrink-0"/>
                     :e.draft?<DraftThumb draft={e.draft}/>
                     :e.img?<Thumb src={e.img} className="h-9 w-9 shrink-0 object-contain"/>
@@ -1256,7 +1274,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             </div>
           </aside> : <button aria-label={t("assetManager.showAssets")} title={t("assetManager.assets")} className={strip} onClick={()=>setListOpen(true)}>▶</button>}
           <main className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex shrink-0 flex-wrap items-center gap-2"><strong>{entry?.label ?? t("assetManager.noAssets")}</strong>
+            <div className="flex shrink-0 flex-wrap items-center gap-2"><strong {...(searchRequest && !searchRequest.propField && id && id===selected ? searchAnchor(searchRequest.targetId) : {})} tabIndex={-1}>
+              {entry?.label ?? t(searchProp ? "editorSearch.propExample" : "assetManager.noAssets")}
+            </strong>
               {sample==="actor" && entry && <>
                 {selectedActor && <label>{t("assetManager.pose")} <select className={selectClass} value={pose} onChange={e=>setPose(+e.target.value)}>
                   <option value={-1}>{t("assetManager.walkCycle")}</option>
@@ -1273,34 +1293,37 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               ? <StillPreview url={previewUrl} alt={entry?.label ?? ""}/>
               : <div className="min-h-0 max-h-[65vh] flex-1 overflow-hidden rounded-sm border border-neutral-800 [&>canvas]:block" ref={host}/>}
           </main>
-          {panelOpen ? <aside className="flex shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-800 pl-2" style={{ width: "clamp(18rem, 22vw, 30rem)" }}>
-            <div className="flex items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.properties")}</strong><button aria-label={t("assetManager.collapseProperties")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setPanelOpen(false)}>▶</button></div>
+          {!panelOpen && <button aria-label={t("assetManager.showProperties")} title={t("assetManager.properties")} className={strip} onClick={()=>setPanelOpen(true)}>◀</button>}
+          {/* (collapsed it stays mounted: its fields own the Publish button of the header) */}
+          <aside tabIndex={-1} data-tone="gold" className={"tone-boxed shrink-0 flex-col gap-2 overflow-auto p-2 " + (panelOpen ? "flex" : "hidden")} style={{ ...toneStyle("gold"), width: "clamp(18rem, 22vw, 30rem)" }}>
+            <div className="tone-head flex shrink-0 items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.properties")}</strong><button aria-label={t("assetManager.collapseProperties")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setPanelOpen(false)}>▶</button></div>
             {sample==="prop" && isBuiltinProp(id) && <BuiltinPropFields key={"builtin:" + id} id={id} label={entry?.label ?? id} openBoxes={() => {
               propEdit.set({ name:id, part:0 }); setOpen(false);
             }}/>}
             {isPuddle ? <p className="text-xs text-neutral-400">{t("assetTree.puddlePreviewHint")}</p>
-              : sample==="door" ? doorAsset && <DoorAssetFields key={id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
+              : sample==="door" ? doorAsset && <DoorAssetFields key={"door:" + id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
               : sample==="still" || sample==="sky" || isDecal || (sample==="item" && (isPickupDraft || entry?.image?.pickup)) ? <>
               {selectedImageDraft && <p className="text-xs text-neutral-400">{t("assetManager.world")}: {worldName(selectedImageDraft.world)}</p>}
               <ImageAssetInspector key={selectedImageDraft?.id ?? entry?.image?.id ?? id} draft={selectedImageDraft} image={entry?.image} pickupPreview={pickupMaps} onError={setError} onNotice={setNotice} onRevised={imageId => select(isDecal ? "decal:" + imageId : imageId)}/>
             </> : <>
-            {propDraft && <PropAssetFields key={id} draft={propDraft}
+            {searchProp && <p className="text-xs text-neutral-400">{t(id ? "editorSearch.propReadOnly" : "editorSearch.propExampleHint")}</p>}
+            {(propDraft || searchProp) && <PropAssetFields key={"prop:" + id} draft={(propDraft ?? searchProp)!} readOnly={!!searchProp}
               ownedReady={!!editor.view?.slot("diffuse").has}
               mapsBusy={!!ownedTexture && (editor.busy || propAiTexture === ownedTexture)}
               onPublishing={busy => setPublishingProp(busy ? id : "")} onError={setError}/>}
-            {ownedTexture && <details open key={ownedTexture} className="rounded border border-neutral-800 p-2">
+            {ownedTexture && <details open key={ownedTexture} {...toned("navy")} className="tone-boxed p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.propDraft.ownTexture")}</summary>
               <fieldset className="mt-1" disabled={publishingProp === id}>
                 <TextureFields editor={editor} embedded/>
                 <ChannelCards editor={editor} channels={SURFACE_CHANNELS} urls={groups[primary] ?? {}} onAiRunning={running => setPropAiTexture(running ? ownedTexture : "")}/>
-                <AssetDeleteControls key={ownedTexture} target={{ kind: "texture", world: assetWorld(ownedTexture), id: ownedTexture }}
+                <AssetDeleteControls key={"delete:" + ownedTexture} target={{ kind: "texture", world: assetWorld(ownedTexture), id: ownedTexture }}
                   name={catalog[ownedTexture]?.label || entry?.label || ownedTexture} published={!!editor.info}
                   removeDraft={editor.draft ? () => discardDraft(editor.draft!.uuid, true) : undefined}
                   disabled={editor.busy || !!propAiTexture} onError={setError} onNotice={setNotice}/>
               </fieldset>
             </details>}
             {sample==="material" && entry && <TextureFields editor={editor}/>}
-            {sample==="material" && !restoringTexture && <details open className="rounded border border-neutral-800 p-2">
+            {sample==="material" && !restoringTexture && <details open {...toned("olive")} className="tone-boxed p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.baseColor")}</summary>
               <div className="mt-1 flex flex-col gap-1">
                 {(() => { const url = edits.diffuse ?? groups[primary]?.diffuse; return url
@@ -1319,7 +1342,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             </details>}
             {sample==="actor" && entry && (isBuiltinActor(id) ? <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>
               : isSharedActorId(id) && <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-400">{t("assetManager.npcSize.shared")}</p>)}
-            <details className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
+            <details {...toned("purple")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
               {tune && !restoringTexture ? <>
                 <p className="my-1 text-xs text-neutral-400">{t("assetManager.tuningHint")}</p>
                 {TUNING.map(({key,label,max,hint})=><label key={key} className="my-1 block text-sm" title={t(hint)}>{t(label)}: <strong>{(tune[key]??1).toFixed(2)}×</strong><input className="block w-full" type="range" min="0" max={max} step=".05" value={tune[key]??1} onChange={e=>changeTune(key,+e.target.value)}/></label>)}
@@ -1339,7 +1362,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 {!dev && tuneRepoButtons && <p className="mt-1 text-xs text-neutral-400">{t("assetManager.downloadHint")}</p>}
               </> : <p className="my-1 text-xs text-neutral-400">{sample==="actor" ? t("assetManager.actorTuning") : t("assetManager.noTuningHint")}</p>}
             </details>
-            {!ownedTexture && !restoringTexture && <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
+            {!ownedTexture && !restoringTexture && <details open {...toned("teal")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
               {editable && editor.builtin && <label className="mt-1 inline-block cursor-pointer rounded border border-neutral-700 px-2 py-1 text-xs">
                 {t("assetManager.builtin.chooseSurface")}
                 <input type="file" accept="image/png" className="sr-only" onChange={e => {
@@ -1364,12 +1387,13 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 {edits[channel]!==undefined && <button className="underline" onClick={()=>void edit(channel)}>{t("assetManager.restore")}</button>}</>}
               </div>;
             })}</div></section>)}</details>}</>}
-            {target && <AssetDeleteControls key={target.id} target={target} name={entry?.label || t("assetManager.untitled")}
+            {target && <AssetDeleteControls key={"delete:" + target.id} target={target} name={entry?.label || t("assetManager.untitled")}
               removeDraft={removeDraft} published={canDeletePublished} disabled={editor.busy || publishingProp === id || !!propAiTexture}
               onError={setError} onNotice={setNotice}/>}
-          </aside> : <button aria-label={t("assetManager.showProperties")} title={t("assetManager.properties")} className={strip} onClick={()=>setPanelOpen(true)}>◀</button>}
+          </aside>
         </div>}
         </>}
+        </PublishSlotContext.Provider>
       </section>
     </div>,document.body)}</>;
 }

@@ -15,6 +15,23 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 16,
+    date: "2026-12-03",
+    items: [
+      { title: "Rövidebb keresési előzmények", text: "A szerkesztő keresőjének előzményeiben minden találat csak egyszer szerepel." },
+      { title: "Assetek és propbeállítások keresése", text: "A szerkesztő keresőjéből az assetek kiválaszthatók, és a propok alak-, textúra- vagy árnyékbeállításai közvetlenül megnyithatók." },
+    ],
+  },
+  {
+    version: 15,
+    date: "2026-12-03",
+    items: [
+      { title: "Lejárt bejelentkezés megújítása", text: "A lejárt szerkesztői bejelentkezés magától megújul, így nem akad el tőle a közös tartalom betöltése." },
+      { title: "Beépített párbeszédek és boltok szerkesztése", text: "A beépített párbeszédek, történetek és boltok is módosíthatók és közzétehetők az Eszközkezelőben, mindig a legfrissebb változat érvényes, és a repó változata visszaállítható." },
+      { title: "Színkódolt szerkesztőcsoportok", text: "A pályaszerkesztő és az Eszközkezelő csoportjai egységes színeket és ikonokat kaptak, a Közzététel gomb pedig az Eszközkezelő rögzített felső sávjába került." },
+    ],
+  },
+  {
     version: 14,
     date: "2026-12-03",
     items: [

@@ -7,13 +7,14 @@ import sharp from "sharp";
 import { readPickupAppearance } from "../src/game/bundledImages";
 import { skyIssues, SKY_MAX_WIDTH, SKY_MIN_WIDTH } from "../src/game/skyImage";
 import { bundleFileNames, readBundleFiles, type BundleExt, type BundleFiles, type BundleMapKey } from "../src/game/bundleFiles";
-import { actorFiles, bundledActorFolder, COMMON_FOLDER, commonFolder, commonIdOk, readCommonDefinition, revisionNumbers, storyFolder, type CommonKind, type DefinitionKind } from "../src/game/sharedContent";
-import { isStoryTwee } from "../src/game/story/storySources";
+import { actorFiles, bundledActorFolder, revisionNumbers, type DefinitionKind } from "../src/game/sharedContent";
 import type { WorldId } from "../src/game/worlds";
 import { bakeTexture, type TextureBakeInput } from "./bundleTexture";
 import { encodeSource, type Encoded } from "./imageEncode";
 import { readSoundDefinition } from "../src/audio/sharedSamples";
-import { readBuiltinLedger } from "./builtinLedger";
+import { ledgerPath, readBuiltinLedger } from "./builtinLedger";
+import { pullCommonFiles } from "./pullCommonFiles";
+import type { CommonListEntry } from "../src/game/commonRevisions";
 import { pullBuiltinAssets, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
 import { BUILTIN_INDEX_FOLDER } from "../src/game/builtinTextureIndex";
 
@@ -113,7 +114,7 @@ async function pages<T>(fetchPage: (offset: number) => Promise<Response>): Promi
   }
 }
 
-const list = (prefix: string) => pages<{ name: string }>(offset => request(bucket + "list/void-textures", {
+const list = (prefix: string) => pages<CommonListEntry>(offset => request(bucket + "list/void-textures", {
   prefix, offset, limit: 100, sortBy: { column: "name", order: "asc" },
 }));
 const asset = (path: string) => request(bucket + "public/void-textures/" + path);
@@ -330,10 +331,7 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
 async function latestMeta(path: string, type: string, valid: (meta: unknown) => boolean = () => true) {
   for (const rev of revisionNumbers(await list(path))) {
     const folder = `${path}/r${rev}/`;
-    const response = await asset(folder + "meta.json");
-    if (response.status === 400 || response.status === 404) continue;
-    if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
-    const meta = await response.json().catch(() => null);
+    const meta = await getRevisionMeta(path, rev);
     if (meta?.type === type && valid(meta)) return { rev, folder, meta };
   }
 }
@@ -403,56 +401,19 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
   }
 }
 
-// Dialogue libraries (src/dialogues/<id>.twee) and shops (src/shops/<id>.json) are world-independent.
-// A file this script wrote earlier is updated to a newer revision; a hand-made file with the same id is kept.
-async function pullCommon(kind: Exclude<CommonKind, "story">) {
-  const tracked = (catalog[kind === "dialogue" ? "dialogues" : "shops"] ??= {});
-  for (const { name: id } of await list(`${COMMON_FOLDER}/${kind}`)) {
-    if (!commonIdOk(id) || retired.has(retiredFile({ kind, id }))) continue;
-    const found = await latestMeta(commonFolder(kind, id), kind);
-    const definition = found && readCommonDefinition(kind, found.meta, id);
-    if (!found || !definition) continue;
-    const target = join(root, kind === "dialogue" ? "src/dialogues" : "src/shops", id + (kind === "dialogue" ? ".twee" : ".json"));
-    const mine = Object.hasOwn(tracked, id);
-    if (existsSync(target) && !(mine && tracked[id] < found.rev) && !(release && !mine)) {
-      if (tracked[id] !== found.rev) console.warn(`Kept existing ${kind} ${id}; shared revision: ${found.rev}.`);
-      continue;
-    }
-    if (dryRun) { console.log(`Would bundle ${kind} ${id} (r${found.rev}).`); continue; }
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, "twee" in definition ? definition.twee.replace(/\r\n?/g, "\n").replace(/\n*$/, "\n") : json(definition));
-    Object.defineProperty(tracked, id, { value: found.rev, enumerable: true, writable: true, configurable: true });
-    await saveCatalog();
-    console.log(`Bundled ${kind} ${id} (r${found.rev}).`);
-  }
+const ledger = readBuiltinLedger(existsSync(join(root, ledgerPath)) ? root : process.cwd());
+async function getRevisionMeta(folder: string, rev: number) {
+  const path = `${folder}/r${rev}/meta.json`;
+  const response = await asset(path);
+  if (response.status === 400 || response.status === 404) return;
+  if (!response.ok) throw new Error(`Could not read ${path} (HTTP ${response.status}).`);
+  return response.json().catch(() => null);
 }
 
-await pullCommon("dialogue");
-await pullCommon("shop");
-
-async function pullStories(world: WorldId) {
-  const tracked = ((catalog.stories ??= {})[world] ??= {});
-  const prefix = storyFolder(world);
-  for (const { name: id } of await list(prefix)) {
-    if (!commonIdOk(id) || retired.has(retiredFile({ kind: "story", world, id }))) continue;
-    const found = await latestMeta(`${prefix}/${id}`, "story", meta => {
-      const definition = readCommonDefinition("story", meta, id);
-      return !!definition && isStoryTwee(definition.twee);
-    });
-    const definition = found && readCommonDefinition("story", found.meta, id);
-    if (!found || !definition) continue;
-    const target = join(root, "src/story/published", world, id + ".twee");
-    if (existsSync(target) && Object.hasOwn(tracked, id) && tracked[id] >= found.rev) continue;
-    if (dryRun) { console.log(`Would bundle ${world} story ${id} (r${found.rev}).`); continue; }
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, definition.twee);
-    Object.defineProperty(tracked, id, { value: found.rev, enumerable: true, writable: true, configurable: true });
-    await saveCatalog();
-    console.log(`Bundled ${world} story ${id} (r${found.rev}).`);
-  }
-}
-
-for (const world of worlds) await pullStories(world);
+await pullCommonFiles({
+  root, catalog, ledger, dryRun, list, saveCatalog, getMeta: getRevisionMeta,
+  retired: (kind, id, world) => retired.has(retiredFile({ kind, id, world })),
+}, worlds);
 
 async function pullSounds(world: WorldId) {
   const sounds = catalog.sounds ??= {};
@@ -477,7 +438,7 @@ async function pullSounds(world: WorldId) {
 }
 
 const priorBuiltin = catalog.builtinTextures ?? { indexRev: 0, textures: {} };
-const syncedBuiltin = await pullBuiltinAssets(root, readBuiltinLedger(existsSync(join(root, "src/game/builtinLedger.json")) ? root : process.cwd()), priorBuiltin, {
+const syncedBuiltin = await pullBuiltinAssets(root, ledger, priorBuiltin, {
   async listIndex() {
     const response = await request(bucket + "list/void-textures", {
       prefix: BUILTIN_INDEX_FOLDER, limit: 1, sortBy: { column: "created_at", order: "desc" },

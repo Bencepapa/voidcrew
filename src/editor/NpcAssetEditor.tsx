@@ -1,3 +1,4 @@
+import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { ACTOR_TYPES } from "../game/actors";
 import { useEffect, useMemo, useState } from "react";
@@ -130,7 +131,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   }
 
   return <div className="flex min-h-0 flex-col gap-3 overflow-auto text-xs">
-    <header className="flex flex-wrap items-center gap-2 border-b border-neutral-700 pb-2">
+    <header className="sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-b border-neutral-700 bg-neutral-950 pb-2">
       <button className={button} disabled={busy || signIn} onClick={() => void run(async () => {
         if (draft !== initial) await saveActorDraft(draft);
         onBack();
@@ -140,9 +141,11 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         await saveActorDraft(draft);
         setStatus(t("assetManager.npcSheet.saved"));
       })}>{t("assetManager.image.saveDraft")}</button>
-      <button className={button} disabled={busy || signIn || !draft.name.trim() || !validGrid || !roles.includes("idle")} onClick={publish}>
-        {t("assetManager.image.publish")}
-      </button>
+      <span className="publish-slot">
+        <button className={button} disabled={busy || signIn || !draft.name.trim() || !validGrid || !roles.includes("idle")} onClick={publish}>
+          {t("assetManager.image.publish")}
+        </button>
+      </span>
       <AssetDeleteControls key={draft.id} target={{ kind: "actor", id: draft.id, world: draft.world }}
         name={draft.name || t("assetManager.untitled")} published={!!ACTOR_TYPES[draft.id]} disabled={busy || signIn}
         removeDraft={async () => { await discardActorDraft(draft.id); onBack(); }} onError={setError}/>
@@ -151,7 +154,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
     {status && <p role="status" className="text-green-300">{status}</p>}
     {signIn && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2"
       onDone={() => { setSignIn(false); publish(); }} onCancel={() => setSignIn(false)} onError={setError}/>}
-    <fieldset disabled={busy || signIn} className="rounded-sm border border-neutral-800 p-2">
+    <fieldset disabled={busy || signIn} {...toned("red")} className="p-2">
       <legend className="px-1 font-semibold">{t("assetManager.npcSheet.setup")}</legend>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <label className="flex items-center gap-2">{t("assetManager.nameLabel")}
@@ -198,16 +201,16 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
           : t("assetManager.npcSheet.gridError")}
       </p>}
     </fieldset>
-    <details open className="max-w-md rounded-sm border border-neutral-800 p-2">
-      <summary className="cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
+    <details open {...toned("teal")} className="tone-boxed max-w-md p-2">
+      <summary {...toned("teal")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
       <fieldset disabled={busy || signIn || !diffuse} className="mt-2 min-w-0">
         <ChannelCards editor={channelEditor} channels={["normal"]} urls={{ normal: normalUrl }}/>
       </fieldset>
       <p className="mt-1 text-neutral-400">{t("assetManager.npcSheet.mapsHint")}</p>
     </details>
     <div className="flex flex-wrap gap-2">
-      <details className="max-w-full flex-1 rounded-sm border border-neutral-800 p-2">
-        <summary className="cursor-pointer font-semibold">{t("assetManager.npcSheet.roles")}</summary>
+      <details {...toned("navy")} className="tone-boxed max-w-full flex-1 p-2">
+        <summary {...toned("navy")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.npcSheet.roles")}</summary>
         <fieldset disabled={busy || signIn} className="mt-2 flex flex-wrap gap-2">
           {roles.map((role, i) => <label key={i} className="flex items-center gap-1">
             {t("assetManager.row", { n: i + 1 })}
@@ -217,8 +220,8 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
           </label>)}
         </fieldset>
       </details>
-      <details className="max-w-full flex-1 rounded-sm border border-neutral-800 p-2">
-        <summary className="cursor-pointer font-semibold">{t("assetManager.npcSheet.directions")}</summary>
+      <details {...toned("olive")} className="tone-boxed max-w-full flex-1 p-2">
+        <summary {...toned("olive")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.npcSheet.directions")}</summary>
         <fieldset disabled={busy || signIn} className="mt-2 flex flex-wrap items-center gap-2">
           {draft.directions.map((dir, i) => {
             const setView = (patch: Partial<typeof dir>) => change({

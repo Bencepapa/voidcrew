@@ -13,25 +13,56 @@ export function buildSearchIndex(targets: readonly SearchTarget[], titleFor: (ta
       boost: { title: 8, synonyms: 4, oldIds: 2, keywords: 1 },
     },
   });
-  index.addAll(targets.map(target => {
+  const documents = (list: readonly SearchTarget[]) => list.map(target => {
     const title = normalizeSearch(titleFor(target));
     const synonyms = target.synonyms.map(normalizeSearch);
     const alternateTitle = normalizeSearch(alternateTitleFor?.(target) ?? "");
+    return {
+      target, title, synonyms, alternateTitle,
+      document: {
+        id: target.id,
+        title: [title, alternateTitle].filter(Boolean).join(" "),
+        synonyms: synonyms.join(" "),
+        oldIds: normalizeSearch(target.oldIds?.join(" ") ?? ""),
+        keywords: normalizeSearch(target.keywords.join(" ")),
+      },
+    };
+  });
+  const rememberPhrases = ({ target, title, synonyms, alternateTitle }: ReturnType<typeof documents>[number]) => {
     for (const phrase of [title, alternateTitle, ...synonyms]) {
       if (!phrase) continue;
       const matches = exactPhrases.get(phrase) ?? new Set<string>();
       matches.add(target.id);
       exactPhrases.set(phrase, matches);
     }
-    return {
-      id: target.id,
-      title: [title, alternateTitle].filter(Boolean).join(" "),
-      synonyms: synonyms.join(" "),
-      oldIds: normalizeSearch(target.oldIds?.join(" ") ?? ""),
-      keywords: normalizeSearch(target.keywords.join(" ")),
-    };
-  }));
+  };
+  const addAll = (list: readonly SearchTarget[]) => {
+    const rows = documents(list);
+    index.addAll(rows.map(row => row.document));
+    for (const row of rows) rememberPhrases(row);
+    return rows;
+  };
+  addAll(targets);
+  const phrasesById = new Map<string, string[]>();
+  let assetIds: string[] = [];
   return {
+    replaceAssets(assets: readonly SearchTarget[]) {
+      index.discardAll(assetIds);
+      for (const id of assetIds) {
+        byId.delete(id);
+        for (const phrase of phrasesById.get(id) ?? []) {
+          const matches = exactPhrases.get(phrase);
+          matches?.delete(id);
+          if (matches && !matches.size) exactPhrases.delete(phrase);
+        }
+      }
+      assetIds = assets.map(target => target.id);
+      const rows = addAll(assets);
+      for (const row of rows) {
+        byId.set(row.target.id, row.target);
+        phrasesById.set(row.target.id, [row.title, row.alternateTitle, ...row.synonyms].filter(Boolean));
+      }
+    },
     query(query: string, world?: SearchTarget["world"]): SearchTarget[] {
       const phrase = normalizeSearch(query);
       const exact = exactPhrases.get(phrase);

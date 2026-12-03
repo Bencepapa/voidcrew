@@ -1,3 +1,8 @@
+import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
+import { confirmCommonBuiltin } from "./commonBuiltinDraft";
+import { commonBaseline, commonRepoBuiltin, repoShops } from "../game/commonRepo";
+import { PublishSlot } from "./publishSlot";
+import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { bundledShopRevisions } from "../game/sharedBuiltins";
 // The "Shops" category of the Asset Manager: the bundled and shared shops (read-only, with a local copy to edit) and the
@@ -14,9 +19,9 @@ import { commonIdOk } from "../game/sharedContent";
 import { getBundledShops, getSharedShops, useShopIds } from "../game/shopCatalog";
 import { sharedImage, useSharedImages } from "../render/sharedImages";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
-import { publishShop } from "./sharedCommon";
+import { getSharedShopRevision, publishShop } from "./sharedCommon";
 import { SignInPopover } from "./TexturePanel";
-import { deleteShopDraft, renameShopDraft, saveShopDraft, useShopDrafts } from "./shopDrafts";
+import { deleteShopDraft, getShopDrafts, renameShopDraft, saveShopDraft, useShopDrafts } from "./shopDrafts";
 import {
   draftFromShop, hasErrors, newShopDraft, previewItem, previewRow, shopFromDraft, shopFromJsonText, shopSlug, shopToJson, uniqueShopId,
   validateShop, type ShopContext, type ShopDraft,
@@ -84,6 +89,7 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [signIn, setSignIn] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   const bundled = getBundledShops();
   const shared = getSharedShops();
@@ -91,7 +97,10 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
     const draft = drafts.find(d => d.id === id);
     const base = shared.get(id) ?? bundled.get(id);
     const source: "draft" | "shared" | "bundled" = draft ? "draft" : shared.has(id) ? "shared" : "bundled";
-    return { id, draft, base, source, name: (draft?.name.trim() || draft?.id) ?? base?.name ?? id };
+    const builtin = commonRepoBuiltin("shop", id);
+    return { id, draft, base, source, builtin,
+      remoteRev: builtin && shared.has(id) ? getSharedShopRevision(id) : undefined,
+      name: (draft?.name.trim() || draft?.id) ?? base?.name ?? id };
   }).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const term = query.trim().toLocaleLowerCase();
   const shown = rows.filter(r => !term || `${r.name} ${r.id}`.toLocaleLowerCase().includes(term));
@@ -99,6 +108,9 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
   const draft = current?.draft;
   const view: ShopDraft | undefined = draft ?? (current?.base ? draftFromShop(current.base, 0) : undefined);
   const readOnly = !draft;
+  const builtin = !!current && commonRepoBuiltin("shop", current.id);
+  const repoEntry = current && commonBaseline("shop", current.id)?.entry;
+  const remoteRev = current && (shared.has(current.id) ? getSharedShopRevision(current.id) : undefined);
   const baseSource = shared.has(current?.id ?? "") ? "shared" : "bundled";
 
   const portraits = images.filter(i => i.type === "portrait" && (i.purpose ?? "portrait") === "portrait");
@@ -137,7 +149,7 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
     update({ stock: [...draft.stock, { item: first, qty: 1 }] });
   }
   async function rename(id: string) {
-    if (!draft) return;
+    if (!draft || builtin) return;
     try { await renameShopDraft(draft.id, { ...draft, id, updated: Date.now() }); setSelected(id); onError(""); } catch (e) { onError(message(e)); }
   }
 
@@ -154,11 +166,28 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
     if (!shop) { onError(t("shopEditor.notShop")); return; }
     const id = commonIdOk(shop.id) ? shop.id : shopSlug(shop.id);
     if (drafts.some(d => d.id === id) && !window.confirm(t("shopEditor.confirmReplace", { id }))) return;
-    try { await saveShopDraft(draftFromShop({ ...shop, id })); setSelected(id); setQuery(""); onError(""); } catch (e) { onError(message(e)); }
+    const updated = Date.now();
+    try {
+      await saveShopDraft({ ...draftFromShop({ ...shop, id }, updated),
+        ...(commonRepoBuiltin("shop", id) && { builtin: { hash: commonBaseline("shop", id)?.entry?.hash, startedAt: updated } }),
+      });
+      setSelected(id); setQuery(""); onError("");
+    } catch (e) { onError(message(e)); }
   }
   async function makeCopy() {
     if (!current?.base) return;
     try { await saveShopDraft(draftFromShop(current.base)); onError(""); } catch (e) { onError(message(e)); }
+  }
+  async function startBuiltin(restore = false) {
+    if (!current) return;
+    const repo = repoShops.get(current.id) ?? bundled.get(current.id);
+    const shop = restore ? repo : current.base ?? repo;
+    if (!shop) return;
+    const updated = Date.now();
+    try {
+      await saveShopDraft({ ...draftFromShop(shop, updated), builtin: { hash: repoEntry?.hash, startedAt: updated, restore } });
+      onError("");
+    } catch (e) { onError(message(e)); }
   }
   function startPublish() {
     if (!draft) return;
@@ -169,11 +198,15 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
   }
   async function publish() {
     if (!draft) return;
+    if (builtin && !confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
+    setPublishing(true);
     try {
       const rev = await publishShop(shopFromDraft(draft));
+      if (builtin && getShopDrafts().some(d => d.id === draft.id)) await deleteShopDraft(draft.id);
       onError("");
       onNotice(t("shopEditor.published", { id: draft.id, rev }));
     } catch (e) { onError(message(e)); }
+    finally { setPublishing(false); }
   }
 
   const tagText = (source: "draft" | "shared" | "bundled") => t(`shopEditor.tag.${source}` as Key);
@@ -198,7 +231,8 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
           <span className="min-w-0 flex-1 truncate">{r.name}</span>
           <span className="shrink-0 text-neutral-500">{r.id}</span>
           {r.source === "draft" && <span role="img" aria-label={t("assetManager.draftTitle")} title={t("assetManager.draftTitle")} className="h-2 w-2 shrink-0 rounded-full bg-yellow-400"/>}
-          {r.source === "bundled" && <span title={tagText("bundled")} aria-label={tagText("bundled")} className="shrink-0 text-neutral-500"><Lock size={11}/></span>}
+          {r.builtin && <span title={builtinStatus(r.remoteRev)} aria-label={builtinStatus(r.remoteRev)} className="shrink-0 text-neutral-500"><Lock size={11}/></span>}
+          {r.source === "bundled" && !r.builtin && <span title={tagText("bundled")} aria-label={tagText("bundled")} className="shrink-0 text-neutral-500"><Lock size={11}/></span>}
           {r.source === "shared" && <span className="shrink-0 text-[10px] text-sky-300">{tagText("shared")}</span>}
         </button>)}
         {!shown.length && <p className="p-2 text-xs text-neutral-500">{rows.length ? t("assetManager.noAssets") : t("shopEditor.none")}</p>}
@@ -209,9 +243,18 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
       {!view || !current ? <p className="text-xs text-neutral-500">{t("shopEditor.selectOne")}</p> : <>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <strong>{view.name.trim() || view.id}</strong>
-          <span className="text-xs text-neutral-500">{tagText(current.source)}{draft && current.base ? ` - ${t("shopEditor.draftOver", { source: t(`shopEditor.source.${baseSource}`) })}` : ""}</span>
+          {builtin && <span className="text-xs text-neutral-400">{builtinStatus(remoteRev)}</span>}
+          {!builtin && <span className="text-xs text-neutral-500">{tagText(current.source)}{draft && current.base ? ` - ${t("shopEditor.draftOver", { source: t(`shopEditor.source.${baseSource}`) })}` : ""}</span>}
         </div>
-        {readOnly
+        {builtin && !draft
+          ? <div className="flex flex-wrap gap-2">
+            <button type="button" className={button} onClick={() => void startBuiltin()}>{t("shopEditor.editBuiltin")}</button>
+            {remoteRev && <button type="button" className={button} onClick={() => void startBuiltin(true)}>{t("assetManager.builtin.restore")}</button>}
+          </div>
+          : builtin && draft
+          ? <BuiltinDraftBar restore={draft.builtin?.restore} disabled={!sharedConfigured || hasErrors(problems)} busy={publishing}
+            onPublish={startPublish} onDiscard={() => void deleteShopDraft(draft.id).catch(e => onError(message(e)))}/>
+          : readOnly
           ? <p className="flex flex-wrap items-center gap-2 rounded-sm border border-neutral-800 p-2 text-xs text-neutral-300">
             <span className="min-w-0 flex-1">{t("shopEditor.readOnly", { source: t(`shopEditor.source.${current.source === "shared" ? "shared" : "bundled"}`) })}</span>
             <button type="button" className={button} onClick={() => void makeCopy()}>{t("shopEditor.makeCopy")}</button>
@@ -223,7 +266,7 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
             <span className="text-neutral-400">{t("shopEditor.name")}</span>
             <input className={field} value={view.name} maxLength={100} aria-label={t("shopEditor.name")} onChange={e => update({ name: e.target.value })}/>
             <span className="text-neutral-400">{t("shopEditor.id")}</span>
-            <IdField id={view.id} disabled={readOnly} others={ctx.otherDraftIds} onRename={id => void rename(id)}/>
+            <IdField id={view.id} disabled={readOnly || builtin} others={ctx.otherDraftIds} onRename={id => void rename(id)}/>
             <span className="text-neutral-400">{t("shopEditor.portrait")}</span>
             <div className="flex items-center gap-2">
               <select className={field + " flex-1"} value={view.portrait ?? ""} aria-label={t("shopEditor.portrait")} onChange={e => update({ portrait: e.target.value || undefined })}>
@@ -293,18 +336,18 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
       <strong className="text-sm">{t("shopEditor.properties")}</strong>
       {view && current && <>
         <div className="flex flex-wrap gap-2">
-          {draft && <button type="button" className={button} title={t("shopEditor.publishHint")} disabled={!sharedConfigured} onClick={startPublish}>{t("shopEditor.publish")}</button>}
+          {draft && !builtin && <PublishSlot><button type="button" className={button} title={t("shopEditor.publishHint")} disabled={!sharedConfigured} onClick={startPublish}>{t("shopEditor.publish")}</button></PublishSlot>}
           <button type="button" className={button} title={t("shopEditor.exportHint")} onClick={() => download(`${view.id}.json`, shopToJson(shopFromDraft(view)))}>{t("shopEditor.export")}</button>
 
         </div>
-        <details open className="rounded border border-neutral-800 p-2">
+        <details open {...toned("gold")} className="tone-boxed p-2">
           <summary className="cursor-pointer font-semibold">{t("shopEditor.problems")} ({problems.length})</summary>
           {problems.length ? <ul className="mt-1 flex flex-col gap-1 text-xs">
             {problems.map((p, i) => <li key={i} className={p.severity === "error" ? "text-red-300" : "text-yellow-300"}>{p.severity === "error" ? "✖" : "▲"} {problemText(p)}</li>)}
           </ul> : <p className="mt-1 text-xs text-emerald-300">{t("shopEditor.noProblems")}</p>}
         </details>
       </>}
-      {current && <AssetDeleteControls key={current.id} target={{ kind: "shop", id: current.id }} name={current.name}
+      {current && !builtin && <AssetDeleteControls key={current.id} target={{ kind: "shop", id: current.id }} name={current.name}
         removeDraft={draft ? () => deleteShopDraft(draft.id) : undefined}
         published={shared.has(current.id) || Object.hasOwn(bundledShopRevisions, current.id)} onError={onError} onNotice={onNotice}/>}
     </aside>

@@ -28,10 +28,10 @@ const revisionFolder = (world: WorldId, name: string) =>
 export const sharedAssetBase = () => sharedProject + "/storage/v1/object/public/void-textures/";
 const publicBase = sharedAssetBase;
 
-export async function listSharedObjects(prefix: string, init?: RequestInit): Promise<{ name: string; id?: string | null }[]> {
-  const all: { name: string; id?: string | null }[] = [];
+export async function listSharedObjects(prefix: string, init?: RequestInit) {
+  const all: { name: string; id?: string | null; created_at?: string | null }[] = [];
   for (let offset = 0; ; offset += 100) {
-    const page = await sharedRequest<{ name: string; id?: string | null }[]>(LIST, {
+    const page = await sharedRequest<typeof all>(LIST, {
       method: "POST", body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: "name", order: "asc" } }), ...init,
     });
     all.push(...page);
