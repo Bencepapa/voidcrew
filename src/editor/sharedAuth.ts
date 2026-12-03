@@ -1,5 +1,6 @@
 import { createElement, useCallback, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
 import { t } from "../i18n";
+import { isExpiredTokenReply } from "./sharedAuthExpiry";
 import { uploadCacheControl } from "./sharedUploadPolicy";
 
 const project = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
@@ -213,8 +214,14 @@ async function authorizedFetch(path: string, init: RequestInit = {}): Promise<Re
     apikey: key, ...(authToken ? { Authorization: "Bearer " + authToken } : {}),
     "Content-Type": "application/json", ...init.headers,
   } });
+  // A restored session, or one the computer slept through, may be stale: renew it before using it.
+  if (session && !path.startsWith("/auth/") && sessionNeedsRefresh(session.expires_at)) {
+    if (session.refresh_token) await refreshSession();
+    else clearAuth();
+  }
   let res = await send(token);
-  if (res.status === 401 && session?.refresh_token) {
+  const expired = res.status === 401 || !res.ok && isExpiredTokenReply(res.status, await res.clone().text().catch(() => ""));
+  if (expired && session?.refresh_token) {
     const fresh = await refreshSession();
     if (fresh) res = await send(fresh);
   }
