@@ -115,6 +115,66 @@
     "hash": "9d685a697c73da0b4f8d0bde1fbcc3d4c54f237d10c24a549b5293bcad8f3bbb",
     "changedAt": "2026-12-03T00:00:00Z"
   },
+  "common:src/dialogues/tesztsztori.twee": {
+    "hash": "ab309c0520f365ef265cd6a1f59e5ed4224d7104b73ca812844495108044ea97",
+    "changedAt": "2026-11-23T23:41:24+01:00",
+    "storeOnly": false
+  },
+  "common:src/dialogues/void-fantasy.twee": {
+    "hash": "74e8f10170bf72ad5b7ece5f2b61707fbb6612ddee1ecef9946fbe8a8cca7080",
+    "changedAt": "2026-11-20T18:22:36+01:00",
+    "storeOnly": false
+  },
+  "common:src/dialogues/voidfantasy.twee": {
+    "hash": "74e8f10170bf72ad5b7ece5f2b61707fbb6612ddee1ecef9946fbe8a8cca7080",
+    "changedAt": "2026-11-24T15:18:56+01:00",
+    "storeOnly": true
+  },
+  "common:src/shops/smith-shop.json": {
+    "hash": "ee45f6d501c05a18be15ab08c00f113406d3fc016874929d0384fb08ea052b27",
+    "changedAt": "2026-11-20T22:23:58+01:00",
+    "storeOnly": false
+  },
+  "common:src/shops/wizard-shop.json": {
+    "hash": "dcdad59dbc66e7b6dd0dc2e0b22e6e5c713c57975135333ac8b3b4ff47356cb7",
+    "changedAt": "2026-11-20T22:23:58+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-campaign.twee": {
+    "hash": "a6f48831d92a1c7192dbdf15b7a1a78be11666265ea268d694bcbb0f2324a8bd",
+    "changedAt": "2026-11-23T23:37:50+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-chapter-1-zsarnok.twee": {
+    "hash": "7750552afd4b96a35ef4713685a897a5957f9b0155c8ad58ef88317092d7fb77",
+    "changedAt": "2026-11-24T12:21:38+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-chapter-2-labirintus.twee": {
+    "hash": "71ea68c5cdb6305a9aa5c16517d1f003a9fb219c51dd2701fe00ad6cff34f2bb",
+    "changedAt": "2026-11-24T12:21:38+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-chapter-3-hajo.twee": {
+    "hash": "bf6373339668e719bb731f59b76f21013d2ae136345fca27706e05368321be5c",
+    "changedAt": "2026-11-24T12:21:38+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-npc-kovacs.twee": {
+    "hash": "bbc8bff43096d7cb7fcbc1f3ca9dd81463f36d6d59c29258ca7f2f7beada5329",
+    "changedAt": "2026-11-23T23:37:50+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-npc-lana.twee": {
+    "hash": "c8cc2b872e8c6ca249594e53036062332b03692e029761b6423cff421af17a4f",
+    "changedAt": "2026-11-23T23:37:50+01:00",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-party-banter.twee": {
+    "hash": "f0ba9e47af1c1328af9538c4cff7fe305a426732baec15af679fc833c5cc657e",
+    "changedAt": "2026-11-23T23:37:50+01:00",
+    "storeOnly": false
+  },
   "crate1": {
     "hash": "4cc5eceba7d85100fe295c9ebeb63bd385f715fe54cb784762dc0bd184458805",
     "changedAt": "2026-12-03T00:00:00Z"

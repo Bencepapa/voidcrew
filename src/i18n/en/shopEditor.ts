@@ -18,6 +18,7 @@ export const shopEditorEn = {
   "shopEditor.selectOne": "Select a shop, or make a new one.",
   "shopEditor.readOnly": "This shop is {source} and cannot be edited. Make a local copy to change it; the copy replaces it on this computer (and can be published, if shared).",
   "shopEditor.makeCopy": "Edit a local copy",
+  "shopEditor.editBuiltin": "Edit built-in",
   "shopEditor.draftSaved": "Local draft: every change is saved on this computer and is in the game at once (the shop's stock starts over).",
   "shopEditor.id": "Id",
   "shopEditor.idHint": "The shop's id, as the NPC's Shop id and the dialogue's @shop name it. Lowercase letters, digits, - and _.",

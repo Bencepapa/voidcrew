@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 15,
+    date: "2026-12-03",
+    items: [
+      { title: "Beépített párbeszédek és boltok szerkesztése", text: "A beépített párbeszédek, történetek és boltok is módosíthatók és közzétehetők az Eszközkezelőben, mindig a legfrissebb változat érvényes, és a repó változata visszaállítható." },
+    ],
+  },
+  {
     version: 14,
     date: "2026-12-03",
     items: [

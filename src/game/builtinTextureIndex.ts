@@ -29,7 +29,7 @@ export interface BuiltinIndex {
   props?: Record<string, BuiltinProp>;
   [key: string]: unknown;
 }
-export interface BuiltinLedgerEntry { hash: string; changedAt: string }
+export interface BuiltinLedgerEntry { hash: string; changedAt: string; storeOnly?: boolean; repoEdited?: boolean }
 export type BuiltinLedger = Record<string, BuiltinLedgerEntry>;
 export interface BuiltinSnapshot {
   indexRev: number;

@@ -20,6 +20,8 @@ export const dialogueEn = {
   "story.campaignEnded": "The campaign ended.",
   "story.publishBlocked": "Fix the errors in the story files before publishing.",
   "story.publishWorld": "Choose a world for this story file.",
+  "dialogue.editSource": "Edit Twee source",
+  "dialogue.builtinDialect": "Keep the original Twee format when editing a built-in.",
   "story.confirmPublish": "Publish this story file with the following warnings?",
   "story.publishDependencies": "This world’s story also needs local drafts. Publish the required drafts to complete the shared story.",
   "story.fileTooLarge": "The story file exceeds the shared store's size limit.",

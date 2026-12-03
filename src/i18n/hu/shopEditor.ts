@@ -18,6 +18,7 @@ export const shopEditorHu = {
   "shopEditor.selectOne": "Válassz egy boltot, vagy csinálj újat.",
   "shopEditor.readOnly": "Ez a bolt {source}, nem szerkeszthető. Készíts helyi másolatot a módosításhoz; a másolat ezen a gépen lecseréli (és közzétehető, ha megosztott).",
   "shopEditor.makeCopy": "Helyi másolat szerkesztése",
+  "shopEditor.editBuiltin": "Beépített szerkesztése",
   "shopEditor.draftSaved": "Helyi vázlat: minden változtatás ezen a gépen mentődik, és azonnal bent van a játékban (a bolt készlete újrakezdődik).",
   "shopEditor.id": "Azonosító",
   "shopEditor.idHint": "A bolt azonosítója, ahogy az NPC Bolt azonosítója és a párbeszéd @shop parancsa hivatkozik rá. Kisbetűk, számjegyek, - és _.",

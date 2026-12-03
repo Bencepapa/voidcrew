@@ -1,3 +1,4 @@
+import { repoStories, usesWorldStory, worldStoryFiles } from "../game/commonRepo";
 import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
 import { useSyncExternalStore } from "react";
 import { getDialogueDrafts, subscribeDialogueDrafts } from "../editor/dialogueDrafts";
@@ -7,19 +8,16 @@ import { knownCrew } from "../game/party";
 import type { WorldId } from "../game/worlds";
 import { isTestStoryFile, testStoryOn } from "./tesztsztori-switch";
 
-const RAW = import.meta.glob<string>("./*.twee", { query: "?raw", import: "default", eager: true });
-const PUBLISHED = import.meta.glob<string>("./published/*/*.twee", { query: "?raw", import: "default", eager: true });
-const bundled = storySources(RAW);
-const packaged = (world: WorldId) => storySources(Object.fromEntries(
-  Object.entries(PUBLISHED).filter(([path]) => path.startsWith(`./published/${world}/`)),
-)).filter(({ id }) => !assetIsRetired({ kind: "story", world, id }));
+const bundled = [...repoStories].map(([id, twee]) => ({ id, twee }));
+const packaged = (world: WorldId) => storySources(worldStoryFiles(world))
+  .filter(({ id }) => usesWorldStory(world, id) && !assetIsRetired({ kind: "story", world, id }));
 const published = new Map<WorldId, readonly PublishedStorySource[]>();
 const snapshots = new Map<WorldId, StorySources>();
 const compiled = new Map<WorldId, Pick<StorySources, "sources" | "built">>();
 const listeners = new Set<() => void>();
 let includeTest: boolean | undefined;
 
-export interface PublishedStorySource extends StorySource { name?: string }
+export interface PublishedStorySource extends StorySource { name?: string; rev?: number }
 interface StorySources {
   published: readonly PublishedStorySource[];
   sources: readonly StorySource[];
@@ -29,6 +27,11 @@ interface StorySources {
 export function storyBaseSources(world: WorldId, shared: readonly StorySource[]) {
   includeTest ??= testStoryOn();
   return mergeStorySources(bundled.filter(s => !isTestStoryFile(s.id) || includeTest), packaged(world), shared);
+}
+
+export function repoStorySource(world: WorldId, id: string) {
+  const twee = packaged(world).find(source => source.id === id)?.twee ?? repoStories.get(id);
+  return twee === undefined ? undefined : { id, twee };
 }
 
 export function getStorySources(world: WorldId): StorySources {

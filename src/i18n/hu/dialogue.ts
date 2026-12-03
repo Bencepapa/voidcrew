@@ -20,6 +20,8 @@ export const dialogueHu = {
   "story.campaignEnded": "A kampány véget ért.",
   "story.publishBlocked": "Közzététel előtt javítsd a sztorifájlok hibáit.",
   "story.publishWorld": "Válassz világot a sztorifájlhoz.",
+  "dialogue.editSource": "Twee-forrás szerkesztése",
+  "dialogue.builtinDialect": "A beépített forrás szerkesztésekor tartsd meg az eredeti Twee-formátumot.",
   "story.confirmPublish": "Közzéteszed a sztorifájlt a következő figyelmeztetésekkel?",
   "story.publishDependencies": "A világ sztorija helyi piszkozatokat is igényel. A megosztott sztori a szükséges piszkozatok közzététele után lesz teljes.",
   "story.fileTooLarge": "A sztorifájl meghaladja a megosztott tárhely méretkorlátját.",

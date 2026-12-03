@@ -1,5 +1,5 @@
 import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
-import { bundledDialogueRevisions } from "./sharedBuiltins";
+import { commonRepoBuiltin, repoDialogues } from "./commonRepo";
 // The runtime registry of dialogue libraries. Sources, later overriding earlier ones with the same id:
 // (a) the .twee files bundled in src/dialogues (the id is the file name without its extension),
 // (b) the libraries the shared store has (published from the Dialogues panel),
@@ -8,11 +8,10 @@ import { bundledDialogueRevisions } from "./sharedBuiltins";
 import { useSyncExternalStore } from "react";
 import { getDialogueDrafts, subscribeDialogueDrafts } from "../editor/dialogueDrafts";
 import type { Dialogue } from "./dialogue";
-import { buildDialogueCatalogChecked, bundledDialogueId, type CatalogEntry, type DialogueSource } from "./dialogueCatalogCore";
+import { buildDialogueCatalogChecked, type CatalogEntry, type DialogueSource } from "./dialogueCatalogCore";
 import { getShopIds, subscribeShops } from "./shopCatalog";
 
-const RAW = import.meta.glob<string>("../dialogues/*.twee", { query: "?raw", import: "default", eager: true });
-const bundled: DialogueSource[] = Object.entries(RAW).map(([path, twee]) => ({ id: bundledDialogueId(path), twee }));
+const bundled = [...repoDialogues].map(([id, twee]) => ({ id, twee }));
 
 let drafts = getDialogueDrafts();
 let shared: readonly DialogueSource[] = [];
@@ -24,7 +23,7 @@ const listeners = new Set<() => void>();
 const isRetired = ({ id }: DialogueSource) => assetIsRetired({ kind: "dialogue", id });
 
 function rebuild() {
-  catalog = buildDialogueCatalogChecked(getShopIds(), bundled.filter(source => !Object.hasOwn(bundledDialogueRevisions, source.id) || !isRetired(source)), shared.filter(source => !isRetired(source)), drafts.filter(d => !d.world).map(d => ({ id: d.id, twee: d.twee })));
+  catalog = buildDialogueCatalogChecked(getShopIds(), bundled.filter(source => commonRepoBuiltin("dialogue", source.id) || !isRetired(source)), shared.filter(source => !isRetired(source)), drafts.filter(d => !d.world).map(d => ({ id: d.id, twee: d.twee })));
   libraries = [...catalog.values()].map(e => e.dialogue);
   built = true;
 }

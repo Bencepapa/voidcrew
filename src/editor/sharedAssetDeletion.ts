@@ -1,3 +1,4 @@
+import { commonRepoBuiltin } from "../game/commonRepo";
 import { t } from "../i18n";
 import { assetLocation, removeAssetObjects, retiredFile, type AssetTarget } from "./assetDeletionLogic";
 import { assetIsRetired, rememberAssetRetirements } from "./assetRetirements";
@@ -37,6 +38,8 @@ export async function checkAssetPublication(target: AssetTarget) {
 }
 
 export async function deletePublishedAsset(target: AssetTarget) {
+  if ((target.kind === "dialogue" || target.kind === "shop" || target.kind === "story") &&
+    commonRepoBuiltin(target.kind, target.id, target.world)) throw new Error(t("assetManager.err.notEditable"));
   const location = assetLocation(target);
   if (!location) throw new Error(t("assetManager.err.notEditable"));
   if (!sharedConfigured || !sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
