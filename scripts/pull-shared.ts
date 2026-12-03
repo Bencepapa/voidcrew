@@ -14,7 +14,7 @@ import { bakeTexture, type TextureBakeInput } from "./bundleTexture";
 import { encodeSource, type Encoded } from "./imageEncode";
 import { readSoundDefinition } from "../src/audio/sharedSamples";
 import { readBuiltinLedger } from "./builtinLedger";
-import { pullBuiltinTextures, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
+import { pullBuiltinAssets, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
 import { BUILTIN_INDEX_FOLDER } from "../src/game/builtinTextureIndex";
 
 // npm run pull:shared [outdir] [--list]
@@ -265,10 +265,10 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
       const response = await asset(folder + "meta.json");
       if (response.status === 400 || response.status === 404) continue;
       if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
-      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, files: storeFiles } = await response.json();
+      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, hasSurface, hasEmissive, files: storeFiles } = await response.json();
       if (savedType !== type || typeof name !== "string" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) continue;
       if ((exists() || Object.hasOwn(catalog.images, id)) &&
-          (!release || (exists() && (catalog.images[id]?.rev ?? -1) >= rev))) {
+          ((catalog.images[id]?.rev ?? 0) > rev || (exists() && (catalog.images[id]?.rev ?? 0) === rev) || (!release && !Object.hasOwn(catalog.images, id)))) {
         if (catalog.images[id]?.rev !== rev) console.warn(`Kept existing ${id}; shared revision: ${rev}.`);
         break;
       }
@@ -289,6 +289,8 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
       const sources: Partial<Record<BundleMapKey, Buffer>> = { diffuse: await file(folder + names("diffuse")) };
       if (type !== "item" && hasNormal === true) sources.normal = await file(folder + names("normal"));
       if (type !== "item" && hasDepth === true) sources.depth = await file(folder + names("depth"));
+      if (type === "decal" && hasSurface === true) sources.surface = await file(folder + names("surface"));
+      if (type === "decal" && hasEmissive === true) sources.emissive = await file(folder + names("emissive"));
       if (type === "item") for (const channel of ["normal", "depth"] as const) sources[channel] = await file(folder + names(channel));
       for (const [channel, bytes] of Object.entries(sources)) {
         const info = await sharp(bytes).metadata();
@@ -305,7 +307,7 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
       // public/shared-images/<id>.<ext>, <id>.normal.<ext>, <id>.depth.<ext>
       await mkdir(join(root, "public/shared-images"), { recursive: true });
       for (const [key, one] of Object.entries(encoded) as [BundleMapKey, Encoded][]) {
-        await writeFile(join(root, "public/shared-images", key === "diffuse" ? `${id}.${one.ext}` : `${id}.${key}.${one.ext}`), one.bytes, { flag: release ? "w" : "wx" });
+        await writeFile(join(root, "public/shared-images", key === "diffuse" ? `${id}.${one.ext}` : `${id}.${key}.${one.ext}`), one.bytes, { flag: release || Object.hasOwn(catalog.images, id) ? "w" : "wx" });
       }
       const validPurpose = type === "portrait" && (purpose === "loading" || purpose === "portrait" || purpose === "room") ? purpose : undefined;
       catalog.images[id] = { world, type, name, width, height, rev, files,
@@ -475,7 +477,7 @@ async function pullSounds(world: WorldId) {
 }
 
 const priorBuiltin = catalog.builtinTextures ?? { indexRev: 0, textures: {} };
-const syncedBuiltin = await pullBuiltinTextures(root, readBuiltinLedger(existsSync(join(root, "src/game/builtinLedger.json")) ? root : process.cwd()), priorBuiltin, {
+const syncedBuiltin = await pullBuiltinAssets(root, readBuiltinLedger(existsSync(join(root, "src/game/builtinLedger.json")) ? root : process.cwd()), priorBuiltin, {
   async listIndex() {
     const response = await request(bucket + "list/void-textures", {
       prefix: BUILTIN_INDEX_FOLDER, limit: 1, sortBy: { column: "created_at", order: "desc" },

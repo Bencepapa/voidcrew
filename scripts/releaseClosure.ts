@@ -95,6 +95,7 @@ export function releaseClosure(input: {
   }
   function named(kind: string, id: string, needsDepth = false, override?: string) {
     include({ kind, id, depth: needsDepth, texture: override });
+    if (kind === "image") include({ kind: "portrait", id });
     if (["portrait", "sky", "decal", "item"].includes(kind)) {
       const image = availableAssets.get("image:" + id);
       if (image) include({ kind: "image", id, depth: kind === "item" });

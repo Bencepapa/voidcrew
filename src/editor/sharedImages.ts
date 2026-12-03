@@ -1,11 +1,16 @@
+import { builtinMediaDraft, type BuiltinMediaDraft } from "../game/builtinMediaState";
+import { IMAGE_FILES } from "../game/builtinMediaIndex";
+import { builtinImage, isBuiltinImage } from "../render/builtinImages";
+import { publishBuiltinMedia } from "./builtinMediaPublish";
+import { builtinUpload } from "./sharedBuiltinIndex";
 import { assetIsRetired } from "./assetRetirements";
 import { checkAssetPublication } from "./sharedAssetDeletion";
 import { useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
-import { DEFAULT_PICKUP, isItemCategory, type PickupAppearance } from "../game/items";
-import { cleanPickupValue } from "../game/pickupValue";
-import { getSharedImages, isImagePurpose, setSharedImages, type DecalSurfaceKind, type ImagePurpose, type SharedImage, type SharedImageType } from "../render/sharedImages";
+import { DEFAULT_PICKUP, type PickupAppearance } from "../game/items";
+import { readPickupAppearance as readPickup } from "../game/bundledImages";
+import { sharedImage, isImagePurpose, setSharedImages, type DecalSurfaceKind, type ImagePurpose, type SharedImage, type SharedImageType } from "../render/sharedImages";
 import { idb } from "./idb";
 import { decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
 import { sharedConfigured, sharedToken, sharedUpload } from "./sharedAuth";
@@ -24,12 +29,13 @@ export interface ImageDraft {
   type: SharedImageType;
   name: string;
   png: Blob | null;
-  surface: DecalSurfaceKind;
+  surface?: DecalSurfaceKind;
   transparency: Transparency;
   purpose?: ImagePurpose;
   pickup?: PickupAppearance;
   pickupMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
-  channelMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
+  channelMaps?: { depth?: Blob; normal?: Blob; surface?: Blob; emissive?: Blob; aiDepth?: boolean };
+  builtin?: BuiltinMediaDraft;
   // Legacy draft fields are read by normalization.
   decalNormal?: Blob;
 }
@@ -40,17 +46,6 @@ const isSurface = (value: unknown): value is DecalSurfaceKind =>
   value === "wall" || value === "floor" || value === "ceiling";
 const isTransparencySource = (value: unknown): value is Transparency["source"] =>
   value === "alpha" || value === "colorKey" || value === "none";
-
-function readPickup(value?: Partial<PickupAppearance> | null): PickupAppearance {
-  // (the value is optional: an old pickup, or an empty field, has none and gets its category's default when registered)
-  const own = cleanPickupValue(value?.value);
-  return {
-    category: isItemCategory(value?.category) ? value.category : DEFAULT_PICKUP.category,
-    height: typeof value?.height === "number" && Number.isFinite(value.height) ? Math.max(0.03, Math.min(2, value.height)) : DEFAULT_PICKUP.height,
-    glow: typeof value?.glow === "number" && Number.isFinite(value.glow) ? Math.max(0, Math.min(2, value.glow)) : DEFAULT_PICKUP.glow,
-    ...(own !== undefined ? { value: own } : {}),
-  };
-}
 
 // An old draft has no purpose, and an older one may miss a field: normalize both.
 function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
@@ -65,7 +60,7 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
     type,
     name: typeof value.name === "string" ? value.name : "",
     png: value.png instanceof Blob ? value.png : null,
-    surface: isSurface(value.surface) ? value.surface : "wall",
+    surface: isSurface(value.surface) ? value.surface : value.builtin ? undefined : "wall",
     transparency: {
       source: isTransparencySource(transparency?.source) ? transparency.source : "alpha",
       colorKey: typeof transparency?.colorKey === "string" && /^#[0-9a-f]{6}$/i.test(transparency.colorKey) ? transparency.colorKey : "#ff00ff",
@@ -73,6 +68,7 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
     purpose: type === "portrait" && isImagePurpose(value.purpose) ? value.purpose : undefined,
     pickup: type === "item" ? readPickup(value.pickup) : undefined,
     channelMaps: readImageChannels(value),
+    builtin: isBuiltinImage(value.id ?? "") ? value.builtin : undefined,
   };
 }
 
@@ -124,11 +120,12 @@ export async function createImageDraft(world: WorldId, type: SharedImageType, pu
 
 // A draft of a published pickup or decal (its files fetched into Blobs), so that its maps can be edited; Publish then makes
 // the next revision of the same asset. One draft per asset: an existing one is returned.
-export async function reviseSharedImage(image: SharedImage): Promise<ImageDraft> {
+export async function reviseSharedImage(image: SharedImage, restore = false): Promise<ImageDraft> {
   await loadReady;
   const existing = drafts.find(draft => draft.id === image.id);
   if (existing) return existing;
-  if (!canReviseImage(image)) throw new Error(t("assetManager.err.notEditable"));
+  const builtin = isBuiltinImage(image.id) ? builtinMediaDraft("images", image.id, restore) : undefined;
+  if (!builtin && !canReviseImage(image)) throw new Error(t("assetManager.err.notEditable"));
   const read = async (url?: string) => {
     if (!url) return undefined;
     const response = await fetch(url);
@@ -136,12 +133,21 @@ export async function reviseSharedImage(image: SharedImage): Promise<ImageDraft>
     const blob = await response.blob();
     return await isPng(blob) ? blob : encode(await decode(blob));
   };
-  const [png, normal, depth] = await Promise.all([
+  if (restore && builtin) {
+    const repo = builtinImage(image.id, true)!;
+    const draft: ImageDraft = { ...draftFromPublished(repo, { png: null }), builtin };
+    await saveImageDraft(draft);
+    return draft;
+  }
+  const [png, normal, depth, surface, emissive] = await Promise.all([
     read(image.url),
     read(image.normalAuto ? undefined : image.pickup?.normalUrl ?? image.normalUrl),
     read(image.depthAuto ? undefined : image.pickup?.depthUrl ?? image.depthUrl),
+    read(image.surfaceUrl), read(image.emissiveUrl),
   ]);
-  const draft = draftFromPublished(image, { png: png!, normal, depth });
+  const draft = { ...draftFromPublished(image, { png: png!, normal, depth, surface, emissive }), builtin };
+  const concurrent = drafts.find(row => row.id === image.id);
+  if (concurrent) return concurrent;
   await saveImageDraft(draft);
   return draft;
 }
@@ -194,18 +200,20 @@ const revisions = (entries: { name: string }[]) => entries
   .filter(Number.isSafeInteger).sort((a, b) => b - a);
 
 // The picture a revision's meta.json describes (undefined: not a usable one).
-function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base: string, metadata: Record<string, unknown>): SharedImage | undefined {
+function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base: string, metadata: Record<string, unknown>, rev: number): SharedImage | undefined {
   const { name, width, height, surface, type: savedType, purpose, pickup, hasNormal, hasDepth } = metadata as {
     name?: unknown; width?: unknown; height?: unknown; surface?: unknown; type?: unknown; purpose?: unknown; pickup?: Partial<PickupAppearance>; hasNormal?: unknown; hasDepth?: unknown;
   };
   if (savedType !== type || typeof name !== "string" || typeof width !== "number" || typeof height !== "number" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height)
     || width < 1 || height < 1 || width > imageLimit(type) || height > imageLimit(type)) return undefined;
   return {
-    id: imageAssetId(world, type, uuid), world, type, name, width, height, url: base + "diffuse.png",
+    id: imageAssetId(world, type, uuid), world, type, name, width, height, rev, url: base + "diffuse.png",
     ...(type === "portrait" && isImagePurpose(purpose) ? { purpose } : {}),
     surface: type === "decal" && isSurface(surface) ? surface : undefined,
     // (older revisions have no normal file: `hasNormal` says there is one)
     ...imageChannelUrls({ hasNormal, hasDepth }, base),
+    surfaceUrl: type === "decal" && metadata.hasSurface === true ? base + "surface.png" : undefined,
+    emissiveUrl: type === "decal" && metadata.hasEmissive === true ? base + "emissive.png" : undefined,
     normalAuto: metadata.normalAuto === true,
     depthAuto: metadata.depthAuto === true,
     aiDepth: metadata.aiDepth === true,
@@ -216,14 +224,16 @@ function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base
 async function publishedImage(world: WorldId, type: SharedImageType, uuid: string, init?: RequestInit): Promise<SharedImage | undefined> {
   if (assetIsRetired({ kind: type, world, id: imageAssetId(world, type, uuid) })) return;
   const path = `${world}/${type}/${uuid}`;
+  const known = sharedImage(imageAssetId(world, type, uuid))?.rev ?? 0;
   for (const rev of revisions(await listSharedObjects(path, init))) {
+    if (rev <= known) break;
     const base = `${sharedAssetBase()}${path}/r${rev}/`;
     const response = await fetch(base + "meta.json", init);
     if (response.status === 400 || response.status === 404) continue;
     if (!response.ok) throw new Error(`Asset metadata: HTTP ${response.status}`);
     const metadata = await response.json().catch(() => null);
     if (!metadata || typeof metadata !== "object") continue;
-    const image = imageFromMeta(world, type, uuid, base, metadata);
+    const image = imageFromMeta(world, type, uuid, base, metadata, rev);
     if (image) return image;
   }
 }
@@ -232,7 +242,7 @@ async function publishedImage(world: WorldId, type: SharedImageType, uuid: strin
 function addSharedImages(added: readonly SharedImage[]) {
   for (const world of new Set(added.map(image => image.world))) {
     const mine = added.filter(image => image.world === world);
-    setSharedImages(world, [...getSharedImages().filter(image => image.world === world && !mine.some(row => row.id === image.id)), ...mine]);
+    setSharedImages(world, mine);
   }
 }
 
@@ -287,42 +297,60 @@ export async function resolveImageMaps(png: Blob, transparency: Transparency, de
   return { diffuse: auto.diffuse ?? png, depth: depth ?? auto.depth, normal: normal ?? (depth ? await normalBlobFromDepth(depth) : auto.normal) };
 }
 
-export async function publishImage(draft: ImageDraft) {
+async function describeImage(draft: ImageDraft) {
   if (!draft.png) throw new Error(t("assetManager.image.needPng"));
   const name = draft.name.trim();
   if (!name) throw new Error(t("assetManager.image.needName"));
-  if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
-  const purpose = draft.type === "portrait" ? (isImagePurpose(draft.purpose) ? draft.purpose : "portrait") : undefined;
-  const { width, height } = await checkImagePng(draft.png, name, draft.type);
-  // a sky must be a 2:1 panorama of a usable size (see game/skyImage.ts); the first error is the one shown
-  if (draft.type === "sky") { const [problem] = skyIssues(width, height).errors; if (problem) throw new Error(skyIssueText(problem)); }
-  await checkAssetPublication({ kind: draft.type, world: draft.world, id: draft.id });
+  const { type } = draft;
+  const purpose = type === "portrait" ? (isImagePurpose(draft.purpose) ? draft.purpose : "portrait") : undefined;
+  const { width, height } = await checkImagePng(draft.png, name, type);
+  if (type === "sky") { const [problem] = skyIssues(width, height).errors; if (problem) throw new Error(skyIssueText(problem)); }
   const channels = readImageChannels(draft);
-  for (const file of [channels?.depth, channels?.normal]) {
+  for (const role of IMAGE_FILES) {
+    if (role === "diffuse") continue;
+    const file = channels?.[role];
     if (!file) continue;
-    const map = await checkImagePng(file, name, draft.type);
+    const map = await checkImagePng(file, name, type);
     if (map.width !== width || map.height !== height) throw new Error(t("assetManager.pickup.mapSize", { width, height }));
   }
-  const maps = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
-  if (!maps.depth || !maps.normal) throw new Error(t("assetManager.heightError"));
+  const generated = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
+  if (!generated.depth || !generated.normal) throw new Error(t("assetManager.heightError"));
+  const maps = { ...generated, surface: channels?.surface, emissive: channels?.emissive };
+  const meta = {
+    type, name, width, height,
+    ...(purpose ? { purpose } : {}),
+    ...imageChannelFlags(channels),
+    ...(type === "decal" ? { surface: draft.surface, hasSurface: !!maps.surface, hasEmissive: !!maps.emissive } : {}),
+    ...(type === "item" ? { pickup: readPickup(draft.pickup) } : {}),
+  };
+  return { maps, meta };
+}
+
+export async function publishImage(draft: ImageDraft) {
+  if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
+  if (draft.builtin) {
+    const accepted = await publishBuiltinMedia("images", draft.id, draft.name, draft.builtin, async () => {
+      const { maps, meta } = await describeImage(draft);
+      const files = await Promise.all(IMAGE_FILES.flatMap(role => {
+        const blob = maps[role];
+        return blob ? [builtinUpload(role, blob, "png", "image/png")] : [];
+      }));
+      return { fields: { ...meta, world: draft.world }, files };
+    });
+    if (accepted) await discardImageDraft(draft.id);
+    return accepted;
+  }
+  await checkAssetPublication({ kind: draft.type, world: draft.world, id: draft.id });
+  const { maps, meta } = await describeImage(draft);
   const path = `${draft.world}/${draft.type}/${draft.uuid}`;
   const rev = (revisions(await listSharedObjects(path))[0] ?? 0) + 1;
   const target = `/storage/v1/object/void-textures/${path}/r${rev}/`;
-  await sharedUpload(target + "diffuse.png", maps.diffuse, "image/png");
-  await Promise.all([
-    sharedUpload(target + "normal.png", maps.normal, "image/png"),
-    sharedUpload(target + "depth.png", maps.depth, "image/png"),
-  ]);
-  const meta = {
-    v: 1, type: draft.type, name, width, height, rev,
-    ...(purpose ? { purpose } : {}),
-    ...imageChannelFlags(channels),
-    ...(draft.type === "decal" ? { surface: draft.surface } : {}),
-    ...(draft.type === "item" ? { pickup: readPickup(draft.pickup) } : {}),
-  };
-  await sharedUpload(target + "meta.json", JSON.stringify(meta), "application/json");
+  await Promise.all(IMAGE_FILES.flatMap(role => maps[role] ? [
+    sharedUpload(target + role + ".png", maps[role]!, "image/png"),
+  ] : []));
+  await sharedUpload(target + "meta.json", JSON.stringify({ ...meta, v: 1, rev }), "application/json");
   await discardImageDraft(draft.id);
-  // The store is not listed again: the new revision goes into the local list (the same meta the loader would read).
-  const published = imageFromMeta(draft.world, draft.type, draft.uuid, sharedAssetBase() + `${path}/r${rev}/`, meta);
+  const published = imageFromMeta(draft.world, draft.type, draft.uuid, sharedAssetBase() + `${path}/r${rev}/`, meta, rev);
   if (published) addSharedImages([published]);
+  return true;
 }

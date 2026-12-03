@@ -1,3 +1,4 @@
+import { useSharedImages } from "../render/sharedImages";
 import { useEffect, useState } from "react";
 import type { Crewmate } from "../game/types";
 import { gameClock } from "../game/clock";
@@ -44,11 +45,13 @@ const ROLE_TINT: Record<string, string> = {
 // scripts/make-portraits.ts) - or, until there is one, their initial on
 // their role's color. Greyed and reddened when down.
 export function Avatar({ mate, className }: { mate: Crewmate; className: string }) {
-  const [missing, setMissing] = useState(false);
+  const [missingUrl, setMissingUrl] = useState<string>();
   const down = mate.hp === 0;
+  const images = useSharedImages();
+  const url = images.find(image => image.id === mate.id && image.type === "portrait")?.url ?? `${import.meta.env.BASE_URL}portraits/${mate.id}.webp`;
   return (
     <div className={`relative overflow-hidden border border-neutral-700 bg-neutral-900 rounded-sm ${className}`}>
-      {missing ? (
+      {missingUrl === url ? (
         <div
           className="w-full h-full flex items-center justify-center font-bold text-neutral-200/60"
           style={{ background: `linear-gradient(160deg, ${ROLE_TINT[mate.role] ?? "#333"}, #0a0a0a)` }}
@@ -57,10 +60,10 @@ export function Avatar({ mate, className }: { mate: Crewmate; className: string 
         </div>
       ) : (
         <img
-          src={`${import.meta.env.BASE_URL}portraits/${mate.id}.webp`}
+          src={url}
           alt={mate.name}
           draggable={false}
-          onError={() => setMissing(true)}
+          onError={() => setMissingUrl(url)}
           className={`w-full h-full object-cover ${down ? "grayscale opacity-60" : ""}`}
         />
       )}

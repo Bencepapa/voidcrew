@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { builtinFilePath, builtinIndexPath, emptyBuiltinIndex, mergeBuiltinIndex, type BuiltinTexture } from "../src/game/builtinTextureIndex";
 import { pullBuiltinTextures, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
+import { assetFilePath, builtinKey, type BuiltinImage, type BuiltinSound } from "../src/game/builtinMediaIndex";
 
 const root = await mkdtemp(join(tmpdir(), "voidcrew-builtin-test-"));
 try {
@@ -45,6 +46,41 @@ try {
   assert.deepEqual(requests.splice(0), [builtinIndexPath(3)]);
   await removeObsoleteBuiltinFiles(root, second, third);
   await assert.rejects(readFile(asset), { code: "ENOENT" });
+
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  const imagePath = assetFilePath("images", id, 4, "diffuse", hash, "png");
+  const soundPath = assetFilePath("sounds", id, 5, "sound", hash, "wav");
+  const image: BuiltinImage = {
+    rev: 4, publishedAt: entry.publishedAt, type: "portrait", purpose: "loading",
+    name: "Loading", width: 400, height: 200, world: "fantasy", files: { diffuse: imagePath },
+  };
+  const sound: BuiltinSound = {
+    rev: 5, publishedAt: entry.publishedAt, name: "Recorded", category: "effect",
+    format: "wav", duration: 1, bytes: bytes.length, volume: 0.6, rate: 1, files: { sound: soundPath },
+  };
+  head = mergeBuiltinIndex(mergeBuiltinIndex(head, id, image, "images"), id, sound, "sounds");
+  const mediaLedger = { ...ledger, [builtinKey("images", id)]: ledger[id], [builtinKey("sounds", id)]: ledger[id] };
+  const mediaSource = {
+    listIndex: source.listIndex,
+    async get(path: string) {
+      if (path === builtinIndexPath(head.rev)) return source.get(path);
+      requests.push(path);
+      assert.ok([imagePath, soundPath].includes(path));
+      return bytes;
+    },
+  };
+  const media = await pullBuiltinTextures(root, mediaLedger, third, mediaSource, false);
+  assert.deepEqual(requests.splice(0), [builtinIndexPath(5), imagePath, soundPath]);
+  assert.deepEqual(await readFile(join(root, "public", soundPath)), bytes);
+  assert.equal(media.images?.[id].baseHash, "repo");
+  await pullBuiltinTextures(root, mediaLedger, media, mediaSource, false);
+  assert.deepEqual(requests.splice(0), [builtinIndexPath(5)]);
+  head = mergeBuiltinIndex(head, id, undefined, "sounds");
+  const restored = await pullBuiltinTextures(root, mediaLedger, media, mediaSource, false);
+  assert.deepEqual(requests.splice(0), [builtinIndexPath(6)]);
+  await removeObsoleteBuiltinFiles(root, media, restored);
+  await assert.rejects(readFile(join(root, "public", soundPath)), { code: "ENOENT" });
+  assert.deepEqual(await readFile(join(root, "public", imagePath)), bytes);
 } finally {
   await rm(root, { recursive: true, force: true });
 }

@@ -49,6 +49,7 @@ export const setMusicMuted = (muted: boolean) => changeSettings({ ...settings, m
 
 interface Slot {
   sound: string;
+  url: string;
   audio: HTMLAudioElement;
   // the map's own volume; the player's volume and mute are applied on top
   base: number;
@@ -150,7 +151,7 @@ function makeSlot(music: MapMusic): Slot | null {
   audio.loop = music.loop;
   audio.volume = 0;
   audio.src = source.url;
-  const slot: Slot = { sound: music.sound, audio, base: music.volume, level: 0, target: 1 };
+  const slot: Slot = { sound: music.sound, url: source.url, audio, base: music.volume, level: 0, target: 1 };
   playSlot(slot);
   return slot;
 }
@@ -160,7 +161,8 @@ function makeSlot(music: MapMusic): Slot | null {
 export function setMapMusic(music: MapMusic | null | undefined) {
   const next = music ?? null;
   const nextSound = next?.sound ?? null;
-  const change = musicSwitch(desired, nextSound);
+  const nextUrl = next && sampleSource(next.sound, import.meta.env.BASE_URL)?.url;
+  const change = musicSwitch(active && active.url !== nextUrl && nextUrl ? null : desired, nextSound);
   desired = nextSound;
   if (change === "keep") {
     if (active && next) {
@@ -190,7 +192,7 @@ export function setMapMusic(music: MapMusic | null | undefined) {
     return;
   }
   // the same track was still fading out (A -> B -> A quickly): bring it back instead of starting it again
-  if (retiring && retiring.sound === nextSound) {
+  if (retiring && retiring.sound === nextSound && retiring.url === nextUrl) {
     const revived = retiring;
     retiring = active;
     active = revived;

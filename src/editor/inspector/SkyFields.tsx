@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { t, type Key } from "../../i18n";
 import type { MapFile } from "../../game/mapFormat";
 import { cleanSkyGradient, skyGradientStops, SKY_GRADIENT_PRESETS, skyTextures, type SkyGradient } from "../../game/skyGradient";
@@ -11,20 +10,10 @@ import { BUTTON, idle, KindChoice } from "./parts";
 // The map settings' "Égbolt" fields: an image (a built-in one from public/skies/ or an uploaded shared sky), or a
 // gradient drawn from three colours. The choice lives in textures.sky / textures.skyGradient.
 export function SkyFields({ value, onChange }: { value: MapFile["textures"]; onChange: (textures: MapFile["textures"] | undefined) => void }) {
-  const [skies, setSkies] = useState<string[]>([]);
-  useEffect(() => {
-    let live = true;
-    fetch(`${import.meta.env.BASE_URL}skies/index.json`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => { if (live && Array.isArray(list)) setSkies(list.filter((name): name is string => typeof name === "string")); })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
-
   // the built-in names, then the loaded shared skies of the map's world (see game/skyImage.ts)
   const shared = useSharedImages().filter((image) => image.type === "sky");
   const options = skyOptions({
-    builtins: skies,
+    builtins: [],
     shared,
     world: activeWorld(),
     current: typeof value?.sky === "string" && value.sky ? value.sky : undefined,

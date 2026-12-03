@@ -3,7 +3,7 @@ import { t } from "../i18n";
 
 export const channels = ["diffuse", "normal", "depth", "gloss", "metal", "emissive", "glow"] as const;
 export type Channel = typeof channels[number];
-export type MaterialMaps = Partial<Record<Channel, string>>;
+export type MaterialMaps = Partial<Record<Channel, string>> & { surface?: string };
 
 export async function baseMaps(set: TextureSetFiles): Promise<MaterialMaps> {
   const maps: MaterialMaps = { diffuse: set.diffuse, normal: set.normal, depth: set.depth, emissive: set.emissive, glow: set.glow };

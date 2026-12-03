@@ -27,7 +27,7 @@ import { isSharedActorId } from "../game/actorSheets";
 import { actorThumbnail } from "../render/actorSheetFiles";
 import { useSharedActorVersion } from "./sharedActors";
 import { TEXTURE_SETS } from "../render/textureSets";
-import { pickupTexture } from "../render/sharedImages";
+import { pickupTexture, sharedImage } from "../render/sharedImages";
 import { ITEM_TYPES } from "../game/items";
 import { t } from "../i18n";
 
@@ -58,7 +58,7 @@ export function Inspector(p: EditorBarProps & {inspected: Inspected | null; asse
  const actor=kind==="actor"&&type?ACTOR_TYPES[type]:undefined;
  const prop=kind==="prop"&&type?PROP_TYPES[type]:undefined;
  const texture=prop && (prop.kind==="fence"?p.prop?.texture:"texture" in prop?prop.texture:"side" in prop?prop.side:"views" in prop?`${prop.views}_front`:undefined);
- const thumbnail=kind==="item"&&type&&ITEM_TYPES[type]?pickupTexture(type).diffuse:kind==="decal"&&type?`${import.meta.env.BASE_URL}decals/${type}/diffuse.png`:texture?(TEXTURE_SETS[texture as keyof typeof TEXTURE_SETS]?.diffuse ?? `${import.meta.env.BASE_URL}textures/${texture}/diffuse.png`):undefined;
+ const thumbnail=kind==="item"&&type&&ITEM_TYPES[type]?pickupTexture(type).diffuse:kind==="decal"&&type?sharedImage(type)?.url ?? `${import.meta.env.BASE_URL}decals/${type}/diffuse.png`:texture?(TEXTURE_SETS[texture as keyof typeof TEXTURE_SETS]?.diffuse ?? `${import.meta.env.BASE_URL}textures/${texture}/diffuse.png`):undefined;
  const kindName=kind?editorToolLabel(kind==="actor"?"robot":kind==="chanceWall"?"wall":kind):"";
  const roofing=p.tool==="roofauto" && !(kind && selected);
  const fencing=isFenceTool(p.tool) && !(kind && selected);

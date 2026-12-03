@@ -35,10 +35,11 @@ export function createSkySurface({ map, loader, bust, setWaterSky, isDisposed }:
       }
       const name = gradient ? undefined : map.textures?.sky;
       if (name) {
+        let requested: string | undefined;
         const loadSky = (url: string) => loader.load(
           url,
           (tex) => {
-            if (isDisposed()) {
+            if (isDisposed() || requested !== url) {
               tex.dispose();
               return;
             }
@@ -53,17 +54,17 @@ export function createSkySurface({ map, loader, bust, setWaterSky, isDisposed }:
         );
         // a built-in name is a file in public/skies/; a shared sky is its registered (or bundled) picture, which may
         // still be on its way: the starry sky shows till it is in (see game/skyImage.ts)
-        const source = skySource(name, import.meta.env.BASE_URL, bust, (id) => sharedImage(id)?.url);
-        if (source.kind === "url") loadSky(source.url);
-        else {
-          stopSkyWait = onSharedImagesChanged(() => {
-            const url = sharedImage(source.id)?.url;
-            if (!url || isDisposed()) return;
-            stopSkyWait?.();
-            stopSkyWait = null;
+        const refresh = () => {
+          const image = sharedImage(name);
+          const source = skySource(name, import.meta.env.BASE_URL, bust, id => sharedImage(id)?.url);
+          const url = image?.type === "sky" ? image.url : source.kind === "url" ? source.url : undefined;
+          if (!isDisposed() && url && requested !== url) {
+            requested = url;
             loadSky(url);
-          });
-        }
+          }
+        };
+        stopSkyWait = onSharedImagesChanged(refresh);
+        refresh();
       }
     }
     return skyMat;

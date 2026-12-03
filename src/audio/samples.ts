@@ -45,8 +45,8 @@ export function sampleUrl(id: SampleId, baseUrl: string): string {
 }
 
 export function sampleSource(id: unknown, baseUrl: string) {
-  if (isSampleId(id)) return { url: sampleUrl(id, baseUrl), format: "mp3", loop: SAMPLES[id].loop, gain: SAMPLES[id].gain };
   const shared = sharedSample(id);
+  if (isSampleId(id)) return { url: shared?.url ?? sampleUrl(id, baseUrl), format: shared?.format ?? "mp3", loop: SAMPLES[id].loop, gain: SAMPLES[id].gain };
   if (shared) return { url: shared.url, format: shared.format, loop: false, gain: 1 };
 }
 

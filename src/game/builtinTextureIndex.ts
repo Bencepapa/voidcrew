@@ -1,3 +1,7 @@
+import {
+  assetFileHash, assetFilePath, builtinKey, isAssetId, isRevision as revision, readAssetFiles,
+  readBuiltinImage, readBuiltinSound, record, type BuiltinAsset, type BuiltinImage, type BuiltinKind, type BuiltinSound,
+} from "./builtinMediaIndex";
 import type { TextureSetKind, TextureSetPaths } from "../render/textureSets";
 import type { TextureTuning } from "../render/textureTuning";
 import { readTextureTuning } from "./readTextureTuning";
@@ -17,18 +21,20 @@ export interface BuiltinIndex {
   rev: number;
   textures: Record<string, BuiltinTexture>;
   restored: Record<string, number>;
+  restoredMedia?: Record<string, number>;
+  images?: Record<string, BuiltinImage>;
+  sounds?: Record<string, BuiltinSound>;
+  [key: string]: unknown;
 }
 export interface BuiltinLedgerEntry { hash: string; changedAt: string }
 export type BuiltinLedger = Record<string, BuiltinLedgerEntry>;
 export interface BuiltinSnapshot {
   indexRev: number;
   textures: Record<string, BuiltinTexture & { baseHash: string }>;
+  images?: Record<string, BuiltinImage & { baseHash: string }>;
+  sounds?: Record<string, BuiltinSound & { baseHash: string }>;
 }
 
-const record = (value: unknown): Record<string, unknown> | undefined =>
-  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
-const revision = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
-const assetId = (id: string) => /^[a-z0-9][a-z0-9_-]*$/.test(id) && !Object.hasOwn(Object.prototype, id);
 const kinds: readonly TextureSetKind[] = ["wall", "floor", "ceiling", "door", "window", "propFace"];
 const isKind = (kind: unknown): kind is TextureSetKind => kinds.includes(kind as TextureSetKind);
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -44,9 +50,8 @@ export function latestBuiltinRevision(entries: readonly { name: string }[]): num
 }
 
 export const builtinFilePath = (id: string, rev: number, role: BuiltinMap, hash: string) =>
-  `builtin/texture/${id}/r${rev}/${role}-${hash}.png`;
-const fileHashPattern = /-([0-9a-f]{64})\.png$/;
-export const builtinFileHash = (path: string) => fileHashPattern.exec(path)?.[1];
+  assetFilePath("textures", id, rev, role, hash, "png");
+export const builtinFileHash = assetFileHash;
 
 function readTexture(id: string, raw: unknown, indexRev: number): BuiltinTexture | undefined {
   const m = record(raw);
@@ -54,22 +59,12 @@ function readTexture(id: string, raw: unknown, indexRev: number): BuiltinTexture
       !Number.isFinite(time(m.publishedAt)) || typeof m.label !== "string" || typeof m.pixelArt !== "boolean") return;
   const kind = m.kind;
   if (!(isKind(kind) || Array.isArray(kind) && kind.length && kind.every(isKind))) return;
-  const files = record(m.files);
-  if (!files || typeof files.diffuse !== "string") return;
-  const clean: BuiltinFiles = { diffuse: files.diffuse };
-  for (const role of BUILTIN_MAPS) {
-    const path = files[role];
-    if (path === undefined) continue;
-    if (typeof path !== "string") return;
-    const rev = Number(path.split("/")[3]?.slice(1));
-    const hash = builtinFileHash(path);
-    if (!hash || !revision(rev) || rev > m.rev || path !== builtinFilePath(id, rev, role, hash)) return;
-    clean[role] = path;
-  }
+  const files = readAssetFiles("textures", id, m.rev, m.files, BUILTIN_MAPS, "png");
+  if (!files?.diffuse) return;
   const accent = record(m.accent);
   return {
     rev: m.rev, publishedAt: m.publishedAt, label: m.label, kind, pixelArt: m.pixelArt,
-    smooth: m.smooth === true, files: clean, tuning: readTextureTuning(m.tuning),
+    smooth: m.smooth === true, files: { ...files, diffuse: files.diffuse }, tuning: readTextureTuning(m.tuning),
     ...(accent && finite(accent.hue) ? { accent: { hue: accent.hue, ...(finite(accent.range) ? { range: accent.range } : {}) } } : {}),
     ...(finite(m.grateLevels) ? { grateLevels: m.grateLevels } : {}),
   };
@@ -80,47 +75,83 @@ export function parseBuiltinIndex(raw: unknown, rev: number): BuiltinIndex {
   const index = record(raw);
   const textures = record(index?.textures), restored = record(index?.restored);
   if (index?.rev !== rev || !revision(rev) || !textures || !restored) throw new Error("Invalid built-in texture index.");
-  const clean = emptyBuiltinIndex();
-  clean.rev = rev;
+  const restoredMedia = index.restoredMedia === undefined ? undefined : record(index.restoredMedia);
+  if (index.restoredMedia !== undefined && !restoredMedia) throw new Error("Invalid built-in media restores.");
+  const clean: BuiltinIndex = { ...index, rev, textures: {}, restored: {} };
   for (const [id, value] of Object.entries(textures)) {
-    const entry = assetId(id) && readTexture(id, value, rev);
-    if (!entry || Object.hasOwn(restored, id)) throw new Error(`Invalid built-in texture index entry: ${id}.`);
+    const entry = isAssetId(id) && readTexture(id, value, rev);
+    if (!entry || Object.hasOwn(restored, id)) {
+      throw new Error(`Invalid built-in texture index entry: ${id}.`);
+    }
     clean.textures[id] = entry;
   }
+  for (const kind of ["images", "sounds"] as const) {
+    if (index[kind] === undefined) continue;
+    const entries = record(index[kind]);
+    if (!entries) throw new Error(`Invalid built-in ${kind} index.`);
+    const rows = Object.entries(entries).map(([id, value]) => {
+      const row = record(value);
+      const entry = isAssetId(id) && row && revision(row.rev) && row.rev <= rev &&
+        typeof row.publishedAt === "string" && Number.isFinite(time(row.publishedAt)) &&
+        (kind === "images" ? readBuiltinImage : readBuiltinSound)(id, value, { rev: row.rev, publishedAt: row.publishedAt });
+      if (!entry || Object.hasOwn(restoredMedia ?? {}, builtinKey(kind, id))) throw new Error(`Invalid built-in ${kind} entry: ${id}.`);
+      return [id, entry] as const;
+    });
+    Object.assign(clean, { [kind]: Object.fromEntries(rows) });
+  }
   for (const [id, stamp] of Object.entries(restored)) {
-    if (!assetId(id) || !revision(stamp) || stamp > rev) throw new Error(`Invalid built-in texture restore: ${id}.`);
+    if (!isAssetId(id) || !revision(stamp) || stamp > rev) throw new Error(`Invalid built-in texture restore: ${id}.`);
     clean.restored[id] = stamp;
+  }
+  if (restoredMedia) {
+    clean.restoredMedia = {};
+    for (const [key, stamp] of Object.entries(restoredMedia)) {
+      const [kind, id, ...extra] = key.split(":");
+      if (!id || extra.length || !isAssetId(kind) || !isAssetId(id) || !revision(stamp) || stamp > rev) {
+        throw new Error(`Invalid built-in media restore: ${key}.`);
+      }
+      clean.restoredMedia[key] = stamp;
+    }
   }
   return clean;
 }
 
-export const builtinAssetRevision = (index: BuiltinIndex, id: string) =>
-  index.textures[id]?.rev ?? index.restored[id] ?? 0;
+export const builtinAssetRevision = (index: BuiltinIndex, id: string, kind: BuiltinKind = "textures") =>
+  index[kind]?.[id]?.rev ?? (kind === "textures" ? index.restored[id] : index.restoredMedia?.[builtinKey(kind, id)]) ?? 0;
 
-export function mergeBuiltinIndex(index: BuiltinIndex, id: string, entry?: BuiltinTexture): BuiltinIndex {
+export function mergeBuiltinIndex<T extends BuiltinAsset>(index: BuiltinIndex, id: string, entry?: T, kind: BuiltinKind = "textures"): BuiltinIndex {
   const rev = index.rev + 1;
-  const next = { rev, textures: { ...index.textures }, restored: { ...index.restored } };
+  const rows: Record<string, BuiltinAsset> = { ...index[kind] };
+  // Keep the released texture-only restore table readable by phase 1 clients.
+  const table = kind === "textures" ? "restored" : "restoredMedia";
+  const restored = { ...index[table] };
+  const key = builtinKey(kind, id);
   if (entry) {
-    next.textures[id] = { ...entry, rev };
-    delete next.restored[id];
+    rows[id] = { ...entry, rev };
+    delete restored[key];
   } else {
-    delete next.textures[id];
-    next.restored[id] = rev;
+    delete rows[id];
+    restored[key] = rev;
   }
-  return next;
+  return { ...index, rev, [kind]: rows, [table]: restored };
 }
 
-export const newerThanRepo = (entry: BuiltinTexture | undefined, repo: BuiltinLedgerEntry): entry is BuiltinTexture =>
+export const newerThanRepo = <T extends BuiltinAsset>(entry: T | undefined, repo: BuiltinLedgerEntry): entry is T =>
   !!entry && time(entry.publishedAt) > time(repo.changedAt);
 
-export function builtinTextureSource(id: string, repo: BuiltinLedgerEntry, snapshot: BuiltinSnapshot, index?: BuiltinIndex) {
-  const baked = snapshot.textures[id];
+export function builtinSource<T extends BuiltinAsset>(
+  repo: BuiltinLedgerEntry, indexRev: number, baked?: T & { baseHash: string }, index?: { rev: number; entry?: T },
+) {
   const local = baked?.baseHash === repo.hash && newerThanRepo(baked, repo) ? baked : undefined;
-  if (!index || index.rev < snapshot.indexRev) return local ? { entry: local, local } : undefined;
-  const entry = index.textures[id];
+  if (!index || index.rev < indexRev) return local ? { entry: local as T, local } : undefined;
+  const entry = index.entry;
   if (!newerThanRepo(entry, repo)) return;
   if (baked && !local && entry.rev <= baked.rev) return;
   return { entry, local };
+}
+
+export function builtinTextureSource(id: string, repo: BuiltinLedgerEntry, snapshot: BuiltinSnapshot, index?: BuiltinIndex) {
+  return builtinSource<BuiltinTexture>(repo, snapshot.indexRev, snapshot.textures[id], index && { rev: index.rev, entry: index.textures[id] });
 }
 
 export function builtinTexturePaths(entry: BuiltinTexture, url: (role: BuiltinMap, file: string) => string, base: string): TextureSetPaths {

@@ -103,6 +103,326 @@
     "hash": "dfd59c6c834a7b01ba54fe644c6722ac5221feb9cf2a2bb870b563ffe1599063",
     "changedAt": "2026-12-03T00:00:00Z"
   },
+  "image:aldra": {
+    "hash": "7fac79417bfe94c401f6766c6e2ada80981161d3266ba29ae247692fa08d7149",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:ammo": {
+    "hash": "ec8dd5256337129a64f2d1d8890b364431ba3b32da3d6ff14d040a6df368f7ef",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:arrow": {
+    "hash": "efd0ab2ed59a4486277910bc39eb97cf9d8971a31e42ae30ee7bf03d5ef8135f",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:arrows": {
+    "hash": "2ad8f73b72bba452e214681b18724700b8cf0f6844ade452977a339da9cc8906",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:borin": {
+    "hash": "024991a5dfabc9fe49bfbd4b1540a80c8ffb7c7a2a3b6a7d7923c096644bc615",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:bullet_hole": {
+    "hash": "73c420af2ab7999221feab83af573497b0117a08bb0cc3bbee656b1204c717b3",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:bullet_holes": {
+    "hash": "d56f1c82da1c2d75966abab451d0c45c377eebc3bde6755eee264e119cc6ea68",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:bush_leafy": {
+    "hash": "006f4745136b3d96560e7c9401bf37f5a8c388d88cd6de7119e24b56c48b01c4",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:cart_ruts": {
+    "hash": "87f4516448eb9dbf319769eeb1394c16b332dc9b3e59c30d0798d53cfed93379",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:cartwheel": {
+    "hash": "e148b772a8aff975246bf2cbe48e371949be4389a30427efa2ff5720033819d1",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:circuit": {
+    "hash": "7bea2b556c9f34f1ca5b0b5c3b0b3f290610fbce31521fa632b3342a96b3b010",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:claw_marks": {
+    "hash": "5a924563aa375874162fb07fbb122d94b73f63e19d216c309466b72124d10fff",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:coins": {
+    "hash": "94a10636301164b16d4d733832479616ecb98776ef5c5180eba463f156c68eb1",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:credits": {
+    "hash": "ab2cdbc022bedbd0c40dcb2b07c27e7afb4073176bd8cfa90ca5818965699d49",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:dagger": {
+    "hash": "5f24f3e817289663d00318344792f60ca4e65f2125fa46034467bce86e77c4ee",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:datachip": {
+    "hash": "cdd7c74b1c4baa27fa413b86a10192c4774452c483d3c665f4ddf7f03615f70a",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:ejszaka": {
+    "hash": "ce9d45af7a43f7ddbe1b829161d7d4fb461679a7c4b126f88c826e42a6950ff0",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:elara": {
+    "hash": "4d0b88c1f27637022fe20f4f6c99e3a42177c851bf9705c3cc433ccd4171bad3",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:fern_big": {
+    "hash": "5f79ead479a4fe0c089d6c941d177d8582a50722c266b4506c1eb98d6dd32264",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:footpath": {
+    "hash": "db8c28e145021889f3eb1bfe9889d3f37bd7e1e6c8823207bdf087b62750ed93",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:footpath_bend": {
+    "hash": "c53d329600c8eec85c8f508614161cee81db0c89bf9b1fc28b340bfcd128a1ec",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:gem": {
+    "hash": "6c16a0975f463a0b687f033e21756d358c7093be7e3acd3dd802c580393ad83d",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_blades": {
+    "hash": "4cf02e290179e71ad6e2cad81450f464266675d5565cdae1c31b8ae998e80900",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_large": {
+    "hash": "11945da5462319bbbaf3989896f50348267622c0af266c252c300f5faff92a53",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_medium": {
+    "hash": "bf0c5cbd6325148525b0cef9a05d0f5b68da169025dff6514a2f17243a89d196",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_small": {
+    "hash": "b1498352923a495fada8e343e92d2141e505232582ffac4df011619a870c0f6f",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_tall": {
+    "hash": "7cfcbd9d95f6281deff914ed490ab4e13265010f5327034ce40300609af37bd0",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_white": {
+    "hash": "603dfb669be495839ee163cdd8f38530948aff01a3e539fe52075c1daf9e5631",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:grass_yellow": {
+    "hash": "57b327f12c9c1bdd68db84aa73d662eafca55c5281b4550adf2f601c702a91b1",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:hazard_stripes": {
+    "hash": "59b5aee74894fa2b6e3f3faacf22b16864071769a9ef5a28fc13087cf7cd4b84",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:kell": {
+    "hash": "36c364952142c84c27f0ece89d3c076eb7b6d07bd63cd4441aeff202b0942299",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:kid_drawing": {
+    "hash": "6ad60e1ddf08205ee35b8d632fc70cb2da7c7c18a46a17857a32477cb69ff55a",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:leaves_pile": {
+    "hash": "146cf625c90f1d0dd75b71ee6a0cf6b98afa0c0cbe97c244a46d90c9a484414a",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:lift_btn_0_down": {
+    "hash": "152df9d2f4e95a5a43e252b4ef3bf5e235c1db7894e497a1c2662c5a05cd1822",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:lift_btn_1_down": {
+    "hash": "6e16daed9eff310e5a7c71bbd17ae231c20bdf3ea3bede79b3bd7621605f03b0",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:lift_btn_1_up": {
+    "hash": "53eb955372d65ea0359400b844a9b225121529c341ebe5759101a9a791086646",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:lift_btn_2_up": {
+    "hash": "6a80f2aa4c31c5a34ac3747bb5869e90da87e54ae07ae0a5f865118ae1fbc875",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:lyn": {
+    "hash": "9fcda1e6666131a5c619bf1aa4f3a1f4af7dd7a5e2b663fc1afe19994db71a85",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:medkit": {
+    "hash": "e0795630d288e2a75b8f922b726799a30390330c947e632a0b3315611387ad6f",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:merlen": {
+    "hash": "5d8c3141570a5831a43f94613df90ab004d00ff825c1ca06afe8d031f9c12855",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:mushrooms": {
+    "hash": "bea5ccd6d6f3f7e2dd77b208b77f4b1d5fefbd9908424da83a1be58333ca2c64",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:nappal": {
+    "hash": "76bc317a3c2ea09d3b2144001b96641ddeb164ae779e4277dd133058289bcb63",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:notice_board": {
+    "hash": "7b2b201894fdc371a55a1b5d5d782ab067b41ae955ac26cf166c930a32779502",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:num_07": {
+    "hash": "12d0ad63890fc4ac8b558bce6ba600da61e81cbcc55814af3c2e7928320fd8b7",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:oil": {
+    "hash": "fca15a14dd251e007e1881c2e593627c6f0024b02640e0123d42918a0c4760e4",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:orion": {
+    "hash": "334013b375de397980844ac77ba0ab806bb3903bfd421b62b5e652ebb028eb13",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:patch_plate": {
+    "hash": "390cca758538b16bda162100e62ca36f2b4311c797c78ae21f35092e4d2ca1c7",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:photo_frame": {
+    "hash": "7ea15e15f03df4606b5f63bca34ea432c14d386f1bb2d58e2504785bb7a2b3d7",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:polaroids": {
+    "hash": "a7e0fa1bb494c3c9606eabbc3f67e4fb35f5a0381322bd28a4bf00a6168978ca",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:poster_home": {
+    "hash": "d0562849f044bf1e83eb78c4789327e40c01a43b1fff935cd58d057b7e03305b",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:poster_planet": {
+    "hash": "29a585b186cc52677422ce48ee1c5eafd86896bae7c36d8f295995ab6eae9a27",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:potion_blue": {
+    "hash": "080de41675a6b4846658579d79230bfaf1f1add06818ac1d3c8863e1c6429a0a",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:potion_red": {
+    "hash": "dca74aeade734d6765a5dd18ee95d61be87528610fcf0b4b41bcff67d061f345",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:powercell": {
+    "hash": "0f9de6db857127daf01c0c35cd63590c2989ed151f8f3cc21a9556c02839d486",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:puddle_large": {
+    "hash": "eb8cd6e1542e722d0660ab67c927347f574b9f91e7e67fa357533eb5e861a66e",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:puddle_long": {
+    "hash": "c449cdce78608d17bc40412a1172fa98ca0287de4ea0afb4cae17cb3e77451c7",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:puddle_small": {
+    "hash": "2111340f94f804c2227a8f30f6e158152fc335b236dbbd27a5e2df94eea6bb77",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:purse": {
+    "hash": "f04fb2ba47c69661a712d8c14b49127b67f858dd5a810bbfe0158ec6a6007ba1",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:rations": {
+    "hash": "0c8f3842b331ea49ba211f1b8d96931fd6cf644c3ed9fafb8364b5a19275ecab",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:reese": {
+    "hash": "a30c1dc0f6e6771a2bf1e4b754292e378dafeb14adf2b34bd94bcd0fcd45cf5d",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:scorch": {
+    "hash": "5991a0aa959e58731e424640c20faa95b8dc6200011ab0a2b0ad6ded28e95aed",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:scrap": {
+    "hash": "8cc1e5c1c7e26985b04cee84792cb0d6358148ba617dc3299d2ca8ab80417c86",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:scroll": {
+    "hash": "41c871cb3597813ad54922d565cbd4d4c0e5d74a1fc572e468d4772d60df2bb4",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:servo": {
+    "hash": "f12cb431bbec0a7c671854a9c9e6ce15c9e67e5586e4dcc96d8030c17082831f",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:skull": {
+    "hash": "c1e74e3c8bb7551ee624b8cfa0717628abe52cdb08b8bc5d33218375079eca09",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:sword": {
+    "hash": "e07b69e40d625c66b12b5ebaf78dce8946364d304201e49f4abd1d673a1d1e06",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:tesztsztori_fagyerc": {
+    "hash": "99245cffa5ad9c242e764bdafd77b7887c5f4c37271c201ecfce56567f92afaf",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:tesztsztori_gyuru": {
+    "hash": "306794c74cb29881f09ea2396b1abcf6024852d4259be3745b19e24728ea8a03",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:tesztsztori_runakard": {
+    "hash": "5656bfeb3627b9fef40c537b16cdc639b2c4d1fba67f85b3249057466cda5efc",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:text_danger": {
+    "hash": "2d2370267824bf47bc1e8354196102b8be14e5745370ee4670d3a0522afdd180",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:text_engine": {
+    "hash": "a66265c5e3bda9e4c62260e82e002ac903894154df821af0e70fbab960fc8d32",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:text_lift": {
+    "hash": "c77eb655cd7be06e35ce6c9f5cb3f44ca8243914fc125d659872c7ba5de5a842",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:text_medical": {
+    "hash": "6f4479cc086cd66af7acfb34dbbec82c6089cecc5ae800784ba25776318c8559",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:vent_grate": {
+    "hash": "c56b6efd3fcb3d75c22f0e4d87664c6016a967a89ea60314b852fcc0d8f36ea2",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:vent_grate_open": {
+    "hash": "3c5c07503f3dfcb75f9b8ec144d08553cda1ee640f30bdda0b9e603ae7e70cef",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:vent_grille": {
+    "hash": "f74606b653d4fd461d126fbf80028b20e884e34224944a886ba14f9f66c0c4bc",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:vent_grille_broken": {
+    "hash": "282c4ebf890c5162936e175cc123dae91a0095ba1ab5c8764b179dec1e77326c",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:warning": {
+    "hash": "6a1731956a363821a9a34869122ec2876f74211802836378b7a5e1dad66879e5",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:wildflowers": {
+    "hash": "655c0adbb528ea2ad4323efff01cc206332211c3321a1c0712c6c49a0b330bab",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:wiring": {
+    "hash": "2d9977219eb1561fa83e2d376193a5c09ddd1bbb1642370e695da96fb7902276",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
   "lift1": {
     "hash": "449fda3d4e1f6a7fec231bc18f81cc2705e7d241dd2f179967f37ea4ce35d3dc",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -170,6 +490,34 @@
   "sky": {
     "hash": "3be81fa03a1da327dc3d61db4d940d338c9db91d502533055eabc80a73853bb5",
     "changedAt": "2026-12-03T00:00:00Z"
+  },
+  "sound:birds-forest": {
+    "hash": "e44715c28a46d30fe8b75d5a2392f1ab0de97cf75cbe952e2fcc271662f0c5ef",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:crackling-fire": {
+    "hash": "eb0664bf32289fe88063249f0ad5310d43bd9b27a7fd5d6673aa3dfee23e82d0",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:fire-crackle": {
+    "hash": "2378ef4bc4ef37eeb9d72ab5b5e1ca53e98f6d3a80324e38174bcc93467151b4",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:fireplace-loop": {
+    "hash": "ea569aab6be1d9f47a56b806e45a68f217e01a7fd8a0ef9b2338c2645334d3c7",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:goblin-cackle": {
+    "hash": "38db3cf967bbed70c123dec436a1df48b6b07d6fd2a291d5c3d69a86abbd2134",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:goblin-death": {
+    "hash": "d4d8ffa5e3caba50069d4e0d5fdfc9b16b3f1adc2d6765bd18f4e11ab5c8218f",
+    "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:hammer": {
+    "hash": "33593f95f8277c405931bf5464814af5c130daa16078bfdfa15f081a21551701",
+    "changedAt": "2026-12-03T11:45:09.480Z"
   },
   "wall4": {
     "hash": "26a68236a07447cee55d1a8611cbe0ce3ca71da4a64609e1b97d0214af60c351",

@@ -1,3 +1,4 @@
+import { activeBuiltinOverlays, builtinImageRef } from "./stageBuiltinMedia";
 import { retiredFile, type AssetKind } from "../src/editor/assetDeletionLogic";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -12,7 +13,7 @@ import { readSoundDefinition } from "../src/audio/sharedSamples";
 import { assetKey, isDepthFile, object, releaseClosure, type Ref, type ReleaseAsset, type ReleaseMap } from "./releaseClosure";
 import { restrictReleaseRegistries } from "./releaseRegistries";
 import type { PropType } from "../src/game/props";
-import { builtinTextureSource, type BuiltinLedger, type BuiltinSnapshot } from "../src/game/builtinTextureIndex";
+import { type BuiltinLedger, type BuiltinSnapshot } from "../src/game/builtinTextureIndex";
 
 type Entry = ReleaseAsset & { files: Map<string, boolean>; metadataBytes: number };
 type ReportKind = { included: { count: number; bytes: number }; dropped: { count: number; bytes: number }; droppedIds: string[] };
@@ -36,8 +37,10 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const catalog = object(json(catalogFile));
   const builtinSnapshot = catalog.builtinTextures as BuiltinSnapshot | undefined;
   const builtinLedger = json("src/game/builtinLedger.json") as BuiltinLedger;
-  const builtinOverlays = Object.fromEntries(Object.entries(builtinSnapshot?.textures ?? {}).filter(([id]) =>
-    builtinLedger[id] && builtinTextureSource(id, builtinLedger[id], builtinSnapshot!)));
+  const overlays = activeBuiltinOverlays(builtinSnapshot, builtinLedger);
+  const builtinOverlays = overlays.textures;
+  const repoImagesFile = "src/game/builtinImages.json";
+  const repoImages = object(json(repoImagesFile));
   const textureTunings = object(json("src/render/textureTuning.json"));
   const retired = new Set(names(catalog.retiredAssets));
   const isRetired = (kind: AssetKind, id: string, owner?: WorldId) => retired.has(retiredFile({ kind, world: owner, id }));
@@ -62,32 +65,38 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const images = object(catalog.images);
   const definitions = object(catalog.definitions);
   const sounds = object(catalog.sounds);
-  const soundRows = Object.entries(sounds).flatMap(([id, entry]) => {
-    const definition = readSoundDefinition(object(entry).definition);
-    const owner = worldOf(id);
+  const soundRows = Object.entries({ ...sounds, ...overlays.sounds }).flatMap(([id, entry]) => {
+    const definition = readSoundDefinition(overlays.sounds[id] ?? object(entry).definition);
+    const owner = worldOf(id) ?? (/^(birds-|goblin-)/.test(id) ? "fantasy" : "scifi");
     return definition && owner ? [{ ...definition, id, world: owner }] : [];
   });
   const revisions = object(catalog.maps);
   const directories: Record<string, string> = { textures: "texture", decals: "decal", actors: "actorSheet", "shared-actors": "actor", "shared-sounds": "sound", models: "model" };
-  const flattened: Record<string, string> = { "shared-images": "image", skies: "sky", portraits: "portrait", sounds: "sound", particles: "particle" };
+  const flattened: Record<string, string> = { loading: "image", "shared-images": "image", skies: "sky", portraits: "portrait", sounds: "sound", particles: "particle" };
   for (const file of filesIn("public")) {
     const [, folder, name] = file.split("/");
     if (name === "index.json" || folder === "sw.js") continue;
-    if (folder === "builtin" && name === "texture") {
-      const id = file.split("/")[3];
-      const entry = add({ kind: "texture", id, world: worldOf(id) ?? publicAssetWorld("texture", id) });
-      entry.files.set(file, Object.values(builtinOverlays[id]?.files ?? {}).some(path => file === "public/" + path));
-      continue;
-    }
+    if (folder === "builtin" && (name === "texture" || name === "image" || name === "sound")) continue;
     const kind = directories[folder] ?? flattened[folder] ?? "file";
     const id = directories[folder] || kind === "particle" ? name
-      : flattened[folder] ? name.replace(/(?:\.(?:normal|depth|height|relief))?\.[^.]+$/, "") : file;
+      : flattened[folder] ? name.replace(/(?:\.(?:normal|depth|height|relief|surface|emissive))?\.[^.]+$/, "") : file;
     const owner = worldOf(id) ?? publicAssetWorld(kind, id);
     add({ kind, id, world: owner }, [file]);
   }
+  for (const [kind, entries] of Object.entries(overlays)) {
+    for (const [id, row] of Object.entries(entries)) {
+      const ref = kind === "images" ? builtinImageRef(id, object(repoImages[id])) : { kind: kind.slice(0, -1), id };
+      const entry = assets.get(assetKey(ref)) ?? add(ref);
+      for (const file of Object.values(row.files)) entry.files.set("public/" + file, fs.existsSync(full("public/" + file)));
+    }
+  }
+  // Old immutable files are discarded from the package after the current snapshot has claimed its paths.
+  const currentOverrideFiles = new Set([...assets.values()].flatMap(asset => [...asset.files.keys()]));
+  for (const file of filesIn("public/builtin")) if (!currentOverrideFiles.has(file)) remove(file);
   function publicAssetWorld(kind: string, id: string): WorldId | undefined {
     if (kind === "actorSheet") return builtin.assetWorld(id);
     if (kind === "portrait") return portraitWorlds.get(id);
+    if (kind === "decal" && id === "puddle_large") return;
     if (kind === "texture" && !sharedTextures.has(id)) return builtin.assetWorld(id.replace(/^item_/, ""));
     if (kind === "sound" && /^(birds-|goblin-)/.test(id)) return "fantasy";
     if (kind === "decal" && id !== "puddle_large" && !builtin.assetInWorld(id, "scifi")) return "fantasy";
@@ -106,6 +115,9 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     const expected = new Set([id + path.extname(files.diffuse ?? "diffuse.png")]);
     if (m.hasNormal || m.type === "item") expected.add(id + ".normal" + path.extname(files.normal ?? "normal.png"));
     if (m.type === "item" || m.hasDepth) expected.add(id + ".depth" + path.extname(files.depth ?? "depth.png"));
+    for (const channel of ["surface", "emissive"] as const) {
+      if (files[channel]) expected.add(id + "." + channel + path.extname(files[channel]));
+    }
     for (const file of entry.files.keys()) entry.files.set(file, expected.has(path.basename(file)));
   }
   for (const [kind, entries] of Object.entries(definitions)) {
@@ -274,7 +286,12 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   }
   const rewritten = {
     ...catalog,
-    ...(builtinSnapshot ? { builtinTextures: { indexRev: builtinSnapshot.indexRev, textures: filter(builtinOverlays, "texture") } } : {}),
+    ...(builtinSnapshot ? { builtinTextures: {
+      indexRev: builtinSnapshot.indexRev,
+      textures: filter(builtinOverlays, "texture"),
+      images: Object.fromEntries(Object.entries(overlays.images).filter(([id]) => closure.assets.has(assetKey(builtinImageRef(id, object(repoImages[id])))))),
+      sounds: filter(overlays.sounds, "sound"),
+    } } : {}),
     maps: { [world]: Object.fromEntries(Object.entries(object(revisions[world])).filter(([id]) => closure.maps.has(id))) },
     textures: keptTextures,
     images: filter(images, "image"),
@@ -285,15 +302,17 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     shops: filter(catalog.shops, "shop"),
   };
   write(catalogFile, rewritten);
+  write(repoImagesFile, Object.fromEntries(Object.entries(repoImages).filter(([id, image]) =>
+    closure.assets.has(assetKey(builtinImageRef(id, object(image)))))));
   for (const [key, asset] of assets) {
     const kept = !retiredKeys.has(key) && closure.assets.has(key);
     let bytes = asset.metadataBytes;
     for (const [file, current] of asset.files) {
       const size = fs.statSync(full(file)).size;
       const isDepth = isDepthFile(file);
-      const bundledOverride = file.startsWith("public/builtin/texture/");
+      const bundledOverride = file.startsWith("public/builtin/");
       const fileKept = kept && (bundledOverride ? current
-        : keepAll || (current && (!isDepth || closure.depth.has(key) || (asset.kind === "image" && object(images[asset.id]).hasDepth === true))));
+        : keepAll || (current && (!isDepth || asset.kind === "decal" || closure.depth.has(key) || (asset.kind === "image" && object(images[asset.id]).hasDepth === true))));
       if (isDepth) count("depth", file, fileKept, size);
       else if (fileKept === kept) bytes += size;
       else count("staleFile", file, false, size);

@@ -1,3 +1,4 @@
+import { builtinImage } from "../render/builtinImages";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { assetLocation, type AssetTarget } from "./assetDeletionLogic";
 import { refreshAssetRetirements } from "./sharedAssetDeletion";
@@ -5,7 +6,7 @@ import { bundledTextures } from "../game/sharedBuiltins";
 import { loadSharedDialogues, loadSharedShops } from "./sharedCommon";
 import { t, type Key } from "../i18n";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -45,7 +46,7 @@ import { AssetToolbar } from "./AssetToolbar";
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 aria-pressed:border-amber-400 aria-pressed:bg-amber-400/15 aria-pressed:text-amber-100 disabled:cursor-not-allowed disabled:opacity-40";
 const selectClass = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-200";
 export type Sample = "material" | "actor" | "prop" | "item" | "still" | "sky" | "door" | "dialogue" | "shop" | "sound";
-type Entry = { key: string; label: string; img: string; groups: string[]; world: WorldId; draft?: ImageDraft; image?: SharedImage; builtinDecal?: string; propDraft?: PropDraft; actorDraft?: ActorDraft };
+type Entry = { key: string; label: string; img: string; groups: string[]; world: WorldId; draft?: ImageDraft; image?: SharedImage; propDraft?: PropDraft; actorDraft?: ActorDraft };
 import { ITEM_TYPES } from "../game/items";
 import { activeWorld, assetInWorld, assetWorld, type WorldId } from "../game/worlds";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
@@ -123,22 +124,6 @@ function DraftThumb({ draft }: { draft: ImageDraft }) {
     : <span className="grid h-9 w-9 shrink-0 place-items-center text-neutral-500">…</span>;
 }
 
-function useImageSize(url?: string) {
-  const [size, setSize] = useState<{ width: number; height: number }>();
-  useEffect(() => {
-    setSize(undefined);
-    if (!url) return;
-    let live = true;
-    const image = new Image();
-    image.onload = () => { if (live) setSize({ width: image.naturalWidth, height: image.naturalHeight }); };
-    image.src = url;
-    return () => { live = false; };
-  }, [url]);
-  return size;
-}
-
-// A still image is not a room: show it flat, with wheel zoom and drag to pan. The percentage is the real scale
-// (Fit = the scale that fits the window, 100% = one image pixel per screen pixel); the wheel zooms from the shown scale.
 function StillPreview({ url, alt }: { url?: string; alt: string }) {
   const [fit, setFit] = useState(true);
   const [zoom, setZoom] = useState(1);
@@ -191,7 +176,7 @@ function propTexture(id: string) {
   return p.kind==="views" ? p.views+"_front" : p.kind==="box" ? p.side : p.kind==="cabin" ? p.door : ("texture" in p && p.texture) || "wall4";
 }
 function propImage(id: string) {
-  if (id === PUDDLE_PROP) return `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`;
+  if (id === PUDDLE_PROP) return sharedImage("puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`;
   const tex = propTexture(id);
   return (catalog[tex] ?? textureFolder(tex)).diffuse;
 }
@@ -268,9 +253,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           setWorld(id ? assetWorld(id) : activeWorld());
         }
       } else {
-        setSample(sample); setSub("All"); setWorld(id ? assetWorld(id) : activeWorld());
+        setSample(sample); setSub("All"); setWorld(id ? sharedImage(id)?.world ?? assetWorld(id) : activeWorld());
       }
-      select(id); setOpen(true);
+      select(imageDraft?.type === "decal" ? "decal:" + id : id); setOpen(true);
     };
     window.addEventListener("voidcrew:open-asset", openAsset);
     return () => window.removeEventListener("voidcrew:open-asset", openAsset);
@@ -284,8 +269,6 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [rgb, setRgb] = useState(false);
   const [pose, setPose] = useState(-1);
   const [placement, setPlacement] = useState("Auto");
-  const [decals,setDecals] = useState<Awaited<ReturnType<typeof fetchDecalManifest>>>({});
-  useEffect(()=>{if(open) fetchDecalManifest(import.meta.env.BASE_URL,"").then(setDecals).catch(()=>setError(t("assetManager.loadDecals")));},[open]);
   const isTraverse = (v: TextureSetPaths) => [v.kind].flat().includes("door");
   const decalDrafts = imageDrafts.filter(d => d.type === "decal");
   const stillDrafts = imageDrafts.filter(d => d.type === "portrait");
@@ -293,6 +276,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const skyDrafts = imageDrafts.filter(d => d.type === "sky");
   // These categories own their list and preview.
   const ownPanel = sample==="dialogue" || sample==="shop" || sample==="sound";
+  // a draft takes its asset's own place in the list (once); new ones follow
+  const withDrafts = (rows: Entry[], edits: Entry[]) => [...rows.map(row => edits.find(edit => edit.key === row.key) ?? row), ...edits.filter(edit => !rows.some(row => row.key === edit.key))];
   const entries: Entry[] = ownPanel ? []
     : sample==="material" ? Object.entries(catalog).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
       // (a new draft with no diffuse yet isn't in the registry)
@@ -309,29 +294,23 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         key: d.id, label: d.name || t("assetManager.untitled"), img: "", groups: [], world: d.world, actorDraft: d,
       })),
     ]
-    : sample==="item" ? [
-      // (a published pickup being revised is listed once: as its draft)
-      ...Object.entries(ITEM_TYPES).filter(([key])=>!pickupDrafts.some(d=>d.id===key)).map(([key,v])=>{
+    : sample==="item" ? withDrafts(
+      Object.entries(ITEM_TYPES).map(([key,v])=>{
         const image = imageCatalog.find(image=>image.id === key);
-        return {key,label:v.name,img:image?.url ?? textureFolder("item_"+key).diffuse,groups:[],world:assetWorld(key),image};
+        return {key,label:image?.name ?? v.name,img:image?.url ?? textureFolder("item_"+key).diffuse,groups:[],world:assetWorld(key),image};
       }),
-      ...pickupDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})),
-    ]
-    : sample==="still" ? [
-      ...imageCatalog.filter(image=>image.type==="portrait" && !stillDrafts.some(d=>d.id===image.id)).map(image=>({key:image.id,label:image.name,img:image.url,groups:[image.purpose ?? "portrait"],world:image.world,image})),
-      ...stillDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[d.purpose ?? "portrait"],world:d.world,draft:d})),
-    ]
-    : sample==="sky" ? [
-      // (a published sky being revised is listed once: as its draft)
-      ...imageCatalog.filter(image=>image.type==="sky" && !skyDrafts.some(d=>d.id===image.id)).map(image=>({key:image.id,label:image.name,img:image.url,groups:[],world:image.world,image})),
-      ...skyDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})),
-    ]
+      pickupDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})))
+    : sample==="still" ? withDrafts(
+      imageCatalog.filter(image=>image.type==="portrait").map(image=>({key:image.id,label:image.name,img:image.url,groups:[image.purpose ?? "portrait"],world:image.world,image})),
+      stillDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[d.purpose ?? "portrait"],world:d.world,draft:d})))
+    : sample==="sky" ? withDrafts(
+      imageCatalog.filter(image=>image.type==="sky").map(image=>({key:image.id,label:image.name,img:image.url,groups:[],world:image.world,image})),
+      skyDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})))
     : [...Object.entries(PROP_TYPES).filter(([key,v])=>v.kind!=="fence" && v.kind!=="operable" && !propDrafts.some(draft=>draft.id===key)).map(([key,v])=>({key,label:v.kind === "puddle" ? t("assetTree.name.puddle_prop") : v.name ?? key,img:propImage(key),groups:[v.kind==="billboard"||v.kind==="cross"?"billboard":"3D"],world:assetWorld(key)})),
       ...propDrafts.map(d=>({key:d.id,label:d.definition.name || t("assetManager.untitled"),img:catalog[d.definition.texture]?.diffuse ?? propTextures(d.world).get(d.definition.texture)?.diffuse ?? "",
         groups:[d.definition.kind==="billboard"||d.definition.kind==="cross"?"billboard":"3D"],world:d.world,propDraft:d})),
-      ...Object.keys(decals).map(d=>({key:"decal:"+d,label:d,img:import.meta.env.BASE_URL+"decals/"+d+"/diffuse.png",groups:["decal"],world:assetWorld(d),builtinDecal:d})),
-      ...imageCatalog.filter(image=>image.type==="decal" && !decalDrafts.some(d=>d.id===image.id)).map(image=>({key:"decal:"+image.id,label:image.name,img:image.url,groups:["decal"],world:image.world,image})),
-      ...decalDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:["decal"],world:d.world,draft:d}))];
+      ...withDrafts(imageCatalog.filter(image=>image.type==="decal").map(image=>({key:"decal:"+image.id,label:image.name,img:image.url,groups:["decal"],world:image.world,image})),
+        decalDrafts.map(d=>({key:"decal:"+d.id,label:d.name || t("assetManager.untitled"),img:"",groups:["decal"],world:d.world,draft:d})))];
   const visible = entries.filter(e=>(world==="All" || (e.draft || e.image || e.propDraft || e.actorDraft ? e.world===world : assetInWorld(e.key.replace(/^decal:/,""),world))) &&
     (sub==="All" || e.groups.includes(sub) || (e.propDraft && e.key===selected && sub!=="decal")));
   const term = query.trim().toLocaleLowerCase();
@@ -341,7 +320,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const selectedActor = sample === "actor" ? ACTOR_TYPES[id] : undefined;
   const doorDraft = sample === "door" ? doorDrafts.find(draft => draft.id === id) : undefined;
   const doorAsset = sample === "door" ? doorDraft ?? doorCatalog.find(asset => asset.id === id) : undefined;
-  const selectedImageDraft = imageDrafts.find(d => d.id === id);
+  const selectedImageDraft = entry?.draft;
   const selectedDecalDraft = selectedImageDraft?.type === "decal" ? selectedImageDraft : undefined;
   const selectedStillDraft = selectedImageDraft?.type === "portrait" ? selectedImageDraft : undefined;
   const selectedPickupDraft = selectedImageDraft?.type === "item" ? selectedImageDraft : undefined;
@@ -350,15 +329,17 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const pickup = sample === "item" ? selectedPickupDraft?.pickup ?? entry?.image?.pickup : undefined;
   const pickupMaps = useImageDraftMaps(selectedPickupDraft ?? selectedDecalDraft, setError);
   const pickupDraftPreview = useImageDraftPreview(selectedPickupDraft);
+  const [decals, setDecals] = useState<Awaited<ReturnType<typeof fetchDecalManifest>>>({});
+  useEffect(() => { if (open) void fetchDecalManifest(import.meta.env.BASE_URL, "").then(setDecals).catch(() => setError(t("assetManager.loadDecals"))); }, [open]);
   const [inventoryPreview, setInventoryPreview] = useState(false);
   const isPuddle = sample === "prop" && entry?.key === PUDDLE_PROP;
   const preview2D = isPuddle || sample === "still" || sample === "sky" || (sample === "item" && inventoryPreview);
   const decalDraftPreview = useImageDraftPreview(selectedDecalDraft);
   const stillDraftPreview = useImageDraftPreview(selectedStillDraft);
   const skyDraftPreview = useImageDraftPreview(selectedSkyDraft);
-  const previewUrl = selectedDecalDraft ? decalDraftPreview : selectedStillDraft ? stillDraftPreview : selectedSkyDraft ? skyDraftPreview : isPickupDraft ? pickupDraftPreview : (entry?.img ?? "");
+  const restoredImage = useMemo(() => selectedImageDraft?.builtin?.restore ? builtinImage(selectedImageDraft.id, true) : undefined, [selectedImageDraft]);
+  const previewUrl = restoredImage?.url ?? (selectedDecalDraft ? decalDraftPreview : selectedStillDraft ? stillDraftPreview : selectedSkyDraft ? skyDraftPreview : isPickupDraft ? pickupDraftPreview : (entry?.img ?? ""));
   const isDecal = sample === "prop" && !!entry && entry.groups.includes("decal");
-  const builtinDecalSize = useImageSize(entry?.builtinDecal ? entry.img : undefined);
   const propDraft = entry?.propDraft;
   // the prop's own texture: a draft's, or a published prop's when that texture is editable (it is then edited in place; the
   // first change makes the prop's draft, so that Publish carries the texture along)
@@ -442,18 +423,17 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       let result:Record<string,MaterialMaps>={};
       if(propDraft && (!propDraft.definition.texture || (ownedTexture && !selectedTexture))){
         result[primary]={};
-      }else if(selectedDecalDraft){
-        result[id]=pickupMaps ?? {};
-      }else if(isPickupDraft){
-        result[id]=pickupMaps ?? {};
+      }else if(selectedDecalDraft || isPickupDraft){
+        result[id] = restoredImage ? { diffuse: restoredImage.url, normal: restoredImage.normalUrl, depth: restoredImage.depthUrl,
+          emissive: restoredImage.emissiveUrl, surface: restoredImage.surfaceUrl } : pickupMaps ?? {};
       }else if(sample==="item" && entry?.image?.pickup){
         result[id]={diffuse:entry.image.url, depth:entry.image.pickup.depthUrl, normal:entry.image.pickup.normalUrl};
       }else if(sample==="actor"){
         const actor = selectedActor!;
         result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? import.meta.env.BASE_URL + "actors/" + actor.sheet + "/emissive.png" : undefined };
       }else if(id.startsWith("decal:")){
-        const dir=import.meta.env.BASE_URL+"decals/"+id.slice(6)+"/";
-        result[id]={diffuse:sharedImage(id.slice(6))?.url ?? dir+"diffuse.png",depth:sharedImage(id.slice(6))?.depthUrl,normal:sharedImage(id.slice(6))?.normalUrl ?? (decals[id.slice(6)]?.normal ? dir+"normal.png" : undefined)};
+        const image = entry?.image;
+        result[id] = image ? { diffuse: image.url, normal: image.normalUrl, depth: image.depthUrl, emissive: image.emissiveUrl, surface: image.surfaceUrl } : {};
       }else{
         const names=prop?.kind==="views"?["front","side","top"].map(v=>prop.views+"_"+v)
           : prop?.kind==="box"?[prop.side,prop.top]
@@ -468,7 +448,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,prop?.kind,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,isPickupDraft,pickupMaps,actorVersion,npcEditor,ownedTexture]);
+  },[open,id,sample,primary,prop?.kind,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -539,8 +519,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       setSample("prop"); setSub("decal");
       if (world !== "All" && world !== draft.world) setWorld(draft.world);
       setPose(-1); setPlacement("Auto"); setQuery("");
-      pendingScroll.current = draft.id;
-      select(draft.id);
+      pendingScroll.current = "decal:" + draft.id;
+      select("decal:" + draft.id);
     } catch (e) { setError(errorText(e)); }
   }
   async function createStill() {
@@ -838,9 +818,10 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       const diffuse=layers.diffuse ? texture(layers.diffuse) : null;
       const emission=load("glow",true) ?? load("emissive",true);
       const gloss=load("gloss"), metal=load("metal");
+      const packed = layers.surface ? texture(layers.surface) : null;
       const detail=load("depth");
       const mat=keep(new THREE.MeshStandardMaterial({...params,map:diffuse,normalMap:load("normal"),emissiveMap:emission,emissive:emission?0xffffff:0,
-        roughnessMap:gloss,metalnessMap:metal,metalness:metal?1:params.metalness ?? 0,wireframe:view==="wireframe"}));
+        roughnessMap:gloss ?? packed,...(packed && { roughness: 1 }),metalnessMap:metal ?? packed,metalness:metal||packed?1:params.metalness ?? 0,wireframe:view==="wireframe"}));
       if(detail && !["item","material"].includes(sample) && prop?.kind!=="cross" && prop?.kind!=="panel" && prop?.kind!=="prism"){
         mat.bumpMap=detail;mat.bumpScale=.035;
       }
@@ -1177,10 +1158,6 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           ? { disabled: false, title: t("assetManager.newDecal"), run: createDecal }
           : { disabled: false, title: t("assetManager.propDraft.new"), run: createProp }
           : { disabled: true, title: t("assetManager.newUnsupported") };
-  const decalImage: SharedImage | undefined = entry?.image ?? (entry?.builtinDecal ? {
-    id: entry.builtinDecal, world: entry.world, type: "decal", name: entry.label,
-    width: builtinDecalSize?.width ?? 0, height: builtinDecalSize?.height ?? 0, url: entry.img,
-  } : undefined);
   const strip = "grid w-8 shrink-0 place-items-start rounded-sm border border-neutral-700 bg-neutral-900 py-2 text-lg text-neutral-400 hover:text-neutral-200";
   const target: AssetTarget | undefined = !entry ? undefined
     : sample === "material" ? (isCodeTexture(id) ? undefined : { kind: "texture", world: entry.world, id, legacy: editor.info?.legacy ?? bundledTextures[id]?.rev === 0 })
@@ -1304,7 +1281,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               : sample==="door" ? doorAsset && <DoorAssetFields key={id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
               : sample==="still" || sample==="sky" || isDecal || (sample==="item" && (isPickupDraft || entry?.image?.pickup)) ? <>
               {selectedImageDraft && <p className="text-xs text-neutral-400">{t("assetManager.world")}: {worldName(selectedImageDraft.world)}</p>}
-              <ImageAssetInspector key={id} draft={selectedImageDraft} image={isDecal ? decalImage : entry?.image} pickupPreview={pickupMaps} onError={setError} onNotice={setNotice} onRevised={select}/>
+              <ImageAssetInspector key={selectedImageDraft?.id ?? entry?.image?.id ?? id} draft={selectedImageDraft} image={entry?.image} pickupPreview={pickupMaps} onError={setError} onNotice={setNotice} onRevised={imageId => select(isDecal ? "decal:" + imageId : imageId)}/>
             </> : <>
             {propDraft && <PropAssetFields key={id} draft={propDraft}
               ownedReady={!!editor.view?.slot("diffuse").has}
