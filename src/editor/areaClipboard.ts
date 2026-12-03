@@ -7,7 +7,7 @@ import { parseRoofGroup, roofGroupId } from "../game/roofAutotile";
 import { clearCells, setLayerCell, type Rect } from "./mapEdits";
 import { floorHeightIn, isFloorIn, reevaluateRoofs } from "./roofEdits";
 import { reevaluateFences } from "./fenceEdits";
-import { cellsOfRuns, readZone, runsOfCells, type AcousticZone } from "../game/acousticZones";
+import { cellsOfRuns, readZone, runsOfCells, type AcousticZone, type CellRun } from "../game/acousticZones";
 
 // The area clipboard (see docs/szerkeszto-masolas-beillesztes.md): everything inside a rectangle of a map - its
 // cells (walls, floors, heights, textures) and what stands in them - copied, turned or mirrored, and pasted
@@ -39,6 +39,9 @@ export type AreaClip = {
   // the size in cells
   w: number;
   h: number;
+  // the cells of the w x h box that belong to the clip (relative, as runs), when not all of them do: an L shape,
+  // a ring, islands. A cell outside the mask is neither copied nor written over when pasting (see clipHasCell).
+  mask?: CellRun[];
   // the map it was copied from (for the status line)
   source?: string;
   // w rows of h characters: W wall, . floor, D door
@@ -70,18 +73,33 @@ export interface CollectOptions {
   decalSize?: (name: string) => [number, number] | undefined;
 }
 
-// The rectangle as the clip it is: the part of it inside the map, or null when none is.
-export function collectArea(file: MapFile, rect: Rect, options: CollectOptions = {}): AreaClip | null {
+// The area as the clip it is: the part of it inside the map, or null when none is. The area is a rectangle, or a
+// list of cells: then the clip is their bounding box with a mask of the cells (none when they fill the box).
+export function collectArea(file: MapFile, area: Rect | readonly Vec2[], options: CollectOptions = {}): AreaClip | null {
   const H = file.layout.length;
   const W = file.layout[0]?.length ?? 0;
-  const x0 = Math.max(0, Math.min(rect.x0, rect.x1));
-  const y0 = Math.max(0, Math.min(rect.y0, rect.y1));
-  const x1 = Math.min(W - 1, Math.max(rect.x0, rect.x1));
-  const y1 = Math.min(H - 1, Math.max(rect.y0, rect.y1));
-  if (x1 < x0 || y1 < y0) return null;
+  let x0: number, y0: number, x1: number, y1: number;
+  let chosen: Set<string> | null = null;
+  if (Array.isArray(area)) {
+    const cells = (area as readonly Vec2[]).filter((c) => c.x >= 0 && c.y >= 0 && c.x < W && c.y < H);
+    if (!cells.length) return null;
+    x0 = Math.min(...cells.map((c) => c.x));
+    y0 = Math.min(...cells.map((c) => c.y));
+    x1 = Math.max(...cells.map((c) => c.x));
+    y1 = Math.max(...cells.map((c) => c.y));
+    chosen = new Set(cells.map((c) => `${c.x},${c.y}`));
+    if (chosen.size === (x1 - x0 + 1) * (y1 - y0 + 1)) chosen = null;
+  } else {
+    const rect = area as Rect;
+    x0 = Math.max(0, Math.min(rect.x0, rect.x1));
+    y0 = Math.max(0, Math.min(rect.y0, rect.y1));
+    x1 = Math.min(W - 1, Math.max(rect.x0, rect.x1));
+    y1 = Math.min(H - 1, Math.max(rect.y0, rect.y1));
+    if (x1 < x0 || y1 < y0) return null;
+  }
   const w = x1 - x0 + 1;
   const h = y1 - y0 + 1;
-  const inside = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  const inside = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && (!chosen || chosen.has(`${x},${y}`));
   const shift = <T extends { x: number; y: number }>(e: T): T => {
     const copy = structuredClone(e);
     copy.x -= x0;
@@ -95,6 +113,7 @@ export function collectArea(file: MapFile, rect: Rect, options: CollectOptions =
   const here = (list: readonly { x: number; y: number }[] | undefined) => (list ?? []).filter((e) => inside(e.x, e.y));
 
   const clip: AreaClip = { version: CLIP_VERSION, w, h, ...(options.source ? { source: options.source } : {}), layout: [], layers: {}, skipped };
+  if (chosen) clip.mask = runsOfCells([...chosen].map((k) => k.split(",").map(Number) as [number, number]).map(([x, y]): [number, number] => [x - x0, y - y0]));
   const lists = listsOf(clip);
   const put = (key: LocalList, entries: { x: number; y: number }[]) => {
     if (entries.length) lists[key] = entries;
@@ -121,7 +140,8 @@ export function collectArea(file: MapFile, rect: Rect, options: CollectOptions =
   for (let y = y0; y <= y1; y++) {
     let row = "";
     for (let x = x0; x <= x1; x++) {
-      const char = file.layout[y][x];
+      // (a cell outside the mask: a wall that is never pasted)
+      const char = inside(x, y) ? file.layout[y][x] : "W";
       row += char === "D" && liftDoors.has(`${x},${y}`) ? "." : char;
     }
     clip.layout.push(row);
@@ -134,7 +154,7 @@ export function collectArea(file: MapFile, rect: Rect, options: CollectOptions =
     let any = false;
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
-        const value = layer.legend[layer.rows[y]?.[x] ?? ""] ?? layer.default ?? null;
+        const value = inside(x, y) ? (layer.legend[layer.rows[y]?.[x] ?? ""] ?? layer.default ?? null) : null;
         if (value !== null) any = true;
         values.push(value);
       }
@@ -209,6 +229,23 @@ export function collectArea(file: MapFile, rect: Rect, options: CollectOptions =
 function windowCells(win: { x: number; y: number; wall: Direction; width?: number }): Vec2[] {
   const right = DIR_VECTOR[rightOf(win.wall)];
   return Array.from({ length: win.width ?? 1 }, (_, i) => ({ x: win.x + right.x * i, y: win.y + right.y * i }));
+}
+
+// the clip's mask as a set of "x,y" (null: every cell of the box), kept per clip for the preview's sake
+const maskSets = new WeakMap<AreaClip, Set<string> | null>();
+function maskSet(clip: AreaClip): Set<string> | null {
+  let set = maskSets.get(clip);
+  if (set === undefined) {
+    set = clip.mask ? new Set(cellsOfRuns(clip.mask).map(([x, y]) => `${x},${y}`)) : null;
+    maskSets.set(clip, set);
+  }
+  return set;
+}
+
+// Whether the clip's cell x, y (relative to its top-left corner) is one of its own: inside the box and the mask.
+export function clipHasCell(clip: AreaClip, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= clip.w || y >= clip.h) return false;
+  return maskSet(clip)?.has(`${x},${y}`) ?? true;
 }
 
 // how many things the clip holds (not counting the cells themselves)
@@ -349,6 +386,7 @@ function transformClip(clip: AreaClip, tx: Tx): AreaClip {
     }
   }
   out.layout = rows.map((r) => r.join(""));
+  if (clip.mask) out.mask = runsOfCells(cellsOfRuns(clip.mask).map(([x, y]) => tx.cell(x, y)));
   for (const name of LAYER_NAMES) {
     const values = clip.layers[name];
     if (!values) continue;
@@ -476,7 +514,7 @@ const ceilingHeightIn = (file: MapFile, x: number, y: number) => {
 };
 
 // Puts the clip into the file with its top-left corner at `at`, replacing the area: what stood in the cells it
-// covers is taken away first, and the cells (layout, heights, textures) are the clip's. Cells outside the map are
+// covers is taken away first (only the mask's cells, if it has one: the rest of the box stays as it is), and the cells (layout, heights, textures) are the clip's. Cells outside the map are
 // left out, and so are the ones with the party's start, a gate, stairs or a lift (they stay as they are). Roofs get
 // roof ids of their own (they must not grow into the roof beside), a thing whose id the map has already gets
 // another (and the `with` / `without` of the pasted things that name it follow), and then what can't stand any
@@ -496,6 +534,7 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
     for (let lx = 0; lx < clip.w; lx++) {
       const x = at.x + lx;
       const y = at.y + ly;
+      if (!clipHasCell(clip, lx, ly)) continue;
       if (x < 0 || y < 0 || x >= W || y >= H) report.clipped++;
       else if (protectedCells.has(`${x},${y}`)) report.kept++;
       else targets.push({ i: ly * clip.w + lx, x, y });
@@ -668,6 +707,12 @@ export function parseClip(raw: unknown): AreaClip | null {
   if (!Array.isArray(r.layout) || r.layout.length !== h || !r.layout.every((row) => typeof row === "string" && row.length === w && /^[W.D]*$/.test(row))) return null;
   const clip: AreaClip = { version: CLIP_VERSION, w, h, layout: r.layout as string[], layers: {}, skipped: {} };
   if (typeof r.source === "string") clip.source = r.source;
+  if (r.mask !== undefined) {
+    // (a damaged mask is no mask: the whole box would be written over)
+    const okRun = (run: unknown) => Array.isArray(run) && run.length === 3 && run.every(isInt) && run[0] >= 0 && run[0] < h && run[1] >= 0 && run[1] <= run[2] && run[2] < w;
+    if (!Array.isArray(r.mask) || !r.mask.length || !r.mask.every(okRun)) return null;
+    clip.mask = runsOfCells(cellsOfRuns(r.mask as CellRun[]));
+  }
   if (typeof r.layers === "object" && r.layers !== null) {
     for (const name of LAYER_NAMES) {
       const values = (r.layers as Record<string, unknown>)[name];
@@ -680,7 +725,7 @@ export function parseClip(raw: unknown): AreaClip | null {
     for (const [k, v] of Object.entries(r.skipped)) if (typeof v === "number" && Number.isFinite(v) && v > 0) clip.skipped[k] = v;
   }
   const lists = listsOf(clip);
-  const inside = (e: unknown): e is { x: number; y: number } => typeof e === "object" && e !== null && isInt((e as { x?: unknown }).x) && isInt((e as { y?: unknown }).y) && (e as { x: number }).x >= 0 && (e as { x: number }).x < w && (e as { y: number }).y >= 0 && (e as { y: number }).y < h;
+  const inside = (e: unknown): e is { x: number; y: number } => typeof e === "object" && e !== null && isInt((e as { x?: unknown }).x) && isInt((e as { y?: unknown }).y) && clipHasCell(clip, (e as { x: number }).x, (e as { y: number }).y);
   for (const key of LOCAL_LISTS) {
     const list = r[key];
     if (!Array.isArray(list)) continue;
@@ -688,11 +733,11 @@ export function parseClip(raw: unknown): AreaClip | null {
     if (kept.length) lists[key] = kept;
   }
   if (Array.isArray(r.restricted)) {
-    const cells = r.restricted.filter((c): c is [number, number] => Array.isArray(c) && isInt(c[0]) && isInt(c[1]) && c[0] >= 0 && c[0] < w && c[1] >= 0 && c[1] < h).map((c): [number, number] => [c[0], c[1]]);
+    const cells = r.restricted.filter((c): c is [number, number] => Array.isArray(c) && isInt(c[0]) && isInt(c[1]) && clipHasCell(clip, c[0], c[1])).map((c): [number, number] => [c[0], c[1]]);
     if (cells.length) clip.restricted = cells;
   }
   if (Array.isArray(r.zones)) {
-    const zones = r.zones.map((z) => readZone(z, (x, y) => x >= 0 && x < w && y >= 0 && y < h)).filter((z) => z.cells.length);
+    const zones = r.zones.map((z) => readZone(z, (x, y) => clipHasCell(clip, x, y))).filter((z) => z.cells.length);
     for (const z of zones) delete z.lost;
     if (zones.length) clip.zones = zones;
   }
