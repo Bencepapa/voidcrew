@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 19,
+    date: "2026-12-03",
+    items: [
+      { title: "Emeletenként külön faltextúra", text: "A textúra eszközzel Shift+kattintásra a falnak csak a kattintott emelete fest át, így a felső szint eltérhet az ajtós földszinttől." },
+      { title: "Lemásolt karok a lemásolt célpontokkal", text: "Terület másolásakor az együtt lemásolt kar, gomb vagy nyomólap a másolat ajtaját és eszközeit működteti, a nem másolt célpont kötése pedig megmarad." },
+    ],
+  },
+  {
     version: 18,
     date: "2026-12-03",
     items: [

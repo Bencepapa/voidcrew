@@ -56,6 +56,7 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
   const deckFloor = typeof map.textures?.floor === "string" ? map.textures.floor : undefined;
 
   for (const id of Object.values(map.textures ?? {})) if (typeof id === "string") texture(id);
+  for (const f of map.faceLevels ?? []) texture(f.texture);
   // (painted cells: one pass over the grid)
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     texture(map.floorAt?.(x, y));

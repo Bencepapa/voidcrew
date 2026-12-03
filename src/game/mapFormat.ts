@@ -131,7 +131,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   }[];
   // The open cell and its side identify a solid wall, riser or header.
   // The texture overrides the cell's wallTexture on that side.
-  faceTextures?: { x: number; y: number; face: Direction; texture: string }[];
+  // (with `level`: only the panel of that storey - see wallLevels.ts; without: the whole side)
+  faceTextures?: { x: number; y: number; face: Direction; texture: string; level?: number }[];
   // ways off the ship (see ExitSpec); with a `to`, a gate to another map:
   //   { "x": 5, "y": 0, "name": "North gate", "to": { "map": "forest", "arrival": "Town road" } }
   // `arrival` is a gate's name or a cell { x, y }; `facing` and `loadingImage` are optional too
@@ -386,9 +387,13 @@ export function parseMap(id: string, file: MapFile): GameMap {
   const ceilingTextures = readLayer(file.layers?.ceilingTexture, width, height, "ceilingTexture");
   // (stale entries - a cell turned into wall, a bad side - are ignored, not errors)
   const faceTextures = new Map<string, string>();
+  const faceLevels: NonNullable<GameMap["faceLevels"]> = [];
   for (const f of file.faceTextures ?? []) {
-    if (DIR_VECTOR[f.face] && f.texture) faceTextures.set(`${f.x},${f.y},${f.face}`, f.texture);
+    if (!DIR_VECTOR[f.face] || !f.texture) continue;
+    if (f.level === undefined) faceTextures.set(`${f.x},${f.y},${f.face}`, f.texture);
+    else if (Number.isInteger(f.level)) faceLevels.push({ x: f.x, y: f.y, face: f.face, level: f.level, texture: f.texture });
   }
+  const levelTextures = new Map(faceLevels.map((f) => [`${f.x},${f.y},${f.face},${f.level}`, f.texture]));
   const gradient = cleanSkyGradient(file.textures?.skyGradient);
   const textures = file.textures ? { ...file.textures, skyGradient: gradient } : undefined;
   if (textures && !gradient) delete textures.skyGradient;
@@ -421,6 +426,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     floorAt: file.layers?.floorTexture ? (x, y) => floorTextures[y]?.[x] ?? "" : undefined,
     wallTextureAt: (x, y) => wallTextures[y]?.[x],
     faceTextureAt: faceTextures.size ? (x, y, side) => faceTextures.get(`${x},${y},${side}`) : undefined,
+    ...(faceLevels.length ? { faceLevels, faceLevelTextureAt: (x: number, y: number, side: Direction, level: number) => levelTextures.get(`${x},${y},${side},${level}`) } : {}),
     ceilingTextureAt: (x, y) => ceilingTextures[y]?.[x],
     doors: (file.doors ?? []).map((d) => ({
       type: typeof d.type === "string" ? d.type : undefined,

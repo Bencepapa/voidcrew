@@ -62,6 +62,7 @@ export const editorBarEn = {
   "editorBar.leftClickDigAWallOutRight": "Left click: dig a wall out - right click: fill a floor in",
   "editorBar.height": "Height",
   "editorBar.raiseLeftClickOrLowerRightClick": "Raise (left click) or lower (right click) a floor or ceiling; Ctrl: a whole block at a time",
+  "editorBar.textureHelp": "Click a surface to paint it (right button: the default). Shift: only the clicked storey of a wall.",
   "editorBar.texture": "Texture",
   "editorBar.paintASurface": "Paint a surface",
   "editorBar.light": "Light",

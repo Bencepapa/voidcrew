@@ -104,6 +104,7 @@ export const appEn = {
   "app.editorError": "Editor: {error}",
   "app.doorAtParty": "Editor: can't put a door where the party stands.",
   "app.textureAt": "Editor: {surface} at {x},{y} - {texture}.",
+  "app.storeyTextureAt": "Editor: wall face {side}, storey {level}, of {x},{y} - {texture}.",
   "app.faceTextureAt": "Editor: wall face {side} of {x},{y} - {texture}.",
   "app.ceilingAt": "Editor: ceiling at {x},{y} - {height}.",
   "app.floorAt": "Editor: floor at {x},{y} - {height}.",

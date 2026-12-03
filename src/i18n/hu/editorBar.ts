@@ -62,6 +62,7 @@ export const editorBarHu = {
   "editorBar.leftClickDigAWallOutRight": "Bal kattintás: fal kiásása - jobb kattintás: padló betömése",
   "editorBar.height": "Magasság",
   "editorBar.raiseLeftClickOrLowerRightClick": "Padló vagy plafon emelése (bal kattintás), süllyesztése (jobb kattintás); Ctrl: egész blokknyit",
+  "editorBar.textureHelp": "Kattints egy felületre a festéshez (jobb gomb: alapérték). Shift: a falnak csak a kattintott emeletét.",
   "editorBar.texture": "Textúra",
   "editorBar.paintASurface": "Felület festése",
   "editorBar.light": "Fény",

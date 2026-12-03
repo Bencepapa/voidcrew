@@ -212,7 +212,7 @@ export function createEditPicking({
       if (cellAt(getLiveMap(), behind.x, behind.y) === "wall") {
         const from = { x: behind.x + sx, y: behind.y + sz };
         const side: Direction = sx > 0 ? "W" : sx < 0 ? "E" : sz > 0 ? "N" : "S";
-        return { kind: "wall", cell: behind, from, spot, decal: decalIndexOf(decalHit), surfacePoint: surfacePointAt(from, side, p) };
+        return { kind: "wall", up: p.y / wallHeight, cell: behind, from, spot, decal: decalIndexOf(decalHit), surfacePoint: surfacePointAt(from, side, p) };
       }
       // A step face: the plane between two open cells where the far one's floor
       // is higher (a riser, up to that floor) or its ceiling lower (a header,
@@ -236,7 +236,7 @@ export function createEditPicking({
               ? "header"
               : null;
         if (part) {
-          return { kind: "floor", cell: from, spot, decal: decalIndexOf(decalHit), surfacePoint: surfacePointAt(from, side, p), face: { cell: from, side, part } };
+          return { kind: "floor", up: p.y / wallHeight, cell: from, spot, decal: decalIndexOf(decalHit), surfacePoint: surfacePointAt(from, side, p), face: { cell: from, side, part } };
         }
       }
     }

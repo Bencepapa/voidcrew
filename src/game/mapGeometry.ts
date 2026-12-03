@@ -45,6 +45,18 @@ export function wallFaceSpans(
   return faces;
 }
 
+// The storey of the wall panel at a height (in wall heights) on a face: panels are stacked from the face's floor (a
+// header's from its ceiling) and belong to the storey their middle is in (see wallPanels, panelLevel).
+export function storeyAt(spans: ReturnType<typeof wallFaceSpans>, height: number): number | undefined {
+  const span = spans.find((s) => height >= s.bottom - 0.05 && height <= s.top + 0.05);
+  if (!span) return undefined;
+  const at = Math.min(Math.max(height, span.bottom + 1e-3), span.top - 1e-3);
+  const anchor = span.part === "header" ? span.top : span.bottom;
+  const low = anchor + Math.floor(at - anchor);
+  const bottom = Math.max(span.bottom, low), top = Math.min(span.top, low + 1);
+  return Math.floor((bottom + top) / 2 + 1e-6);
+}
+
 // Bridge thickness below its walking surface and width across its cell.
 export const BRIDGE_THICKNESS = 0.06;
 export const BRIDGE_WIDTH = 0.5;

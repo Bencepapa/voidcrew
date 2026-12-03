@@ -104,6 +104,7 @@ export const appHu = {
   "app.editorError": "Szerkesztő: {error}",
   "app.doorAtParty": "Szerkesztő: nem tehetsz ajtót a csapat helyére.",
   "app.textureAt": "Szerkesztő: {surface} itt: {x},{y} – {texture}.",
+  "app.storeyTextureAt": "Szerkesztő: faloldal ({side}) {level}. szintje itt: {x},{y} – {texture}.",
   "app.faceTextureAt": "Szerkesztő: faloldal ({side}) itt: {x},{y} – {texture}.",
   "app.ceilingAt": "Szerkesztő: plafon itt: {x},{y} – {height}.",
   "app.floorAt": "Szerkesztő: padló itt: {x},{y} – {height}.",
