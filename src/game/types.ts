@@ -63,6 +63,9 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   // cell toward `side` - over wallTextureAt. Undefined = the cell's own wall
   // set. Never applies to a face against a wall cell.
   faceTextureAt?: (x: number, y: number, side: Direction) => string | undefined;
+  // textures of single storeys of a face: they come before faceTextureAt (see wallLevels.ts)
+  faceLevels?: { x: number; y: number; face: Direction; level: number; texture: string }[];
+  faceLevelTextureAt?: (x: number, y: number, side: Direction, level: number) => string | undefined;
   // ceiling texture set of a walkable cell; omitted = the renderer's choice
   ceilingTextureAt?: (x: number, y: number) => string | undefined;
   // the deck's own look: its default texture sets (renderer ids) - any

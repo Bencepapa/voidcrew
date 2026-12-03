@@ -12,7 +12,7 @@ import { WALL_ROTATION, surfaceKey } from "../surfaces";
 import type { DecalLibrary } from "../decals";
 import { isTextureSetId, type TextureSetId } from "../textureSets";
 import { doorType } from "../../editor/sharedDoorTypes";
-import { variantRows, variantHeight, wallPanels, type WallSlot, type WallKit, wallVariantRoll, type FarLevel } from "./walls";
+import { variantRows, variantHeight, wallPanels, panelLevel, type PanelVariant, type WallSlot, type WallKit, wallVariantRoll, type FarLevel } from "./walls";
 import { DOOR_FRAME_SET } from "./constants";
 import type { createSkySurface } from "./skySurface";
 import type { DoorCell } from "./structuralDoors";
@@ -340,7 +340,12 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
           : accentKit && wallVariantRoll(face.x, face.z) < settings.accentRatio
             ? accentSet
             : primarySet;
-        if (faceSet === "sky") {
+        // (a storey painted on its own comes before the face's texture)
+        const panelSet = (panel: { bottom: number; variant: PanelVariant }) => {
+          const own = map.faceLevelTextureAt?.(x, y, d, panelLevel(panel));
+          return isTextureSetId(own) ? own : faceSet;
+        };
+        if (faceSet === "sky" && !map.faceLevels) {
           // an opening onto the sky
           for (const span of spans) {
             const geo = new THREE.PlaneGeometry(1, (span.top - span.bottom) * wallHeight);
@@ -352,8 +357,8 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
           }
           return;
         }
-        const kit = wallKitFor(faceSet as TextureSetId);
-        if (settings.wallProfile === "relief") {
+        const kit = wallKitFor((faceSet === "sky" ? primarySet : faceSet) as TextureSetId);
+        if (settings.wallProfile === "relief" && faceSet !== "sky") {
           for (const span of spans) {
             // No backing behind the side face of a raised floor (a riser): behind it is
             // the raised block, and a black plane there only shows through the seams.
@@ -381,7 +386,17 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
             const y = (panel.bottom + variantHeight(panel.variant) / 2) * wallHeight;
             // a window takes the first whole panel above the floor
             const windowSet = panel.bottom === floor && panel.variant === "full" ? windowFaces.get(face.key) : undefined;
-            (windowSet ? windowKitFor(windowSet) : kit).slots.push({ ...face, y, variant: panel.variant, part: span.part });
+            const set = panelSet(panel);
+            if (!windowSet && set === "sky") {
+              const geo = new THREE.PlaneGeometry(1, variantHeight(panel.variant) * wallHeight);
+              geometries.push(geo);
+              const pane = new THREE.Mesh(geo, sky.skySurface());
+              pane.position.set(face.x, y, face.z);
+              pane.rotation.y = face.rotY;
+              group.add(pane);
+              continue;
+            }
+            (windowSet ? windowKitFor(windowSet) : set === faceSet ? kit : wallKitFor(set as TextureSetId)).slots.push({ ...face, y, variant: panel.variant, part: span.part });
           }
         }
       });

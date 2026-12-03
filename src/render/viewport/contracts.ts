@@ -103,6 +103,8 @@ export interface EditTarget {
   // side, and the point on it in surface pixels (0..255 across a panel;
   // from its top left, a wall's first panel)
   surfacePoint?: { cell: Vec2; surface: Direction | "floor" | "ceiling"; u: number; v: number };
+  // a wall or step face: the height hit, in wall heights (which storey of the face was meant)
+  up?: number;
   // where the pointer's ray met a floor or ceiling exactly (grid units: x, z): the fence tools say from it which
   // side of the cell was meant
   at?: [number, number];

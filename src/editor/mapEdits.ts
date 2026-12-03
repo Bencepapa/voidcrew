@@ -149,10 +149,12 @@ export function paintTexture(file: MapFile, layer: TextureLayer, cell: Vec2, set
 }
 
 // Paints a wall or step face, addressed by the open cell and its side.
-// A null set id restores the cell's wall texture.
-export function paintFace(file: MapFile, cell: Vec2, side: Direction, setId: string | null): MapFile {
-  const list = (file.faceTextures ?? []).filter((f) => !(f.x === cell.x && f.y === cell.y && f.face === side));
-  if (setId) list.push({ x: cell.x, y: cell.y, face: side, texture: setId });
+// A null set id restores the cell's wall texture. With a `level` only that
+// storey's panel is painted (null: back to the side's); without one the whole
+// side is, its painted storeys included.
+export function paintFace(file: MapFile, cell: Vec2, side: Direction, setId: string | null, level?: number): MapFile {
+  const list = (file.faceTextures ?? []).filter((f) => !(f.x === cell.x && f.y === cell.y && f.face === side && (level === undefined || f.level === level)));
+  if (setId) list.push({ x: cell.x, y: cell.y, face: side, texture: setId, ...(level === undefined ? {} : { level }) });
   if (list.length) file.faceTextures = list;
   else delete file.faceTextures;
   return file;

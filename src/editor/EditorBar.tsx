@@ -441,6 +441,7 @@ export interface LightInfo {
 // what a click does with each tool (shown in the floating hint over the view)
 export const TOOL_HELP: Partial<Record<EditTool, Key>> = {
   select: "editorBar.clickAnObjectToSelectItDrag",
+  texture: "editorBar.textureHelp",
   height: "editorBar.clickAFloorOrCeilingUp0",
   ladder: "editorBar.clickNearAFloorSEdgeOr",
   bridge: "editorBar.clickAFloorABridgeAcrossIt",

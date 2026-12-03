@@ -112,6 +112,7 @@ import { DIR_VECTOR, behindOf, rightOf } from "./game/movement";
 import { fireLightColor, generateLights, ownCeilingLight } from "./game/lights";
 import type { EditSurface, EditTool, TextureLayer } from "./editor/mapEdits";
 import { paintFace } from "./editor/mapEdits";
+import { storeyAt, wallFaceSpans } from "./game/mapGeometry";
 import { FpsCounter } from "./components/RenderExperimentControls";
 import { doorTextureIds } from "./game/doorTextures";
 import { isTextureSetId } from "./render/textureSets";
@@ -1235,12 +1236,17 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     const paintSide = target.face ?? (surfacePoint && surfacePoint.surface !== "floor" && surfacePoint.surface !== "ceiling"
       ? { cell: surfacePoint.cell, side: surfacePoint.surface }
       : undefined);
-    if (editTool === "texture" && paintSide) {
-      const { cell, side } = paintSide;
+    // (Shift: only the storey of the face that was clicked)
+    const storeySide = shift && !paintSide && target.kind === "wall" ? target.surfacePoint : undefined;
+    const faceSide = paintSide ?? (storeySide && storeySide.surface !== "floor" && storeySide.surface !== "ceiling" ? { cell: storeySide.cell, side: storeySide.surface } : undefined);
+    if (editTool === "texture" && faceSide) {
+      const { cell, side } = faceSide;
+      const level = shift && target.up !== undefined ? storeyAt(wallFaceSpans(map, cell, side), target.up) : undefined;
       const setId = alt ? null : paint.wall;
-      result = applyEdit(map.id, (file) => paintFace(file, cell, side, setId));
+      result = applyEdit(map.id, (file) => paintFace(file, cell, side, setId, level));
       if (!("error" in result)) {
-        pushLog(t("app.faceTextureAt", { side, x: cell.x, y: cell.y, texture: setId ?? t("app.ownTexture") }), "editor");
+        const texture = setId ?? t("app.ownTexture");
+        pushLog(level === undefined ? t("app.faceTextureAt", { side, x: cell.x, y: cell.y, texture }) : t("app.storeyTextureAt", { side, x: cell.x, y: cell.y, level, texture }), "editor");
       }
     } else if (editTool === "texture") {
       // a wall's texture set is the open cell its face is seen from

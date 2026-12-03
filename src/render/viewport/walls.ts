@@ -162,6 +162,9 @@ export function wallPanels(bottom: number, top: number, anchor: "bottom" | "top"
   return panels;
 }
 
+// the storey a panel belongs to (the one its middle is in): what a single storey's texture is keyed by
+export const panelLevel = (panel: { bottom: number; variant: PanelVariant }) => Math.floor(panel.bottom + variantHeight(panel.variant) / 2 + 1e-6);
+
 // a flat panel showing only a band of its texture (see PanelVariant)
 export function createBandPlane(height: number, [top, bottom]: [number, number]): THREE.BufferGeometry {
   const geo = new THREE.PlaneGeometry(1, height);

@@ -19,7 +19,7 @@ const DIRS: Direction[] = ["N", "E", "S", "W"];
 // windows, chance walls and the deck's own textures change the scene's
 // structure in ways it doesn't draw
 const otherStructure = (m: GameMap) =>
-  JSON.stringify([m.doors, m.ladders, m.bridges, m.chanceWalls, m.textures, m.reliefDepth, windowPanels(m)]);
+  JSON.stringify([m.doors, m.ladders, m.bridges, m.chanceWalls, m.textures, m.reliefDepth, windowPanels(m), m.faceLevels]);
 
 // The cells whose own data differs between two versions of a map (type,
 // heights, texture sets) - or null when they differ in more than that (a
