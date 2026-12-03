@@ -147,7 +147,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
     if (!sharedConfigured) { onError(t("assetManager.sharedNotConfigured")); return; }
     if (!sharedToken()) { onError(t("assetManager.err.signInFirst")); return; }
     if (builtin && !!draft.world !== isStoryTwee(draft.twee)) { onError(t("dialogue.builtinDialect")); return; }
-    if (builtin && !confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
+    if (builtin && !await confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
     setPublishing(true);
     try {
       const rev = await publishDialogue(draft.id, draft.name, draft.twee, draft.world ? {

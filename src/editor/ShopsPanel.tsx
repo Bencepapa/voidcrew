@@ -198,7 +198,7 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
   }
   async function publish() {
     if (!draft) return;
-    if (builtin && !confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
+    if (builtin && !await confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
     setPublishing(true);
     try {
       const rev = await publishShop(shopFromDraft(draft));

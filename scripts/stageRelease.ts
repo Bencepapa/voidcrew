@@ -1,4 +1,7 @@
 import { applyPropAppearance, propAppearanceTextureIds } from "../src/game/builtinPropAppearance";
+import { missingOverrideReferences } from "../src/game/builtinOverrideRefs";
+import { parseTwee } from "../src/game/dialogue";
+import { parseShop } from "../src/game/shop";
 import { activeBuiltinOverlays, builtinImageRef } from "./stageBuiltinMedia";
 import { retiredFile, type AssetKind } from "../src/editor/assetDeletionLogic";
 import * as fs from "node:fs";
@@ -259,6 +262,32 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const closure = releaseClosure({
     world, startMap: WORLDS[world].startMap, maps, assets: candidates, story: story.map(read), keepAll,
   });
+  // A pulled override can point at shared content that was not bundled (retired, or never
+  // loaded). These refs are dropped by the closure, so list them for the release report.
+  const included = [...closure.assets.values()];
+  const content = {
+    props: Object.keys(overlays.props).flatMap(id => {
+      const prop = assets.get("prop:" + id)?.prop;
+      return prop && closure.assets.has("prop:" + id) ? [{ id, type: prop }] : [];
+    }),
+    dialogues: included.filter(asset => asset.kind === "dialogue").map(asset =>
+      ({ id: asset.id, dialogue: parseTwee(String(asset.data ?? ""), asset.id).dialogue })),
+    shops: included.filter(asset => asset.kind === "shop").flatMap(asset => {
+      const shop = parseShop(asset.data, asset.id);
+      return shop ? [shop] : [];
+    }),
+    stories: included.filter(asset => asset.kind === "story").map(asset =>
+      ({ id: asset.id, twee: String(asset.data ?? "") })),
+    tunings: Object.entries(overlays.textures).flatMap(([id, entry]) =>
+      entry.tuning && closure.assets.has("texture:" + id) ? [{ id, tuning: entry.tuning }] : []),
+  };
+  const missing = missingOverrideReferences(content, ref =>
+    closure.assets.has(assetKey(ref)) ||
+    (ref.kind === "portrait" && closure.assets.has("image:" + ref.id)) ||
+    (ref.kind === "image" && closure.assets.has("portrait:" + ref.id)));
+  if (missing.length) {
+    console.warn(`Missing shared asset references in the ${world} release: ${missing.map(ref => `${ref.kind} ${ref.id} (${ref.from})`).join(", ")}`);
+  }
   const report: Record<string, ReportKind> = Object.create(null);
   function count(kind: string, id: string, kept: boolean, bytes: number) {
     const row = report[kind] ??= { included: { count: 0, bytes: 0 }, dropped: { count: 0, bytes: 0 }, droppedIds: [] };
@@ -347,6 +376,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     includedMaps: [...closure.maps.values()].map(({ id, rev, why }) => ({ id, rev, why })),
     sounds: Object.fromEntries(Object.entries(rewritten.sounds).map(([id, value]) => [id, object(value).rev])),
     assets: report,
+    missing: missing.map(({ kind, id, from }) => ({ kind, id, from })),
   };
 }
 
