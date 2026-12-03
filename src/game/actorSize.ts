@@ -1,6 +1,4 @@
-// A size factor per built-in actor type (robots, goblins, ...), set with the
-// slider in the Asset Manager (NPCs) and saved to actorSizes.json, so a type
-// that's too big (or small) can be tuned without editing actors.ts. Unset = 1 =
+// Repo size factors for built-in NPCs from actorSizes.json. Unset = 1 =
 // the size actors.ts gives it. The factor scales the type's `height` (what the
 // sprite is drawn at - and so what a shot hits), its `eyeHeight` and its body's
 // headroom (the lowest opening it fits through); read it only through the

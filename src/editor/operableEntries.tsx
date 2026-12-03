@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CircleDot, Crosshair, Skull, Sparkles, Square, ToggleRight } from "lucide-react";
 import { hasKey, t, type Key } from "../i18n";
+import { PROP_TYPES } from "../game/props";
 import { OPERABLE_PROPS } from "../game/operables";
 import { assetInWorld } from "../game/worlds";
 
@@ -19,7 +20,7 @@ const ICONS: Record<string, ReactNode> = {
 export function operableEntries(choice: string, choose: (id: string) => void) {
   return Object.keys(OPERABLE_PROPS).filter((id) => assetInWorld(id)).map((id) => ({
     id,
-    label: hasKey(`assetTree.name.${id}`) ? t(`assetTree.name.${id}` as Key) : id,
+    label: PROP_TYPES[id]?.name ?? (hasKey(`assetTree.name.${id}`) ? t(`assetTree.name.${id}` as Key) : id),
     search: id,
     kind: t(`operable.kind.${OPERABLE_PROPS[id].kind}`),
     icon: ICONS[id],

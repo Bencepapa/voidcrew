@@ -47,7 +47,10 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
     const fences = fenceIndex(m.props);
     const piece = fences.byIndex.get(index);
     if (!piece) return { key: `${spec.prop}|` };
-    const { shape, pose } = fenceModelShape(fenceModelSpec(fences, piece), primarySet, isTextureSetId);
+    const definition = propTypes[spec.prop];
+    const model = fenceModelSpec(fences, piece);
+    if (!model.texture && definition?.kind === "fence") model.texture = definition.texture;
+    const { shape, pose } = fenceModelShape(model, primarySet, isTextureSetId);
     return { key: `fence|${JSON.stringify(shape)}`, fencePose: pose };
   }
   const texture = spec.texture ?? "";
@@ -60,7 +63,7 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
   const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
     .map(([dx, dy]) => m.wallTextureAt?.(spec.cell.x + dx, spec.cell.y + dy))
     .find((id) => isTextureSetId(id));
-  const own = texture || near;
+  const own = texture || type.texture || near;
   const setId = isTextureSetId(own) ? own : primarySet;
   return { key: `${spec.prop}|${texture}|${h}|${setId}` };
 }

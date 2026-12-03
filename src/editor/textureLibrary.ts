@@ -14,6 +14,7 @@ import { createBuiltinDraft, fetchTextureBlob } from "./builtinTextureDraft";
 import { t } from "../i18n";
 import type { GameMap } from "../game/types";
 import { PROP_TYPES } from "../game/props";
+import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
 import type { WorldId } from "../game/worlds";
 import { sharedTexturesChanged } from "../render/sharedTextureEvents";
 import { setSharedTuning, textureTuning, type TextureTuning } from "../render/textureTuning";
@@ -297,9 +298,8 @@ export function mapUsesTexture(m: GameMap, id: string): boolean {
   if (m.textures && Object.values(m.textures).includes(id)) return true;
   if (m.props?.some(spec => {
     const type = PROP_TYPES[spec.prop];
-    if (type?.kind === "box" && (type.side === id || type.top === id)) return true;
-    if (type?.kind === "prism" && type.textureB === id) return true;
-    return spec.texture === id || (!spec.texture && type && "texture" in type && type.texture === id);
+    return spec.texture === id || spec.fence?.top === id || spec.fence?.deco?.texture === id ||
+      (type && propAppearanceTextureIds(type).includes(id));
   })) return true;
   if (m.doors?.some(spec => spec.leafTexture === id || spec.frameTexture === id)) return true;
   const window = m.textures?.window ?? "window1";

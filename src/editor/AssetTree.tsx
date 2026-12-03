@@ -182,7 +182,8 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
   // then the foliage presets: layered planes (an edge or middle fence), and the X of two crossing planes
   const fenceTools: [EditTool, "block" | "edge" | "mid" | "layered" | "cross", ReactNode][] = [["fenceblock", "block", <BrickWall size={28}/>], ["fenceedge", "edge", <Fence size={28}/>], ["fencemid", "mid", <Minus size={28}/>], ["fencelayer", "layered", <Layers size={28}/>], ["fencecross", "cross", <Sprout size={28}/>]];
   const fences: Entry[] = fenceTools.map(([tool, form, icon]) => ({
-    ...toolEntry(tool, t(`fence.${form === "cross" ? "crossTool" : form}`), icon),
+    ...toolEntry(tool, PROP_TYPES[`fence_${form}`]?.name ?? t(`fence.${form === "cross" ? "crossTool" : form}`), icon),
+    ...(PROP_TYPES[`fence_${form}`] ? { manager: "prop" as const, managerId: `fence_${form}` } : {}),
     id: `fence:${form}`, search: t(`fence.hint.${form}`),
   }));
   const groups: {id:string; label:string; entries:Entry[]; bare?:boolean}[] = [
@@ -191,7 +192,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {id:"prop",label:t("assetManager.props"),entries:props},
     {id:"roof",label:t("roofauto.group"),entries:roofs,bare:true},
     {id:"fence",label:t("fence.group"),entries:fences,bare:true},
-    {id:"operable",label:t("operable.group"),entries:operableEntries(p.propChoice,id=>choose("prop",()=>p.source.current.onPropChoice(id))).map(e=>({...e,tool:"prop" as const})),bare:true},
+    {id:"operable",label:t("operable.group"),entries:operableEntries(p.propChoice,id=>choose("prop",()=>p.source.current.onPropChoice(id))).map(e=>({...e,tool:"prop" as const,manager:"prop" as const})),bare:true},
     {id:"decal",label:t("assetTree.decals"),entries:[
       ...sharedImages.filter(image=>image.type==="decal" && assetInWorld(image.id,p.world)).map(image=>({
         id:image.id,label:image.name,kind:t("assetManager.decal"),image:image.url,active:p.decalChoice===image.id,

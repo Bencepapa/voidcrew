@@ -1,0 +1,102 @@
+{
+  "robot1": {
+    "diffuse": "actors/robot1/diffuse.png",
+    "normal": "actors/robot1/normal.png",
+    "emissive": "actors/robot1/emissive.png"
+  },
+  "robot2": {
+    "diffuse": "actors/robot2/diffuse.png",
+    "normal": "actors/robot2/normal.png",
+    "emissive": "actors/robot2/emissive.png"
+  },
+  "vacuum1": {
+    "diffuse": "actors/vacuum1/diffuse.png",
+    "normal": "actors/vacuum1/normal.png",
+    "emissive": "actors/vacuum1/emissive.png"
+  },
+  "vacuum2": {
+    "diffuse": "actors/vacuum2/diffuse.png",
+    "normal": "actors/vacuum2/normal.png",
+    "emissive": "actors/vacuum2/emissive.png"
+  },
+  "turret1": {
+    "diffuse": "actors/turret1/diffuse.png",
+    "normal": "actors/turret1/normal.png"
+  },
+  "camera1": {
+    "diffuse": "actors/camera1/diffuse.png",
+    "normal": "actors/camera1/normal.png"
+  },
+  "alien1": {
+    "diffuse": "actors/alien1/diffuse.png",
+    "normal": "actors/alien1/normal.png"
+  },
+  "alien2": {
+    "diffuse": "actors/alien2/diffuse.png",
+    "normal": "actors/alien2/normal.png"
+  },
+  "survivor1": {
+    "diffuse": "actors/survivor1/diffuse.png",
+    "normal": "actors/survivor1/normal.png"
+  },
+  "zombie1": {
+    "diffuse": "actors/zombie1/diffuse.png",
+    "normal": "actors/zombie1/normal.png"
+  },
+  "ogre1": {
+    "diffuse": "actors/ogre1/diffuse.png",
+    "normal": "actors/ogre1/normal.png"
+  },
+  "goblin1": {
+    "diffuse": "actors/goblin1/diffuse.png",
+    "normal": "actors/goblin1/normal.png"
+  },
+  "mage1": {
+    "diffuse": "actors/mage1/diffuse.png",
+    "normal": "actors/mage1/normal.png"
+  },
+  "necromancer1": {
+    "diffuse": "actors/necromancer1/diffuse.png",
+    "normal": "actors/necromancer1/normal.png"
+  },
+  "goblin2": {
+    "diffuse": "actors/goblin2/diffuse.png",
+    "normal": "actors/goblin2/normal.png"
+  },
+  "wolf1": {
+    "diffuse": "actors/wolf1/diffuse.png",
+    "normal": "actors/wolf1/normal.png"
+  },
+  "thief1": {
+    "diffuse": "actors/thief1/diffuse.png",
+    "normal": "actors/thief1/normal.png"
+  },
+  "smith1": {
+    "diffuse": "actors/mage1/diffuse.png",
+    "normal": "actors/mage1/normal.png"
+  },
+  "skeleton1": {
+    "diffuse": "actors/skeleton1/diffuse.png",
+    "normal": "actors/skeleton1/normal.png"
+  },
+  "tesztsztori_kovacs": {
+    "diffuse": "actors/mage1/diffuse.png",
+    "normal": "actors/mage1/normal.png"
+  },
+  "tesztsztori_lana": {
+    "diffuse": "actors/thief1/diffuse.png",
+    "normal": "actors/thief1/normal.png"
+  },
+  "tesztsztori_kapitany": {
+    "diffuse": "actors/goblin2/diffuse.png",
+    "normal": "actors/goblin2/normal.png"
+  },
+  "tesztsztori_zarandok": {
+    "diffuse": "actors/mage1/diffuse.png",
+    "normal": "actors/mage1/normal.png"
+  },
+  "tesztsztori_zsarnok": {
+    "diffuse": "actors/ogre1/diffuse.png",
+    "normal": "actors/ogre1/normal.png"
+  }
+}

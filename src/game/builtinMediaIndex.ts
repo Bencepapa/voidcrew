@@ -11,8 +11,8 @@ export type BuiltinImage = BuiltinImageFields & BuiltinRevision & {
 export type BuiltinSound = SoundDefinition & BuiltinRevision & { files: { sound: string } };
 export interface BuiltinRevision { rev: number; publishedAt: string }
 export interface BuiltinAsset extends BuiltinRevision { files: Record<string, string> }
-export type BuiltinKind = "textures" | "images" | "sounds";
-export const BUILTIN_KINDS = ["textures", "images", "sounds"] as const;
+export const BUILTIN_KINDS = ["textures", "images", "sounds", "props", "actors"] as const;
+export type BuiltinKind = typeof BUILTIN_KINDS[number];
 export const builtinKey = (kind: BuiltinKind, id: string) => kind === "textures" ? id : `${kind.slice(0, -1)}:${id}`;
 export const isAssetId = (id: string) => /^[a-z0-9][a-z0-9_-]*$/.test(id) && !Object.hasOwn(Object.prototype, id);
 export const isRevision = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;

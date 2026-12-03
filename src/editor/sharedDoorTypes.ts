@@ -9,6 +9,7 @@ import { loadHeightGrid } from "../render/reliefMesh";
 import { t } from "../i18n";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { loadDefinitions, publishDefinition } from "./sharedDefinitions";
+import { definitionRevisionOf, mergeDefinitionHeads, withDefinitionHead, type DefinitionHead } from "./sharedDefinitionRevisions";
 import { textureStatus } from "./textureLibrary";
 import { isPropTexture } from "./textureDrafts";
 
@@ -29,7 +30,8 @@ function readDrafts(): DoorDraft[] {
 
 let drafts = readDrafts();
 let catalog: readonly DoorDraft[] = [];
-const installed = new Map<WorldId, Map<string, DoorType>>();
+const installed = new Map<WorldId, Map<string, DefinitionHead<DoorType>>>();
+const knownRevision = (world: WorldId) => (id: string) => installed.get(world)?.get(id)?.rev ?? 0;
 const loads = new Map<WorldId, number>();
 const listeners = new Set<() => void>();
 const changeListeners = new Set<(ids: ReadonlySet<string>) => void>();
@@ -79,14 +81,14 @@ export function doorTextureOptions(world: WorldId) {
     [paths.kind].flat().some(kind => kind === "door" || kind === "wall" || kind === "propFace"));
 }
 
-function install(world: WorldId, next: Map<string, DoorType>) {
+function install(world: WorldId, next: Map<string, DefinitionHead<DoorType>>) {
   next = new Map([...next].filter(([id]) => !assetIsRetired({ kind: "door", world, id })));
   const before = installed.get(world) ?? new Map();
   installed.set(world, next);
   const ids = new Set([...before.keys(), ...next.keys()]);
-  const changed = new Set([...ids].filter(id => JSON.stringify(before.get(id)) !== JSON.stringify(next.get(id))));
+  const changed = new Set([...ids].filter(id => before.get(id) !== next.get(id)));
   if (!changed.size) return;
-  catalog = [...installed].flatMap(([world, rows]) => [...rows].map(([id, definition]) => ({ id, world, definition })));
+  catalog = [...installed].flatMap(([world, rows]) => [...rows].map(([id, { definition }]) => ({ id, world, definition })));
   emit();
   for (const listener of changeListeners) listener(changed);
 }
@@ -97,10 +99,12 @@ const usableDoor = (raw: unknown) => {
 };
 
 // The door types `npm run pull:shared` put into the release; the store's newer ones replace them by id.
+const readSharedDoor = withDefinitionHead(usableDoor);
+
 function bundledDoors(world: WorldId) {
-  return new Map(Object.entries(bundledDefinitions.door).flatMap(([id, { definition }]) => {
+  return new Map(Object.entries(bundledDefinitions.door).flatMap(([id, { definition, rev }]) => {
     const door = definitionIdOk(world, "door", id) ? usableDoor(definition) : undefined;
-    return door ? [[id, door] as const] : [];
+    return door ? [[id, { definition: door, rev }] as const] : [];
   }));
 }
 
@@ -115,15 +119,15 @@ export async function loadSharedDoors(world: WorldId, init?: RequestInit) {
   if (!sharedConfigured) return;
   const version = (loads.get(world) ?? 0) + 1;
   loads.set(world, version);
-  const next = await loadDefinitions(world, "door", usableDoor, init);
-  if (!init?.signal?.aborted && loads.get(world) === version) install(world, new Map([...bundledDoors(world), ...next]));
+  const next = await loadDefinitions(world, "door", readSharedDoor, init, undefined, knownRevision(world));
+  if (!init?.signal?.aborted && loads.get(world) === version) install(world, mergeDefinitionHeads(installed.get(world), next));
 }
 
 // Just these door types (asset ids of one world), by their own folders: what a map references, for a guest.
 export async function loadSharedDoorsById(world: WorldId, ids: ReadonlySet<string>, init?: RequestInit) {
   if (!sharedConfigured || !ids.size) return;
-  const next = await loadDefinitions(world, "door", usableDoor, init, ids);
-  if (!init?.signal?.aborted) install(world, new Map([...(installed.get(world) ?? bundledDoors(world)), ...next]));
+  const next = await loadDefinitions(world, "door", readSharedDoor, init, ids, knownRevision(world));
+  if (!init?.signal?.aborted) install(world, mergeDefinitionHeads(installed.get(world), next));
 }
 
 subscribeAssetRetirements(() => {
@@ -142,10 +146,9 @@ export async function publishDoor(draft: DoorDraft) {
     throw new Error(t("assetManager.doorType.needOpening"));
   }
   definition.name = definition.name.trim();
-  await publishDefinition(draft.world, "door", draft.id, definition);
-  const next = new Map(installed.get(draft.world));
-  next.set(draft.id, definition);
+  const base = await publishDefinition(draft.world, "door", draft.id, definition);
   loads.set(draft.world, (loads.get(draft.world) ?? 0) + 1);
-  install(draft.world, next);
+  install(draft.world, mergeDefinitionHeads(installed.get(draft.world),
+    new Map([[draft.id, { definition, rev: definitionRevisionOf(base) }]])));
   discardDoorDraft(draft.id);
 }

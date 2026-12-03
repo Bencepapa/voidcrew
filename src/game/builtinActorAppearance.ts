@@ -1,0 +1,101 @@
+import type { ActorType } from "./actors";
+import { record } from "./builtinMediaIndex";
+import { defaultActorView, type ActorSheetLayout, type ActorView } from "./actorSheets";
+
+export const ACTOR_FILE_ROLES = ["diffuse", "normal", "emissive"] as const;
+export type ActorFileRole = typeof ACTOR_FILE_ROLES[number];
+export type ActorFiles = Partial<Record<ActorFileRole, string>> & { diffuse: string };
+export type FrameOffset = [number, number];
+export interface ActorAppearance {
+  name: string;
+  height: number;
+  cellAspect: number;
+  layout: ActorSheetLayout;
+  alignment?: { cell: [number, number]; offsets: FrameOffset[] };
+}
+
+export const actorSingleRows = ["idleRow", "shootRow", "hitRow", "wreckRow"] as const;
+export const actorMultiRows = ["walkRows", "shootRows", "dieRows"] as const;
+const positive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+const integer = (n: unknown, min: number, max: number): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n >= min && n <= max;
+const pair = (value: unknown, valid: (n: unknown) => boolean): value is FrameOffset =>
+  Array.isArray(value) && value.length === 2 && value.every(valid);
+
+export function actorAppearance(type: ActorType, factor: number, alignment?: ActorAppearance["alignment"]): ActorAppearance {
+  const { name, height, cellAspect, cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, directions } = type;
+  return {
+    name, height: height * factor, cellAspect,
+    layout: { cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, directions },
+    ...(alignment && { alignment: { cell: alignment.cell, offsets: alignment.offsets.slice(0, cols * rows) } }),
+  };
+}
+
+export function readActorAppearance(raw: unknown): ActorAppearance | undefined {
+  const fields = record(raw), layout = record(fields?.layout);
+  if (!fields || !layout || typeof fields.name !== "string" || !fields.name.trim() || fields.name.length > 100 ||
+      !positive(fields.height) || !positive(fields.cellAspect) || !integer(layout.cols, 1, 16) || !integer(layout.rows, 1, 64)) return;
+  const { cols, rows, idleRow, walkRows } = layout;
+  const row = (n: unknown): n is number => integer(n, 0, rows - 1);
+  const sequence = (value: unknown): value is number[] => Array.isArray(value) && value.length <= 128 && value.every(row);
+  if (!row(idleRow) || !sequence(walkRows) || !walkRows.length) return;
+  const result: ActorSheetLayout = { cols, rows, idleRow, walkRows };
+  for (const key of actorSingleRows.slice(1)) {
+    const value = layout[key];
+    if (value === undefined) continue;
+    if (!row(value)) return;
+    result[key] = value;
+  }
+  for (const key of actorMultiRows.slice(1)) {
+    if (layout[key] === undefined) continue;
+    if (!sequence(layout[key])) return;
+    result[key] = layout[key];
+  }
+  if (layout.directions !== undefined) {
+    if (!Array.isArray(layout.directions) || layout.directions.length !== 8) return;
+    const directions: ActorView[] = [];
+    for (const value of layout.directions) {
+      const view = record(value);
+      if (!view || !integer(view.col, 0, cols - 1) || typeof view.mirror !== "boolean") return;
+      directions.push({ col: view.col, mirror: view.mirror });
+    }
+    result.directions = directions;
+  }
+  let alignment: ActorAppearance["alignment"];
+  if (fields.alignment !== undefined) {
+    const fix = record(fields.alignment);
+    if (!fix || !pair(fix.cell, positive) || !Array.isArray(fix.offsets) || fix.offsets.length > cols * rows ||
+        !fix.offsets.every(offset => pair(offset, n => integer(n, -8192, 8192)))) return;
+    alignment = { cell: fix.cell, offsets: fix.offsets };
+  }
+  return { name: fields.name, height: fields.height, cellAspect: fields.cellAspect, layout: result, alignment };
+}
+
+export function actorGridAllowsZones(type: ActorType, layout: ActorSheetLayout) {
+  const zoneColumns = (zones: readonly (readonly unknown[])[]) => zones.reduce((max, column, index) => column.length ? index + 1 : max, 0);
+  const requiredCols = Math.max(0, ...type.crits.map(crit => zoneColumns(crit.zones)), zoneColumns(type.glow?.zones ?? []));
+  const fixedRows = [type.watcher?.watchRow, type.watcher?.alarmRow, type.hop?.takeoffRow, type.hop?.airRow];
+  return (layout.cols === type.cols || layout.cols >= requiredCols) &&
+    (layout.rows === type.rows || fixedRows.every(row => row === undefined || row < layout.rows));
+}
+
+export function applyActorAppearance(type: ActorType, factor: number, appearance: ActorAppearance, sheetFiles: ActorFiles): ActorType | undefined {
+  if (!actorGridAllowsZones(type, appearance.layout)) return;
+  const { name, height, cellAspect, layout } = appearance;
+  // Explicit optional slots clear the base layout when removed by the editor.
+  return {
+    ...type, shootRow: undefined, shootRows: undefined, hitRow: undefined, dieRows: undefined, wreckRow: undefined,
+    directions: undefined, ...layout, name, height: height / factor, cellAspect, sheetFiles,
+  };
+}
+
+export function resizeActorLayout(layout: ActorSheetLayout, cols: number, rows: number): ActorSheetLayout {
+  const next = { ...layout, cols, rows, idleRow: Math.min(layout.idleRow, rows - 1) };
+  for (const key of actorSingleRows.slice(1)) if ((layout[key] ?? -1) >= rows) delete next[key];
+  for (const key of actorMultiRows) if (layout[key]) next[key] = layout[key].filter(row => row < rows);
+  if (!next.walkRows.length) next.walkRows = [next.idleRow];
+  if (layout.directions?.some(direction => direction.col >= cols)) {
+    next.directions = layout.directions.map((direction, sector) => direction.col < cols ? direction : defaultActorView(cols, sector));
+  }
+  return next;
+}

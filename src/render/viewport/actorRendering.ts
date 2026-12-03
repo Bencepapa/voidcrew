@@ -7,7 +7,7 @@ import { DIR_VECTOR } from "../../game/movement";
 import { actorView } from "../../game/actorSheets";
 import type { GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
-import { actorOffsets } from "../actorOffsets";
+import { actorTypeOffsets } from "../actorOffsets";
 import { actorSheetFiles } from "../actorSheetFiles";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import type { SmokeBody } from "../smoke";
@@ -64,7 +64,7 @@ export function createActorRendering(deps: {
   addFlash: (at: THREE.Vector3, color: number, intensity: number, range: number, duration: number) => void;
 }) {
   const {
-    map, group, wallHeight, reliefDepth, lightGrid, smokeBodies, bust,
+    map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
     busted, kitTexture, textures, markSprite, ceilingY, getSightCells, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
     addFlash,
@@ -91,8 +91,9 @@ export function createActorRendering(deps: {
     if (glowMaps.has(typeName)) return glowMaps.get(typeName)!;
     const type = ACTOR_TYPES[typeName];
     if (!type.glow) return null;
-    if (!glowMissing.has(typeName)) {
-      const baked = glowLoader.load(`${import.meta.env.BASE_URL}actors/${type.sheet}/emissive.png${bust}`, undefined, undefined, () => {
+    const emissive = type.sheetFiles ? type.sheetFiles.emissive : `${import.meta.env.BASE_URL}actors/${type.sheet}/emissive.png`;
+    if (emissive && !glowMissing.has(typeName)) {
+      const baked = glowLoader.load(busted(emissive), undefined, undefined, () => {
         // no such file: made from the sheet instead (below)
         baked.dispose();
         glowMissing.add(typeName);
@@ -197,7 +198,7 @@ export function createActorRendering(deps: {
       mat = new THREE.MeshStandardMaterial({ map: diffuse, normalMap: normalMap?.image ? normalMap : null, alphaTest: 0.5, roughness: 0.6, metalness: 0.35 });
       materials.add(mat);
       // (its sheet's own normal strength - set in the actor editor)
-      const normal = actorOffsets(type.sheet)?.normal ?? 1;
+      const normal = actorTypeOffsets(type)?.normal ?? 1;
       mat.normalScale.set(normal, normal);
       markSprite(mat, normal, normalMap);
       actorMaterials.set(typeName, mat);
@@ -394,7 +395,7 @@ export function createActorRendering(deps: {
       }
 
       // the frame's placement fix (see actorOffsets), mirrored with it
-      const fix = actorOffsets(type.sheet);
+      const fix = actorTypeOffsets(type);
       const [dx, dy] = fix?.offsets[row * type.cols + col] ?? [0, 0];
       const px = fix ? h / fix.cell[1] : 0;
       const shift = (mirror ? -dx : dx) * px;

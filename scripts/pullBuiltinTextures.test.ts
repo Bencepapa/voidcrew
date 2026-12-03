@@ -4,6 +4,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { builtinFilePath, builtinIndexPath, emptyBuiltinIndex, mergeBuiltinIndex, type BuiltinTexture } from "../src/game/builtinTextureIndex";
+import { activeBuiltinOverlays } from "./stageBuiltinMedia";
+import type { BuiltinActor, BuiltinProp } from "../src/game/builtinDefinitionIndex";
 import { pullBuiltinTextures, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
 import { assetFilePath, builtinKey, type BuiltinImage, type BuiltinSound } from "../src/game/builtinMediaIndex";
 
@@ -81,6 +83,35 @@ try {
   await removeObsoleteBuiltinFiles(root, media, restored);
   await assert.rejects(readFile(join(root, "public", soundPath)), { code: "ENOENT" });
   assert.deepEqual(await readFile(join(root, "public", imagePath)), bytes);
+
+  const actorPath = assetFilePath("actors", id, 7, "diffuse", hash, "png");
+  const actor: BuiltinActor = {
+    rev: 7, publishedAt: entry.publishedAt, files: { diffuse: actorPath },
+    appearance: { name: "Robot", height: 1, cellAspect: 1, layout: { cols: 1, rows: 1, idleRow: 0, walkRows: [0] } },
+  };
+  const prop: BuiltinProp = { rev: 8, publishedAt: entry.publishedAt, files: {}, appearance: { name: "Table" } };
+  head = mergeBuiltinIndex(mergeBuiltinIndex(head, id, actor, "actors"), id, prop, "props");
+  const definitionLedger = { ...mediaLedger, [builtinKey("actors", id)]: ledger[id], [builtinKey("props", id)]: ledger[id] };
+  const definitionSource = {
+    listIndex: source.listIndex,
+    async get(path: string) {
+      if (path !== actorPath) return mediaSource.get(path);
+      requests.push(path);
+      return bytes;
+    },
+  };
+  const withDefinitions = await pullBuiltinTextures(root, definitionLedger, restored, definitionSource, false);
+  assert.deepEqual(requests.splice(0), [builtinIndexPath(8), actorPath]);
+  assert.deepEqual(await readFile(join(root, "public", actorPath)), bytes);
+  assert.equal(activeBuiltinOverlays(withDefinitions, definitionLedger).actors[id].files.diffuse, actorPath);
+  assert.equal(activeBuiltinOverlays(withDefinitions, definitionLedger).props[id].appearance.name, "Table");
+  await pullBuiltinTextures(root, definitionLedger, withDefinitions, definitionSource, false);
+  assert.deepEqual(requests.splice(0), [builtinIndexPath(8)]);
+  head = mergeBuiltinIndex(head, id, undefined, "actors");
+  const afterRestore = await pullBuiltinTextures(root, definitionLedger, withDefinitions, definitionSource, false);
+  await removeObsoleteBuiltinFiles(root, withDefinitions, afterRestore);
+  await assert.rejects(readFile(join(root, "public", actorPath)), { code: "ENOENT" });
+  assert.equal(afterRestore.props?.[id].appearance.name, "Table");
 } finally {
   await rm(root, { recursive: true, force: true });
 }

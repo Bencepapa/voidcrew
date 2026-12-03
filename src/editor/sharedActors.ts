@@ -13,6 +13,7 @@ import { encodeSmallestLossless } from "./losslessImage";
 import { SharedHttpError } from "./sharedAuth";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { loadDefinitions, publishDefinition } from "./sharedDefinitions";
+import { definitionRevisionOf, type DefinitionHead } from "./sharedDefinitionRevisions";
 
 export const MAX_ACTOR_ROWS = 32;
 export const MAX_ACTOR_COLUMNS = 8;
@@ -43,8 +44,7 @@ export interface ActorDraft extends Omit<ActorDefinition, "hasNormal"> {
   transparency: Transparency;
 }
 
-interface PublishedActor {
-  definition: ActorDefinition;
+interface PublishedActor extends DefinitionHead<ActorDefinition> {
   base: string;
 }
 
@@ -197,7 +197,7 @@ function install(entries: Map<string, PublishedActor>) {
   const revised = new Set<string>();
   for (const [id, entry] of entries) {
     if (assetIsRetired({ kind: "actor", world: id.startsWith("fantasy_") ? "fantasy" : "scifi", id })) continue;
-    if (catalog.get(id)?.base === entry.base) continue;
+    if (entry.rev <= knownActorRevision(id)) continue;
     if (catalog.has(id)) revised.add(id);
     const d = entry.definition;
     const layout = sheetLayout(d.cols, d.roles, d.directions);
@@ -214,6 +214,10 @@ function install(entries: Map<string, PublishedActor>) {
     catalog.set(id, entry);
     changed.add(id);
   }
+  notifyActorsChanged(changed, revised);
+}
+
+export function notifyActorsChanged(changed: ReadonlySet<string>, revised: ReadonlySet<string>) {
   if (!changed.size) return;
   version++;
   for (const listener of listeners) listener();
@@ -222,12 +226,14 @@ function install(entries: Map<string, PublishedActor>) {
 
 // The NPCs `npm run pull:shared` put into the release (files under public/shared-actors/<id>/).
 // A network answer with another base (a newer revision) replaces them.
+export const knownActorRevision = (id: string) => catalog.get(id)?.rev ?? 0;
+
 export function installBundledActors() {
   const entries = new Map<string, PublishedActor>();
-  for (const [id, { definition: raw }] of Object.entries(bundledDefinitions.actor)) {
+  for (const [id, { definition: raw, rev }] of Object.entries(bundledDefinitions.actor)) {
     const definition = readDefinition(raw);
     if (!definition || !/^(scifi|fantasy)_actor_[0-9a-f-]{36}$/.test(id)) continue;
-    entries.set(id, { definition, base: import.meta.env.BASE_URL + bundledActorFolder(id) });
+    entries.set(id, { definition, rev, base: import.meta.env.BASE_URL + bundledActorFolder(id) });
   }
   if (entries.size) install(entries);
 }
@@ -238,8 +244,8 @@ export async function loadSharedActors(world: WorldId, init?: RequestInit) {
   loads.set(world, request);
   const rows = await loadDefinitions(world, "actor", (raw, base) => {
     const definition = readDefinition(raw);
-    return definition ? { definition, base } : undefined;
-  }, init);
+    return definition ? { definition, base, rev: definitionRevisionOf(base) } : undefined;
+  }, init, undefined, knownActorRevision);
   if (!init?.signal?.aborted && loads.get(world) === request) install(rows);
 }
 
@@ -248,8 +254,8 @@ export async function loadSharedActorsById(world: WorldId, ids: ReadonlySet<stri
   if (!sharedConfigured || !ids.size) return;
   const rows = await loadDefinitions(world, "actor", (raw, base) => {
     const definition = readDefinition(raw);
-    return definition ? { definition, base } : undefined;
-  }, init, ids);
+    return definition ? { definition, base, rev: definitionRevisionOf(base) } : undefined;
+  }, init, ids, knownActorRevision);
   if (!init?.signal?.aborted) install(rows);
 }
 
@@ -281,7 +287,7 @@ export async function publishActor(draft: ActorDraft) {
     const definition = readDefinition({ ...meta, diffuseFile: name })!;
     const files: { name: string; blob: Blob }[] = [{ name, blob }];
     if (normal) files.push({ name: "normal.png", blob: normal });
-    return publishDefinition(draft.world, "actor", draft.id, definition, files).then(base => ({ definition, base }));
+    return publishDefinition(draft.world, "actor", draft.id, definition, files).then(base => ({ definition, base, rev: definitionRevisionOf(base) }));
   };
   let published;
   let webpRefused = false;

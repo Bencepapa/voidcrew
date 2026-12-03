@@ -10,13 +10,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { PROP_TYPES, PROP_RELIEF_SCALE, isSharedPropId, propEditable, propReliefAmount, propReliefCells } from "../game/props";
+import { PROP_TYPES, PROP_RELIEF_SCALE, isSharedPropId, propReliefAmount, propReliefCells } from "../game/props";
 import { ACTOR_TYPES, actorHeight } from "../game/actors";
-import { ActorSizeFields, useActorSizes } from "./ActorSizeFields";
+import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
+import { builtinActorDraft, builtinPropDraft, isBuiltinActor, isBuiltinProp } from "./builtinDefinitionState";
+import { BuiltinPropFields } from "./BuiltinPropFields";
+import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
 import { actorView, isSharedActorId } from "../game/actorSheets";
 import { actorSheetFiles } from "../render/actorSheetFiles";
 import { ActorThumb, Thumb } from "./Thumb";
-import { actorOffsets } from "../render/actorOffsets";
+import { actorTypeOffsets } from "../render/actorOffsets";
 import { ActorEditor } from "./ActorEditor";
 import { NpcAssetEditor } from "./NpcAssetEditor";
 import { createActorDraft, discardActorDraft, loadActorDrafts, loadSharedActors, reviseActor, useActorDrafts, useSharedActorVersion, type ActorDraft } from "./sharedActors";
@@ -202,8 +205,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [error, setError] = useState("");
   const imageCatalog = useSharedImages();
   const actorDrafts = useActorDrafts();
-  // (the built-in NPC size factors: the preview is built again when the selected one's changes)
-  const npcSizes = useActorSizes();
+  useBuiltinDefinitions();
   const actorVersion = useSharedActorVersion();
   const [npcEditor, setNpcEditor] = useState<string | ActorDraft | null>(null);
   const [openingNpc, setOpeningNpc] = useState(false);
@@ -282,7 +284,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     : sample==="material" ? Object.entries(catalog).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
       // (a new draft with no diffuse yet isn't in the registry)
       .concat(drafts.filter(d=>!isPropTexture(d.kinds) && !catalog[draftId(d)]).map(d=>({key:draftId(d),label:d.name || t("assetManager.untitled"),img:"",groups:d.kinds as string[],world:d.world})))
-    : sample==="door" ? [...doorCatalog.filter(asset => !doorDrafts.some(draft => draft.id === asset.id)), ...doorDrafts]
+    : sample==="door" ? [...doorCatalog.map(asset => doorDrafts.find(draft => draft.id === asset.id) ?? asset), ...doorDrafts.filter(draft => !doorCatalog.some(asset => asset.id === draft.id))]
       .map(({id,world,definition}) => ({ key:id, world, label:definition.name || t("assetManager.untitled"),
         img:catalog[definition.leaf]?.diffuse ?? "", groups:[] }))
     : sample==="actor" ? [
@@ -306,9 +308,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     : sample==="sky" ? withDrafts(
       imageCatalog.filter(image=>image.type==="sky").map(image=>({key:image.id,label:image.name,img:image.url,groups:[],world:image.world,image})),
       skyDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})))
-    : [...Object.entries(PROP_TYPES).filter(([key,v])=>v.kind!=="fence" && v.kind!=="operable" && !propDrafts.some(draft=>draft.id===key)).map(([key,v])=>({key,label:v.kind === "puddle" ? t("assetTree.name.puddle_prop") : v.name ?? key,img:propImage(key),groups:[v.kind==="billboard"||v.kind==="cross"?"billboard":"3D"],world:assetWorld(key)})),
-      ...propDrafts.map(d=>({key:d.id,label:d.definition.name || t("assetManager.untitled"),img:catalog[d.definition.texture]?.diffuse ?? propTextures(d.world).get(d.definition.texture)?.diffuse ?? "",
-        groups:[d.definition.kind==="billboard"||d.definition.kind==="cross"?"billboard":"3D"],world:d.world,propDraft:d})),
+    : [...withDrafts(Object.entries(PROP_TYPES).map(([key,v])=>({key,label:v.name ?? (v.kind === "puddle" ? t("assetTree.name.puddle_prop") : key),img:propImage(key),groups:[v.kind==="billboard"||v.kind==="cross"?"billboard":"3D"],world:assetWorld(key)})),
+      propDrafts.map(d=>({key:d.id,label:d.definition.name || t("assetManager.untitled"),img:catalog[d.definition.texture]?.diffuse ?? propTextures(d.world).get(d.definition.texture)?.diffuse ?? "",
+        groups:[d.definition.kind==="billboard"||d.definition.kind==="cross"?"billboard":"3D"],world:d.world,propDraft:d}))),
       ...withDrafts(imageCatalog.filter(image=>image.type==="decal").map(image=>({key:"decal:"+image.id,label:image.name,img:image.url,groups:["decal"],world:image.world,image})),
         decalDrafts.map(d=>({key:"decal:"+d.id,label:d.name || t("assetManager.untitled"),img:"",groups:["decal"],world:d.world,draft:d})))];
   const visible = entries.filter(e=>(world==="All" || (e.draft || e.image || e.propDraft || e.actorDraft ? e.world===world : assetInWorld(e.key.replace(/^decal:/,""),world))) &&
@@ -349,8 +351,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [propAiTexture, setPropAiTexture] = useState("");
   const [publishingProp, setPublishingProp] = useState("");
   const prop = sample==="prop" ? propDraft?.definition ?? PROP_TYPES[id] : undefined;
-  const propRenderKey = prop && JSON.stringify([prop.kind, prop.size, prop.elevation, prop.wall, prop.relief,
-    ...(prop.kind === "prism" ? [prop.sides, prop.inset, prop.wrap, prop.normal] : [])]);
+  const propRenderKey = prop && JSON.stringify({ ...prop, name: undefined });
+  const propTextureKey = prop && propAppearanceTextureIds(prop).join("|");
   const alternateTexture = prop?.kind === "prism" ? prop.textureB : undefined;
   const top = prop ? prop.size[1] + ("elevation" in prop ? prop.elevation ?? 0 : 0) : 0;
   const showCeiling = ceiling==="On" || (ceiling==="Auto" && top<=1);
@@ -430,17 +432,15 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         result[id]={diffuse:entry.image.url, depth:entry.image.pickup.depthUrl, normal:entry.image.pickup.normalUrl};
       }else if(sample==="actor"){
         const actor = selectedActor!;
-        result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? import.meta.env.BASE_URL + "actors/" + actor.sheet + "/emissive.png" : undefined };
+        const emissive = actor.sheetFiles ? actor.sheetFiles.emissive : import.meta.env.BASE_URL + "actors/" + actor.sheet + "/emissive.png";
+        result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? emissive : undefined };
       }else if(id.startsWith("decal:")){
         const image = entry?.image;
         result[id] = image ? { diffuse: image.url, normal: image.normalUrl, depth: image.depthUrl, emissive: image.emissiveUrl, surface: image.surfaceUrl } : {};
       }else{
-        const names=prop?.kind==="views"?["front","side","top"].map(v=>prop.views+"_"+v)
-          : prop?.kind==="box"?[prop.side,prop.top]
-          : prop?.kind==="cabin"?[prop.door,prop.inside,prop.views+"_side",prop.views+"_top"]
-          : alternateTexture && alternateTexture !== primary ? [primary, alternateTexture] : [primary];
+        const names = new Set([primary, ...(prop ? propAppearanceTextureIds(prop) : [])]);
         // (a new draft without a diffuse has no files yet)
-        result=sample==="material" && !catalog[id] ? {[id]:{}} : Object.fromEntries(await Promise.all(names.map(async name=>[name,await baseMaps(catalog[name] ?? textureFolder(sample==="item"?"item_"+id:name))])));
+        result=sample==="material" && !catalog[id] ? {[id]:{}} : Object.fromEntries(await Promise.all([...names].map(async name=>[name,await baseMaps(catalog[name] ?? textureFolder(sample==="item"?"item_"+id:name))])));
       }
       if(active)setGroups(result);
     }
@@ -448,7 +448,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,prop?.kind,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture]);
+  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -915,7 +915,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         sprite.rotation.y=yaw-object.rotation.y;
         const { col, mirror } = actorView(actor, sprite.rotation.y);
         const row=pose>=0 ? pose : actor.walkRows[Math.floor(time/180)%actor.walkRows.length] ?? actor.idleRow;
-        const fix = actorOffsets(actor.sheet);
+        const fix = actorTypeOffsets(actor);
         const [dx, dy] = fix?.offsets[row * actor.cols + col] ?? [0, 0];
         const px = fix ? height / fix.cell[1] : 0;
         const shift = (mirror ? -dx : dx) * px;
@@ -971,14 +971,14 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       if(!prop || prop.kind!=="views"){
         // (its normal map too, where it has one - for the tuning)
       const mat=assetMaterial(primary,{alphaTest:prop?.kind==="prism"?.5:.4,side:THREE.DoubleSide});
-      apply = () => { const t = tuneRef.current, n = t?.normal ?? 1; mat.normalScale.set(n, n); mat.roughness = mat.roughnessMap ? 1 : Math.min(1, .85 * (t?.rough ?? 1)); mat.metalness = mat.metalnessMap ? 1 : Math.min(1, .02 * (t?.metal ?? 1)); };
+      apply = () => { const t = tuneRef.current, n = (t?.normal ?? 1) * (prop?.normal ?? 1); mat.normalScale.set(n, n); mat.roughness = mat.roughnessMap ? 1 : Math.min(1, .85 * (t?.rough ?? 1)); mat.metalness = mat.metalnessMap ? 1 : Math.min(1, .02 * (t?.metal ?? 1)); };
         const [w,h,d]=prop?.size ?? (sample==="item"?[.24,.24,.15]:[.6,.6,.02]);
         const flat=!prop || ["panel","billboard","cross","chamfer"].includes(prop.kind);
         const alternate = alternateTexture && groups[alternateTexture]?.diffuse ? alternateTexture : undefined;
         const geo = keep(prop?.kind==="prism"
           ? propPrismGeometry(prismFaces(w,d,prismSides(prop.sides),prismInset(prop.inset),!!alternate,prop.wrap),h)
           : flat ? new THREE.PlaneGeometry(w,h) : new THREE.BoxGeometry(w,h,d));
-        const faceMat=(name:string)=>assetMaterial(name,{alphaTest:.4});
+        const faceMat=(name:string)=>assetMaterial(name,{alphaTest:.4, normalScale: new THREE.Vector2().setScalar((prop?.normal ?? 1) * (textureTuning(name)?.normal ?? 1))});
         let faces: THREE.Material | THREE.Material[]=mat;
         if(prop?.kind==="box"){const top=faceMat(prop.top);faces=[mat,mat,top,top,mat,mat];}
         if(prop?.kind==="cabin"){const side=faceMat(prop.views+"_side"),top=faceMat(prop.views+"_top");faces=[side,side,top,top,mat,faceMat(prop.inside)];}
@@ -991,7 +991,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           const normal = DEFAULT_SETTINGS.normalStrength * (prop.normal ?? 1);
           apply = () => {
             applyPrimary();
-            mat.normalScale.multiplyScalar(normal);
+            mat.normalScale.multiplyScalar(DEFAULT_SETTINGS.normalStrength);
             if (alternate && alternateMat !== mat) {
               alternateMat.normalScale.setScalar(normal * (textureTuning(alternate)?.normal ?? 1));
             }
@@ -1064,7 +1064,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         }
       }
       if(prop?.kind==="views") {
-        const mats=["side","top","front"].map(view=>assetMaterial(prop.views+"_"+view,{roughness:1,alphaTest:.4,side:THREE.DoubleSide}));
+        const mats=["side","top","front"].map(view=>assetMaterial(prop.views+"_"+view,{roughness:1,alphaTest:.4,side:THREE.DoubleSide,normalScale:new THREE.Vector2().setScalar(prop.normal ?? 1)}));
         const [w,h,d]=prop.size;
         for(const part of prop.parts) {
           const min=new THREE.Vector3(...part.min), max=new THREE.Vector3(...part.max);
@@ -1146,7 +1146,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       roomReflection.dispose();
       resources.forEach(r=>r.dispose());
     };
-  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,npcSizes[id]]);
+  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion]);
   const newInfo: { disabled: boolean; title: string; run?: () => Promise<void> } =
     sample === "material" ? { disabled: false, title: t("assetManager.newTexture"), run: createTexture }
       : sample === "still" ? { disabled: false, title: t("assetManager.newStill"), run: createStill }
@@ -1238,7 +1238,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 const a=sample==="actor"?ACTOR_TYPES[e.key]:undefined;
                 const status=sample==="material" ? textureStatus(e.key) : undefined;
                 const auto=sample==="material" ? autoChannels(e.key) : [];
-                const draft=!!e.draft || !!e.propDraft || !!e.actorDraft || status==="new" || status==="changed" || (sample==="door" && doorDrafts.some(draft => draft.id === e.key));
+                const draft=!!e.draft || !!e.propDraft || !!e.actorDraft || !!builtinActorDraft(e.key) || !!builtinPropDraft(e.key) || status==="new" || status==="changed" || (sample==="door" && doorDrafts.some(draft => draft.id === e.key));
                 return <button key={e.key} type="button" data-key={e.key}
                   ref={node=>{if(node && pendingScroll.current===e.key){node.scrollIntoView({block:"nearest"});pendingScroll.current=null;}}}
                   className={"flex w-full items-center gap-2 rounded-sm border px-1 py-0.5 text-left text-xs "+(id===e.key?"border-amber-400 bg-amber-400/10 text-amber-100":"border-transparent text-neutral-200 hover:bg-neutral-900")}
@@ -1264,10 +1264,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 </select></label>}
                 <button className={button} disabled={openingNpc} onClick={() => void openNpcEditor(entry)}>{t("assetManager.npcEditor")}</button>
               </>}
-              {sample==="prop" && !propDraft && propEditable(prop) && <button className={button} onClick={()=>{
-                if (isSharedPropId(id)) {
-                  try { reviseSharedProp(id); } catch (error) { setError(errorText(error)); }
-                } else { setOpen(false); propEdit.set({name:id,part:0}); }
+              {sample==="prop" && !propDraft && isSharedPropId(id) && <button className={button} onClick={()=>{
+                try { reviseSharedProp(id); } catch (error) { setError(errorText(error)); }
               }}>{t("assetManager.propEditor")}</button>}
               {!isDecal && !isPuddle && sample==="prop" && <label>{t("assetManager.mount")} <select className={selectClass} value={placement} onChange={e=>setPlacement(e.target.value)}>{["Auto","Floor","Wall"].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>}</div>
             {sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
@@ -1277,6 +1275,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           </main>
           {panelOpen ? <aside className="flex shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-800 pl-2" style={{ width: "clamp(18rem, 22vw, 30rem)" }}>
             <div className="flex items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.properties")}</strong><button aria-label={t("assetManager.collapseProperties")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setPanelOpen(false)}>▶</button></div>
+            {sample==="prop" && isBuiltinProp(id) && <BuiltinPropFields key={"builtin:" + id} id={id} label={entry?.label ?? id} openBoxes={() => {
+              propEdit.set({ name:id, part:0 }); setOpen(false);
+            }}/>}
             {isPuddle ? <p className="text-xs text-neutral-400">{t("assetTree.puddlePreviewHint")}</p>
               : sample==="door" ? doorAsset && <DoorAssetFields key={id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
               : sample==="still" || sample==="sky" || isDecal || (sample==="item" && (isPickupDraft || entry?.image?.pickup)) ? <>
@@ -1316,7 +1317,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 </label>
               </div>
             </details>}
-            {sample==="actor" && entry && (selectedActor && !isSharedActorId(id) ? <ActorSizeFields key={id} typeName={id}/>
+            {sample==="actor" && entry && (isBuiltinActor(id) ? <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>
               : isSharedActorId(id) && <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-400">{t("assetManager.npcSize.shared")}</p>)}
             <details className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
               {tune && !restoringTexture ? <>

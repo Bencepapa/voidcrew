@@ -31,7 +31,7 @@ export interface ActorType extends ActorSheetLayout {
   // sprite sheet: public/actors/<sheet>/ (diffuse.png, normal.png), a grid
   // of `cols` directions x `rows` poses (see scripts/make-actor-sheet.ts)
   sheet: string;
-  sheetFiles?: { diffuse: string; normal?: string };
+  sheetFiles?: { diffuse: string; normal?: string; emissive?: string };
   // a sheet cell's width / height
   cellAspect: number;
   // how tall a sheet cell stands (wall heights)

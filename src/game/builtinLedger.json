@@ -1,4 +1,100 @@
 {
+  "actor:alien1": {
+    "hash": "fee6ba6d684cf684dac884bf534d959e148fc2776d7bd973a8c2cadc7ea581f8",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:alien2": {
+    "hash": "93d2b17c861ce653cf75ae314184539166ee3a46c09c9c207e72f0668cbb8202",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:camera1": {
+    "hash": "4913bdfcce927ac67a83c36a59daeeea4a382ce79e74a12c638e4470a06bdeb1",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:goblin1": {
+    "hash": "5411508e60f5b18622f75b9e3ddb7795630240d2ea9a9069255859bc6bfdd5ff",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:goblin2": {
+    "hash": "5a23e10a399d87a5fb30e592a68a576fb11f10053023e3568e41f180c4f08e66",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:mage1": {
+    "hash": "f5b2604cf104385fd32850df49586c0e2b6dbc5b29812e78bbe6a1e14b2ce9b4",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:necromancer1": {
+    "hash": "b2c20fa0755074912aa86a2a949295ca10ab6c8459e5ebec643b97102bbe1829",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:ogre1": {
+    "hash": "7365c2e78a797a017c5919f76937489abc26e77ba3a885d2a75c874444a64f3e",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:robot1": {
+    "hash": "1fb6549054bb115832d159595870965ef551a71aa92591d7e1a3aa71ecd5aeeb",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:robot2": {
+    "hash": "b420f22f1a578e1a5878d92f50ff0e84c3e8b6693bdfe11ac636094953068e31",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:skeleton1": {
+    "hash": "f51c1ed49a3839dfd88ac078d77441fc3e18214e5401a416a59cf3c0775f666d",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:smith1": {
+    "hash": "1b65314dd55ec47f9b1e6556b71cf2f8d42094b99b9a2a1a3368b928f4f55e9c",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:survivor1": {
+    "hash": "1137898e2354dc53b28fbb79d73cee22fb46437d3e09dd5e2f86c8db853d232f",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:tesztsztori_kapitany": {
+    "hash": "ee096fece69e069bc410d249bb82bfae89214b170a9f37496850f48601ab30cd",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:tesztsztori_kovacs": {
+    "hash": "1b65314dd55ec47f9b1e6556b71cf2f8d42094b99b9a2a1a3368b928f4f55e9c",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:tesztsztori_lana": {
+    "hash": "c583a7af50ea7275d6fbae632f1aa00882b891fa139d9def5297cf9f98609e79",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:tesztsztori_zarandok": {
+    "hash": "62365ad415319e05326b0af9f9c9998d54bbc37a8f6ae63734a70469addd0b32",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:tesztsztori_zsarnok": {
+    "hash": "a72a777db865e2c06d6f2d8c3ed6925036fcf1bff278cf72dda344b513abbd8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:thief1": {
+    "hash": "3985af4caa025e32c682b05a8e751d322c8deb01702f0b68a15d8e184be92bb4",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:turret1": {
+    "hash": "c8d46840cd12c5adff821b0e160f03577842bd7cd725508a2d7b14a12b56b5e4",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:vacuum1": {
+    "hash": "4154566ff14c1c0029a124130b898e39d4d5543282e8a5500e5e27ec16434919",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:vacuum2": {
+    "hash": "42178b5a6881d608f1414b4eb301211929d38375568590a634f3f74f49dd92dd",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:wolf1": {
+    "hash": "da791e8cff1b163158dd93f4e38dc576e8a8a1a8d13c12081dfde1214a33b638",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "actor:zombie1": {
+    "hash": "951d4f1dabe4fae22b96d649653bd3e08705904f97dfe261942c7796e602b41b",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
   "bridgewall1": {
     "hash": "e3445ce70410b0606c78a6b695018876abd9e87fcc18efbbc8b76dd7cfcd50af",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -486,6 +582,198 @@
   "medwindow1_right": {
     "hash": "2ee9653e8a139f6cb0f3cf08eeef7d2ec51d9a5da62777c1f0ac0cfbca0c13e2",
     "changedAt": "2026-12-03T00:00:00Z"
+  },
+  "prop:arch1": {
+    "hash": "74608c5f489b473238f87685c104ea5db36b8dab9b29e9ae8103a313f5126529",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:arrowslit1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:barrel1": {
+    "hash": "c1968dbe9b8eac39c107d5d0953ff3f1fe0f2eca8279144561da305a9c57e0ee",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:blinds1": {
+    "hash": "7cbe0513f5550ada063c601c8f472a5630d16e3ee07ef107f6f1ac39e063d608",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:bush1": {
+    "hash": "fcf08ca9bf50f4c241f32df105ad025b3f4223ba9d5842e129f94f184775efc4",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:bush2": {
+    "hash": "27cb12cd986fa2006c9ca8da337bdf9c0e9db09e4ab4d36d4b07b53bab1c730a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:button1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:chamfer1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:chamfer2": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:crate1": {
+    "hash": "e51edd6157f1763cdc7c19ffb08543bbb8839f553999b503bda7b87d444b13ae",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:crewbed1": {
+    "hash": "3476e94204787c98aa97298fc209d6070bc3618a8effeb96362ab3209391808a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:curtain_closed": {
+    "hash": "973dd242f9a778e20ae391c3bbf936079f48a3e7926eb90302064a022b8b3165",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:curtain_open": {
+    "hash": "a950fc90cdc7e927b910eb3603226ce070f4e6e862ae342f42773ca10b13836d",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:deadtree1": {
+    "hash": "c28ce77c1bb7c3fbb2951a26c0679bed556efc17e594492f091eb07a8c2f73c4",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:fence1": {
+    "hash": "1d91be7adb12e610942ed6977210cad5f90c8486af0d93f0ffa99330dcace97c",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:fence_block": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:fence_edge": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:fence_mid": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:fern1": {
+    "hash": "8f75f2e128675402fa744b9962282136d1006a5442f70f5b9aa7d52e14d588a5",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:foldtable1": {
+    "hash": "864472c3aee2c10aed564597de7a534188cff22d0d940ef7491b914c79be55a2",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:glyph1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:kitchen1": {
+    "hash": "69cccd16576162e1ef3a8fda89b0e1c770329bd3344cb3852cfe3babecf33b94",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:lever1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:medbed1": {
+    "hash": "e7a7ca6385d76a3662b32c3d99e30ea58a3e763ddf721d9492261f478fe5241c",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:pedestal1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:pillar1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:pillar2": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:pine1": {
+    "hash": "a4441fb7f866932296a5d1a4877ce92d120cc97f117f27f8376ba45f091cfaf0",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:plant1": {
+    "hash": "a9c420cd4ae0298e28b119f8d767870e883038802de59ad2c8d829f46c1eabde",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:plate1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:puddle_prop": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_corner": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_corner_flat": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_flat": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_hipend": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_inner": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_inner_flat": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_pyramid": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_ridge": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_slope": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:roof_slope_flat": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:shelf1": {
+    "hash": "4b53cf9f7b2ef30f840f1d4a63425ff481d0449d3c69182e14863da8d892a466",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:shower1": {
+    "hash": "b05cf1deca42960580edf097763f63dc7bd6b7efee7b94214de6872b8280a3ee",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:table1": {
+    "hash": "43843c62db95907e485b4221cdb22d224515a94456a9a8c87567e462b5bcd540",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:torch1": {
+    "hash": "bb5f583d40ef49f291bc3e0005aa720b395eea0c080068ac457c3853ba91a32d",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:trapcell1": {
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:tree1": {
+    "hash": "1e7b97a5086eb8452931c04ca08f54936eb38099c362071c05b8889a864aa882",
+    "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:tree2": {
+    "hash": "2eb676ae688f430dcd6a7aa88b4ffff247ee310849298782c1585c5a315d38ac",
+    "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "sky": {
     "hash": "3be81fa03a1da327dc3d61db4d940d338c9db91d502533055eabc80a73853bb5",

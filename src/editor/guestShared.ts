@@ -14,9 +14,11 @@ import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs
 import { PROP_TYPES } from "../game/props";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
-import { bundledImages, bundledSounds, bundledTextures } from "../game/sharedBuiltins";
+import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
+import { bundledDefinitions, bundledImages, bundledSounds, bundledTextures } from "../game/sharedBuiltins";
 import { sharedImage } from "../render/sharedImages";
 import { textureTuning } from "../render/textureTuning";
+import { retextured } from "../render/viewport/propRetexture";
 import { isTextureSetId } from "../render/textureSets";
 import { sharedConfigured } from "./sharedAuth";
 import { loadSharedActorsById } from "./sharedActors";
@@ -43,14 +45,24 @@ const byWorld = (ids: Iterable<string>) => {
   return groups;
 };
 
+function propTextureIds(id: string, override?: string) {
+  const prop = PROP_TYPES[id];
+  if (!prop || prop.kind === "fence" && override) return [];
+  return propAppearanceTextureIds(retextured(prop, override, isTextureSetId));
+}
+
+// Full-store loading still needs references introduced by the built-in index.
+export async function loadBuiltinPropTexturesForMap(map: GameMap) {
+  const ids = new Set((map.props ?? []).flatMap(spec => isSharedDefinitionId(spec.prop) ? [] : propTextureIds(spec.prop, spec.texture)));
+  const missing = [...ids].filter(id => isSharedTextureId(id) && !isTextureSetId(id) && !asked.has(id));
+  for (const id of missing) asked.add(id);
+  if (missing.length) await loadSharedTexturesById(missing);
+}
+
 /** What the map references that is not registered yet and was not asked for before. */
 function missing(map: GameMap, extraImages: readonly string[]) {
   const refs = mapSharedRefs(map, {
-    propTextures: (id) => {
-      const prop = PROP_TYPES[id];
-      if (!prop || !("texture" in prop)) return [];
-      return prop.kind === "prism" ? [prop.texture, prop.textureB] : [prop.texture];
-    },
+    propTextures: propTextureIds,
     doorTextures: (id) => { const type = doorType(id); return type ? [type.leaf, type.frame] : []; },
     tuning: textureTuning,
   });
@@ -60,9 +72,9 @@ function missing(map: GameMap, extraImages: readonly string[]) {
     textures: fresh(refs.textures, id => !isSharedTextureId(id) ||
       (bundledTextures[id] ? !!sharedInfo(id) : isTextureSetId(id))),
     images: fresh(refs.images, id => bundledImages[id] ? (sharedImage(id)?.rev ?? 0) > bundledImages[id].rev : !!sharedImage(id)),
-    props: fresh(refs.props, id => !!PROP_TYPES[id]),
-    doors: fresh(refs.doors, id => !!doorType(id)),
-    actors: fresh(refs.actors, id => !!ACTOR_TYPES[id]),
+    props: fresh(refs.props, id => !bundledDefinitions.prop[id] && !!PROP_TYPES[id]),
+    doors: fresh(refs.doors, id => !bundledDefinitions.door[id] && !!doorType(id)),
+    actors: fresh(refs.actors, id => !bundledDefinitions.actor[id] && !!ACTOR_TYPES[id]),
     sounds: fresh(refs.sounds, id => bundledSounds[id] ? (sharedSample(id)?.rev ?? 0) > bundledSounds[id].rev : !!sharedSample(id)),
   };
 }

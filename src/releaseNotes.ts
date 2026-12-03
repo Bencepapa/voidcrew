@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 14,
+    date: "2026-12-03",
+    items: [
+      { title: "Beépített propok és NPC-k szerkesztése", text: "A beépített propok és NPC-k kinézete (név, képek, textúrák, méret) is módosítható és közzétehető az Eszközkezelőben, és visszaállítható a repó változatára; a viselkedésük és a statjaik nem változnak." },
+    ],
+  },
+  {
     version: 13,
     date: "2026-12-03",
     items: [

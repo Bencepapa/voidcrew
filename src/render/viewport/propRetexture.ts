@@ -6,6 +6,7 @@ export function retextured(type: PropType, texture: string | undefined, isTextur
   switch (type.kind) {
     case "box":
       return { ...type, side: texture, top: isTextureSetId(`${texture}_top`) ? `${texture}_top` : texture };
+    case "chamfer":
     case "pillar":
     case "roof":
     case "panel":

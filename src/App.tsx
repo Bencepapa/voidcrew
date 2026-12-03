@@ -47,7 +47,8 @@ import { sharedConfigured } from "./editor/sharedAuth";
 import { autoSharedSceneReady, setAutoSharedWorld } from "./editor/autoShared";
 import { useAutoLoadShared } from "./editor/autoSharedPrefs";
 import { loadOnce } from "./editor/loadGate";
-import { loadSharedForMap } from "./editor/guestShared";
+import { loadBuiltinPropTexturesForMap, loadSharedForMap } from "./editor/guestShared";
+import { bundledDefinitions } from "./game/sharedBuiltins";
 import { loadSharedMap } from "./editor/sharedMaps";
 import type { SharedMapHead } from "./editor/sharedMapHeads";
 import { AssetManager } from "./editor/AssetManager";
@@ -556,14 +557,14 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useEffect(() => {
     if (needsSharedImages && sharedFull) void loadOnce("images", map.world, () => loadSharedImages(map.world)).catch(console.warn);
   }, [map.world, needsSharedImages, sharedFull]);
-  const needsSharedProps = !!map.props?.some(({ prop }) => isSharedPropId(prop) && !PROP_TYPES[prop]);
+  const needsSharedProps = !!map.props?.some(({ prop }) => isSharedPropId(prop) && (!PROP_TYPES[prop] || !!bundledDefinitions.prop[prop]));
   useEffect(() => {
     if (needsSharedProps && sharedFull) {
       void loadOnce("props", map.world, () => loadSharedProps(map.world)).catch(console.warn);
       void loadOnce("textures", map.world, () => loadSharedTextures(map.world)).catch(console.warn);
     }
   }, [map.world, needsSharedProps, sharedFull]);
-  const needsSharedDoors = !!map.doors?.some(spec => spec.type && !doorType(spec.type));
+  const needsSharedDoors = !!map.doors?.some(spec => spec.type && (!doorType(spec.type) || !!bundledDefinitions.door[spec.type]));
   // a door's own leaf / frame textures that no loaded texture set answers to (shared ones not loaded yet)
   const needsDoorTextures = doorTextureIds(map.doors).some(id => !isTextureSetId(id));
   useEffect(() => {
@@ -571,7 +572,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     if (needsSharedDoors) void loadOnce("doors", map.world, () => loadSharedDoors(map.world)).catch(console.warn);
     if (needsSharedDoors || needsDoorTextures) void loadOnce("textures", map.world, () => loadSharedTextures(map.world)).catch(console.warn);
   }, [map.world, needsSharedDoors, needsDoorTextures, sharedFull]);
-  const needsSharedActors = !!map.actors?.some(spec => isSharedActorId(spec.actor) && !ACTOR_TYPES[spec.actor]);
+  const needsSharedActors = !!map.actors?.some(spec => isSharedActorId(spec.actor) && (!ACTOR_TYPES[spec.actor] || !!bundledDefinitions.actor[spec.actor]));
   useEffect(() => {
     if (needsSharedActors && sharedFull) void loadOnce("actors", map.world, () => loadSharedActors(map.world)).catch(console.warn);
   }, [map.world, needsSharedActors, sharedFull]);
@@ -590,9 +591,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   }, [map.world, needsFootsteps, sharedFull]);
   const interactionImage = activeInteraction?.kind === "image" ? activeInteraction.image : undefined;
   useEffect(() => {
-    if (sharedFull || !sharedConfigured) return;
+    if (!sharedConfigured) return;
     let active = true;
-    const load = () => loadSharedForMap(map, interactionImage ? [...loadingImageIds, interactionImage] : loadingImageIds);
+    const load = () => sharedFull ? loadBuiltinPropTexturesForMap(map)
+      : loadSharedForMap(map, interactionImage ? [...loadingImageIds, interactionImage] : loadingImageIds);
     const before = currentBuiltinIndex();
     const index = loadBuiltinAssets();
     void Promise.all([load(), index]).then(async () => {

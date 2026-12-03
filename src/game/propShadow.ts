@@ -8,9 +8,11 @@ export function propShadowStrength(value: unknown): number {
     : DEFAULT_PROP_SHADOW;
 }
 
+export const defaultPropShadow = (kind: PropType["kind"]) =>
+  kind === "prism" || kind === "panel" || kind === "cross" || kind === "billboard" ? DEFAULT_PROP_SHADOW : 0;
+
 export function propShadowAppearance(type: Pick<PropType, "kind" | "size" | "elevation" | "shadow">, elevation = 0, scale = 1) {
-  if (type.kind !== "prism" && type.kind !== "panel" && type.kind !== "cross" && type.kind !== "billboard") return;
-  const strength = propShadowStrength(type.shadow);
+  const strength = propShadowStrength(type.shadow ?? defaultPropShadow(type.kind));
   if (strength === 0) return;
 
   const [width, , depth] = type.size;
