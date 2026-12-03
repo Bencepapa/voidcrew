@@ -1,5 +1,15 @@
 // Terület másolása és beillesztése (lásd docs/szerkeszto-masolas-beillesztes.md, editor/areaClipboard.ts)
 export const areaHu = {
+  "area.selectionMode": "Kijelölési mód",
+  "area.mode.entities": "Entitások",
+  "area.mode.area": "Terület",
+  "area.entityCount": "Kijelölt entitások: {count}",
+  "area.cellCount": "Kijelölt cellák: {count}",
+  "area.gestures.entities": "Húzással jelölj ki entitásokat, Ctrl+kattintással add hozzá vagy vedd ki egy cella entitásait, Delete-tel töröld a kijelölteket.",
+  "area.gestures.area": "Húzással jelölj ki cellákat, Ctrl+kattintással adj hozzá vagy vegyél ki egy cellát, Ctrl+húzással adj hozzá több cellát.",
+  "area.clear": "Tartalom törlése",
+  "area.clearTitle": "A kijelölt cellákban lévő elemek és hangzónarészek eltávolítása",
+  "area.cleared": "{count} cella tartalma törölve.",
   "area.group": "Terület másolása / beillesztése",
   "area.copy": "Másol",
   "area.copyTitle": "A kijelölt mezőblokk minden elemének másolása (Ctrl+C)",

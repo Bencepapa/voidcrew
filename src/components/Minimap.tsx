@@ -14,6 +14,11 @@ import { operableLinks, operableSources } from "../game/operables";
 import { fenceFormOf, fenceIndex, fenceMarks } from "../game/fences";
 import { useSightCells } from "../render/sightStore";
 import { MinimapMarker } from "./MinimapMarker";
+import { clipHasCell } from "../editor/areaClipboard";
+import { cellKey } from "../editor/cellSet";
+import { SelectionModeBar } from "../editor/SelectionModeBar";
+import type { AreaGhost } from "../editor/useAreaClipboard";
+import { selectionLayer, type SelectionGesture, type SelectionMode } from "../editor/useMultiSelection";
 
 // the operable props' links by what they work: doors amber, wall traps red, emitters orange, NPCs purple, items green
 const LINK_COLORS: Record<string, string> = { door: "#fbbf24", trap: "#ff5a3c", emitter: "#ff9a3c", sound: "#2dd4bf", spawn: "#c084fc", item: "#4ade80" };
@@ -48,11 +53,16 @@ interface MinimapProps {
     // takes a dragged block of cells as a selection
     zoomed?: boolean;
     onZoom?: () => void;
-    selection?: Rect | null;
-    onSelect?: (rect: Rect | null) => void;
+    selection?: {
+      mode: SelectionMode;
+      cells: readonly Vec2[];
+      count: number;
+      onMode: (mode: SelectionMode) => void;
+    };
+    onSelect?: (rect: Rect, gesture: SelectionGesture) => void;
     // an area being pasted (see editor/useAreaClipboard): its outline and cells follow the pointer cell, which is
     // reported through onHover (null: it left the map)
-    paste?: { w: number; h: number; at: Vec2; layout: string[] } | null;
+    paste?: AreaGhost | null;
     onHover?: (cell: Vec2 | null) => void;
     // the sound zones (see editor/useAcousticsEditor): their cells tinted, the picked cells lit, and Shift+click on a room
     // picks it (Ctrl+Shift adds one, Alt+Shift takes one off)
@@ -92,7 +102,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   const sightCells = useSightCells();
   const texturesVersion = useTextureVersion();
   const textured = !!edit?.zoomed && textures;
-  const visible = (category: Category) => !edit?.hiddenCategories?.has(category);
+  const visible = (category: Category) => !edit?.hiddenCategories?.has(selectionLayer(category));
   const radius = compact ? RADIUS_COMPACT : RADIUS;
   const span = radius * 2 + 1;
 
@@ -104,7 +114,8 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   // turn the arrow the short way round: keep a running angle
   const angleRef = useRef(FACING_DEGREES[dir]);
   // a drag across the editing minimap: where it started, and whether it went on to be a block
-  const dragRef = useRef<{ from: Vec2; moved: boolean } | null>(null);
+  const dragRef = useRef<{ pointerId: number; from: Vec2; moved: boolean; additive: boolean } | null>(null);
+  const [dragPreview, setDragPreview] = useState<Rect | null>(null);
   const justDragged = useRef(false);
   const target = FACING_DEGREES[dir];
   const delta = ((((target - angleRef.current) % 360) + 540) % 360) - 180;
@@ -123,17 +134,18 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   );
 
   const markers: ReactElement[] = [];
-  const markerAction = useRef(edit?.onMarker);
-  markerAction.current = edit?.onMarker;
+  const markerEdit = useRef(edit);
+  markerEdit.current = edit;
   const activateMarker = useCallback((event: React.MouseEvent<SVGGElement>, category: Category, index: number, alt: boolean) => {
-    if (!markerAction.current) return;
+    const edit = markerEdit.current;
+    if (!edit?.onMarker) return;
+    if (!alt && (justDragged.current || (event.shiftKey && edit.zones) || (edit.onSelect && (event.ctrlKey || event.metaKey)))) return;
     event.preventDefault();
     event.stopPropagation();
-    if (justDragged.current) { justDragged.current = false; return; }
-    markerAction.current(category, index, alt);
+    edit.onMarker(category, index, alt);
   }, []);
   const marker = (category: Category, index: number, cell: Vec2, dx = 0, dy = 0, facing?: Direction) => {
-    if (!edit || edit.hiddenCategories?.has(category)) return;
+    if (!edit || !visible(category)) return;
     markers.push(<MinimapMarker key={`${category}-${index}`} category={category} index={index}
       x={cell.x + 0.5 + dx} y={cell.y + 0.5 + dy} facing={facing && FACING_DEGREES[facing]}
       onActivate={edit.onMarker ? activateMarker : undefined} />);
@@ -251,6 +263,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
     // the whole map, at one scale: bounds drawn, clickable
     const W = map.width;
     const H = map.height;
+    const paste = edit.paste;
     // the cell under the pointer (clamp: the nearest one, outside the map)
     const cellOf = (e: React.MouseEvent<SVGSVGElement>, clamp = false): Vec2 | null => {
       const ctm = e.currentTarget.getScreenCTM();
@@ -261,9 +274,10 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
       if (clamp) return { x: Math.min(W - 1, Math.max(0, x)), y: Math.min(H - 1, Math.max(0, y)) };
       return x < 0 || y < 0 || x >= W || y >= H ? null : { x, y };
     };
+    const blockOf = (a: Vec2, b: Vec2): Rect => ({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
     const click = (e: React.MouseEvent<SVGSVGElement>, alt: boolean) => {
       // (the click that ends a drag is not an edit of its own)
-      if (justDragged.current) {
+      if (!alt && justDragged.current) {
         justDragged.current = false;
         e.preventDefault();
         return;
@@ -276,36 +290,43 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
         edit.zones.onPick(cell, e.ctrlKey || e.metaKey ? "add" : e.altKey ? "remove" : "replace");
         return;
       }
+      if (!alt && edit.onSelect && (e.ctrlKey || e.metaKey)) {
+        edit.onSelect(blockOf(cell, cell), "toggle");
+        return;
+      }
       edit.onCell(cell, alt);
     };
-    const blockOf = (a: Vec2, b: Vec2): Rect => ({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
     const dragStart = (e: React.PointerEvent<SVGSVGElement>) => {
-      if (!edit.onSelect || e.button !== 0 || e.shiftKey) return;
+      if (!e.isPrimary || e.button !== 0) return;
+      justDragged.current = false;
+      dragRef.current = null;
+      setDragPreview(null);
+      if (!edit.onSelect || e.shiftKey || e.altKey) return;
       const from = cellOf(e);
       if (!from) return;
-      dragRef.current = { from, moved: false };
-
+      dragRef.current = { pointerId: e.pointerId, from, moved: false, additive: e.ctrlKey || e.metaKey };
     };
     const dragMove = (e: React.PointerEvent<SVGSVGElement>) => {
       const drag = dragRef.current;
       if (!drag && edit.onHover) edit.onHover(cellOf(e));
-      if (!drag || !edit.onSelect) return;
+      if (!drag || drag.pointerId !== e.pointerId || !edit.onSelect) return;
       const to = cellOf(e, true);
       if (!to) return;
       if (!drag.moved && to.x === drag.from.x && to.y === drag.from.y) return;
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Pointer already released. */ }
+      if (!drag.moved && e.buttons === 1) e.currentTarget.setPointerCapture(e.pointerId);
       drag.moved = true;
-      edit.onSelect(blockOf(drag.from, to));
+      setDragPreview(blockOf(drag.from, to));
     };
-    const dragEnd = (e: React.PointerEvent<SVGSVGElement>) => {
+    const dragEnd = (e: React.PointerEvent<SVGSVGElement>, commit: boolean) => {
       const drag = dragRef.current;
+      if (!drag || drag.pointerId !== e.pointerId) return;
       dragRef.current = null;
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        /* (nothing held) */
-      }
-      if (drag?.moved) justDragged.current = true;
+      if (!drag.moved) return;
+      setDragPreview(null);
+      if (!commit) return;
+      justDragged.current = true;
+      const to = cellOf(e, true);
+      if (to) edit.onSelect?.(blockOf(drag.from, to), drag.additive ? "add" : "replace");
     };
     // the operable props' links (a lever to its doors and traps) and their floor marks: a plate's frame, a trap cell's cross
     const operableMarks = !visible("prop") ? [] : [
@@ -351,7 +372,8 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
           <button type="button" aria-pressed={showSight} onClick={() => setShowSight((v) => !v)} className={`border rounded-sm px-2 py-0.5 ${showSight ? "border-cyan-400 bg-cyan-400/20 text-cyan-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`} title={t("minimap.sightHint")}>{showSight ? t("minimap.sightCount", { n: sightCells.size }) : t("minimap.sight")}</button>
           {edit.zones && <button type="button" aria-pressed={showZones} onClick={() => setShowZones((v) => !v)} className={`border rounded-sm px-2 py-0.5 ${showZones ? "border-violet-400 bg-violet-400/20 text-violet-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`} title={t("minimap.zonesHint")}>{t("minimap.zones")}</button>}
           {edit.zoomed && <button type="button" aria-pressed={textures} onClick={() => setTextures(v => !v)} className={`border rounded-sm px-2 py-0.5 ${textures ? "border-amber-400 bg-amber-400/20 text-amber-200" : "border-neutral-600 text-neutral-200"}`}>{t("minimap.textures")}</button>}
-          <span className="text-neutral-500 ml-auto">{edit.selection ? t("minimap.selectionSize", { w: edit.selection.x1 - edit.selection.x0 + 1, h: edit.selection.y1 - edit.selection.y0 + 1, width: W, height: H }) : t("minimap.mapSize", { width: W, height: H })}</span>
+          {edit.selection && <SelectionModeBar mode={edit.selection.mode} count={edit.selection.count} onMode={edit.selection.onMode} />}
+          <span className="text-neutral-500 ml-auto">{t("minimap.mapSize", { width: W, height: H })}</span>
           {edit.onZoom && (
             <button
               type="button"
@@ -373,9 +395,13 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
           onContextMenu={(e) => click(e, true)}
           onPointerDown={dragStart}
           onPointerMove={dragMove}
-          onPointerUp={dragEnd}
-          onPointerCancel={dragEnd}
-          onPointerLeave={() => edit.onHover?.(null)}
+          onPointerUp={(e) => dragEnd(e, true)}
+          onPointerCancel={(e) => dragEnd(e, false)}
+          onLostPointerCapture={(e) => dragEnd(e, false)}
+          onPointerLeave={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) dragEnd(e, false);
+            edit.onHover?.(null);
+          }}
         >
         {textureDefs}
         {paper && (
@@ -404,12 +430,17 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
           {fenceMarkElements}
           {operableMarks}
           {markers}
-          {edit.selection && (
+          {edit.selection?.cells.map((cell) => (
+            <rect key={cellKey(cell)} x={cell.x} y={cell.y} width={1} height={1}
+              fill={edit.selection?.mode === "area" ? "#ffffff35" : "#22d3ee35"} stroke={edit.selection?.mode === "area" ? "#fff" : "#22d3ee"}
+              strokeWidth={0.06} pointerEvents="none" />
+          ))}
+          {edit.onSelect && dragPreview && (
             <rect
-              x={edit.selection.x0}
-              y={edit.selection.y0}
-              width={edit.selection.x1 - edit.selection.x0 + 1}
-              height={edit.selection.y1 - edit.selection.y0 + 1}
+              x={dragPreview.x0}
+              y={dragPreview.y0}
+              width={dragPreview.x1 - dragPreview.x0 + 1}
+              height={dragPreview.y1 - dragPreview.y0 + 1}
               fill="rgba(255, 255, 255, 0.22)"
               stroke="#ffffff"
               strokeWidth={0.12}
@@ -417,17 +448,19 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
               pointerEvents="none"
             />
           )}
-          {edit.paste && (
+          {paste && (
             <g pointerEvents="none">
-              {edit.paste.layout.flatMap((row, ly) =>
+              {paste.clip.layout.flatMap((row, ly) =>
                 [...row].map((char, lx) => {
-                  const x = edit.paste!.at.x + lx;
-                  const y = edit.paste!.at.y + ly;
-                  if (x < 0 || y < 0 || x >= W || y >= H) return null;
-                  return <rect key={`p${lx},${ly}`} x={x} y={y} width={1} height={1} fill={char === "W" ? "rgba(0, 0, 0, 0.55)" : char === "D" ? "rgba(160, 60, 60, 0.6)" : "rgba(255, 196, 0, 0.28)"} />;
+                  const { at, clip } = paste;
+                  const x = at.x + lx;
+                  const y = at.y + ly;
+                  if (x < 0 || y < 0 || x >= W || y >= H || !clipHasCell(clip, lx, ly)) return null;
+                  return <rect key={`p${lx},${ly}`} x={x} y={y} width={1} height={1} fill={char === "W" ? "rgba(0, 0, 0, 0.55)" : char === "D" ? "rgba(160, 60, 60, 0.6)" : "rgba(255, 196, 0, 0.28)"}
+                    stroke={clip.mask ? "#ffc400" : undefined} strokeWidth={0.06} />;
                 }),
               )}
-              <rect x={edit.paste.at.x} y={edit.paste.at.y} width={edit.paste.w} height={edit.paste.h} fill="none" stroke="#ffc400" strokeWidth={0.14} strokeDasharray="0.4 0.25" />
+              {!paste.clip.mask && <rect x={paste.at.x} y={paste.at.y} width={paste.clip.w} height={paste.clip.h} fill="none" stroke="#ffc400" strokeWidth={0.14} strokeDasharray="0.4 0.25" />}
             </g>
           )}
           <rect x={0} y={0} width={W} height={H} fill="none" stroke={edit.surface === "floor" ? "#4ade80" : "#38bdf8"} strokeWidth={0.1} strokeDasharray="0.5 0.3" />
@@ -537,8 +570,6 @@ function chartKey(map: GameMap): string {
   }
   return key;
 }
-const rectKey = (r: Rect | null | undefined) => (r ? `${r.x0},${r.y0},${r.x1},${r.y1}` : "");
-const pasteKey = (p: { w: number; h: number; at: Vec2; layout: string[] } | null | undefined) => (p ? `${p.at.x},${p.at.y},${p.w},${p.h},${p.layout.join("")}` : "");
 // The chart is drawn again only when something it shows changed: it is a few hundred SVG elements, and the
 // editor changes the map on every step of a dragged slider. (The callbacks in `edit` are not compared: the
 // ones that look at changing state go through refs in the app.)
@@ -551,7 +582,8 @@ function sameChart(a: MinimapProps, b: MinimapProps): boolean {
   const f = b.edit;
   if (!!e !== !!f) return false;
   if (e && f) {
-    if (e.verb !== f.verb || e.surface !== f.surface || e.zoomed !== f.zoomed || rectKey(e.selection) !== rectKey(f.selection) || pasteKey(e.paste) !== pasteKey(f.paste)) return false;
+    if (e.verb !== f.verb || e.surface !== f.surface || e.zoomed !== f.zoomed || e.paste !== f.paste) return false;
+    if (e.selection?.mode !== f.selection?.mode || e.selection?.cells !== f.selection?.cells || e.selection?.count !== f.selection?.count) return false;
     if ([...(e.hiddenCategories ?? [])].sort().join() !== [...(f.hiddenCategories ?? [])].sort().join()) return false;
     if (!!e.onMarker !== !!f.onMarker || !!e.onSelect !== !!f.onSelect || !!e.onZoom !== !!f.onZoom) return false;
     if (e.zones?.key !== f.zones?.key) return false;
