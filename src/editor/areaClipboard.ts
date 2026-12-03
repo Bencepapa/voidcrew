@@ -7,6 +7,7 @@ import { parseRoofGroup, roofGroupId } from "../game/roofAutotile";
 import { clearCells, setLayerCell, type Rect } from "./mapEdits";
 import { floorHeightIn, isFloorIn, reevaluateRoofs } from "./roofEdits";
 import { reevaluateFences } from "./fenceEdits";
+import type { OperableTarget } from "../game/operables";
 import { cellsOfRuns, readZone, runsOfCells, type AcousticZone, type CellRun } from "../game/acousticZones";
 
 // The area clipboard (see docs/szerkeszto-masolas-beillesztes.md): everything inside a rectangle of a map - its
@@ -214,6 +215,8 @@ export function collectArea(file: MapFile, area: Rect | readonly Vec2[], options
   }
   if (zones.length) clip.zones = zones;
 
+  markOperables(clip, inside, x0, y0);
+
   if (options.decalSize && clip.decals?.length) {
     const sizes: Record<string, [number, number]> = {};
     for (const d of clip.decals) {
@@ -223,6 +226,61 @@ export function collectArea(file: MapFile, area: Rect | readonly Vec2[], options
     if (Object.keys(sizes).length) clip.decalSizes = sizes;
   }
   return clip;
+}
+
+// ---- operables' targets
+//
+// A lever's (button's, plate's) target that points into the copied cells keeps its place in the source map and gets
+// `rel` / `relArea` beside it: the same place relative to the clip's corner. Pasting moves such a target with the clip;
+// one without (it points outside) goes on pointing where it did.
+
+type ClipTarget = OperableTarget & { x?: number; y?: number; side?: Direction; id?: string; area?: Rect; rel?: [number, number]; relArea?: Rect };
+
+// every target of the clip's operables, changed in place
+function eachTargets(clip: AreaClip, change: (t: ClipTarget) => ClipTarget) {
+  for (const entry of [...(clip.props ?? []), ...(clip.decals ?? [])] as { operable?: { targets?: unknown[] } }[]) {
+    if (Array.isArray(entry.operable?.targets)) entry.operable.targets = entry.operable.targets.map((t) => (t && typeof t === "object" ? change(t as ClipTarget) : t));
+  }
+}
+
+function markOperables(clip: AreaClip, inside: (x: number, y: number) => boolean, x0: number, y0: number) {
+  eachTargets(clip, ({ rel: _rel, relArea: _relArea, ...t }) => {
+    const next = t as ClipTarget;
+    if (next.area) {
+      const a = next.area;
+      for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (!inside(x, y)) return next;
+      next.relArea = { x0: a.x0 - x0, y0: a.y0 - y0, x1: a.x1 - x0, y1: a.y1 - y0 };
+    }
+    if (next.x !== undefined && next.y !== undefined && inside(next.x, next.y)) next.rel = [next.x - x0, next.y - y0];
+    return next;
+  });
+}
+
+const rectOf = ([ax, ay]: [number, number], [bx, by]: [number, number]): Rect => ({ x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by) });
+
+function turnTarget(t: ClipTarget, tx: Tx): ClipTarget {
+  const next = { ...t };
+  if (next.rel) next.rel = tx.cell(...next.rel);
+  if (next.relArea) next.relArea = rectOf(tx.cell(next.relArea.x0, next.relArea.y0), tx.cell(next.relArea.x1, next.relArea.y1));
+  // (the side a wall trap hangs on turns with the trap)
+  if (next.rel && next.side) next.side = tx.dir(next.side);
+  return next;
+}
+
+// the pasted copy of a source's operable: targets inside the clip point at the copies, ids that got new names follow
+function pasteTargets(targets: ClipTarget[], at: Vec2, live: Set<string>, renamed: Map<string, string>): ClipTarget[] {
+  return targets.map(({ rel, relArea, ...rest }) => {
+    const t = rest as ClipTarget;
+    const here = (x: number, y: number) => live.has(`${x},${y}`);
+    if (t.id && renamed.has(t.id)) t.id = renamed.get(t.id);
+    if (relArea) {
+      const area = { x0: at.x + relArea.x0, y0: at.y + relArea.y0, x1: at.x + relArea.x1, y1: at.y + relArea.y1 };
+      if (!(here(area.x0, area.y0) && here(area.x1, area.y1))) return t;
+      t.area = area;
+    }
+    if (rel && here(at.x + rel[0], at.y + rel[1])) [t.x, t.y] = [at.x + rel[0], at.y + rel[1]];
+    return t;
+  });
 }
 
 // the cells of a window's panels: the first one and the ones to its right (seen facing the wall)
@@ -463,6 +521,8 @@ function transformClip(clip: AreaClip, tx: Tx): AreaClip {
   map("chanceWalls", at);
   map("wallInteractions", (w: Entry<"wallInteractions">) => ({ ...at(w), side: tx.dir(w.side) }));
 
+  eachTargets(out, (t) => turnTarget(t, tx));
+
   if (clip.restricted) out.restricted = clip.restricted.map(([x, y]) => tx.cell(x, y));
   if (clip.zones) out.zones = clip.zones.map((zone) => ({ ...structuredClone(zone), cells: runsOfCells(cellsOfRuns(zone.cells).map(([x, y]) => tx.cell(x, y))) }));
   if (clip.decalSizes) out.decalSizes = structuredClone(clip.decalSizes);
@@ -517,7 +577,8 @@ const ceilingHeightIn = (file: MapFile, x: number, y: number) => {
 // covers is taken away first (only the mask's cells, if it has one: the rest of the box stays as it is), and the cells (layout, heights, textures) are the clip's. Cells outside the map are
 // left out, and so are the ones with the party's start, a gate, stairs or a lift (they stay as they are). Roofs get
 // roof ids of their own (they must not grow into the roof beside), a thing whose id the map has already gets
-// another (and the `with` / `without` of the pasted things that name it follow), and then what can't stand any
+// another (and the `with` / `without` and operable targets of the pasted things that name it follow), targets into
+// the copied cells move to the copies, and then what can't stand any
 // more (a window with no wall beside it, a ladder with no ledge...) is taken out. The file is changed in place:
 // call it from applyEdit's edit, which makes the whole paste one undo step.
 export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport {
@@ -584,7 +645,7 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
   // ids: the ones the map has still (after what was cleared) are made new
   const taken = new Set<string>();
   const fileLists = file as unknown as Record<string, { id?: string }[] | undefined>;
-  for (const key of ["doors", "props", "items", "smokes", "lights", "actors", "decals", "chanceWalls"]) for (const e of fileLists[key] ?? []) if (e.id) taken.add(e.id);
+  for (const key of ["doors", "props", "items", "smokes", "sounds", "lights", "actors", "decals", "chanceWalls"]) for (const e of fileLists[key] ?? []) if (e.id) taken.add(e.id);
   const clipLists = listsOf(clip) as unknown as Record<string, { id?: string }[] | undefined>;
   const clipIds = new Set<string>();
   for (const key of LOCAL_LISTS) for (const e of clipLists[key] ?? []) if (e.id) clipIds.add(e.id);
@@ -623,6 +684,8 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
       if (copy.id && renamed.has(copy.id)) copy.id = renamed.get(copy.id);
       if (copy.with && renamed.has(copy.with)) copy.with = renamed.get(copy.with);
       if (copy.without && renamed.has(copy.without)) copy.without = renamed.get(copy.without);
+      const operable = copy.operable as { targets?: ClipTarget[] } | undefined;
+      if (Array.isArray(operable?.targets)) operable.targets = pasteTargets(operable.targets, at, live, renamed);
       if (key === "props" && typeof copy.auto === "string") copy.auto = newGroup(copy.auto);
       if (key === "actors" && Array.isArray(copy.patrol)) copy.patrol = (copy.patrol as [number, number][]).map(([px, py]) => [at.x + px, at.y + py]);
       if (key === "windows") {
