@@ -125,3 +125,22 @@ option:hover {
   background-color: #5a4220;
   color: #fff3cf;
 }
+
+/* ---- colour-coded editor groups (see editor/groupTones.ts, which sets the --tone-* colours) ---- */
+[data-tone] { border: 1px solid var(--tone-border) !important; border-radius: 4px; }
+[data-tone] > summary, [data-tone] > legend, [data-tone] > .tone-head {
+  background: var(--tone-bg); color: var(--tone-text); font-weight: 600;
+}
+[data-tone] > summary:hover, [data-tone] > .tone-head:hover { filter: brightness(1.25); }
+[data-tone] > legend { border-radius: 3px; padding: 0.1rem 0.5rem; }
+/* a boxed group (p-2): the header reaches the box's edges */
+[data-tone].tone-boxed > summary, [data-tone].tone-boxed > .tone-head { margin: -0.5rem -0.5rem 0; padding: 0.35rem 0.5rem; }
+[data-tone].tone-boxed[open] > summary, [data-tone].tone-boxed > .tone-head { margin-bottom: 0.4rem; }
+
+/* the Publish button in a fixed header (editor/publishSlot) */
+.publish-slot button {
+  border: 1px solid #fbbf24; border-radius: 4px; background: #8a5a0a; color: #fff7dc;
+  padding: 0.3rem 0.9rem; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.publish-slot button:hover:not(:disabled) { background: #a86f10; }
+.publish-slot button:disabled { opacity: 0.45; cursor: default; }

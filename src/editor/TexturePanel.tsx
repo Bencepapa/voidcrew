@@ -1,3 +1,4 @@
+import { PublishSlot } from "./publishSlot";
 import { nameFromUpload } from "./uploadName";
 import { bundledTextures } from "../game/sharedBuiltins";
 // The Assets window's texture editing: the settings of one shared texture (a local draft of a new one, or of a
@@ -305,7 +306,7 @@ export function UnsavedBar({ onError }: { onError: (message: string) => void }) 
     </span>}
     {drafts.length > 0 && message && <span className="text-yellow-200/80">{message}</span>}
     {drafts.length > 0 && <>
-      <button className={small + " !border-yellow-400"} disabled={busy} onClick={start}>{t("assetManager.publish")}</button>
+      <PublishSlot><button className={small} disabled={busy} onClick={start}>{t("assetManager.publishTextures", { n: drafts.length })}</button></PublishSlot>
       <button className={small} disabled={busy} onClick={() => {
         if (window.confirm(t("assetManager.confirmDiscard", { n: added, m: changed }))) {
           void Promise.all(drafts.map(draft => discardDraft(draft.uuid)));

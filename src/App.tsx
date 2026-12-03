@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Map as MapIcon, Settings } from "lucide-react";
+import { toned } from "./editor/groupTones";
 import { isTextEntry } from "./keyboardFocus";
 import { Inspector, type InspectedKind } from "./editor/Inspector";
 import { MapProblems } from "./editor/MapProblems";
@@ -3402,10 +3403,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         <div className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
           {editMode && editorSearch.assetRequest && <button type="button" className="hidden shrink-0 self-end rounded border border-neutral-600 px-2 text-neutral-200 max-md:block" aria-label={t("dialog.close")} onClick={editorSearch.closeAssetTree}>×</button>}
           {editMode && !zoomed ? (
-            <section className="flex shrink-0 flex-col">
+            <section {...toned("gold")} className="flex shrink-0 flex-col overflow-hidden">
               <button
                 type="button"
-                className="flex shrink-0 items-center gap-1 border border-neutral-700 bg-neutral-900 px-2 py-1 text-left text-[11px] font-semibold text-neutral-200"
+                className="tone-head flex shrink-0 items-center gap-1 px-2 py-1.5 text-left text-[11px]"
                 aria-expanded={!minimapCollapsed}
                 aria-label={t(minimapCollapsed ? "minimap.expand" : "minimap.collapse")}
                 title={t(minimapCollapsed ? "minimap.expand" : "minimap.collapse")}
@@ -3422,6 +3423,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
                 }
               >
                 {minimapCollapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                <MapIcon size={14} aria-hidden="true" />
                 {t("minimap.title")}
               </button>
               {!minimapCollapsed && minimap}
@@ -3491,7 +3493,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         <div className={`${editMode ? "w-64 xl:w-80 max-md:w-44" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0`}>
           {SHOW_ACTION_MENU && actionMenu}
           {/* the map editor's tools dock here while editing (see EditorBar) */}
-          {editMode && <section className="flex min-h-0 flex-1 flex-col rounded border border-neutral-700 bg-neutral-900 p-2 text-neutral-200"><strong className="mb-2 text-xs">{t("editorShell.properties")}</strong><div ref={setEditDock} className="min-h-0 flex-1 overflow-auto"/>
+          {editMode && <section {...toned("gold")} className="tone-boxed flex min-h-0 flex-1 flex-col bg-neutral-900 p-2 text-neutral-200"><strong className="tone-head flex items-center gap-2 text-xs"><Settings size={14} aria-hidden="true"/>{t("editorShell.properties")}</strong><div ref={setEditDock} className="min-h-0 flex-1 overflow-auto"/>
               <MapProblems map={map} skyLoaded={skyLoaded} onFix={repairProblems} onGoto={cell=>{setMiniZoom(true);setMiniSel({x0:cell.x,y0:cell.y,x1:cell.x,y1:cell.y});}}/>
             </section>}
           {(!editMode || editorDebug) && <div className={editMode ? "absolute right-2 top-2 bottom-2 z-50 w-[min(26rem,96vw)] overflow-auto border border-neutral-500 bg-neutral-950 p-2 shadow-xl" : "flex-1 min-h-0"}>

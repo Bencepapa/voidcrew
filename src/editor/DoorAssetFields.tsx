@@ -1,3 +1,4 @@
+import { PublishSlot } from "./publishSlot";
 import { useMemo, useState } from "react";
 import { DEFAULT_SETTINGS, GameViewport } from "../components/GameViewport";
 import { DOOR_MOTIONS, type DoorType } from "../game/doorTypes";
@@ -119,11 +120,11 @@ export function DoorAssetFields({ asset, editable, onError }: {
         {t(`assetManager.doorType.${key}`)} · {t("assetManager.openTexture")}
       </button>)}
     {editable && <div className="flex flex-wrap gap-1">
-      <button type="button" className={`${BUTTON} ${idle}`} disabled={busy || !definition.name.trim()} onClick={() => {
+      <PublishSlot><button type="button" className={`${BUTTON} ${idle}`} disabled={busy || !definition.name.trim()} onClick={() => {
         if (!sharedConfigured) onError(t("assetManager.notConfigured"));
         else if (!auth.token) setSignIn(true);
         else void publish();
-      }}>{t("assetManager.image.publish")}</button>
+      }}>{t("assetManager.image.publish")}</button></PublishSlot>
 
     </div>}
     <p className="text-xs text-neutral-400">{t(editable ? busy ? "assetManager.image.working" : "assetManager.image.statusDraft" : "assetManager.image.statusPublished")}</p>

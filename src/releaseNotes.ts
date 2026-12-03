@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 15,
+    date: "2026-12-03",
+    items: [
+      { title: "Színkódolt szerkesztőcsoportok", text: "A pályaszerkesztő és az Eszközkezelő csoportjai egységes színeket és ikonokat kaptak, a Közzététel gomb pedig az Eszközkezelő rögzített felső sávjába került." },
+    ],
+  },
+  {
     version: 14,
     date: "2026-12-03",
     items: [

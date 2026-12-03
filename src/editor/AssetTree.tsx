@@ -1,3 +1,5 @@
+import { CalendarClock, Cog, Grid2x2, Lightbulb, Music, Package, Shapes, Skull, Sparkles, Star, Sticker, type LucideIcon } from "lucide-react";
+import { toned, toneStyle, TREE_TONES } from "./groupTones";
 import { createImageDraft } from "./sharedImages";
 import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { AlignJustify, ArrowUpFromLine, AudioWaveform, Ban, BrickWall, Cone, Dices, Fence, Eye, EyeOff, Flag, Footprints, House, Image, Layers, Library, Lock, LockOpen, LogOut, MessageSquare, Minus, Pyramid, Sprout, Store, Tent, Triangle, Volume2, Warehouse } from "lucide-react";
@@ -88,6 +90,11 @@ type AssetTreeViewProps = Pick<AssetTreeProps,
   lightEffect?: NonNullable<AssetTreeProps["light"]>["effect"];
   smokeEffect?: NonNullable<AssetTreeProps["smoke"]>["effect"];
   soundSample?: string;
+};
+
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  traverse: Footprints, texture: Grid2x2, prop: Package, roof: House, fence: Fence, operable: Cog,
+  decal: Sticker, item: Star, robot: Skull, light: Lightbulb, smoke: Sparkles, sound: Music, events: CalendarClock,
 };
 
 export function AssetTree(p: AssetTreeProps) {
@@ -217,8 +224,8 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {id:"events",label:t("events.group"),entries:events,bare:true}
   ];
   const term=query.trim().toLocaleLowerCase();
-  return <aside style={neutralStyle} className="voidcrew-editor-controls flex h-full min-h-0 flex-col border border-neutral-700 bg-neutral-900 text-[11px] text-neutral-200" aria-label={t("assetTree.title")} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} onClick={e=>(e.target as HTMLElement).closest<HTMLElement>("button, summary")?.blur()}>
-    <button type="button" className="shrink-0 p-2 text-left font-semibold" aria-expanded={panelOpen} onClick={() => setPanelOpen(open => !open)}>{t("assetTree.title")}</button>
+  return <aside data-tone="green" style={{...neutralStyle, ...toneStyle("green")}} className="voidcrew-editor-controls flex h-full min-h-0 flex-col overflow-hidden bg-neutral-900 text-[11px] text-neutral-200" aria-label={t("assetTree.title")} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} onClick={e=>(e.target as HTMLElement).closest<HTMLElement>("button, summary")?.blur()}>
+    <button type="button" className="tone-head flex shrink-0 items-center gap-2 p-2 text-left" aria-expanded={panelOpen} onClick={() => setPanelOpen(open => !open)}><Shapes size={14} aria-hidden="true"/>{t("assetTree.title")}</button>
     {panelOpen&&
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-center gap-1 pr-1">
@@ -226,11 +233,11 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
         <button type="button" className="shrink-0 rounded border border-neutral-600 p-1 text-neutral-300 hover:border-amber-400 hover:text-amber-300" title={t("assetManager.open")} aria-label={t("assetManager.open")} onClick={()=>openAssetManager("material","")}><Library size={16} aria-hidden="true"/></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-      {groups.map(group=>{const entries=group.entries.filter(e=>!term||`${e.label} ${e.search??""} ${e.id} ${e.kind} ${group.label}`.toLocaleLowerCase().includes(term));const expanded = term ? entries.length > 0 : openGroup === group.id;return <section key={group.id} className={group.id==="events"?"mt-2 border-t-2 border-neutral-600":undefined}>
-        <div className="flex items-center border-y border-neutral-800 bg-neutral-950">
-          <button type="button" {...(group.id === "roof" ? searchAnchor("tool.roofAuto") : {})} className="min-w-0 flex-1 p-1 text-left" aria-expanded={expanded} onClick={() => { search(""); setOpenGroup(expanded ? null : group.id); }}>{expanded?"▾":"▸"} {group.label}</button>
+      {groups.map(group=>{const entries=group.entries.filter(e=>!term||`${e.label} ${e.search??""} ${e.id} ${e.kind} ${group.label}`.toLocaleLowerCase().includes(term));const expanded = term ? entries.length > 0 : openGroup === group.id;const GroupIcon = GROUP_ICONS[group.id] ?? Shapes;return <section key={group.id} {...toned(TREE_TONES[group.id] ?? "gold")} className="mx-1 mb-1 overflow-hidden">
+        <div className="tone-head flex items-center">
+          <button type="button" {...(group.id === "roof" ? searchAnchor("tool.roofAuto") : {})} className="flex min-w-0 flex-1 items-center gap-1 px-1 py-1.5 text-left" aria-expanded={expanded} onClick={() => { search(""); setOpenGroup(expanded ? null : group.id); }}>{expanded?"▾":"▸"}<GroupIcon size={14} aria-hidden="true" className="shrink-0"/><span className="min-w-0 break-words">{group.label}</span></button>
           {!group.bare&&<button type="button" className="p-1" aria-label={`${t(p.hiddenLayers.has(group.id)?"editorBar.show":"editorBar.hide")} ${group.label}`} aria-pressed={p.hiddenLayers.has(group.id)} onClick={()=>p.source.current.onToggleLayer(group.id)}>{p.hiddenLayers.has(group.id)?<EyeOff size={14}/>:<Eye size={14}/>}</button>}
-          {!group.bare&&<button type="button" className={`p-1 rounded ${p.lockedLayers.has(group.id)?"bg-amber-500/25 text-amber-300":"text-neutral-500 hover:text-neutral-300"}`} title={`${t(p.lockedLayers.has(group.id)?"assetTree.unlock":"assetTree.lock")} ${group.label}`} aria-label={`${t(p.lockedLayers.has(group.id)?"assetTree.unlock":"assetTree.lock")} ${group.label}`} aria-pressed={p.lockedLayers.has(group.id)} onClick={()=>p.source.current.onToggleLayerLock(group.id)}>{p.lockedLayers.has(group.id)?<Lock size={14}/>:<LockOpen size={14}/>}</button>}
+          {!group.bare&&<button type="button" className={`p-1 rounded ${p.lockedLayers.has(group.id)?"bg-amber-500/25 text-amber-300":"opacity-60 hover:opacity-100"}`} title={`${t(p.lockedLayers.has(group.id)?"assetTree.unlock":"assetTree.lock")} ${group.label}`} aria-label={`${t(p.lockedLayers.has(group.id)?"assetTree.unlock":"assetTree.lock")} ${group.label}`} aria-pressed={p.lockedLayers.has(group.id)} onClick={()=>p.source.current.onToggleLayerLock(group.id)}>{p.lockedLayers.has(group.id)?<Lock size={14}/>:<LockOpen size={14}/>}</button>}
         </div>
         {expanded&&<>
           {group.id==="texture"&&<div className="flex flex-wrap gap-1 p-1">{(["wall","floor","ceiling"] as const).map(s=><button type="button" key={s} aria-pressed={surface===s} className="border border-neutral-600 px-1 aria-pressed:bg-neutral-700" onClick={()=>setSurface(s)}>{t(`editorBar.${s}`)}</button>)}</div>}

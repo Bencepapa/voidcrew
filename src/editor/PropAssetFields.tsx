@@ -1,3 +1,5 @@
+import { PublishSlot } from "./publishSlot";
+import { toned } from "./groupTones";
 import { useState } from "react";
 import { DEFAULT_PROP_SHADOW } from "../game/propShadow";
 import { t } from "../i18n";
@@ -59,7 +61,7 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
     void publish();
   }
 
-  return <details open className="rounded border border-neutral-800 p-2">
+  return <details open {...toned("gold")} className="tone-boxed p-2">
     <summary className="cursor-pointer font-semibold">{t("assetManager.propDraft.fields")}</summary>
     <fieldset disabled={busy || mapsBusy} className="mt-2 flex min-w-0 flex-col gap-2">
       <label>{t("assetManager.image.name")}
@@ -103,8 +105,8 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
       <label><input type="checkbox" checked={definition.wall ?? false} onChange={event => edit({ wall: event.target.checked })}/> {t("assetManager.propDraft.wall")}</label>
       <label><input type="checkbox" checked={definition.blocks ?? false} onChange={event => edit({ blocks: event.target.checked })}/> {t("assetManager.propDraft.blocks")}</label>
       <div className="flex flex-wrap gap-1">
-        <button type="button" className={`${BUTTON} ${idle}`} disabled={!definition.name?.trim() || !(usesOwnTexture ? ownedReady : textures.has(definition.texture))}
-          onClick={startPublish}>{t("assetManager.image.publish")}</button>
+        <PublishSlot><button type="button" className={`${BUTTON} ${idle}`} disabled={busy || mapsBusy || !definition.name?.trim() || !(usesOwnTexture ? ownedReady : textures.has(definition.texture))}
+          onClick={startPublish}>{t("assetManager.image.publish")}</button></PublishSlot>
 
       </div>
     </fieldset>

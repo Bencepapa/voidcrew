@@ -1,3 +1,5 @@
+import { MessageSquare } from "lucide-react";
+import { toned } from "../groupTones";
 import { useState } from "react";
 import { ACTOR_TYPES } from "../../game/actors";
 import { useDialogueLibraries } from "../../game/dialogueCatalog";
@@ -8,7 +10,7 @@ import { storyNpcBindings } from "../../game/story/storySources";
 import { useStorySources } from "../../story/load";
 import { t, type Key } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
-import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle, active } from "./parts";
+import { GroupSummary, KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle, active } from "./parts";
 import type { Direction, ActorWake } from "../../game/types";
 
 const WAKE_LABELS: Record<ActorWake["mode"], Record<number, Key>> = {
@@ -50,9 +52,9 @@ function TalkGroup(p: EditorBarProps) {
   const entries = libraries.find(l => l.id === id)?.entries ?? [];
   p.onActorChange({ dialogue: { library: id, entry: entries[0] ?? "" }, ...(actor.friendly ? {} : { friendly: true }) });
  };
- return <details open={open} onToggle={e => { const next = e.currentTarget.open; setOpen(next); try { localStorage.setItem(key, String(next)); } catch { /* storage unavailable */ } }} className="border-t border-neutral-700">
-  <summary className="cursor-pointer select-none px-2 py-2 text-neutral-200 hover:bg-neutral-800">{t("talk.group")}</summary>
-  <div className="flex min-w-0 flex-col gap-2 px-2 pb-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-1">
+ return <details open={open} onToggle={e => { const next = e.currentTarget.open; setOpen(next); try { localStorage.setItem(key, String(next)); } catch { /* storage unavailable */ } }} {...toned("cyan")} className="mx-1 mt-1 overflow-hidden">
+  <GroupSummary icon={MessageSquare}>{t("talk.group")}</GroupSummary>
+  <div className="flex min-w-0 flex-col gap-2 px-2 pt-2 pb-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-1">
    <label title={t("talk.friendlyTitle")}>
     <input type="checkbox" checked={actor.friendly} onChange={e => p.onActorChange({ friendly: e.target.checked })}/>
     {t("talk.friendly")}

@@ -1,3 +1,5 @@
+import { TriangleAlert } from "lucide-react";
+import { toned } from "./groupTones";
 import { useDialogueLibraries } from "../game/dialogueCatalog";
 import { useShopIds } from "../game/shopCatalog";
 import { useSharedImages } from "../render/sharedImages";
@@ -57,8 +59,8 @@ export function MapProblems({ map, skyLoaded, onFix, onGoto }: MapProblemsProps)
 
   const problems = report?.map === map && report.skyLoaded === skyLoaded ? report.problems : undefined;
   const summary = problems ? t("minimap.problems", { count: problems.length }) : t("minimap.checkingProblems");
-  return <details className="mt-2 shrink-0 text-xs">
-    <summary className="cursor-pointer">{summary}</summary>
+  return <details {...toned("gold")} className="mt-2 shrink-0 overflow-hidden text-xs">
+    <summary className="cursor-pointer px-2 py-1.5"><TriangleAlert size={14} aria-hidden="true" className="mx-1 inline-block align-text-bottom"/>{summary}</summary>
     {problems
       ? <ProblemsPanel problems={problems} onFix={onFix} onGoto={onGoto} />
       : <p className="px-2 py-1" role="status">{summary}</p>}
