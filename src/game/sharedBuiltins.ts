@@ -29,5 +29,6 @@ export const bundledSounds = (catalog as typeof catalog & { sounds?: Record<stri
 
 export const bundledDialogueRevisions = (catalog as { dialogues?: Record<string, number> }).dialogues ?? {};
 export const bundledShopRevisions = (catalog as { shops?: Record<string, number> }).shops ?? {};
+export const bundledStoryRevisions = (catalog as { stories?: Partial<Record<import("./worlds").WorldId, Record<string, number>>> }).stories ?? {};
 
 export const bundledAssetRetirements = (catalog as { retiredAssets?: string[] }).retiredAssets ?? [];

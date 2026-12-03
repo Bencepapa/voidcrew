@@ -1,6 +1,6 @@
 # Terv: a beépített assetek ugyanúgy szerkeszthetők, mint a közösek
 
-Állapot: **az 1–3. fázis elkészült** (2026-12-03), a 4–5. fázis még nem. A 3. fázisban csak a kinézet szerkeszthető; a statok máshol lesznek tárolva.
+Állapot: **az 1–4. fázis elkészült** (2026-12-03), az 5. fázis még nem. A 3. fázisban csak a kinézet szerkeszthető; a statok máshol lesznek tárolva.
 
 ## Cél
 

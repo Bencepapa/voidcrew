@@ -10,8 +10,9 @@ import { readBuiltinDefinitions } from "./builtinDefinitionInventory";
 import { readBuiltinImages } from "./builtinMediaInventory";
 import type { SAMPLES } from "../src/audio/samples";
 import { builtinKey } from "../src/game/builtinMediaIndex";
+import { commonLedgerUpdate, readCommonInventory } from "./builtinCommonInventory";
 
-const ledgerPath = "src/game/builtinLedger.json";
+export const ledgerPath = "src/game/builtinLedger.json";
 
 export async function readBuiltinInventory(root: string) {
   const bundle = await build({
@@ -45,7 +46,9 @@ export async function readBuiltinInventory(root: string) {
     ]),
   ]);
   const definitions = readBuiltinDefinitions(root, code, readJson, bytes);
-  return { hashes: { ...hashes, ...definitions.hashes }, images, actorFiles: definitions.actorFiles };
+  const common = readCommonInventory(root, readJson(resolve(root, "src/game/sharedBuiltins.json")));
+  return { hashes: { ...hashes, ...definitions.hashes, ...Object.fromEntries([...common].map(([key, { hash }]) => [key, hash])) },
+    images, actorFiles: definitions.actorFiles, common };
 }
 
 export const builtinActorFilesPath = "src/game/builtinActorFiles.json";
@@ -59,8 +62,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const target = resolve(root, ledgerPath);
   const previous = existsSync(target) ? readBuiltinLedger(root) : {};
   const changedAt = existsSync(target) ? new Date().toISOString() : "2026-12-03T00:00:00Z";
-  const { hashes, images, actorFiles } = await readBuiltinInventory(root);
-  const updated = updateBuiltinLedger(hashes, previous, changedAt);
+  const { hashes, images, actorFiles, common } = await readBuiltinInventory(root);
+  const updated = { ...updateBuiltinLedger(hashes, previous, changedAt), ...commonLedgerUpdate(root, common, previous, changedAt) };
   const imageRows = Object.entries(images).map(([id, image]) => `  ${JSON.stringify(id)}: ${JSON.stringify(image)}`);
   writeFileSync(resolve(root, builtinImagesPath), "{\n" + imageRows.join(",\n") + "\n}\n");
   writeFileSync(resolve(root, builtinActorFilesPath), JSON.stringify(actorFiles, null, 2) + "\n");

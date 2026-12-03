@@ -20,6 +20,9 @@ assert.deepEqual(updateBuiltinLedger({ a: original, b: "changed" }, { a: { hash:
 
 const ledger = readBuiltinLedger(process.cwd());
 const { hashes, images, actorFiles } = await readBuiltinInventory(process.cwd());
+const commonKeys = [...Object.keys(hashes)].filter(id => id.startsWith("common:src/"));
+assert.ok(commonKeys.length >= 12, "The dialogue, shop and story files must be in the built-in ledger inventory.");
+assert.ok(commonKeys.every(id => ledger[id]?.hash === hashes[id]), "Run npm run builtin:ledger for the common (dialogue/shop/story) files.");
 const stale = [...new Set([...Object.keys(ledger), ...Object.keys(hashes)])].filter(id => ledger[id]?.hash !== hashes[id]);
 assert.deepEqual(stale, [], `Stale built-in asset ledger for: ${stale.join(", ")}. Run npm run builtin:ledger and include src/game/builtinLedger.json.`);
 assert.deepEqual(JSON.parse(readFileSync(builtinActorFilesPath, "utf8")), actorFiles, "Run npm run builtin:ledger to regenerate the built-in NPC file catalog.");

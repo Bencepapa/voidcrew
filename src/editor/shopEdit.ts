@@ -1,3 +1,4 @@
+import type { CommonDraftBase } from "../game/commonRevisions";
 // The shop editor's pure parts (no React, no storage): a local draft of a shop, its conversion to and from the
 // game's ShopDef, validation with a problems list, the live price preview, and file import/export text.
 // The draft keeps what is typed as it is (an empty item row, a negative price) so editing never fights the
@@ -14,6 +15,7 @@ export interface ShopDraft {
   sellRate: number;
   stock: ShopStockEntry[];
   updated: number;
+  builtin?: CommonDraftBase;
 }
 
 /** "My Smith's Shop.json" -> "my-smith-s-shop" (a valid shop id, never empty). */
@@ -78,6 +80,12 @@ export function normalizeShopDraft(raw: unknown): ShopDraft | null {
       stock.push({ item: typeof item === "string" ? item : "", qty: num(qty, 1), ...(typeof price === "number" ? { price } : {}) });
     }
   }
+  const base = r.builtin as Partial<CommonDraftBase> | undefined;
+  const builtin = typeof base?.startedAt === "number" ? {
+    startedAt: base.startedAt,
+    hash: typeof base.hash === "string" ? base.hash : undefined,
+    restore: base.restore === true,
+  } : undefined;
   return {
     id: r.id,
     name: typeof r.name === "string" ? r.name : "",
@@ -86,6 +94,7 @@ export function normalizeShopDraft(raw: unknown): ShopDraft | null {
     sellRate: num(r.sellRate, DEFAULT_SELL_RATE),
     stock,
     updated: num(r.updated, 0),
+    ...(builtin && { builtin }),
   };
 }
 

@@ -1,9 +1,10 @@
+import type { CommonDraftBase } from "../game/commonRevisions";
 // Local dialogue libraries (one .twee file each), kept in IndexedDB like the other local drafts.
 import { useSyncExternalStore } from "react";
 import type { WorldId } from "../game/worlds";
 import { idb } from "./idb";
 
-export interface DialogueDraft { id: string; name: string; twee: string; updated: number; world?: WorldId }
+export interface DialogueDraft { id: string; name: string; twee: string; updated: number; world?: WorldId; builtin?: CommonDraftBase }
 type StoredDraft = DialogueDraft & { fileId?: string };
 export const dialogueDraftKey = (id: string, world?: WorldId) => world ? `${world}/${id}` : id;
 const keyOf = (draft: DialogueDraft) => dialogueDraftKey(draft.id, draft.world);
