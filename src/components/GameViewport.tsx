@@ -1,6 +1,6 @@
 import { createPropModels } from "../render/viewport/propModels";
 import { createPuddleProps } from "../render/viewport/puddleProps";
-import { PUDDLE_MASK_PATH } from "../game/puddle";
+import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
 import { createCrateInstances } from "../render/viewport/crateInstances";
 import { createGrassInstances } from "../render/viewport/grassInstances";
@@ -60,6 +60,7 @@ import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
 import type { DoorAnimation } from "../render/viewport/doorAnimation";
 import {
 onSharedDecalsChanged,
+sharedImage,
 onSharedPickupsChanged,
 } from "../render/sharedImages";
 import { gameSound } from "../audio/gameSound";
@@ -856,7 +857,7 @@ export function GameViewport({
     // the static lights, baked (see lightGrid.ts) - every lit material reads
     // it once the scene is built
     const lightGrid = createLightGridUniforms();
-    const puddles = createPuddleProps(scene, lightGrid, wallHeight, () => kitTexture(`${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`));
+    const puddles = createPuddleProps(scene, lightGrid, wallHeight, () => kitTexture(sharedImage("puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`));
 
     const reflectionTest = !doorPreview ? addReflectionTestSphere(scene, lightGrid, map, pos, wallHeight) : undefined;
     // the map as edited since the scene was built (see applyStructure): what the quick preview of an edit shows
@@ -1132,6 +1133,7 @@ export function GameViewport({
     if (settings.decalsEnabled) track(decals.add(map.decals ?? []));
     const stopSharedDecals = onSharedDecalsChanged(ids => {
       const specs = latestMapRef.current.decals ?? [];
+      if (!disposed && ids.has("puddle_large") && latestMapRef.current.props?.some(spec => spec.prop === PUDDLE_PROP)) setTextureVersion(version => version + 1);
       if (!disposed && settings.decalsEnabled && specs.some(spec => ids.has(spec.decal))) track(decals.reset(specs));
     });
     // dev-only: inspect from the console

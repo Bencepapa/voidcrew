@@ -1,3 +1,6 @@
+import { builtinImages, isBuiltinImage } from "./builtinImages";
+import { subscribeBuiltinIndex } from "../game/builtinIndexState";
+import { sharedRevisionWins } from "../game/sharedRevision";
 import { assetIsRetired, subscribeAssetRetirements } from "../editor/assetRetirements";
 import { useSyncExternalStore } from "react";
 import type { WorldId } from "../game/worlds";
@@ -30,6 +33,9 @@ export interface SharedImage {
   // a decal's own normal map (absent: the game makes one from the picture's brightness)
   normalUrl?: string;
   depthUrl?: string;
+  surfaceUrl?: string;
+  emissiveUrl?: string;
+  rev?: number;
   normalAuto?: boolean;
   depthAuto?: boolean;
   aiDepth?: boolean;
@@ -44,10 +50,11 @@ const pickupItemType = (image: SharedImage & { pickup: PickupAppearance }) =>
   ({ name: image.name, category: image.pickup.category, value: pickupValue(image.pickup.value, image.pickup.category) });
 
 // (a decal bundled with its own normal map: public/shared-images/<id>.normal.png; a pickup's normal and depth maps likewise)
-const builtins: SharedImage[] = Object.entries(bundledImages).map(([id, entry]) => bundledImageOf(id, entry, import.meta.env.BASE_URL));
+const bundledImagesList: SharedImage[] = Object.entries(bundledImages).map(([id, entry]) => bundledImageOf(id, entry, import.meta.env.BASE_URL));
 // a bundled pickup is an item type from the start: nothing has to be fetched to know it
-for (const image of builtins) if (image.type === "item" && image.pickup && isSharedPickupId(image.id)) ITEM_TYPES[image.id] = pickupItemType(image as SharedImage & { pickup: PickupAppearance });
-let snapshot: readonly SharedImage[] = builtins;
+for (const image of bundledImagesList) if (image.type === "item" && image.pickup && isSharedPickupId(image.id)) ITEM_TYPES[image.id] = pickupItemType(image as SharedImage & { pickup: PickupAppearance });
+let codeImages = builtinImages();
+let snapshot: readonly SharedImage[] = [...codeImages, ...bundledImagesList];
 
 export const getSharedImages = () => snapshot;
 export const sharedImage = (id: string) => snapshot.find((image) => image.id === id);
@@ -71,9 +78,10 @@ export function preloadSharedImages(ids: readonly string[]) {
 }
 export function pickupTexture(id: string): TextureSetFiles {
   const image = sharedImage(id);
+  const fallback = textureFolder(`item_${id}`);
   return image?.pickup
-    ? { diffuse: image.url, depth: image.pickup.depthUrl, normal: image.pickup.normalUrl, pixelArt: true }
-    : textureFolder(`item_${id}`);
+    ? { diffuse: image.url, depth: image.pickup.depthUrl || fallback.depth, normal: image.pickup.normalUrl || fallback.normal, pixelArt: true }
+    : fallback;
 }
 
 export function onSharedPickupsChanged(listener: (ids: ReadonlySet<string>) => void): () => void {
@@ -87,36 +95,47 @@ export function onSharedDecalsChanged(listener: (ids: ReadonlySet<string>) => vo
 
 export function setSharedImages(world: WorldId, images: SharedImage[]) {
   const before = snapshot.filter(image => image.world === world);
-  const remote = images.filter(image => !assetIsRetired({ kind: image.type, world, id: image.id }));
-  worlds.set(world, remote);
-  const remoteIds = new Set(remote.map(image => image.id));
-  const bundled = builtins.filter(image => image.world === world && !remoteIds.has(image.id)
-    && !assetIsRetired({ kind: image.type, world, id: image.id }));
-  const next = [...bundled, ...remote];
+  const retired = (image: SharedImage) => assetIsRetired({ kind: image.type, world, id: image.id });
+  const bundled = bundledImagesList.filter(image => image.world === world && !retired(image));
+  const remote = new Map((worlds.get(world) ?? []).filter(image => !retired(image)).map(image => [image.id, image]));
+  for (const image of images) {
+    if (!isBuiltinImage(image.id) && !retired(image) && sharedRevisionWins(image.rev, remote.get(image.id)?.rev)) remote.set(image.id, image);
+  }
+  worlds.set(world, [...remote.values()]);
+  const rows = new Map(bundled.map(image => [image.id, image]));
+  for (const image of remote.values()) {
+    if (sharedRevisionWins(image.rev, rows.get(image.id)?.rev)) rows.set(image.id, image);
+  }
+  const next = [...codeImages.filter(image => image.world === world), ...rows.values()];
   if (JSON.stringify(before) === JSON.stringify(next)) return;
   snapshot = [...snapshot.filter(image => image.world !== world), ...next];
   images = next;
   const pickups = (list: SharedImage[]) => new Map(list.filter(image =>
-    image.type === "item" && image.pickup && isSharedPickupId(image.id)).map(image => [image.id, image]));
+    image.type === "item" && image.pickup).map(image => [image.id, image]));
   const oldPickups = pickups(before);
   const newPickups = pickups(images);
   const updatedPickups = new Set<string>();
   for (const id of oldPickups.keys()) {
-    if (!newPickups.has(id)) { delete ITEM_TYPES[id]; updatedPickups.add(id); }
+    if (!newPickups.has(id)) { if (isSharedPickupId(id)) delete ITEM_TYPES[id]; updatedPickups.add(id); }
   }
   for (const [id, image] of newPickups) {
     if (!image.pickup) continue;
-    ITEM_TYPES[id] = pickupItemType(image as SharedImage & { pickup: PickupAppearance });
+    if (isSharedPickupId(id)) ITEM_TYPES[id] = pickupItemType(image as SharedImage & { pickup: PickupAppearance });
     if (JSON.stringify(oldPickups.get(id)) !== JSON.stringify(image)) updatedPickups.add(id);
   }
   for (const listener of listeners) listener();
   if (updatedPickups.size) for (const listener of pickupListeners) listener(updatedPickups);
-  const oldDecals = new Map(before.filter(i => i.type === "decal").map(i => [i.id, i.url]));
-  const newDecals = new Map(images.filter(i => i.type === "decal").map(i => [i.id, i.url]));
+  const oldDecals = new Map(before.filter(i => i.type === "decal").map(i => [i.id, JSON.stringify(i)]));
+  const newDecals = new Map(images.filter(i => i.type === "decal").map(i => [i.id, JSON.stringify(i)]));
   const changed = new Set([...oldDecals.keys(), ...newDecals.keys()].filter(id => oldDecals.get(id) !== newDecals.get(id)));
   if (changed.size) for (const listener of decalListeners) listener(changed);
 }
 
 subscribeAssetRetirements(() => {
   for (const world of ["fantasy", "scifi"] as const) setSharedImages(world, worlds.get(world) ?? []);
+});
+
+subscribeBuiltinIndex(() => {
+  codeImages = builtinImages();
+  for (const world of ["fantasy", "scifi"] as const) setSharedImages(world, []);
 });

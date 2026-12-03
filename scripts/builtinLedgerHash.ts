@@ -11,12 +11,13 @@ function stable(value: unknown): unknown {
 }
 
 export function builtinTextureHash(definition: TextureSetPaths, tuning: unknown, read: (path: string) => Uint8Array): string {
+  return builtinHash({ definition, tuning }, BUILTIN_MAPS.flatMap(role => definition[role] ?? []), read);
+}
+
+export function builtinHash(definition: unknown, files: readonly string[], read: (path: string) => Uint8Array): string {
   const hash = createHash("sha256");
-  hash.update(JSON.stringify(stable({ definition, tuning })));
-  for (const role of BUILTIN_MAPS) {
-    const path = definition[role];
-    if (path) hash.update(createHash("sha256").update(read(path)).digest());
-  }
+  hash.update(JSON.stringify(stable(definition)));
+  for (const path of files) hash.update(createHash("sha256").update(read(path)).digest());
   return hash.digest("hex");
 }
 

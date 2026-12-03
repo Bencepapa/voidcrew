@@ -25,7 +25,12 @@ export function readImageChannels(value: Partial<ImageDraft>): ImageDraft["chann
   const maps = value.channelMaps ?? value.pickupMaps;
   const depth = maps?.depth instanceof Blob ? maps.depth : undefined;
   const normal = maps?.normal instanceof Blob ? maps.normal : value.decalNormal instanceof Blob ? value.decalNormal : undefined;
-  return depth || normal ? { depth, normal, aiDepth: !!depth && maps?.aiDepth === true } : undefined;
+  const surface = value.type === "decal" && value.channelMaps?.surface instanceof Blob ? value.channelMaps.surface : undefined;
+  const emissive = value.type === "decal" && value.channelMaps?.emissive instanceof Blob ? value.channelMaps.emissive : undefined;
+  return depth || normal || surface || emissive ? {
+    depth, normal, aiDepth: !!depth && maps?.aiDepth === true,
+    ...(surface && { surface }), ...(emissive && { emissive }),
+  } : undefined;
 }
 
 export const canReviseImage = (image: Pick<SharedImage, "id" | "world" | "type">) =>
@@ -33,7 +38,7 @@ export const canReviseImage = (image: Pick<SharedImage, "id" | "world" | "type">
 
 // the draft of a published picture: its files are the uploads. The published diffuse already has its transparency applied,
 // so the draft keeps the alpha channel as it is; a pickup's maps become uploaded maps (the published files, auto-made or not).
-export function draftFromPublished(image: SharedImage, files: { png: Blob; normal?: Blob; depth?: Blob }): ImageDraft {
+export function draftFromPublished(image: SharedImage, files: { png: Blob | null; normal?: Blob; depth?: Blob; surface?: Blob; emissive?: Blob }): ImageDraft {
   const pickup = image.pickup;
   const appearance: PickupAppearance | undefined = pickup
     ? { category: pickup.category, height: pickup.height, glow: pickup.glow, ...(pickup.value !== undefined ? { value: pickup.value } : {}) }
@@ -45,14 +50,14 @@ export function draftFromPublished(image: SharedImage, files: { png: Blob; norma
     type: image.type,
     name: image.name,
     png: files.png,
-    surface: image.surface ?? "wall",
+    surface: image.surface,
     transparency: { source: "alpha", colorKey: "#ff00ff" },
     purpose: image.purpose,
     pickup: image.type === "item" ? appearance : undefined,
-    channelMaps: readImageChannels({ channelMaps: {
+    channelMaps: readImageChannels({ type: image.type, channelMaps: {
       normal: image.normalAuto ? undefined : files.normal,
       depth: image.depthAuto ? undefined : files.depth,
-      aiDepth: image.aiDepth,
+      aiDepth: image.aiDepth, surface: files.surface, emissive: files.emissive,
     } }),
   };
 }

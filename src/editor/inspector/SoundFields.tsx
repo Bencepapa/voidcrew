@@ -3,7 +3,7 @@ import { t } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
 import { NumberField } from "../NumberField";
 import { CommitContext, KindChoice, Section, BUTTON, idle, active } from "./parts";
-import { DEFAULT_INTERVAL, DEFAULT_SAMPLE, SAMPLE_IDS, samplePatch, sampleSource } from "../../audio/samples";
+import { DEFAULT_INTERVAL, DEFAULT_SAMPLE, SAMPLE_IDS, isSampleId, samplePatch, sampleSource } from "../../audio/samples";
 import { activeWorld } from "../../game/worlds";
 import { useSharedSounds } from "../sharedSounds";
 import { SoundPreview } from "../SoundPreview";
@@ -18,7 +18,8 @@ const sliderToPitch = (v: number) => PITCH_MIN * (PITCH_MAX / PITCH_MIN) ** v;
 // settings are open all the time - there are few of them; the spot in the cell is a section of its own.
 export function SoundFields(p: EditorBarProps & { placing?: boolean }) {
   const commit = useContext(CommitContext);
-  const sharedSounds = useSharedSounds().filter(sound => sound.world === activeWorld() || sound.id === p.sound?.sample);
+  const sounds = useSharedSounds();
+  const sharedSounds = sounds.filter(sound => !isSampleId(sound.id) && (sound.world === activeWorld() || sound.id === p.sound?.sample));
   const s = p.sound;
   if (!s) return null;
   const source = sampleSource(s.sample, import.meta.env.BASE_URL);
@@ -48,7 +49,7 @@ export function SoundFields(p: EditorBarProps & { placing?: boolean }) {
               >
                 {!source && <option value={s.sample}>{t("sound.sampleUnknown", { id: s.sample || "-" })}</option>}
                 {SAMPLE_IDS.map((id) => (
-                  <option key={id} value={id}>{t(`sound.sample.${id}`)}</option>
+                  <option key={id} value={id}>{sounds.find(sound => sound.id === id)?.name ?? t(`sound.sample.${id}`)}</option>
                 ))}
                 {sharedSounds.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
               </select>

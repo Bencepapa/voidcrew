@@ -1,3 +1,6 @@
+import { builtinMediaBaseline } from "../game/builtinMediaState";
+import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
+import { publishBuiltinSound, reviseBuiltinSound } from "./builtinSoundDraft";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { nameFromUpload } from "./uploadName";
 import { useEffect, useState } from "react";
@@ -53,20 +56,24 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
   const remote = published.find(item => item.id === selected);
   const builtin = isSampleId(selected) ? selected : undefined;
   const item = draft ?? remote;
+  const baseline = builtin && builtinMediaBaseline("sounds", builtin, "");
   const blobUrl = useAudioBlob(draft?.blob);
-  const src = blobUrl ?? (draft?.blob ? undefined : remote?.url ?? draft?.originalUrl ?? sampleSource(builtin, import.meta.env.BASE_URL)?.url);
+  const src = blobUrl ?? (draft?.blob ? undefined : draft?.originalUrl ?? remote?.url ?? sampleSource(builtin, import.meta.env.BASE_URL)?.url);
   const duration = item?.duration ?? (builtinDuration?.id === selected ? builtinDuration.seconds : undefined);
   const definition = draft && readSoundDefinition(draft);
   const matches = (item: SoundDraft | SharedSample) =>
-    (world === "All" || item.world === world) && (category === "All" || item.category === category);
+    (world === "All" || item.world === world || isSampleId(item.id)) && (category === "All" || item.category === category);
+  // a built-in sound keeps its own group, edited or not
+  const kindLabel = (item: SoundDraft | SharedSample) => isSampleId(item.id) ? t(`sound.cat.${SAMPLES[item.id].category}`) : categoryLabel(item.category, item.use);
   const entries = [
-    ...[...drafts, ...published.filter(item => !drafts.some(draft => draft.id === item.id))].filter(matches)
+    ...[...drafts, ...published.filter(item => !drafts.some(draft => draft.id === item.id))].filter(item => !isSampleId(item.id) && matches(item))
       .map(item => ({
-        id: item.id, name: item.name || t("sound.assets.newName"), kind: categoryLabel(item.category, item.use),
+        id: item.id, name: item.name || t("sound.assets.newName"), kind: kindLabel(item),
         default: item.category === "footstep" && useOf(item) === "floor" && item.id === defaultFootstep(published, item.world)?.id,
       })),
     ...(category === "All" || category === "effect" ? SAMPLE_IDS : []).map(id => ({
-      id, name: t(`sound.sample.${id}`), kind: t(`sound.cat.${SAMPLES[id].category}`), default: false,
+      id: id as string, name: (drafts.find(row => row.id === id) ?? published.find(row => row.id === id))?.name || t(`sound.sample.${id}`),
+      kind: t(`sound.cat.${SAMPLES[id].category}`), default: false,
     })),
   ].filter(item => `${item.name} ${item.kind}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
@@ -95,24 +102,36 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
     if (!draft) return;
     await idb.del("soundDrafts", draft.id);
     setDrafts(items => items.filter(item => item.id !== draft.id));
-    if (!remote) select("");
+    if (!remote && !builtin) select("");
+  }
+  async function revise(restore = false) {
+    if (!builtin) return;
+    setBusy(true);
+    onError("");
+    try { await save(await reviseBuiltinSound(builtin, remote, restore)); }
+    catch (error) { onError(errorText(error)); }
+    finally { setBusy(false); }
   }
   async function publish() {
-    if (!draft || !definition) return;
+    if (!draft || (!definition && !draft.builtin?.restore)) return;
     if (!sharedConfigured) { onError(t("assetManager.sharedNotConfigured")); return; }
     if (!sharedToken()) { setLogin(true); return; }
     setBusy(true);
     onError("");
     try {
-      let blob = draft.blob;
-      if (!blob && draft.originalUrl) {
-        const response = await fetch(draft.originalUrl);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const original = await response.blob();
-        blob = original.slice(0, original.size, SOUND_MIME[definition.format]);
-      }
-      if (!blob) throw new Error("Missing audio");
-      await publishSharedSound(draft.world, draft.id, definition, blob);
+      const audio = async () => {
+        if (draft.blob) return draft.blob;
+        if (draft.originalUrl && definition) {
+          const response = await fetch(draft.originalUrl);
+          if (!response.ok) throw new Error(t("assetManager.err.fetch", { url: draft.originalUrl }));
+          const original = await response.blob();
+          return original.slice(0, original.size, SOUND_MIME[definition.format]);
+        }
+        throw new Error(t("sound.assets.badFile"));
+      };
+      if (draft.builtin) {
+        if (!await publishBuiltinSound(draft, definition, audio)) return;
+      } else if (definition) await publishSharedSound(draft.world, draft.id, definition, await audio());
       await idb.del("soundDrafts", draft.id);
       setDrafts(items => items.filter(item => item.id !== draft.id));
       onNotice(t("sound.assets.published"));
@@ -153,18 +172,21 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
     </aside>
     {(item || builtin) && <section className="min-w-0 max-w-lg flex-1 space-y-3 overflow-auto pr-2" aria-label={t("assetManager.properties")}>
       <h2 className="text-base font-semibold">{item?.name || (builtin ? t(`sound.sample.${builtin}`) : t("sound.assets.newName"))}</h2>
-      {item && <p className="text-neutral-400">{worldLabel(item.world)} · {categoryLabel(item.category, item.use)}</p>}
-      {draft ? <fieldset disabled={busy || login} className="min-w-0 space-y-3">
+      {item && <p className="text-neutral-400">{worldLabel(item.world)} · {kindLabel(item)}</p>}
+      {baseline && <p className="text-neutral-400">{builtinStatus(baseline.entry?.rev)}</p>}
+      {draft?.builtin && <BuiltinDraftBar restore={draft.builtin.restore} disabled={!definition && !draft.builtin.restore}
+        busy={busy || login} onPublish={() => void publish()} onDiscard={() => void discard().catch(error => onError(errorText(error)))}/>}
+      {draft?.builtin?.restore ? preview : draft ? <fieldset disabled={busy || login} className="min-w-0 space-y-3">
         <label className="grid gap-1">{t("assetManager.nameLabel")}<input className={input} maxLength={100} value={draft.name}
           onChange={event => void save({ ...draft, name: event.target.value })} /></label>
-        <label className="grid gap-1">{t("assetManager.subCategory")}
+        {!draft.builtin && <label className="grid gap-1">{t("assetManager.subCategory")}
           <select className={input} value={draft.category} onChange={event => {
             const category = event.target.value;
             if (isSoundCategory(category)) void save({ ...draft, category, ...(category === "footstep" && !draft.use ? { use: "floor" as const } : {}) });
           }}>
             {SOUND_CATEGORIES.map(category => <option key={category} value={category}>{t(`sound.assets.category.${category}`)}</option>)}
           </select>
-        </label>
+        </label>}
         {draft.category === "footstep" && <label className="grid gap-1">{t("sound.assets.use")}
           <select className={input} value={draft.use ?? "floor"} onChange={event => {
             const use = event.target.value;
@@ -187,14 +209,18 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
         <label className="grid gap-1">{t("sound.assets.defaultRate")} · {draft.rate.toLocaleString()}×
           <input type="range" min={0.5} max={2} step={0.05} value={draft.rate} onChange={event => void save({ ...draft, rate: Number(event.target.value) })} />
         </label>
-        <button className={button} type="button" disabled={!definition} onClick={() => void publish()}>{t("assetManager.publish")}</button>{" "}
+        {!draft.builtin && <button className={button} type="button" disabled={!definition} onClick={() => void publish()}>{t("assetManager.publish")}</button>}
 
       </fieldset> : <>{preview}{remote && <>
         <p>{t("sound.assets.defaultVolume")} · {Math.round(remote.volume * 100)}%</p>
         <p>{t("sound.assets.defaultRate")} · {remote.rate.toLocaleString()}×</p>
-        <button className={button} type="button" onClick={() => void save({ ...remote, originalUrl: remote.url })}>{t("sound.assets.edit")}</button>
+        {!builtin && <button className={button} type="button" onClick={() => void save({ ...remote, originalUrl: remote.url })}>{t("sound.assets.edit")}</button>}
       </>}</>}
-      {item && <AssetDeleteControls key={item.id} target={{ kind: "sound", world: item.world, id: item.id }} name={item.name || t("sound.assets.newName")}
+      {!draft && builtin && <div className="flex flex-wrap gap-1">
+        <button className={button} type="button" disabled={busy} onClick={() => void revise()}>{t("sound.assets.edit")}</button>
+        {baseline && baseline.canRestore && <button className={button} type="button" disabled={busy} onClick={() => void revise(true)}>{t("assetManager.builtin.restore")}</button>}
+      </div>}
+      {item && !builtin && <AssetDeleteControls key={item.id} target={{ kind: "sound", world: item.world, id: item.id }} name={item.name || t("sound.assets.newName")}
         removeDraft={draft ? discard : undefined} published={!!remote} disabled={busy || login} onError={onError} onNotice={onNotice}/>}
       {login && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2" onDone={() => { setLogin(false); void publish(); }}
         onCancel={() => setLogin(false)} onError={onError} />}

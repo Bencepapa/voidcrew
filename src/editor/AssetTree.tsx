@@ -1,7 +1,7 @@
 import { createImageDraft } from "./sharedImages";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { AlignJustify, ArrowUpFromLine, AudioWaveform, Ban, BrickWall, Cone, Dices, Fence, Eye, EyeOff, Flag, Footprints, House, Image, Layers, Library, Lock, LockOpen, LogOut, MessageSquare, Minus, Pyramid, Sprout, Store, Tent, Triangle, Volume2, Warehouse } from "lucide-react";
-import { SAMPLES, SAMPLE_IDS, samplePatch } from "../audio/samples";
+import { SAMPLES, SAMPLE_IDS, isSampleId, samplePatch } from "../audio/samples";
 import { useSharedSounds } from "./sharedSounds";
 import { ROOF_FORMS, type RoofForm } from "../game/roofAutotile";
 import { hasKey, t, useLang, type Key } from "../i18n";
@@ -13,7 +13,6 @@ import { ACTOR_TYPES, type ActorType } from "../game/actors";
 import { ActorThumb, Thumb } from "./Thumb";
 import { useSharedActorVersion } from "./sharedActors";
 import { TEXTURE_SETS, textureFolder, textureSetsOfKind } from "../render/textureSets";
-import { fetchDecalManifest } from "../render/decals";
 import { pickupTexture, useSharedImages } from "../render/sharedImages";
 import { useSharedPropVersion } from "./sharedProps";
 import { useDoorCatalog } from "./sharedDoorTypes";
@@ -119,8 +118,6 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const decalFileInput = useRef<HTMLInputElement>(null);
   const [decalUploadError, setDecalUploadError] = useState("");
-  const [decals, setDecals] = useState<string[]>([]);
-  const [error, setError] = useState(false);
   useLayoutEffect(() => {
     const id = p.searchRequest?.id;
     if (!id) return;
@@ -130,10 +127,10 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     if (group) setOpenGroup(group);
   }, [p.searchRequest]);
   const sharedImages = useSharedImages();
-  const sharedSounds = useSharedSounds().filter(sound => sound.world === p.world);
+  const sounds = useSharedSounds();
+  const sharedSounds = sounds.filter(sound => !isSampleId(sound.id) && sound.world === p.world);
   useSharedPropVersion();
   const doorTypes = useDoorCatalog().filter(type => type.world === p.doorWorld);
-  useEffect(() => { let live = true; fetchDecalManifest(import.meta.env.BASE_URL, "").then(m => {if(live)setDecals(Object.keys(m));}).catch(() => {if(live)setError(true);}); return () => {live = false;}; }, []);
   const choose = (tool: EditTool, callback: () => void) => { p.source.current.onTool(tool); callback(); };
   const toolEntry = (tool: EditTool, label: string, icon: ReactNode, image?: string): Entry => ({id:tool,tool,label,kind:"",icon,image,active:true,pick:()=>p.source.current.onTool(tool),manager:image?"material":undefined});
   const mapTextures = { wall: p.wallTexture, floor: p.floorTexture, ceiling: p.ceilingTexture };
@@ -145,7 +142,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     const kind = ["pillar","chamfer"].includes(v.kind) ? "pillar" : ["billboard","cross"].includes(v.kind) ? "billboard" : "3D";
     if (!query && kind!==propTab) return [];
     const tex = v.kind==="views" ? v.views+"_front" : v.kind==="box" ? v.side : v.kind==="cabin" ? v.door : "texture" in v && v.texture || p.wallTexture || "wall4";
-    const image = v.kind === "puddle" ? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}` : (TEXTURE_SETS[tex as keyof typeof TEXTURE_SETS] ?? textureFolder(tex)).diffuse;
+    const image = v.kind === "puddle" ? (sharedImages.find(image => image.id === "puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`) : (TEXTURE_SETS[tex as keyof typeof TEXTURE_SETS] ?? textureFolder(tex)).diffuse;
     return [{id,label:v.name ?? propName(id),kind:kind==="pillar"?t("assetTree.pillar"):kind,image,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
   });
   // the door entry shows the map's own door (a fantasy map's gate, a ship's sliding door), else the default one
@@ -196,7 +193,6 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {id:"fence",label:t("fence.group"),entries:fences,bare:true},
     {id:"operable",label:t("operable.group"),entries:operableEntries(p.propChoice,id=>choose("prop",()=>p.source.current.onPropChoice(id))).map(e=>({...e,tool:"prop" as const})),bare:true},
     {id:"decal",label:t("assetTree.decals"),entries:[
-      ...decals.filter(id=>assetInWorld(id,p.world)).map(id=>({id,label:id,kind:t("assetManager.decal"),image:`${import.meta.env.BASE_URL}decals/${id}/diffuse.png`,active:p.decalChoice===id,pick:(button:HTMLButtonElement)=>{const img=button.querySelector("img");choose("decal",()=>p.source.current.onDecalChoice({name:id,width:img?.naturalWidth||64,height:img?.naturalHeight||64}));},manager:"prop" as const,managerId:`decal:${id}`})),
       ...sharedImages.filter(image=>image.type==="decal" && assetInWorld(image.id,p.world)).map(image=>({
         id:image.id,label:image.name,kind:t("assetManager.decal"),image:image.url,active:p.decalChoice===image.id,
         pick:()=>choose("decal",()=>p.source.current.onDecalChoice({name:image.id,width:image.width,height:image.height})),
@@ -210,7 +206,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     // the sound emitters: one entry for each built-in sample (what the next one placed is made as). The generated beeps and
     // noises of older maps are still edited in the Inspector, but are no longer put down from here.
     {id:"sound",label:t("sound.group"),entries:[
-      ...SAMPLE_IDS.map(id=>({id:`sample:${id}`,label:t(`sound.sample.${id}`),search:SAMPLES[id].name,kind:t(`sound.cat.${SAMPLES[id].category}`),icon:SAMPLES[id].loop?<Volume2 size={28}/>:<AudioWaveform size={28}/>,active:p.soundSample===id,pick:()=>choose("sound",()=>p.source.current.onAssetSound(samplePatch(id,p.source.current.sound?.interval)))})),
+      ...SAMPLE_IDS.map(id=>({id:`sample:${id}`,label:sounds.find(sound => sound.id === id)?.name ?? t(`sound.sample.${id}`),search:SAMPLES[id].name,kind:t(`sound.cat.${SAMPLES[id].category}`),icon:SAMPLES[id].loop?<Volume2 size={28}/>:<AudioWaveform size={28}/>,manager:"sound" as const,managerId:id,active:p.soundSample===id,pick:()=>choose("sound",()=>p.source.current.onAssetSound(samplePatch(id,p.source.current.sound?.interval)))})),
       ...sharedSounds.map(({ id, name, category }) => ({
         id, label: name, kind: t(`sound.assets.category.${category}`), icon: <AudioWaveform size={28}/>,
         active: p.soundSample===id, manager: "sound" as const,
@@ -255,7 +251,6 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
             {e.actor?<ActorThumb type={e.actor} className="block h-12 w-12 shrink-0"/>:(e.image||e.style||e.icon)&&<span className="flex h-12 w-12 shrink-0 items-center justify-center bg-contain bg-center bg-no-repeat" style={{...e.style,imageRendering:"auto"}}>{e.icon}{e.image&&<Thumb src={e.image} className="h-full w-full object-contain"/>}</span>}<span className="min-w-0 break-words">{e.label}</span>
           </button>)}
           {!entries.length&&<p className="p-1 text-neutral-500">{t("assetTree.empty")}</p>}
-          {group.id==="decal"&&error&&<p className="p-1 text-red-300">{t("assetManager.loadDecals")}</p>}
         </>}
       </section>;})}
       </div>

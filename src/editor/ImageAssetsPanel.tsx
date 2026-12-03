@@ -1,7 +1,10 @@
+import { builtinMediaBaseline } from "../game/builtinMediaState";
+import { builtinImage, isBuiltinImage } from "../render/builtinImages";
+import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
 import { readSkyFile, SKY_FILE_ACCEPT } from "./skyUpload";
 import { skyNameFromFile } from "./skyUploadLogic";
 import { AssetDeleteControls } from "./AssetDeleteControls";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import { activeWorld } from "../game/worlds";
 import { DEFAULT_PICKUP, ITEM_CATEGORIES, type PickupAppearance } from "../game/items";
@@ -19,7 +22,7 @@ import { errorText, SignInPopover } from "./TexturePanel";
 import { active, BUTTON, idle, KindChoice, neutralStyle } from "./inspector/parts";
 import { NumberField } from "./NumberField";
 import { SkyDraftFields, SkyWrapPreview } from "./SkyDraftFields";
-import { ChannelCards } from "./ChannelControls";
+import { ChannelCards, useBlobUrl } from "./ChannelControls";
 import type { ChannelEditor } from "./channelEditor";
 import type { MapKey } from "./textureDrafts";
 import type { MaterialMaps } from "./materialMaps";
@@ -39,6 +42,8 @@ export function useImageDraftMaps(draft: ImageDraft | undefined, onError: (messa
   const colorKey = draft?.transparency.colorKey ?? "#ff00ff";
   const depth = draft?.channelMaps?.depth;
   const normal = draft?.channelMaps?.normal;
+  const emissive = useBlobUrl(draft?.channelMaps?.emissive);
+  const surface = useBlobUrl(draft?.channelMaps?.surface);
   const [maps, setMaps] = useState<MaterialMaps>();
   useEffect(() => {
     setMaps(undefined);
@@ -63,7 +68,7 @@ export function useImageDraftMaps(draft: ImageDraft | undefined, onError: (messa
       urls.forEach(value => URL.revokeObjectURL(value));
     };
   }, [png, source, colorKey, depth, normal, onError]);
-  return maps;
+  return useMemo(() => maps && { ...maps, emissive: emissive || undefined, surface: surface || undefined }, [maps, emissive, surface]);
 }
 
 // The preview as the game will see it: the colour key / opaque treatment is
@@ -94,15 +99,17 @@ export function useImageDraftPreview(draft: ImageDraft | undefined): string {
 
 function PublishedDetails({ image, onError, onRevised, onNotice }: { image: SharedImage; onError: (message: string) => void; onNotice?: (message: string) => void; onRevised?: (id: string) => void }) {
   const [reviving, setReviving] = useState(false);
-  async function revise() {
+  const builtin = isBuiltinImage(image.id) ? builtinMediaBaseline("images", image.id, "") : undefined;
+  async function revise(restore = false) {
     setReviving(true);
-    try { onRevised?.((await reviseSharedImage(image)).id); }
+    try { onRevised?.((await reviseSharedImage(image, restore)).id); }
     catch (error) { onError(errorText(error)); }
     finally { setReviving(false); }
   }
   return <div className="flex min-w-0 flex-col gap-2 text-sm" style={neutralStyle}>
-    <p className="text-xs text-neutral-400">{t("assetManager.image.readOnly")}</p>
-    {canReviseImage(image) && <button type="button" className={`${BUTTON} ${idle} self-start`} disabled={reviving} title={t("assetManager.image.editHint")} onClick={() => void revise()}>{t("assetManager.image.edit")}</button>}
+    <p className="text-xs text-neutral-400">{builtin ? builtinStatus(builtin.entry?.rev) : t("assetManager.image.readOnly")}</p>
+    {(builtin || canReviseImage(image)) && <button type="button" className={`${BUTTON} ${idle} self-start`} disabled={reviving} title={t("assetManager.image.editHint")} onClick={() => void revise()}>{t("assetManager.image.edit")}</button>}
+    {builtin?.canRestore && <button type="button" className={`${BUTTON} ${idle} self-start`} disabled={reviving} onClick={() => void revise(true)}>{t("assetManager.builtin.restore")}</button>}
     <img className="max-h-52 max-w-full self-start object-contain" src={image.url} alt={image.name}/>
     {image.type === "sky" && <SkyWrapPreview url={image.url}/>}
     <p><span className="text-neutral-400">{t("assetManager.image.name")}: </span>{image.name}</p>
@@ -111,10 +118,10 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
       ? <p><span className="text-neutral-400">{t("assetManager.image.purpose")}: </span>{purposeLabel(image.purpose)}</p>
       : image.surface && <p><span className="text-neutral-400">{t("assetManager.image.surface")}: </span>{surfaceLabel(image.surface)}</p>}
     {image.pickup && <>
-      <p>{t("assetManager.pickup.category")}: {t(`assetManager.pickup.${image.pickup.category}`)}</p>
+      {!builtin && <p>{t("assetManager.pickup.category")}: {t(`assetManager.pickup.${image.pickup.category}`)}</p>}
       <p>{t("assetManager.pickup.height")}: {image.pickup.height}</p>
       <p>{t("assetManager.pickup.glow")}: {image.pickup.glow}</p>
-      <p>{t("assetManager.pickup.value")}: {pickupValue(image.pickup.value, image.pickup.category)} cr</p>
+      {!builtin && <p>{t("assetManager.pickup.value")}: {pickupValue(image.pickup.value, image.pickup.category)} cr</p>}
       <div className="grid grid-cols-2 gap-2">
         {(["normal", "depth"] as const).map(channel => <div key={channel}>
           <strong>{t(`assetManager.row.${channel}`)}</strong>
@@ -122,6 +129,8 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
         </div>)}
       </div>
     </>}
+    {image.surfaceUrl && <img className="h-20 object-contain" src={image.surfaceUrl} alt={t("assetManager.builtin.chooseSurface")}/>}
+    {image.emissiveUrl && <img className="h-20 object-contain" src={image.emissiveUrl} alt={t("assetManager.row.emissive")}/>}
     {!image.pickup && (["depth", "normal"] as const).map(channel => {
       const url = image[channel === "normal" ? "normalUrl" : "depthUrl"];
       return url && <div key={channel}><strong>{t(`assetManager.row.${channel}`)}</strong><img className="h-20 w-full object-contain" src={url} alt=""/></div>;
@@ -129,7 +138,7 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
     <p><span className="text-neutral-400">{t("assetManager.world")}: </span>{t(image.world === "fantasy" ? "assetManager.fantasy" : "assetManager.scifi")}</p>
     <p><span className="text-neutral-400">{t("assetManager.image.size")}: </span>{image.width} × {image.height}</p>
     <p className="min-w-0"><span className="text-neutral-400">{t("assetManager.image.id")}: </span><code className="break-all text-xs text-neutral-400">{image.id}</code></p>
-    {publishedUuid(image) && <AssetDeleteControls target={{ kind: image.type, id: image.id, world: image.world }} name={image.name}
+    {!builtin && publishedUuid(image) && <AssetDeleteControls target={{ kind: image.type, id: image.id, world: image.world }} name={image.name}
       published disabled={reviving} onError={onError} onNotice={onNotice}/>}
   </div>;
 }
@@ -152,6 +161,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
   // Always read the stored copy: a prop from the list can be one edit behind.
   const current = draft ? drafts.find(saved => saved.id === draft.id) : undefined;
   const preview = useImageDraftPreview(current);
+  const packedSurface = useBlobUrl(current?.channelMaps?.surface);
   const stillMaps = useImageDraftMaps(current?.type === "portrait" || current?.type === "sky" ? current : undefined, onError);
 
   async function run(action: () => Promise<void>) {
@@ -195,7 +205,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     });
   }
 
-  function choosePickupMap(channel: "normal" | "depth", file: File) {
+  function choosePickupMap(channel: "normal" | "depth" | "surface" | "emissive", file: File) {
     return run(async () => {
       const base = latest();
       if (!base?.png) return;
@@ -227,8 +237,10 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     const base = latest();
     if (!base) return;
     await run(async () => {
-      await publishImage(base);
-      setStatus(t("assetManager.image.published"));
+      if (await publishImage(base)) {
+        setStatus(t("assetManager.image.published"));
+        onNotice?.(t("assetManager.image.published"));
+      }
     });
   }
 
@@ -243,24 +255,34 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     return <p className="text-sm text-neutral-400" style={neutralStyle}>{t("assetManager.image.selectHint")}</p>;
   }
 
+  const bar = current.builtin && <BuiltinDraftBar restore={current.builtin.restore} busy={busy || aiRunning}
+    disabled={!current.builtin.restore && (!current.png || !current.name.trim())} onPublish={startPublish}
+    onDiscard={() => void run(() => discardImageDraft(current.id))}/>;
+  const signInDialog = signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"
+    onDone={() => { setSignIn(false); void publish(); }} onCancel={() => setSignIn(false)} onError={onError}/>;
+  if (current.builtin?.restore) {
+    const repo = builtinImage(current.id, true);
+    return <>{bar}{repo && <img className="max-h-52 object-contain" src={repo.url} alt={repo.name}/>}{signInDialog}</>;
+  }
+
   const purpose = current.purpose ?? "portrait";
   const pickup = current.pickup ?? DEFAULT_PICKUP;
   const locked = busy || aiRunning;
   // the pickup's normal and depth for the shared channel UI: an uploaded map overrides, no map = Auto (made from the diffuse)
-  const pickupMapOf = (key: MapKey) => key === "normal" || key === "depth" ? current.channelMaps?.[key] : undefined;
+  const pickupMapOf = (key: MapKey) => key === "normal" || key === "depth" || key === "emissive" ? current.channelMaps?.[key] : undefined;
   const clearPickupMap = async (key: MapKey) => {
-    if (key !== "normal" && key !== "depth") return;
+    if (key !== "normal" && key !== "depth" && key !== "emissive") return;
     const base = latest();
     if (base) await change({ channelMaps: { ...base.channelMaps, [key]: undefined, ...(key === "depth" ? { aiDepth: false } : {}) } });
   };
   const pickupEditor: ChannelEditor = {
     view: { pixelArt: true, transparency: current.transparency,
-      slot: key => key === "diffuse" ? { mode: "uploaded", has: !!current.png } : { mode: pickupMapOf(key) ? "uploaded" : "auto", has: !!pickupMapOf(key) } },
-    busy, aiDepth: !!current.channelMaps?.aiDepth, channels: ["diffuse", "depth", "normal"],
+      slot: key => key === "diffuse" ? { mode: "uploaded", has: !!current.png } : { mode: pickupMapOf(key) ? "uploaded" : key === "emissive" ? "none" : "auto", has: !!pickupMapOf(key) } },
+    busy, aiDepth: !!current.channelMaps?.aiDepth, channels: current.type === "decal" ? ["diffuse", "depth", "normal", "emissive"] : ["diffuse", "depth", "normal"],
     accept: key => key === "diffuse" && current.type === "sky" ? SKY_FILE_ACCEPT : undefined,
     fileLabel: key => key === "diffuse" && current.type === "sky" ? t("sky.file") : undefined,
     modes: key => key === "normal" || key === "depth" ? ["uploaded", "auto"] : ["uploaded"],
-    chooseFile: (key, file) => key === "normal" || key === "depth" ? choosePickupMap(key, file) : chooseFile(file),
+    chooseFile: (key, file) => key === "normal" || key === "depth" || key === "emissive" ? choosePickupMap(key, file) : chooseFile(file),
     setMode: (key, mode, open) => {
       if (mode === "uploaded") { if (!pickupMapOf(key)) open?.(); }
       else void run(() => clearPickupMap(key));
@@ -280,6 +302,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     onError,
   };
   return <div className="relative flex min-w-0 flex-col gap-2 text-sm" style={neutralStyle}>
+    {bar}
     <fieldset className="flex min-w-0 flex-col gap-2" disabled={locked}>
     <label className="flex min-w-0 flex-col gap-1">{t("assetManager.image.name")}
       <input className={field} value={current.name} maxLength={100}
@@ -287,14 +310,17 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     </label>
 
     {current.type === "decal"
-      ? <KindChoice label={t("assetManager.image.surface")} value={current.surface}
-          options={(["wall", "floor", "ceiling"] as const).map(value => ({ value, label: surfaceLabel(value) }))}
-          onChange={value => autosave({ surface: value as DecalSurfaceKind })}/>
+      ? <KindChoice label={t("assetManager.image.surface")} value={current.surface ?? (current.builtin ? "" : "wall")}
+          options={[
+            ...(current.builtin ? [{ value: "", label: t("assetManager.builtin.allDecalSurfaces") }] : []),
+            ...(["wall", "floor", "ceiling"] as const).map(value => ({ value, label: surfaceLabel(value) })),
+          ]}
+          onChange={value => autosave({ surface: value ? value as DecalSurfaceKind : undefined })}/>
       : current.type === "portrait" && <KindChoice label={t("assetManager.image.purpose")} value={purpose}
           options={(["loading", "portrait", "room"] as const).map(value => ({ value, label: purposeLabel(value) }))}
           onChange={value => autosave({ purpose: value as ImagePurpose })}/>}
 
-    {current.type === "item" && <>
+    {current.type === "item" && !current.builtin && <>
       <KindChoice label={t("assetManager.pickup.category")} value={pickup.category}
         options={ITEM_CATEGORIES.map(value => ({ value, label: t(`assetManager.pickup.${value}`) }))}
         onChange={category => autosavePickup({ category: category as PickupAppearance["category"] })}/>
@@ -310,7 +336,19 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
         {current.type === "sky" && <p className="text-xs text-neutral-400">{t("sky.formatHint")}</p>}
       </fieldset>
       <fieldset className="mt-2 min-w-0" disabled={busy || !current.png}>
-        <ChannelCards editor={pickupEditor} channels={["depth", "normal"]} urls={pickupPreview ?? stillMaps ?? {}} onAiRunning={setAiRunning}/>
+        <ChannelCards editor={pickupEditor} channels={current.type === "decal" ? ["depth", "normal", "emissive"] : ["depth", "normal"]} urls={pickupPreview ?? stillMaps ?? {}} onAiRunning={setAiRunning}/>
+        {current.type === "decal" && <div className="mt-2 grid gap-1">
+          {packedSurface && <img className="h-16 object-contain" src={packedSurface} alt={t("assetManager.surface")}/>}
+          <label>{t("assetManager.builtin.chooseSurface")}
+            <input type="file" accept="image/png" onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void choosePickupMap("surface", file);
+            }}/>
+          </label>
+          {packedSurface && <button type="button" className={`${BUTTON} ${idle} self-start`}
+            onClick={() => void run(() => change({ channelMaps: { ...latest()?.channelMaps, surface: undefined } }))}>{t("assetManager.remove")}</button>}
+        </div>}
       </fieldset>
     </details>
     <fieldset className="flex min-w-0 flex-col gap-2" disabled={locked}>
@@ -319,7 +357,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
         value={pickup.height} defaultValue={DEFAULT_PICKUP.height} onChange={height => autosavePickup({ height })}/>
       <NumberField label={t("assetManager.pickup.glow")} min={0} max={2} step={0.05}
         value={pickup.glow} defaultValue={DEFAULT_PICKUP.glow} onChange={glow => autosavePickup({ glow })}/>
-      <div className="flex min-w-0 flex-col gap-1" title={t("assetManager.pickup.valueHint")}>
+      {!current.builtin && <div className="flex min-w-0 flex-col gap-1" title={t("assetManager.pickup.valueHint")}>
         <NumberField label={t("assetManager.pickup.value")} min={0} max={MAX_PICKUP_VALUE} step={1} unit="cr"
           value={pickupValue(pickup.value, pickup.category)} defaultValue={categoryValue(pickup.category)}
           disabled={pickup.value === undefined} onChange={value => autosavePickup({ value })}/>
@@ -328,7 +366,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
             onChange={event => autosavePickup({ value: event.target.checked ? undefined : categoryValue(pickup.category) })}/>
           {t("assetManager.pickup.valueAuto", { n: categoryValue(pickup.category) })}
         </label>
-      </div>
+      </div>}
     </>}
 
     {current.type !== "sky" && <KindChoice label={t("assetManager.image.transparency")} value={current.transparency.source}
@@ -344,7 +382,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     </label>}
     </fieldset>
 
-    <div className="flex flex-wrap gap-1">
+    {!current.builtin && <><div className="flex flex-wrap gap-1">
       <button type="button" className={`${BUTTON} ${idle}`} disabled={locked} onClick={() => void save()}>{t("assetManager.image.saveDraft")}</button>
       <button type="button" className={`${BUTTON} ${idle}`} disabled={locked} onClick={startPublish}>{t("assetManager.image.publish")}</button>
 
@@ -352,15 +390,13 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
 
     <AssetDeleteControls target={{ kind: current.type, id: current.id, world: current.world }}
       name={current.name || t("assetManager.untitled")} removeDraft={() => discardImageDraft(current.id)}
-      published={!!sharedImage(current.id)} disabled={locked} onError={onError} onNotice={onNotice}/>
+      published={!!sharedImage(current.id)} disabled={locked} onError={onError} onNotice={onNotice}/></>}
 
     <output aria-live="polite" className="min-h-5 text-xs text-neutral-300">
       {busy ? t("assetManager.image.working") : status || t("assetManager.image.statusDraft")}
     </output>
 
-    {signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"
-      onDone={() => { setSignIn(false); void publish(); }}
-      onCancel={() => setSignIn(false)} onError={onError}/>}
+    {signInDialog}
   </div>;
 }
 

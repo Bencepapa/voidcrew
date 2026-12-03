@@ -14,7 +14,7 @@ import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs
 import { PROP_TYPES } from "../game/props";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
-import { bundledTextures } from "../game/sharedBuiltins";
+import { bundledImages, bundledSounds, bundledTextures } from "../game/sharedBuiltins";
 import { sharedImage } from "../render/sharedImages";
 import { textureTuning } from "../render/textureTuning";
 import { isTextureSetId } from "../render/textureSets";
@@ -59,11 +59,11 @@ function missing(map: GameMap, extraImages: readonly string[]) {
   return {
     textures: fresh(refs.textures, id => !isSharedTextureId(id) ||
       (bundledTextures[id] ? !!sharedInfo(id) : isTextureSetId(id))),
-    images: fresh(refs.images, id => !!sharedImage(id)),
+    images: fresh(refs.images, id => bundledImages[id] ? (sharedImage(id)?.rev ?? 0) > bundledImages[id].rev : !!sharedImage(id)),
     props: fresh(refs.props, id => !!PROP_TYPES[id]),
     doors: fresh(refs.doors, id => !!doorType(id)),
     actors: fresh(refs.actors, id => !!ACTOR_TYPES[id]),
-    sounds: fresh(refs.sounds, id => !!sharedSample(id)),
+    sounds: fresh(refs.sounds, id => bundledSounds[id] ? (sharedSample(id)?.rev ?? 0) > bundledSounds[id].rev : !!sharedSample(id)),
   };
 }
 

@@ -19,10 +19,14 @@ import { textureTuningSnapshot } from "../render/textureTuning";
 
 const worlds = ["fantasy", "scifi"] as const;
 
-export async function inspectLocalTextureUsage(id: string): Promise<string[]> {
-  const [{ parseMap }, { mapUsesTexture }] = await Promise.all([import("../game/mapFormat"), import("./textureLibrary")]);
+async function localMaps() {
   const maps = new Map(mapIds().map(key => [key, mapFile(key)]));
   for (const draft of await allMapDrafts().catch(() => [])) maps.set(draft.id, draft.file as MapFile);
+  return maps;
+}
+
+export async function inspectLocalTextureUsage(id: string): Promise<string[]> {
+  const [{ parseMap }, { mapUsesTexture }, maps] = await Promise.all([import("../game/mapFormat"), import("./textureLibrary"), localMaps()]);
   const sources: UsageSource[] = [];
   for (const [key, file] of maps) {
     if (!file) continue;
@@ -31,6 +35,13 @@ export async function inspectLocalTextureUsage(id: string): Promise<string[]> {
     sources.push({ group: "localMap", label: `${file.name || key} (${worldOfMap(key)}/${key})`, content: implicit ? id : file });
   }
   return findAssetUsage(id, sources).map(hit => hit.label);
+}
+
+export async function inspectLocalMediaUsage(id: string) {
+  const maps = await localMaps();
+  return findAssetUsage(id, [...maps].flatMap(([key, file]) => file ? [{
+    group: "localMap", label: `${file.name || key} (${worldOfMap(key)}/${key})`, content: file,
+  }] : [])).map(hit => hit.label);
 }
 
 export async function inspectAssetUsage(target: AssetTarget, signal: AbortSignal) {

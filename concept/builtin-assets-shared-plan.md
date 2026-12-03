@@ -1,6 +1,6 @@
 # Terv: a beépített assetek ugyanúgy szerkeszthetők, mint a közösek
 
-Állapot: **az 1. fázis (textúrák) elkészült** (2026-12-03), a 2–5. fázis még nem.
+Állapot: **az 1. (textúrák) és a 2. fázis (képek, hangok) elkészült** (2026-12-03), a 3–5. fázis még nem.
 
 ## Cél
 

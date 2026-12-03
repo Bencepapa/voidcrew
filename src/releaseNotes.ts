@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 13,
+    date: "2026-12-03",
+    items: [
+      { title: "Beépített képek és hangok szerkesztése", text: "A beépített matricák, felszedhető tárgyak képei, portrék, töltőképek, égboltok és felvett hangok is módosíthatók és közzétehetők az Eszközkezelőben, és visszaállíthatók a repó változatára." },
+    ],
+  },
+  {
     version: 12,
     date: "2026-12-03",
     items: [

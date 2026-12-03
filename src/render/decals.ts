@@ -224,39 +224,45 @@ export class DecalLibrary {
   }
 
   private asset(name: string): Promise<DecalAsset> {
-    const shared = sharedImage(name);
-    const sharedUrl = shared?.type === "decal" ? shared.url : undefined;
-    // (a shared decal may carry its own normal map)
-    const sharedNormalUrl = shared?.type === "decal" ? shared.normalUrl : undefined;
-    const cacheKey = sharedUrl ?? name;
+    const image = sharedImage(name);
+    const shared = image?.type === "decal" ? image : undefined;
+    const cacheKey = shared ? JSON.stringify([shared.url, shared.normalUrl, shared.depthUrl, shared.surfaceUrl, shared.emissiveUrl]) : name;
     let asset = this.assets.get(cacheKey);
     if (!asset) {
-      const entryPromise: Promise<DecalManifestEntry | undefined> = sharedUrl
-        ? Promise.resolve({ normal: !!sharedNormalUrl })
-        : this.manifest.then(manifest => manifest[name]);
+      const entryPromise = this.manifest.then(manifest => manifest[name] ?? (shared ? {} : undefined));
       asset = entryPromise.then(async (entry) => {
         if (!entry) throw new Error("Unknown decal");
         const { baseUrl, bust } = this.opts;
         const dir = `${baseUrl}decals/${name}/`;
-        const map = await this.loadTexture(sharedUrl ?? `${dir}diffuse.png${bust}`);
+        const map = await this.loadTexture(shared?.url ?? `${dir}diffuse.png${bust}`);
         map.colorSpace = THREE.SRGBColorSpace;
         map.magFilter = THREE.NearestFilter;
-        let normalMap = entry.normal ? await this.loadTexture(sharedNormalUrl ?? `${dir}normal.png${bust}`) : null;
+        const normalUrl = shared ? shared.normalUrl : entry.normal ? `${dir}normal.png${bust}` : undefined;
+        const optional = async (url?: string) => url ? this.loadTexture(url) : null;
+        const [normal, depth, surface, emissive] = await Promise.all([
+          optional(normalUrl), optional(shared?.depthUrl), optional(shared?.surfaceUrl), optional(shared?.emissiveUrl),
+        ]);
+        let normalMap = normal;
+        if (emissive) emissive.colorSpace = THREE.SRGBColorSpace;
         if (normalMap) normalMap.magFilter = THREE.NearestFilter;
-        else if (!entry.water) {
+        else if (!entry.water && !depth) {
           normalMap = normalFromDiffuse(map);
           if (normalMap) this.disposables.push(normalMap);
         }
         const lit = new THREE.MeshStandardMaterial({
           map,
           normalMap,
+          bumpMap: depth,
+          bumpScale: 0.015,
+          roughnessMap: surface, metalnessMap: surface,
+          emissiveMap: emissive, emissive: emissive ? 0xffffff : 0,
           ...surfaceAlphaMaterial({}),
           // Pull the decal in front of the surface it was cut from.
           polygonOffset: true,
           polygonOffsetFactor: -4,
           polygonOffsetUnits: -4,
-          roughness: 0.75,
-          metalness: 0.15,
+          roughness: surface ? 1 : 0.75,
+          metalness: surface ? 1 : 0.15,
         });
         const material = entry.water ? this.waterMaterial(map) : lit;
         this.disposables.push(lit);

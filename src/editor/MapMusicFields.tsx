@@ -35,10 +35,10 @@ export function MapMusicFields({ value, world, onChange }: {
       preview.current?.pause();
       preview.current = null;
     };
-  }, [value?.sound]);
+  }, [value?.sound, source?.url]);
 
   const sharedOptions = shared
-    .filter((sound) => sound.id === value?.sound || (sound.world === world && sound.category !== "footstep"))
+    .filter(sound => !isSampleId(sound.id) && (sound.id === value?.sound || (sound.world === world && sound.category !== "footstep")))
     .sort((a, b) => Number(b.category === "music") - Number(a.category === "music") || a.name.localeCompare(b.name));
   const known = isSampleId(value?.sound) || sharedOptions.some((sound) => sound.id === value?.sound);
 
@@ -81,7 +81,7 @@ export function MapMusicFields({ value, world, onChange }: {
           </option>)}
         </optgroup>}
         <optgroup label={t("sound.musicBuiltIn")}>
-          {SAMPLE_IDS.map((id) => <option key={id} value={id}>{t(`sound.sample.${id}`)}</option>)}
+          {SAMPLE_IDS.map((id) => <option key={id} value={id}>{shared.find(sound => sound.id === id)?.name ?? t(`sound.sample.${id}`)}</option>)}
         </optgroup>
       </select>
     </label>

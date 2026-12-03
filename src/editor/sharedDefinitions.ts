@@ -10,7 +10,7 @@ const revisions = (rows: { name: string }[]) => rows.flatMap(({ name }) =>
   /^r[1-9]\d*$/.test(name) ? [Number(name.slice(1))] : []).filter(Number.isSafeInteger).sort((a, b) => b - a);
 
 // `only`: asset ids (`<world>_<kind>_<uuid>`): just those, by their own folders - the store is not listed.
-export async function loadDefinitions<T>(world: WorldId, kind: Kind, read: (raw: unknown, base: string) => T | undefined, init?: RequestInit, only?: ReadonlySet<string>) {
+export async function loadDefinitions<T>(world: WorldId, kind: Kind, read: (raw: unknown, base: string) => T | undefined, init?: RequestInit, only?: ReadonlySet<string>, knownRevision?: (id: string) => number) {
   const prefix = `${world}/${kind}`;
   const rows = only
     ? [...only].map(id => ({ name: id.slice(`${world}_${kind}_`.length) }))
@@ -18,7 +18,9 @@ export async function loadDefinitions<T>(world: WorldId, kind: Kind, read: (raw:
   const definitions = await Promise.all(rows.filter(({ name }) => uuidPattern.test(name)).map(async ({ name }) => {
     if (assetIsRetired({ kind, world, id: `${world}_${kind}_${name}` })) return;
     const path = `${prefix}/${name}`;
+    const known = knownRevision?.(`${world}_${kind}_${name}`) ?? 0;
     for (const revision of revisions(await listSharedObjects(path, init))) {
+      if (revision <= known) break;
       const base = `${sharedAssetBase()}${path}/r${revision}/`;
       const response = await fetch(`${base}meta.json`, init);
       if (response.status === 400 || response.status === 404) continue;

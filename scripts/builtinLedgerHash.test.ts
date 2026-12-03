@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { builtinTextureHash, updateBuiltinLedger } from "./builtinLedgerHash";
-import { readBuiltinHashes, readBuiltinLedger } from "./builtinLedger";
+import { builtinImagesPath, readBuiltinInventory, readBuiltinLedger } from "./builtinLedger";
 import type { TextureSetPaths } from "../src/render/textureSets";
 
 const paths: TextureSetPaths = {
@@ -18,6 +19,7 @@ assert.deepEqual(updateBuiltinLedger({ a: original, b: "changed" }, { a: { hash:
 });
 
 const ledger = readBuiltinLedger(process.cwd());
-const hashes = await readBuiltinHashes(process.cwd());
+const { hashes, images } = await readBuiltinInventory(process.cwd());
 const stale = [...new Set([...Object.keys(ledger), ...Object.keys(hashes)])].filter(id => ledger[id]?.hash !== hashes[id]);
-assert.deepEqual(stale, [], `Stale built-in texture ledger for: ${stale.join(", ")}. Run npm run builtin:ledger and include src/game/builtinLedger.json.`);
+assert.deepEqual(stale, [], `Stale built-in asset ledger for: ${stale.join(", ")}. Run npm run builtin:ledger and include src/game/builtinLedger.json.`);
+assert.deepEqual(JSON.parse(readFileSync(builtinImagesPath, "utf8")), images, "Run npm run builtin:ledger to regenerate the built-in image catalog.");

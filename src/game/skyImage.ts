@@ -156,7 +156,7 @@ export function skyOptions(input: {
   const rows: SkyOption[] = [{ value: "", label: input.generatedLabel }];
   for (const name of builtins) rows.push({ value: name, label: name, image: `${baseUrl}skies/${name}.png` });
   const mine = shared
-    .filter(image => image.world === world || image.id === current)
+    .filter(image => !isSharedSkyId(image.id) || image.world === world || image.id === current)
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   for (const image of mine) rows.push({ value: image.id, label: image.name, image: image.url });
   if (current && !rows.some(row => row.value === current)) rows.push({ value: current, label: input.missingLabel(current) });

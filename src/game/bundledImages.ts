@@ -13,7 +13,7 @@ import { bundleExtOf, readBundleFiles, type BundleFiles } from "./bundleFiles";
 import type { SharedImage } from "../render/sharedImages";
 
 /** What the catalog (sharedBuiltins.json) keeps per bundled picture. */
-export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "depthUrl" | "pickup"> & {
+export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "depthUrl" | "surfaceUrl" | "emissiveUrl" | "pickup"> & {
   rev: number;
   hasNormal?: boolean;
   hasDepth?: boolean;
@@ -45,6 +45,8 @@ export function bundledImageFiles(id: string, baseUrl: string, filesValue?: unkn
     diffuse: `${stem}.${bundleExtOf(files.diffuse)}`,
     normal: `${stem}.normal.${bundleExtOf(files.normal)}`,
     depth: `${stem}.depth.${bundleExtOf(files.depth)}`,
+    ...(files.surface ? { surface: `${stem}.surface.${bundleExtOf(files.surface)}` } : {}),
+    ...(files.emissive ? { emissive: `${stem}.emissive.${bundleExtOf(files.emissive)}` } : {}),
   };
 }
 
@@ -56,6 +58,8 @@ export function bundledImageOf(id: string, { hasNormal, hasDepth, pickup, files:
     // (a decal bundled with its own normal map)
     ...(hasNormal ? { normalUrl: files.normal } : {}),
     ...(hasDepth ? { depthUrl: files.depth } : {}),
+    ...(files.surface ? { surfaceUrl: files.surface } : {}),
+    ...(files.emissive ? { emissiveUrl: files.emissive } : {}),
     ...(entry.type === "item" && pickup ? { pickup: { ...readPickupAppearance(pickup), depthUrl: files.depth, normalUrl: files.normal } } : {}),
   };
 }
