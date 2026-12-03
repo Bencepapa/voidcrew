@@ -57,10 +57,20 @@ export async function inspectAssetUsage(target: AssetTarget, signal: AbortSignal
     if (file) addMap("localMap", `${worldOfMap(id)}/${id}`, file);
   }
   for (const draft of await allMapDrafts()) addMap("localMap", `${worldOfMap(draft.id)}/${draft.id}`, draft.file as MapFile);
+  // A pulled or published built-in texture's tuning (and with it a footstep sound) is
+  // installed by the texture registry; load it before the tuning table is read.
+  await import("./textureLibrary").catch(() => undefined);
+  const { builtinPropDraft, loadBuiltinDefinitionDrafts } = await import("./builtinDefinitionState");
+  await loadBuiltinDefinitionDrafts().catch(() => undefined);
   // a texture's tuning can name a footstep sound (built-in, shared and drafted textures alike)
   for (const [id, tuning] of Object.entries(textureTuningSnapshot())) addAsset(id, tuning, id);
   for (const draft of getDrafts()) if (draft.tuning) addAsset(draftId(draft), draft.tuning, draft.name);
   for (const [id, prop] of Object.entries(PROP_TYPES)) addAsset(id, prop, prop.name);
+  // a saved built-in prop draft whose appearance is not installed yet still names its textures
+  for (const [id, prop] of Object.entries(PROP_TYPES)) {
+    const draft = builtinPropDraft(id);
+    if (draft && !draft.restore) addAsset(id, draft.appearance, prop.name);
+  }
   for (const draft of getPropDrafts()) addAsset(draft.id, draft.definition, draft.definition.name);
   for (const { id, definition } of [...getDoorCatalog(), ...getDoorDrafts()]) addAsset(id, definition, definition.name);
   for (const [id, shop] of [...getBundledShops(), ...getSharedShops()]) addAsset(id, shop, shop.name);

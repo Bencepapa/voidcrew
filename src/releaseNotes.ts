@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 18,
+    date: "2026-12-03",
+    items: [
+      { title: "Kiadás a látható beépített tartalommal", text: "A csomagolt játék a beépített assetek legfrissebb, látható változatát tartalmazza; a törlés előtti hivatkozás-kereső, a közzétételi figyelmeztetés és a hiánylista a beépített felülírásokra is kiterjed." },
+    ],
+  },
+  {
     version: 17,
     date: "2026-12-03",
     items: [

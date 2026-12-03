@@ -1,8 +1,13 @@
 import { sharedSample } from "../audio/sharedSamples";
 import { textureTuning } from "../render/textureTuning";
 import { ACTOR_TYPES } from "../game/actors";
+import { missingOverrideReferences, type OverrideRef } from "../game/builtinOverrideRefs";
+import { getDialogue } from "../game/dialogueCatalog";
+import { ITEM_TYPES } from "../game/items";
 import { mapSharedRefs } from "../game/mapSharedRefs";
 import { PROP_TYPES } from "../game/props";
+import { getShopDef, getShopIds } from "../game/shopCatalog";
+import { simpleShopRefs } from "../game/simpleShop";
 import type { GameMap } from "../game/types";
 import { sharedImage } from "../render/sharedImages";
 import { isTextureSetId } from "../render/textureSets";
@@ -23,7 +28,7 @@ export function missingSharedAssets(map: GameMap) {
   });
   // (the map's music is checked separately, see musicProblem; the rest here, footstep overrides included)
   const sounds = new Set([...refs.sounds].filter(id => id !== map.music?.sound));
-  return [
+  const missing: string[] = [
     ...[...refs.textures].filter(id => !isTextureSetId(id)),
     ...[...refs.images].filter(id => id !== map.textures?.sky && !sharedImage(id)),
     ...[...refs.props].filter(id => !PROP_TYPES[id]),
@@ -31,4 +36,42 @@ export function missingSharedAssets(map: GameMap) {
     ...[...refs.actors].filter(id => !ACTOR_TYPES[id]),
     ...[...sounds].filter(id => !sharedSample(id)),
   ];
+
+  // References that exist only inside the visible built-in overrides (an overridden prop's
+  // textures, a built-in shop's items and portrait) count here too.
+  const propIds = new Set((map.props ?? []).map(spec => spec.prop));
+  const props = [...propIds].flatMap(id => {
+    const type = PROP_TYPES[id];
+    return type ? [{ id, type }] : [];
+  });
+  const dialogues = new Map<string, NonNullable<ReturnType<typeof getDialogue>>>();
+  const shops = new Map<string, NonNullable<ReturnType<typeof getShopDef>>>();
+  const addShop = (id: string | undefined) => {
+    const shop = id ? getShopDef(id) : undefined;
+    if (shop) shops.set(shop.id, shop);
+  };
+  for (const ref of simpleShopRefs(map)) addShop(ref.shop);
+  for (const actor of map.actors ?? []) {
+    if (!actor.dialogue) continue;
+    const dialogue = getDialogue(actor.dialogue.library);
+    if (!dialogue) continue;
+    dialogues.set(dialogue.id, dialogue);
+    for (const passage of Object.values(dialogue.passages)) {
+      for (const command of passage.commands) if (command.kind === "shop") addShop(command.shop);
+    }
+  }
+  const shopIds = getShopIds();
+  const known = (ref: OverrideRef): boolean => {
+    if (ref.kind === "texture") return isTextureSetId(ref.id);
+    if (ref.kind === "image" || ref.kind === "portrait") return !!sharedImage(ref.id);
+    if (ref.kind === "item") return !!ITEM_TYPES[ref.id];
+    if (ref.kind === "sound") return !!sharedSample(ref.id);
+    return shopIds.has(ref.id);
+  };
+  const overrides = missingOverrideReferences({
+    props,
+    dialogues: [...dialogues].map(([id, dialogue]) => ({ id, dialogue })),
+    shops: [...shops.values()],
+  }, known).map(ref => ref.id);
+  return [...new Set([...missing, ...overrides])];
 }
