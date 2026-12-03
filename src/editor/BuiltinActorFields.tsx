@@ -1,0 +1,185 @@
+import { useEffect, useState } from "react";
+import {
+  actorGridAllowsZones, actorMultiRows, actorSingleRows, readActorAppearance, resizeActorLayout, type ActorAppearance,
+} from "../game/builtinActorAppearance";
+import { ACTOR_VIEW_SECTORS, defaultActorView, type ActorSheetLayout } from "../game/actorSheets";
+import { ACTOR_TYPES } from "../game/actors";
+import { t } from "../i18n";
+import { actorSheetFiles } from "../render/actorSheetFiles";
+import { ActorAlignment } from "./ActorAlignment";
+import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
+import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
+import { importActorSheet } from "./sharedActors";
+import { errorText } from "./TexturePanel";
+
+const field = "rounded border border-neutral-700 bg-neutral-900 px-2 py-1";
+const singleRoles = ["idle", "attack", "hit", "wreck"] as const;
+const multiRoles = ["walk", "attack", "die"] as const;
+
+export function BuiltinActorFields({ id }: { id: string }) {
+  useBuiltinDefinitions();
+  const type = ACTOR_TYPES[id];
+  const draft = builtinActorDraft(id);
+  const draftOrCurrent = draft ?? newBuiltinActorDraft(id);
+  const { appearance } = draftOrCurrent;
+  const { layout, alignment } = appearance;
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const files = actorSheetFiles(type);
+  useEffect(() => {
+    const img = new Image();
+    setImage(null);
+    img.onload = () => setImage(img);
+    img.onerror = () => setError(t("assetManager.npcSheet.loadError"));
+    img.src = files.diffuse;
+    return () => { img.onload = null; img.onerror = null; };
+  }, [files.diffuse]);
+
+  const change = (patch: Partial<ActorAppearance>) => {
+    const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+    setError("");
+    void saveBuiltinDefinitionDraft({ ...current, appearance: { ...current.appearance, ...patch } })
+      .catch(reason => setError(errorText(reason)));
+  };
+  const gridFits = (width: number, height: number, grid: ActorSheetLayout) =>
+    width % grid.cols === 0 && height % grid.rows === 0;
+  const gridChanged = draft && (draft.appearance.layout.cols !== builtinActorRepo(id).cols ||
+    draft.appearance.layout.rows !== builtinActorRepo(id).rows || draft.replacements.diffuse);
+  const valid = !!readActorAppearance(appearance) && !!image &&
+    (!gridChanged || gridFits(image.width, image.height, layout));
+
+  function changeGrid(cols: number, rows: number) {
+    const next = resizeActorLayout(layout, cols, rows);
+    if (!actorGridAllowsZones(builtinActorRepo(id), next)) {
+      setError(t("assetManager.builtin.actorZones"));
+      return;
+    }
+    const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+    setError("");
+    void saveBuiltinDefinitionDraft({
+      ...current, appearance: { ...appearance, layout: next, alignment: undefined },
+      sources: { ...current.sources, emissive: undefined },
+    }).catch(reason => setError(errorText(reason)));
+  }
+
+  async function importSheet(file: File, role: "diffuse" | "normal") {
+    setImporting(true);
+    setError("");
+    try {
+      const { png, width, height } = await importActorSheet(file);
+      if (role === "normal" && (!image || width !== image.width || height !== image.height)) {
+        throw new Error(t("assetManager.npcSheet.normalSize"));
+      }
+      const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+      const sources = { ...current.sources };
+      const replacements = { ...current.replacements, [role]: png };
+      if (role === "diffuse") {
+        delete sources.emissive;
+        if (!image || width !== image.width || height !== image.height) {
+          delete sources.normal;
+          delete replacements.normal;
+        }
+      }
+      await saveBuiltinDefinitionDraft({ ...current, sources, replacements });
+    } catch (reason) { setError(errorText(reason)); }
+    finally { setImporting(false); }
+  }
+  const removeNormal = () => {
+    const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+    void saveBuiltinDefinitionDraft({
+      ...current, sources: { ...current.sources, normal: undefined }, replacements: { ...current.replacements, normal: undefined },
+    }).catch(reason => setError(errorText(reason)));
+  };
+  return <section className="space-y-3 text-xs">
+    <BuiltinDefinitionActions kind="actors" id={id} name={type.name} valid={valid && !importing} onBusy={setBusy}/>
+    <fieldset disabled={busy || importing || draft?.restore} className="space-y-3">
+      <div className="flex flex-wrap gap-3">
+        <label>{t("assetManager.nameLabel")} <input className={field} value={appearance.name} maxLength={100}
+          onChange={event => change({ name: event.target.value })}/></label>
+        {(["height", "cellAspect"] as const).map(key => <label key={key}>
+          {t(key === "height" ? "assetManager.npcSheet.height" : "assetManager.builtin.cellAspect")}{" "}
+          <input className={field + " w-24"} type="number" step="any" min={0.001} value={appearance[key]} onChange={event => {
+            if (event.target.valueAsNumber > 0) change({ [key]: event.target.valueAsNumber });
+          }}/>
+        </label>)}
+        {(["cols", "rows"] as const).map(key => <label key={key}>
+          {t(key === "cols" ? "assetManager.npcSheet.columns" : "assetManager.npcSheet.rows")}{" "}
+          <select className={field} value={layout[key]} onChange={event => changeGrid(
+            key === "cols" ? +event.target.value : layout.cols, key === "rows" ? +event.target.value : layout.rows,
+          )}>{Array.from({ length: key === "cols" ? 16 : 64 }, (_, index) => <option key={index}>{index + 1}</option>)}</select>
+        </label>)}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        {(["diffuse", "normal"] as const).map(role => <label key={role} className="grid gap-1">
+          {t(role === "diffuse" ? "assetManager.npcSheet.diffuse" : "assetManager.normal")}
+          <input type="file" accept="image/png,image/webp" onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importSheet(file, role);
+          }}/>
+        </label>)}
+        {files.normal && <button type="button" className={field} onClick={removeNormal}>{t("assetManager.builtin.removeNormal")}</button>}
+      </div>
+      <details>
+        <summary>{t("assetManager.npcSheet.roles")}</summary>
+        <p>{t("assetManager.builtin.rowSequence")}</p>
+        <div className="flex flex-wrap gap-3">
+          {actorSingleRows.map((key, index) => <label key={key}>
+            {t(`assetManager.npcSheet.role.${singleRoles[index]}`)}{" "}
+            <select className={field} value={layout[key] ?? ""} onChange={event => change({
+              layout: { ...layout, [key]: event.target.value === "" ? undefined : +event.target.value },
+            })}>
+              {key !== "idleRow" && <option value="">—</option>}
+              {Array.from({ length: layout.rows }, (_, row) => <option key={row} value={row}>{row + 1}</option>)}
+            </select>
+          </label>)}
+          {actorMultiRows.map((key, index) => <label key={key}>
+            {t(`assetManager.builtin.sequence.${multiRoles[index]}`)}{" "}
+            <input key={JSON.stringify(layout[key])} className={field + " w-32"} defaultValue={layout[key]?.map(row => row + 1).join(", ")}
+              onBlur={event => {
+                const value = event.target.value.trim();
+                const rows = value ? value.split(",").map(row => Number(row.trim()) - 1) : [];
+                if (rows.length > 128 || rows.some(row => !Number.isInteger(row) || row < 0 || row >= layout.rows)) {
+                  setError(t("assetManager.npcSheet.invalid"));
+                  event.target.value = layout[key]?.map(row => row + 1).join(", ") ?? "";
+                } else if (value !== (layout[key]?.map(row => row + 1).join(", ") ?? "")) {
+                  const sequence = rows.length ? rows : key === "walkRows" ? [layout.idleRow] : undefined;
+                  change({ layout: { ...layout, [key]: sequence } });
+                }
+              }}/>
+          </label>)}
+        </div>
+      </details>
+      <details>
+        <summary>{t("assetManager.npcSheet.directions")}</summary>
+        <div className="flex flex-wrap gap-3">
+          {ACTOR_VIEW_SECTORS.map((sector, index) => {
+            const directions = layout.directions ?? ACTOR_VIEW_SECTORS.map((_, i) => defaultActorView(layout.cols, i));
+            const view = directions[index];
+            const patch = (changeView: Partial<typeof view>) => change({
+              layout: { ...layout, directions: directions.map((current, i) => i === index ? { ...current, ...changeView } : current) },
+            });
+            return <div key={sector} className="flex items-center gap-2">
+              <label>{t(`assetManager.npcSheet.direction.${sector}`)}{" "}
+                <select className={field} value={view.col} onChange={event => patch({ col: +event.target.value })}>
+                  {Array.from({ length: layout.cols }, (_, col) => <option key={col} value={col}>{col + 1}</option>)}
+                </select>
+              </label>
+              <label><input type="checkbox" checked={view.mirror} onChange={event => patch({ mirror: event.target.checked })}/>
+                {" "}{t("assetManager.builtin.mirror")}
+              </label>
+            </div>;
+          })}
+        </div>
+      </details>
+      <ActorAlignment key={layout.cols + "x" + layout.rows} image={image} layout={layout} offsets={alignment?.offsets ?? []}
+        onOffsetsChange={offsets => {
+          if (!image) return;
+          change({ alignment: { cell: [image.width / layout.cols, image.height / layout.rows], offsets } });
+        }}/>
+    </fieldset>
+    {(error || (image && gridChanged && !valid)) && <p role="alert" className="text-red-300">{error || t("assetManager.npcSheet.invalid")}</p>}
+  </section>;
+}

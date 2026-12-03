@@ -2,6 +2,7 @@ import {
   assetFileHash, assetFilePath, builtinKey, isAssetId, isRevision as revision, readAssetFiles,
   readBuiltinImage, readBuiltinSound, record, type BuiltinAsset, type BuiltinImage, type BuiltinKind, type BuiltinSound,
 } from "./builtinMediaIndex";
+import { readBuiltinActor, readBuiltinProp, type BuiltinActor, type BuiltinProp } from "./builtinDefinitionIndex";
 import type { TextureSetKind, TextureSetPaths } from "../render/textureSets";
 import type { TextureTuning } from "../render/textureTuning";
 import { readTextureTuning } from "./readTextureTuning";
@@ -24,6 +25,8 @@ export interface BuiltinIndex {
   restoredMedia?: Record<string, number>;
   images?: Record<string, BuiltinImage>;
   sounds?: Record<string, BuiltinSound>;
+  actors?: Record<string, BuiltinActor>;
+  props?: Record<string, BuiltinProp>;
   [key: string]: unknown;
 }
 export interface BuiltinLedgerEntry { hash: string; changedAt: string }
@@ -33,6 +36,8 @@ export interface BuiltinSnapshot {
   textures: Record<string, BuiltinTexture & { baseHash: string }>;
   images?: Record<string, BuiltinImage & { baseHash: string }>;
   sounds?: Record<string, BuiltinSound & { baseHash: string }>;
+  actors?: Record<string, BuiltinActor & { baseHash: string }>;
+  props?: Record<string, BuiltinProp & { baseHash: string }>;
 }
 
 const kinds: readonly TextureSetKind[] = ["wall", "floor", "ceiling", "door", "window", "propFace"];
@@ -85,7 +90,8 @@ export function parseBuiltinIndex(raw: unknown, rev: number): BuiltinIndex {
     }
     clean.textures[id] = entry;
   }
-  for (const kind of ["images", "sounds"] as const) {
+  const readers = { images: readBuiltinImage, sounds: readBuiltinSound, actors: readBuiltinActor, props: readBuiltinProp };
+  for (const kind of Object.keys(readers) as (keyof typeof readers)[]) {
     if (index[kind] === undefined) continue;
     const entries = record(index[kind]);
     if (!entries) throw new Error(`Invalid built-in ${kind} index.`);
@@ -93,7 +99,7 @@ export function parseBuiltinIndex(raw: unknown, rev: number): BuiltinIndex {
       const row = record(value);
       const entry = isAssetId(id) && row && revision(row.rev) && row.rev <= rev &&
         typeof row.publishedAt === "string" && Number.isFinite(time(row.publishedAt)) &&
-        (kind === "images" ? readBuiltinImage : readBuiltinSound)(id, value, { rev: row.rev, publishedAt: row.publishedAt });
+        readers[kind](id, value, { rev: row.rev, publishedAt: row.publishedAt });
       if (!entry || Object.hasOwn(restoredMedia ?? {}, builtinKey(kind, id))) throw new Error(`Invalid built-in ${kind} entry: ${id}.`);
       return [id, entry] as const;
     });

@@ -7,6 +7,9 @@ for (const kind of ["prism", "cross", "billboard"] as const) {
 }
 assert.deepEqual(propShadowAppearance({ kind: "panel", size: [0.8, 1, 0.01] }), { width: 1, depth: 0.25, opacity: DEFAULT_PROP_SHADOW });
 assert.equal(propShadowAppearance({ ...type, kind: "box" }), undefined);
+for (const kind of ["box", "views", "cabin"] as const) {
+  assert.deepEqual(propShadowAppearance({ ...type, kind, shadow: 0.8 }), { width: 1, depth: 0.5, opacity: 0.8 });
+}
 assert.equal(propShadowAppearance({ ...type, shadow: 0 }), undefined);
 assert.equal(propShadowStrength(-1), 0);
 assert.equal(propShadowStrength(2), 1);

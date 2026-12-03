@@ -1,3 +1,4 @@
+import { applyPropAppearance, propAppearanceTextureIds } from "../src/game/builtinPropAppearance";
 import { activeBuiltinOverlays, builtinImageRef } from "./stageBuiltinMedia";
 import { retiredFile, type AssetKind } from "../src/editor/assetDeletionLogic";
 import * as fs from "node:fs";
@@ -76,7 +77,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   for (const file of filesIn("public")) {
     const [, folder, name] = file.split("/");
     if (name === "index.json" || folder === "sw.js") continue;
-    if (folder === "builtin" && (name === "texture" || name === "image" || name === "sound")) continue;
+    if (folder === "builtin") continue;
     const kind = directories[folder] ?? flattened[folder] ?? "file";
     const id = directories[folder] || kind === "particle" ? name
       : flattened[folder] ? name.replace(/(?:\.(?:normal|depth|height|relief|surface|emissive))?\.[^.]+$/, "") : file;
@@ -144,10 +145,13 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   for (const [id, type] of Object.entries(builtin.PROP_TYPES)) {
     const edit = `src/props/${id}.json`;
     const files = fs.existsSync(full(edit)) ? [edit] : [];
-    const prop = { ...type, ...(files.length ? object(json(edit)) : {}) };
+    const repo = { ...type, ...(files.length ? object(json(edit)) : {}) };
+    const overlay = overlays.props[id];
+    const prop = overlay ? applyPropAppearance(repo, overlay.appearance) ?? repo : repo;
     const owner = sharedProps.has(id) || worlds.every(candidate => builtin.assetInWorld(id, candidate))
       ? undefined : builtin.assetWorld(id);
-    add({ kind: "prop", id, world: owner, prop, data: propExtras(prop) }, files, type);
+    const refs = overlay ? [...new Set([...propAppearanceTextureIds(repo), ...propAppearanceTextureIds(prop)])].map(id => texture(id)) : undefined;
+    add({ kind: "prop", id, world: owner, prop, refs, data: propExtras(prop) }, files, type);
   }
   for (const [id, sample] of Object.entries(builtin.SAMPLES)) {
     add({ kind: "sound", id, world: assets.get("sound:" + id)?.world }, [`public/sounds/${sample.file}`], sample);
@@ -291,6 +295,8 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
       textures: filter(builtinOverlays, "texture"),
       images: Object.fromEntries(Object.entries(overlays.images).filter(([id]) => closure.assets.has(assetKey(builtinImageRef(id, object(repoImages[id])))))),
       sounds: filter(overlays.sounds, "sound"),
+      props: filter(overlays.props, "prop"),
+      actors: filter(overlays.actors, "actor"),
     } } : {}),
     maps: { [world]: Object.fromEntries(Object.entries(object(revisions[world])).filter(([id]) => closure.maps.has(id))) },
     textures: keptTextures,

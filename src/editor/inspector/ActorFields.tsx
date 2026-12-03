@@ -3,7 +3,6 @@ import { ACTOR_TYPES } from "../../game/actors";
 import { useDialogueLibraries } from "../../game/dialogueCatalog";
 import { useShopIds } from "../../game/shopCatalog";
 import { useSharedImages } from "../../render/sharedImages";
-import { isSharedActorId } from "../../game/actorSheets";
 import { activeWorld, assetInWorld } from "../../game/worlds";
 import { storyNpcBindings } from "../../game/story/storySources";
 import { useStorySources } from "../../story/load";
@@ -120,7 +119,7 @@ return <>
                 )}
 </Section>
 <Section kind="actor" section="look">
-<KindChoice label={t("editorBar.npc")} value={p.actor.type} options={Object.entries(ACTOR_TYPES).filter(([id]) => assetInWorld(id)).map(([value, type]) => ({value,label:isSharedActorId(value) ? type.name : value}))} onChange={actor => p.onActorChange({actor})}/>
+<KindChoice label={t("editorBar.npc")} value={p.actor.type} options={Object.entries(ACTOR_TYPES).filter(([id]) => assetInWorld(id)).map(([value, type]) => ({value,label:type.name}))} onChange={actor => p.onActorChange({actor})}/>
 </Section>
 <TalkGroup {...p}/>
 <Section kind="actor" section="logic">

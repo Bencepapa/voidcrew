@@ -1,7 +1,7 @@
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { ACTOR_TYPES } from "../game/actors";
 import { useEffect, useMemo, useState } from "react";
-import { ACTOR_ROW_ROLES, sheetLayout, type ActorRowRole } from "../game/actorSheets";
+import { ACTOR_ROW_ROLES, ACTOR_VIEW_SECTORS, sheetLayout, type ActorRowRole } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
 import { ActorAlignment } from "./ActorAlignment";
 import { ChannelCards, useBlobUrl } from "./ChannelControls";
@@ -16,7 +16,6 @@ import { errorText, SignInPopover } from "./TexturePanel";
 
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 hover:bg-neutral-700 disabled:opacity-50";
 const field = "rounded-sm border border-neutral-700 bg-neutral-900 px-2 py-1";
-const sectors = ["front", "frontLeft", "left", "backLeft", "back", "backRight", "right", "frontRight"] as const;
 
 // the height slider's range (the sheet accepts 0.1..4; this is what's sensible to drag)
 const NPC_HEIGHT_MIN = 0.2;
@@ -225,7 +224,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
             const setView = (patch: Partial<typeof dir>) => change({
               directions: draft.directions.map((view, index) => index === i ? { ...view, ...patch } : view),
             });
-            const direction = t(`assetManager.npcSheet.direction.${sectors[i]}`);
+            const direction = t(`assetManager.npcSheet.direction.${ACTOR_VIEW_SECTORS[i]}`);
             return <div key={i} className="flex items-center gap-2">
               <label className="flex items-center gap-1">{direction}
                 <select className={field} value={dir.col} onChange={e => setView({ col: Number(e.target.value) })}>

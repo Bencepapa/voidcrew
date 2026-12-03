@@ -3,7 +3,7 @@ import { publishBuiltinAsset, type BuiltinPublication } from "../game/publishBui
 import { t } from "../i18n";
 import { publishToBuiltinIndex } from "./sharedBuiltinIndex";
 
-type Kind = "images" | "sounds";
+type Kind = Parameters<typeof builtinMediaBaseline>[0];
 
 export async function publishBuiltinMedia(
   kind: Kind, id: string, name: string, draft: BuiltinMediaDraft,

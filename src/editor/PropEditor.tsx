@@ -1,16 +1,21 @@
 import { SheetViewport } from "./SheetViewport";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { t, type Key } from "../i18n";
-import { PROP_TYPES, propEditable, type PropEdit, type PropFace, type PropPart, type PropType } from "../game/props";
+import { PROP_TYPES, type PropFace, type PropPart } from "../game/props";
 import { propEdit } from "./propEditState";
+import { propAppearance } from "../game/builtinPropAppearance";
+import { isTextureSetId, TEXTURE_SETS, textureFolder } from "../render/textureSets";
+import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
+import { builtinPropDraft, isBuiltinProp, newBuiltinPropDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
+import { errorText } from "./TexturePanel";
 
-// The prop box editor (dev tool, opened from the map editor's Prop panel):
+// The prop box editor, opened from the Asset Manager:
 // a views prop (see PropType "views") is a few boxes, each face of a box
 // cut out of the matching view - front, side or top - wherever the box
 // stands in it. This shows the three views with the boxes drawn over them
 // and lets you drag them (a box: move it; its edge: that side) or type
 // their numbers. The game rebuilds the props as you go and draws the boxes
-// over them; Save writes src/props/<name>.json.
+// over them as the local draft changes.
 //
 // The view images are public/textures/<views>_front|_side|_top/diffuse.png
 // (and depth.png): paint over them in GIMP, save, and both this panel and
@@ -92,132 +97,6 @@ const FACE_KEYS: Record<PropFace, Key> = {
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
 
-// what any prop saves: its size, relief and normal strength
-function commonEdit(type: PropType): PropEdit {
-  return {
-    size: type.size.map(round) as [number, number, number],
-    ...(type.relief !== undefined ? { relief: type.relief } : {}),
-    ...(type.normal !== undefined ? { normal: type.normal } : {}),
-  };
-}
-async function postEdit(name: string, edit: PropEdit): Promise<{ ok: boolean; text: string }> {
-  const res = await fetch(`${import.meta.env.BASE_URL}__voidcrew/prop?name=${name}`, { method: "POST", body: `${JSON.stringify(edit, null, 2)}\n` });
-  const body = await res.text();
-  return { ok: res.ok, text: res.ok ? t("editorShell.propEditor.saved", { path: body }) : t("editorShell.propEditor.saveFailed", { error: body }) };
-}
-const BTN = "px-2 py-0.5 bg-neutral-800 border border-neutral-600 hover:bg-neutral-700";
-function NumField({ value, onChange, step = 0.005 }: { value: number; onChange: (v: number) => void; step?: number }) {
-  return (
-    <input
-      type="number"
-      step={step}
-      value={value}
-      onChange={(e) => onChange(parseFloat(e.target.value))}
-      onKeyDown={(e) => e.stopPropagation()}
-      className="w-16 bg-neutral-800 border border-neutral-700 px-1 py-0.5 text-right"
-    />
-  );
-}
-// relief depth and normal strength (relative to the usual)
-function LookFields({ type, changed }: { type: PropType; changed: () => void }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="text-neutral-400" title={t("editorShell.propEditor.reliefHint")}>{t("editorShell.propEditor.relief")}</span>
-      <NumField
-        value={type.relief ?? 1}
-        step={0.1}
-        onChange={(v) => {
-          if (!Number.isFinite(v) || v < 0) return;
-          type.relief = v === 1 ? undefined : v;
-          changed();
-        }}
-      />
-      <span className="text-neutral-400" title={t("editorShell.propEditor.normalHint")}>{t("editorShell.propEditor.normal")}</span>
-      <NumField
-        value={type.normal ?? 1}
-        step={0.1}
-        onChange={(v) => {
-          if (!Number.isFinite(v) || v < 0) return;
-          type.normal = v === 1 ? undefined : v;
-          changed();
-        }}
-      />
-    </span>
-  );
-}
-const EDITABLE = Object.entries(PROP_TYPES)
-  .filter(([, t]) => propEditable(t))
-  .map(([n]) => n);
-function PropSelect({ name }: { name: string }) {
-  return (
-    <select value={name} onChange={(e) => propEdit.set({ name: e.target.value, part: 0 })} className="bg-neutral-800 border border-neutral-700 px-1 py-0.5">
-      {EDITABLE.map((n) => (
-        <option key={n} value={n}>
-          {n} ({PROP_TYPES[n].kind})
-        </option>
-      ))}
-    </select>
-  );
-}
-
-// A prop without boxes (a crate, a cutout, crossed cutouts, a cabin): only
-// its size and look
-function PlainPropPanel({ name, type }: { name: string; type: PropType }) {
-  const [, setTick] = useState(0);
-  const [status, setStatus] = useState("");
-  const changed = () => {
-    setTick((t) => t + 1);
-    propEdit.changed();
-  };
-  const what: Record<string, Key> = {
-    box: "editorShell.propEditor.box",
-    panel: "editorShell.propEditor.panel",
-    cross: "editorShell.propEditor.cross",
-    cabin: "editorShell.propEditor.cabin",
-  };
-  return (
-    <div
-      className="absolute top-2 left-2 z-40 w-[560px] bg-neutral-950/92 border border-neutral-700 rounded-sm p-2 text-[11px] text-neutral-200 font-mono"
-      onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-amber-200">{t("editorBar.prop")}</span>
-        <PropSelect name={name} />
-        <button type="button" className={BTN} onClick={async () => setStatus((await postEdit(name, commonEdit(type))).text)}>
-          {t("editorShell.save")}
-        </button>
-        <button type="button" className={`ml-auto ${BTN}`} onClick={() => propEdit.set({ name: null })}>
-          ✕
-        </button>
-      </div>
-      <div className="text-neutral-500 mb-2">{what[type.kind] ? t(what[type.kind]) : type.kind}</div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-neutral-400">{t("editorShell.propEditor.size")}</span>
-        {([0, 1, 2] as const).map((axis) => (
-          <span key={axis}>
-            {"xyz"[axis]}{" "}
-            <NumField
-              value={type.size[axis]}
-              onChange={(v) => {
-                if (!Number.isFinite(v) || v <= 0) return;
-                type.size[axis] = v;
-                changed();
-              }}
-            />
-          </span>
-        ))}
-        <LookFields type={type} changed={changed} />
-        <span className="text-neutral-400">{status}</span>
-      </div>
-    </div>
-  );
-}
-const roundBox = (b: { min: number[]; max: number[] }) => ({
-  min: b.min.map(round) as [number, number, number],
-  max: b.max.map(round) as [number, number, number],
-});
-
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -242,27 +121,28 @@ type Drag = {
 
 export function PropEditor() {
   const state = useSyncExternalStore(propEdit.subscribe, propEdit.get);
+  useBuiltinDefinitions();
   const name = state.name;
   const type = name ? PROP_TYPES[name] : undefined;
   const [images, setImages] = useState<Partial<Record<ViewName, HTMLImageElement | null>>>({});
   const [showDepth, setShowDepth] = useState(false);
   const [status, setStatus] = useState("");
-  const [saved, setSaved] = useState(true);
+  const [busy, setBusy] = useState(false);
   const canvases = useRef<Partial<Record<ViewName, HTMLCanvasElement | null>>>({});
   const drag = useRef<Drag | null>(null);
-  // re-render on edits made in place
-  const [, setTick] = useState(0);
-
-  const views = type?.kind === "views" ? type : null;
+  const views = useMemo(() => type?.kind === "views" ? structuredClone(type) : null, [type]);
+  const prefix = views?.views;
+  const draft = name ? builtinPropDraft(name) : undefined;
 
   const load = useCallback(async () => {
-    if (!views) return;
-    const bust = `?t=${Date.now()}`;
-    const entries = await Promise.all(
-      VIEWS.map(async (v) => [v, await loadImage(`${import.meta.env.BASE_URL}textures/${views.views}_${v}/${showDepth ? "depth" : "diffuse"}.png${bust}`)] as const),
-    );
+    if (!prefix) return;
+    const entries = await Promise.all(VIEWS.map(async view => {
+      const id = prefix + "_" + view;
+      const paths = isTextureSetId(id) ? TEXTURE_SETS[id] : textureFolder(id);
+      return [view, await loadImage(showDepth ? paths.depth : paths.diffuse)] as const;
+    }));
     setImages(Object.fromEntries(entries));
-  }, [views, showDepth]);
+  }, [prefix, showDepth]);
 
   useEffect(() => {
     load();
@@ -277,11 +157,13 @@ export function PropEditor() {
     return () => hot.off("voidcrew:texture-changed", onChange);
   }, [load]);
 
-  const changed = useCallback(() => {
-    setSaved(false);
-    setTick((t) => t + 1);
-    propEdit.changed();
-  }, []);
+  const changed = () => {
+    if (!name || !views || busy || draft?.restore) return;
+    const current = builtinPropDraft(name) ?? newBuiltinPropDraft(name);
+    setStatus("");
+    void saveBuiltinDefinitionDraft({ ...current, appearance: structuredClone(propAppearance(views)) }, true)
+      .then(() => propEdit.changed()).catch(error => setStatus(errorText(error)));
+  };
 
   // ---- drawing ----
   const draw = useCallback(() => {
@@ -379,7 +261,7 @@ export function PropEditor() {
   };
 
   const onDown = (view: ViewName, e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!views) return;
+    if (!views || busy || draft?.restore) return;
     const frame = viewFrames(views)[view];
     const p = at(view, e);
     const grabU = EDGE_GRAB / p.iw;
@@ -420,7 +302,7 @@ export function PropEditor() {
   const onMove = (view: ViewName, e: React.PointerEvent<HTMLCanvasElement>) => {
     const d = drag.current;
     const canvas = canvases.current[view];
-    if (!views || !canvas) return;
+    if (!views || !canvas || busy || draft?.restore) return;
     const p = at(view, e);
     if (!d || d.view !== view) {
       canvas.style.cursor = "crosshair";
@@ -459,17 +341,11 @@ export function PropEditor() {
   };
 
   // ---- fields ----
-  if (!name || !type || !propEditable(type)) return null;
-  if (!views) return <PlainPropPanel key={name} name={name} type={type} />;
+  if (!name || !views || !isBuiltinProp(name)) return null;
 
   const setPart = (i: number, key: "min" | "max", axis: Axis, value: number) => {
     if (!Number.isFinite(value)) return;
     views.parts[i][key][axis] = value;
-    changed();
-  };
-  const setSize = (axis: Axis, value: number) => {
-    if (!Number.isFinite(value) || value <= 0) return;
-    views.size[axis] = value;
     changed();
   };
   const fitPx = () => {
@@ -493,25 +369,6 @@ export function PropEditor() {
     propEdit.set({ part: Math.max(0, state.part - 1) });
     changed();
   };
-  const save = async () => {
-    const edit: PropEdit = {
-      ...commonEdit(views),
-      parts: views.parts.map((p) => ({
-        ...roundBox(p),
-        ...(p.shape === "cylinder" ? { shape: p.shape } : {}),
-        ...(p.src
-          ? { src: Object.fromEntries(Object.entries(p.src).map(([v, b]) => [v, roundBox(b!)])) as PropPart["src"] }
-          : {}),
-        ...(p.off?.length ? { off: p.off } : {}),
-      })),
-      ...(views.px ? { px: views.px } : {}),
-      ...(views.elevation ? { elevation: views.elevation } : {}),
-    };
-    const result = await postEdit(name, edit);
-    setStatus(result.text);
-    if (result.ok) setSaved(true);
-  };
-
   const num = (value: number, onChange: (v: number) => void, step = 0.005) => (
     <input
       type="number"
@@ -532,7 +389,7 @@ export function PropEditor() {
     >
       <div className="flex items-center gap-2 mb-2">
         <span className="text-amber-200">{t("editorShell.propEditor.propBoxes")}</span>
-        <PropSelect name={name} />
+        <span>{views.name ?? name}</span>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={showDepth} onChange={(e) => setShowDepth(e.target.checked)} />
           {t("editorShell.propEditor.depth")}
@@ -540,17 +397,12 @@ export function PropEditor() {
         <button type="button" className="px-2 py-0.5 bg-neutral-800 border border-neutral-600 hover:bg-neutral-700" onClick={load}>
           {t("editorShell.propEditor.reloadImages")}
         </button>
-        <button
-          type="button"
-          className={`px-2 py-0.5 border ${saved ? "bg-neutral-800 border-neutral-600" : "bg-amber-700 border-amber-500"} hover:bg-neutral-700`}
-          onClick={save}
-        >
-          {t("editorShell.save")}
-        </button>
         <button type="button" className="ml-auto px-2 py-0.5 bg-neutral-800 border border-neutral-600 hover:bg-neutral-700" onClick={() => propEdit.set({ name: null })}>
           ✕
         </button>
       </div>
+      <BuiltinDefinitionActions kind="props" id={name} name={views.name ?? name} onBusy={setBusy}/>
+      <fieldset disabled={busy || draft?.restore}>
       <div className="text-neutral-500 mb-2">
         {t("editorShell.propEditor.dragHint", { views: views.views })}
       </div>
@@ -591,20 +443,17 @@ export function PropEditor() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="text-neutral-400">{t("editorShell.propEditor.size")}</span>
-        x {num(views.size[0], (v) => setSize(0, v))} y {num(views.size[1], (v) => setSize(1, v))} z {num(views.size[2], (v) => setSize(2, v))}
-        <span className="text-neutral-400 ml-2">{t("editorShell.propEditor.elevation")}</span>
-        {num(views.elevation ?? 0, (v) => {
-          views.elevation = v || undefined;
-          changed();
-        })}
-        <LookFields type={views} changed={changed} />
-      </div>
-      <div className="flex flex-wrap items-center gap-2 mb-2">
         <span className="text-neutral-400">px</span>
         {views.px ? (
           <span>
-            front {views.px.front.join("×")} · side {views.px.side.join("×")} · top {views.px.top.join("×")}
+            {VIEWS.map(view => <span key={view} className="mr-2">
+              {t(({ front: "editorShell.propEditor.frontView", side: "editorShell.propEditor.sideView", top: "editorShell.propEditor.topView" } as const)[view])}{" "}
+              {([0, 1] as const).map(axis => <span key={axis}>{num(views.px![view][axis], value => {
+                if (!Number.isSafeInteger(value) || value <= 0) return;
+                views.px![view][axis] = value;
+                changed();
+              }, 1)}{" "}</span>)}
+            </span>)}
           </span>
         ) : (
           <span className="text-neutral-500">{t("editorShell.propEditor.noPx")}</span>
@@ -708,6 +557,7 @@ export function PropEditor() {
         </button>
         <span className="text-neutral-400">{status}</span>
       </div>
+      </fieldset>
     </div>
   );
 }

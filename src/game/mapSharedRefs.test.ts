@@ -49,6 +49,8 @@ assert.ok(!refs.textures.has("wood") && !refs.textures.has("stone"), "built-in s
 const plain = { width: 1, height: 1, props: [{ prop: "crate1", cell: { x: 0, y: 0 }, at: "center" }] } as unknown as GameMap;
 refs = mapSharedRefs(plain, { propTextures: () => [], doorTextures: () => [] });
 assert.equal(refs.textures.size + refs.images.size + refs.props.size + refs.doors.size + refs.actors.size, 0);
+refs = mapSharedRefs(plain, { propTextures: id => id === "crate1" ? [tex(7)] : [], doorTextures: () => [] });
+assert.deepEqual([...refs.textures], [tex(7)], "a built-in prop can use a shared texture through an appearance override");
 
 // the map's sky: a shared sky id is an image to load (a built-in name, like "night" above, is not)
 const sky = `fantasy_sky_${u(30)}`;

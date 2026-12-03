@@ -11,6 +11,7 @@ import { isTextureSetId, TEXTURE_SETS, textureFolder } from "../render/textureSe
 import { propOwnTextureId } from "./channelEditor";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { loadDefinitions, publishDefinition } from "./sharedDefinitions";
+import { definitionRevisionOf, mergeDefinitionHeads, withDefinitionHead, type DefinitionHead } from "./sharedDefinitionRevisions";
 import { textureStatus } from "./textureLibrary";
 import { loadSharedTexturesById, patchSharedTexture, publishTextureRevision } from "./sharedTextures";
 import { discardDraft, draftById, draftsReady, isPropTexture, newDraft } from "./textureDrafts";
@@ -68,7 +69,8 @@ let drafts = readDrafts();
 const listeners = new Set<() => void>();
 const registryListeners = new Set<(ids: ReadonlySet<string>) => void>();
 let catalogueVersion = 0;
-const installed = new Map<WorldId, Map<string, EditableProp>>();
+const installed = new Map<WorldId, Map<string, DefinitionHead<EditableProp>>>();
+const knownRevision = (world: WorldId) => (id: string) => installed.get(world)?.get(id)?.rev ?? 0;
 const loads = new Map<WorldId, number>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -103,7 +105,7 @@ export const propTextureId = propOwnTextureId;
 
 export function reviseSharedProp(id: string) {
   const world = assetWorld(id);
-  const definition = installed.get(world)?.get(id);
+  const definition = installed.get(world)?.get(id)?.definition;
   if (definition && !drafts.some(draft => draft.id === id)) savePropDraft({ id, world, definition });
 }
 
@@ -147,7 +149,7 @@ export function onSharedPropsChanged(listener: (ids: ReadonlySet<string>) => voi
   return () => { registryListeners.delete(listener); };
 }
 
-function install(world: WorldId, next: Map<string, EditableProp>) {
+function install(world: WorldId, next: Map<string, DefinitionHead<EditableProp>>) {
   next = new Map([...next].filter(([id]) => !assetIsRetired({ kind: "prop", world, id })));
   const before = installed.get(world) ?? new Map();
   const changed = new Set<string>();
@@ -156,16 +158,20 @@ function install(world: WorldId, next: Map<string, EditableProp>) {
     delete PROP_TYPES[id];
     changed.add(id);
   }
-  for (const [id, definition] of next) {
-    if (JSON.stringify(before.get(id)) === JSON.stringify(definition)) continue;
-    PROP_TYPES[id] = definition;
+  for (const [id, head] of next) {
+    if (before.get(id) === head) continue;
+    PROP_TYPES[id] = head.definition;
     changed.add(id);
   }
   installed.set(world, next);
+  notifyPropsChanged(changed);
+}
+
+export function notifyPropsChanged(changed: ReadonlySet<string>, quiet = false) {
   if (!changed.size) return;
   catalogueVersion++;
   for (const listener of listeners) listener();
-  for (const listener of registryListeners) listener(changed);
+  if (!quiet) for (const listener of registryListeners) listener(changed);
 }
 
 const usable = (raw: unknown) => {
@@ -174,10 +180,12 @@ const usable = (raw: unknown) => {
 };
 
 // The props `npm run pull:shared` put into the release; the store's newer ones replace them by id.
+const readSharedProp = withDefinitionHead(usable);
+
 function bundledProps(world: WorldId) {
-  const rows = Object.entries(bundledDefinitions.prop).flatMap(([id, { definition }]) => {
+  const rows = Object.entries(bundledDefinitions.prop).flatMap(([id, { definition, rev }]) => {
     const prop = definitionIdOk(world, "prop", id) ? usable(definition) : undefined;
-    return prop ? [[id, prop] as const] : [];
+    return prop ? [[id, { definition: prop, rev }] as const] : [];
   });
   return new Map(rows);
 }
@@ -193,18 +201,18 @@ export async function loadSharedProps(world: WorldId, init?: RequestInit) {
   if (!sharedConfigured) return;
   const version = (loads.get(world) ?? 0) + 1;
   loads.set(world, version);
-  const definitions = await loadDefinitions(world, "prop", usable, init);
+  const definitions = await loadDefinitions(world, "prop", readSharedProp, init, undefined, knownRevision(world));
   if (init?.signal?.aborted || loads.get(world) !== version) return;
-  install(world, new Map([...bundledProps(world), ...definitions]));
+  install(world, mergeDefinitionHeads(installed.get(world), definitions));
 }
 
 // Just these props (asset ids of one world), by their own folders: what a map references, for a guest.
 // Adds to what is installed; the other props of the store stay unknown.
 export async function loadSharedPropsById(world: WorldId, ids: ReadonlySet<string>, init?: RequestInit) {
   if (!sharedConfigured || !ids.size) return;
-  const definitions = await loadDefinitions(world, "prop", usable, init, ids);
+  const definitions = await loadDefinitions(world, "prop", readSharedProp, init, ids, knownRevision(world));
   if (init?.signal?.aborted) return;
-  install(world, new Map([...(installed.get(world) ?? bundledProps(world)), ...definitions]));
+  install(world, mergeDefinitionHeads(installed.get(world), definitions));
 }
 
 subscribeAssetRetirements(() => {
@@ -236,10 +244,9 @@ export async function publishProp(draft: PropDraft) {
   } else if (!propTextures(draft.world).has(definition.texture)) {
     throw new Error(t("assetManager.propDraft.needTexture"));
   }
-  await publishDefinition(draft.world, "prop", draft.id, definition);
+  const base = await publishDefinition(draft.world, "prop", draft.id, definition);
   loads.set(draft.world, (loads.get(draft.world) ?? 0) + 1);
-  const next = new Map(installed.get(draft.world));
-  next.set(draft.id, definition);
-  install(draft.world, next);
+  install(draft.world, mergeDefinitionHeads(installed.get(draft.world),
+    new Map([[draft.id, { definition, rev: definitionRevisionOf(base) }]])));
   await discardPropDraft(draft.id);
 }

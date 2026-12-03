@@ -3,6 +3,8 @@
 // cell's shift in sheet pixels, right and down, so the figure stands steady
 // through its walk cycle and turns.
 
+import type { ActorType } from "../game/actors";
+
 export interface ActorOffsets {
   // a sheet cell's size in pixels
   cell: [number, number];
@@ -14,6 +16,9 @@ export interface ActorOffsets {
 
 const files = import.meta.glob<ActorOffsets>("../actors/*.json", { eager: true, import: "default" });
 const shared = new Map<string, ActorOffsets>();
+const perType = new WeakMap<ActorType, ActorOffsets>();
+export const setActorTypeOffsets = (type: ActorType, offsets: ActorOffsets) => perType.set(type, offsets);
+export const actorTypeOffsets = (type: ActorType) => perType.get(type) ?? actorOffsets(type.sheet);
 
 export function setSharedActorOffsets(sheet: string, offsets: ActorOffsets) {
   shared.set(sheet, offsets);

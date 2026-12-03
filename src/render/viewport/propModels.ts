@@ -25,7 +25,7 @@ import type { WallKit } from "./walls";
 
 export function createPropModels(deps: {
   primarySet: TextureSetId;
-  sharedPropKitFor: (id: string) => WallKit;
+  sharedPropKitFor: (id: string, normal?: number) => WallKit;
   roofKitFor: (id: string) => WallKit;
   settingsRef: { current: ViewportSettings };
   wallHeight: number;
@@ -117,7 +117,7 @@ export function createPropModels(deps: {
     const [length, height, depth] = type.size;
     if (type.kind === "puddle") return deps.buildPuddle(length, depth);
     // (its texture sets take its own normal strength)
-    const propKitFor = (setId: string, kit = sharedPropKitFor(setId)) => {
+    const propKitFor = (setId: string, kit = sharedPropKitFor(setId, type.normal)) => {
       kit.normal = type.normal;
       const normal = settingsRef.current.normalStrength * (kit.normal ?? 1);
       kit.wallMat.normalScale.set(normal, normal);
@@ -148,19 +148,28 @@ export function createPropModels(deps: {
       template.add(mesh);
     };
 
+    const finishRaisedBox = () => {
+      const lift = (type.elevation ?? 0) * wallHeight;
+      for (const child of template.children) child.position.y += lift;
+      shadows.add(template, type);
+      return template;
+    };
+
     if (type.kind === "box") {
       const sideKit = propKitFor(type.side);
       const topKit = propKitFor(type.top);
       const h = height * wallHeight;
-      const side = await buildPropRelief(sideKit, { width: length, height: h, flushEdges: false, depth: relief, coarse: PROP_COARSE });
+      const buildSide = (width: number) => buildPropRelief(sideKit, { width, height: h, flushEdges: false, depth: relief, coarse: PROP_COARSE });
+      const side = await buildSide(length);
+      const end = length === depth ? side : await buildSide(depth);
       const top = await buildPropRelief(topKit, { width: length, height: depth, flushEdges: false, depth: relief, coarse: PROP_COARSE });
-      if (!side || !top) return null;
+      if (!side || !end || !top) return null;
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2;
-        face(side.geometry, sideKit, [(Math.sin(a) * length) / 2, h / 2, (Math.cos(a) * depth) / 2], [0, a]);
+        face((i % 2 === 0 ? side : end).geometry, sideKit, [(Math.sin(a) * length) / 2, h / 2, (Math.cos(a) * depth) / 2], [0, a]);
       }
       face(top.geometry, topKit, [0, h, 0], [-Math.PI / 2, 0]);
-      return template;
+      return finishRaisedBox();
     }
 
     if (type.kind === "billboard" || (alphaBlend && (type.kind === "panel" || type.kind === "cross"))) {
@@ -282,7 +291,7 @@ export function createPropModels(deps: {
       const glass = new THREE.Mesh(glassGeo, cabinGlass);
       glass.position.set(0, h / 2, depth / 2 - 0.012);
       template.add(glass);
-      return template;
+      return finishRaisedBox();
     }
 
     if (type.kind === "roof") {
@@ -398,6 +407,7 @@ export function createPropModels(deps: {
       );
       if (!covered) face(t.geometry, top, [cx, y1 * wallHeight + lift, cz], [-Math.PI / 2, 0]);
     }
+    shadows.add(template, type);
     return template;
 
     // A round part: an upright cylinder (elliptic, filling its box) with

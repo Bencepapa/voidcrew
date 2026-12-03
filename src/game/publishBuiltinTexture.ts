@@ -49,7 +49,7 @@ export async function publishBuiltinAsset(
           paths[role] = path;
         }
       }
-      if (!paths[kind === "sounds" ? "sound" : "diffuse"]) throw new Error("Missing built-in asset file.");
+      if (kind !== "props" && !paths[kind === "sounds" ? "sound" : "diffuse"]) throw new Error("Missing built-in asset file.");
       entry = { ...draft.fields, rev, publishedAt: timestamp(), files: paths };
     }
     const next = mergeBuiltinIndex(index, id, entry, kind);

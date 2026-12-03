@@ -1,3 +1,4 @@
+export const ACTOR_VIEW_SECTORS = ["front", "frontLeft", "left", "backLeft", "back", "backRight", "right", "frontRight"] as const;
 export const ACTOR_ROW_ROLES = ["unused", "idle", "walk", "attack", "hit", "die", "wreck"] as const;
 export type ActorRowRole = typeof ACTOR_ROW_ROLES[number];
 

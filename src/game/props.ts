@@ -33,7 +33,7 @@ export type PropFace = "front" | "back" | "right" | "left" | "top";
 export type PropType = {
   name?: string;
   elevation?: number;
-  // Floor contact shadow strength (0–1) for prisms, panels, crosses and billboards.
+  // Floor contact shadow strength (0–1).
   shadow?: number;
   // extent (cells; height in wall heights): x length, y height, z depth
   size: [number, number, number];
@@ -143,6 +143,7 @@ export type PropType = {
       // walkable (its center in front of it).
       kind: "chamfer";
       cut: number;
+      texture?: string;
     }
   | {
       // a roof piece filling its cell, for building houses on raised ground
@@ -169,6 +170,7 @@ export type PropType = {
       // PropSpec.texture) and its neighbours; `size` is only a nominal one.
       kind: "fence";
       form: FenceForm;
+      texture?: string;
     }
   | {
       // a lever, button, pressure plate, trap cell or wall trap (see operables.ts): drawn from plain boxes in
@@ -358,10 +360,8 @@ export const PROP_TYPES: Record<string, PropType> = {
   puddle_prop: { kind: "puddle", size: [0.92, 0, 0.64] },
 };
 
-// The prop editor's saves (see src/editor/PropEditor.tsx): src/props/<name>.json
-// holds a prop's size, relief and normal strength - and a views prop's view
-// sizes, elevation and boxes - over the ones above, which are only its
-// first draft.
+// Repo appearance for a prop can include src/props/<name>.json. These edits
+// supply size, relief, normals and the view settings and boxes for views props.
 export interface PropEdit {
   size: [number, number, number];
   relief?: number;

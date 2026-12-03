@@ -3,9 +3,10 @@ import { t } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
 import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle } from "./parts";
 
-import { PROP_TYPES, propEditable } from "../../game/props";
+import { PROP_TYPES } from "../../game/props";
 import { PUDDLE_PROP, PUDDLE_RIPPLE, readPuddleRipple } from "../../game/puddle";
-import { propEdit } from "../propEditState";
+import { openAssetManager } from "../AssetManager";
+import { isBuiltinProp } from "../builtinDefinitionState";
 import { PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_MIN } from "../propElevation";
 import { useTextureVersion } from "../textureLibrary";
 import { useSharedPropVersion } from "../sharedProps";
@@ -46,7 +47,7 @@ return <>
 </div>
 </div>}
 {p.prop.fence ? <FencePieceFields {...p}/> : <>
-<KindChoice label={t("editorBar.prop")} value={p.prop.name} options={Object.keys(PROP_TYPES).filter(id => assetInWorld(id) && PROP_TYPES[id].kind !== "fence").map(value => ({value,label:value === PUDDLE_PROP ? t("assetTree.name.puddle_prop") : PROP_TYPES[value].name ?? value}))} onChange={prop => p.onPropChange({prop})}/>
+<KindChoice label={t("editorBar.prop")} value={p.prop.name} options={Object.keys(PROP_TYPES).filter(id => assetInWorld(id) && PROP_TYPES[id].kind !== "fence").map(value => ({value,label:PROP_TYPES[value].name ?? (value === PUDDLE_PROP ? t("assetTree.name.puddle_prop") : value)}))} onChange={prop => p.onPropChange({prop})}/>
 {supportsPropAlpha(PROP_TYPES[p.prop.name]?.kind) && <SurfaceAlphaFields value={p.prop} onChange={p.onPropChange} />}
 {p.prop.name === PUDDLE_PROP && (["speed", "amplitude", "density"] as const).map(key => {
   const { min, max } = PUDDLE_RIPPLE[key];
@@ -72,11 +73,11 @@ return <>
 {linkFields(p.prop.links, p.linkIds, p.onPropChange)}
 </Section>
 <Section kind="prop" section="advanced">
-{propEditable(PROP_TYPES[p.prop.name]) && (
+{isBuiltinProp(p.prop.name) && (
                   <button
                     type="button"
                     className={`${BUTTON} ${idle}`}
-                    onClick={() => propEdit.set({ name: p.prop!.name, part: 0 })}
+                    onClick={() => openAssetManager("prop", p.prop!.name)}
                     title={t("editorBar.editItsTypeSizeReliefNormalStrength")}
                   >{t("editorBar.editType")}</button>
                 )}

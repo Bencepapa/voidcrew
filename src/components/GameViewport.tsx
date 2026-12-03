@@ -896,11 +896,12 @@ export function GameViewport({
     };
     // prop side/top kits by texture set, created on demand
     const propKits = new Map<string, WallKit>();
-    const sharedPropKitFor = (setId: string, paths?: TextureSetFiles) => {
-      let kit = propKits.get(setId);
+    const sharedPropKitFor = (setId: string, paths?: TextureSetFiles, normal?: number) => {
+      const key = normal === undefined ? setId : `prop:${setId}:${normal}`;
+      let kit = propKits.get(key);
       if (!kit) {
         kit = createWallKit(setId, false, false, paths);
-        propKits.set(setId, kit);
+        propKits.set(key, kit);
       }
       return kit;
     };
@@ -1220,7 +1221,7 @@ export function GameViewport({
     // the doors, by door cell key (the editor's selection)
     const doorGroups = new Map<string, THREE.Object3D>();
     const propModels = createPropModels({
-      primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPuddle: puddles.build,
+      primarySet, sharedPropKitFor: (id, normal) => sharedPropKitFor(id, undefined, normal), roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPuddle: puddles.build,
       buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture,
       busted, markSprite, propKits, createWallKit, cabinGlass, cavity,
     });

@@ -57,6 +57,8 @@ export async function pullBuiltinAssets(
   snapshot.textures = await sync("textures", index.textures, previous.textures);
   if (index.images || previous.images) snapshot.images = await sync("images", index.images, previous.images);
   if (index.sounds || previous.sounds) snapshot.sounds = await sync("sounds", index.sounds, previous.sounds);
+  if (index.props || previous.props) snapshot.props = await sync("props", index.props, previous.props);
+  if (index.actors || previous.actors) snapshot.actors = await sync("actors", index.actors, previous.actors);
   return snapshot;
 }
 
@@ -66,7 +68,7 @@ export async function removeObsoleteBuiltinFiles(root: string, previous: Builtin
   const paths = (snapshot: BuiltinSnapshot) => new Set(BUILTIN_KINDS.flatMap(kind => Object.values(snapshot[kind] ?? {}).flatMap(entry => Object.values(entry.files))));
   const kept = paths(next);
   for (const file of paths(previous)) {
-    if (!kept.has(file) && /^builtin\/(?:texture|image|sound)\/[a-z0-9][a-z0-9_-]*\/r[1-9]\d*\/[a-z]+-[0-9a-f]{64}\.(?:png|mp3|wav|ogg)$/.test(file)) {
+    if (!kept.has(file) && /^builtin\/(?:texture|image|sound|actor)\/[a-z0-9][a-z0-9_-]*\/r[1-9]\d*\/[a-z]+-[0-9a-f]{64}\.(?:png|mp3|wav|ogg)$/.test(file)) {
       await rm(join(root, "public", file), { force: true });
     }
   }

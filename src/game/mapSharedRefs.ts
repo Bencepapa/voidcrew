@@ -20,7 +20,7 @@ export interface SharedRefs {
 
 export interface RefLookups {
   /** The textures a loaded prop definition wears. */
-  propTextures: (propId: string) => readonly (string | undefined)[];
+  propTextures: (propId: string, override?: string) => readonly (string | undefined)[];
   /** The leaf and frame textures of a loaded door type. */
   doorTextures: (typeId: string) => readonly (string | undefined)[];
   /** A texture's tuning (a floor texture's footstep override rides in it). */
@@ -67,10 +67,10 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
   footstep(deckFloor || "floor1");
 
   for (const spec of map.props ?? []) {
-    if (PROP.test(spec.prop)) {
-      refs.props.add(spec.prop);
-      for (const id of lookups.propTextures(spec.prop)) texture(id);
-    }
+    if (PROP.test(spec.prop)) refs.props.add(spec.prop);
+    for (const id of lookups.propTextures(spec.prop, spec.texture)) texture(id);
+    texture(spec.fence?.top);
+    texture(spec.fence?.deco?.texture);
     texture(spec.texture);
     for (const loot of spec.loot ?? []) image(loot.item);
     interaction(spec.interaction);
