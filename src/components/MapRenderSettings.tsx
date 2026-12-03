@@ -1,3 +1,6 @@
+import { BrickWall, CloudSun, Gamepad2, Grid2x2, Palette, Sun, type LucideIcon } from "lucide-react";
+import { toned, type Tone } from "../editor/groupTones";
+import { GroupSummary } from "../editor/inspector/parts";
 import { useState, type ReactNode } from "react";
 import type { ViewportSettings, WallProfileId } from "./GameViewport";
 import { t, formatNumber, type Key } from "../i18n";
@@ -283,6 +286,11 @@ export function MapRenderSettings({
   );
 }
 
+const GROUP_LOOK: Record<string, [Tone, LucideIcon]> = {
+  walls: ["olive", BrickWall], floors: ["green", Grid2x2], material: ["purple", Palette], light: ["gold", Sun],
+  skyLight: ["cyan", CloudSun], gameplay: ["teal", Gamepad2],
+};
+
 function Group({ id, title, children }: { id: string; title: Key; children: ReactNode }) {
   const key = "voidcrew-inspector:mapRender:" + id;
   const [open, setOpen] = useState(() => {
@@ -305,12 +313,11 @@ function Group({ id, title, children }: { id: string; title: Key; children: Reac
           /* storage unavailable */
         }
       }}
-      className="border-t border-neutral-700"
+      {...toned(GROUP_LOOK[id]?.[0] ?? "purple")}
+      className="mx-1 mt-1 overflow-hidden"
     >
-      <summary className="cursor-pointer select-none px-2 py-2 text-neutral-200 hover:bg-neutral-800">
-        {t(title)}
-      </summary>
-      <div className="flex min-w-0 flex-col gap-2 px-2 pb-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-1 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:flex-1 [&_select]:bg-neutral-800 [&_select]:border [&_select]:border-neutral-700">{children}</div>
+      <GroupSummary icon={GROUP_LOOK[id]?.[1] ?? Palette}>{t(title)}</GroupSummary>
+      <div className="flex min-w-0 flex-col gap-2 px-2 pt-2 pb-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-1 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:flex-1 [&_select]:bg-neutral-800 [&_select]:border [&_select]:border-neutral-700">{children}</div>
     </details>
   );
 }

@@ -271,6 +271,7 @@ export const assetManagerEn = {
   "assetManager.loginTitle": "Sign in to publish",
   "assetManager.notConfigured": "The shared store isn't configured in this build, so nothing can be published.",
   "assetManager.publishing": "Publishing {name}...",
+  "assetManager.publishTextures": "Publish textures ({n})",
   "assetManager.publishedN": "Published {n}, skipped {skipped}.",
   "assetManager.conflict": "\"{name}\" has a newer published revision (r{theirs}) than the one you started from (r{mine}). Publish your version on top of it, replacing theirs in the game? (The old revision stays in storage.)",
   "assetManager.draftSaveError": "Could not save the draft: {error}",

@@ -271,6 +271,7 @@ export const assetManagerHu = {
   "assetManager.loginTitle": "Jelentkezz be a közzétételhez",
   "assetManager.notConfigured": "Ebben a buildben nincs beállítva a megosztott tár, így nem lehet közzétenni.",
   "assetManager.publishing": "Közzététel: {name}...",
+  "assetManager.publishTextures": "Textúrák közzététele ({n})",
   "assetManager.publishedN": "Közzétéve: {n}, kihagyva: {skipped}.",
   "assetManager.conflict": "A(z) \"{name}\" textúrának újabb közzétett változata van (r{theirs}), mint amiből indultál (r{mine}). Közzéteszed a tiédet fölé, és a játékban az övét váltja? (A régi változat a tárban marad.)",
   "assetManager.draftSaveError": "A piszkozat mentése nem sikerült: {error}",

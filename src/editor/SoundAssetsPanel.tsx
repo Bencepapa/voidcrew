@@ -1,3 +1,4 @@
+import { PublishSlot } from "./publishSlot";
 import { builtinMediaBaseline } from "../game/builtinMediaState";
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
 import { publishBuiltinSound, reviseBuiltinSound } from "./builtinSoundDraft";
@@ -209,7 +210,7 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, onNo
         <label className="grid gap-1">{t("sound.assets.defaultRate")} · {draft.rate.toLocaleString()}×
           <input type="range" min={0.5} max={2} step={0.05} value={draft.rate} onChange={event => void save({ ...draft, rate: Number(event.target.value) })} />
         </label>
-        {!draft.builtin && <button className={button} type="button" disabled={!definition} onClick={() => void publish()}>{t("assetManager.publish")}</button>}
+        {!draft.builtin && <PublishSlot><button className={button} type="button" disabled={busy || login || !definition} onClick={() => void publish()}>{t("assetManager.publish")}</button></PublishSlot>}
 
       </fieldset> : <>{preview}{remote && <>
         <p>{t("sound.assets.defaultVolume")} · {Math.round(remote.volume * 100)}%</p>

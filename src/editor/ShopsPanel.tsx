@@ -1,6 +1,8 @@
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
 import { confirmCommonBuiltin } from "./commonBuiltinDraft";
 import { commonBaseline, commonRepoBuiltin, repoShops } from "../game/commonRepo";
+import { PublishSlot } from "./publishSlot";
+import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { bundledShopRevisions } from "../game/sharedBuiltins";
 // The "Shops" category of the Asset Manager: the bundled and shared shops (read-only, with a local copy to edit) and the
@@ -334,11 +336,11 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
       <strong className="text-sm">{t("shopEditor.properties")}</strong>
       {view && current && <>
         <div className="flex flex-wrap gap-2">
-          {draft && !builtin && <button type="button" className={button} title={t("shopEditor.publishHint")} disabled={!sharedConfigured} onClick={startPublish}>{t("shopEditor.publish")}</button>}
+          {draft && !builtin && <PublishSlot><button type="button" className={button} title={t("shopEditor.publishHint")} disabled={!sharedConfigured} onClick={startPublish}>{t("shopEditor.publish")}</button></PublishSlot>}
           <button type="button" className={button} title={t("shopEditor.exportHint")} onClick={() => download(`${view.id}.json`, shopToJson(shopFromDraft(view)))}>{t("shopEditor.export")}</button>
 
         </div>
-        <details open className="rounded border border-neutral-800 p-2">
+        <details open {...toned("gold")} className="tone-boxed p-2">
           <summary className="cursor-pointer font-semibold">{t("shopEditor.problems")} ({problems.length})</summary>
           {problems.length ? <ul className="mt-1 flex flex-col gap-1 text-xs">
             {problems.map((p, i) => <li key={i} className={p.severity === "error" ? "text-red-300" : "text-yellow-300"}>{p.severity === "error" ? "✖" : "▲"} {problemText(p)}</li>)}

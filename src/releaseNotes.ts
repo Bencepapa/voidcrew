@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-03",
     items: [
       { title: "Beépített párbeszédek és boltok szerkesztése", text: "A beépített párbeszédek, történetek és boltok is módosíthatók és közzétehetők az Eszközkezelőben, mindig a legfrissebb változat érvényes, és a repó változata visszaállítható." },
+      { title: "Színkódolt szerkesztőcsoportok", text: "A pályaszerkesztő és az Eszközkezelő csoportjai egységes színeket és ikonokat kaptak, a Közzététel gomb pedig az Eszközkezelő rögzített felső sávjába került." },
     ],
   },
   {

@@ -1,6 +1,8 @@
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
 import { confirmCommonBuiltin } from "./commonBuiltinDraft";
 import { commonBaseline, commonRepoBuiltin, repoDialogues } from "../game/commonRepo";
+import { PublishSlot } from "./publishSlot";
+import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { useDialogueLibraries } from "../game/dialogueCatalog";
 import { bundledDialogueRevisions } from "../game/sharedBuiltins";
@@ -257,8 +259,8 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
             void saveDraft({ ...draft, twee, updated: Date.now(), builtin: draft.builtin ?? { startedAt: draft.updated } });
           }}/>}
       </>}
-      {!builtin && story && draft && <button type="button" className={button} disabled={!sharedConfigured || publishing}
-        onClick={() => void publish()}>{t("dialogue.publish")}</button>}
+      {!builtin && story && draft && <PublishSlot><button type="button" className={button} disabled={!sharedConfigured || publishing}
+        onClick={() => void publish()}>{t("dialogue.publish")}</button></PublishSlot>}
       {publishProblems && publishProblems.built === stories.built ? <StoryProblems problems={publishProblems.problems}/>
         : checked && checked.built === stories.built ? <StoryProblems problems={checked.problems}/>
         : story && stories.built && <StoryProblems problems={stories.built.problems}/>}
@@ -269,9 +271,11 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
           <span className="text-neutral-400">{t("dialogue.entries")}</span>
           <span>{dialogue.entries.length ? dialogue.entries.join(", ") : t("dialogue.noEntries")}</span>
         </div>
-        {!builtin && <button type="button" className={button} title={t("dialogue.publishHint")} disabled={!sharedConfigured || publishing}
-          onClick={() => void publish()}>{t("dialogue.publish")}</button>}
-        <details open className="rounded border border-neutral-800 p-2">
+        {!builtin && !story && <PublishSlot>
+          <button type="button" className={button} title={t("dialogue.publishHint")} disabled={!sharedConfigured || publishing}
+            onClick={() => void publish()}>{t("dialogue.publish")}</button>
+        </PublishSlot>}
+        <details open {...toned("gold")} className="tone-boxed p-2">
           <summary className="cursor-pointer font-semibold">{t("dialogue.problems")} ({parsed.problems.length})</summary>
           {parsed.problems.length ? <ul className="mt-1 flex flex-col gap-1 text-xs">
             {parsed.problems.map((p, i) => <li key={i}>
@@ -282,7 +286,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
             </li>)}
           </ul> : <p className="mt-1 text-xs text-emerald-300">{t("dialogue.noProblems")}</p>}
         </details>
-        <details open className="rounded border border-neutral-800 p-2">
+        <details open {...toned("teal")} className="tone-boxed p-2">
           <summary className="cursor-pointer font-semibold">{t("dialogue.passages", { n: Object.keys(dialogue.passages).length })}</summary>
           <div className="mt-1 flex flex-col gap-0.5">
             {Object.values(dialogue.passages).map(p => <button key={p.name} type="button" aria-pressed={passage === p.name} onClick={() => setPassage(p.name)}
@@ -299,7 +303,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
           </div>}
         </details>
       </>}
-      <details className="rounded border border-neutral-800 p-2">
+      <details {...toned("olive")} className="tone-boxed p-2">
         <summary className="cursor-pointer font-semibold">{t("dialogue.paste")}</summary>
         <div className="mt-1 flex flex-col gap-1">
           <p className="text-[11px] text-neutral-400">{t("dialogue.pasteHint")}</p>

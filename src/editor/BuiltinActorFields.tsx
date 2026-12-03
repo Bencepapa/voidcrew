@@ -1,3 +1,4 @@
+import { toned } from "./groupTones";
 import { useEffect, useState } from "react";
 import {
   actorGridAllowsZones, actorMultiRows, actorSingleRows, readActorAppearance, resizeActorLayout, type ActorAppearance,
@@ -122,7 +123,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
         </label>)}
         {files.normal && <button type="button" className={field} onClick={removeNormal}>{t("assetManager.builtin.removeNormal")}</button>}
       </div>
-      <details>
+      <details {...toned("navy")} className="tone-boxed p-2">
         <summary>{t("assetManager.npcSheet.roles")}</summary>
         <p>{t("assetManager.builtin.rowSequence")}</p>
         <div className="flex flex-wrap gap-3">
@@ -152,7 +153,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
           </label>)}
         </div>
       </details>
-      <details>
+      <details {...toned("olive")} className="tone-boxed p-2">
         <summary>{t("assetManager.npcSheet.directions")}</summary>
         <div className="flex flex-wrap gap-3">
           {ACTOR_VIEW_SECTORS.map((sector, index) => {

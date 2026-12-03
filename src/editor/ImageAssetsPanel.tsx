@@ -1,3 +1,5 @@
+import { PublishSlot } from "./publishSlot";
+import { toned } from "./groupTones";
 import { builtinMediaBaseline } from "../game/builtinMediaState";
 import { builtinImage, isBuiltinImage } from "../render/builtinImages";
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
@@ -329,7 +331,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
       ? <SkyDraftFields draft={current} busy={busy} change={change} run={run} onStatus={setStatus}/>
       : preview && <img className="max-h-40 max-w-full self-start object-contain" src={preview} alt={current.name}/>}
     </fieldset>
-    <details open className="min-w-0 rounded border border-neutral-800 p-2">
+    <details open {...toned("teal")} className="tone-boxed p-2 min-w-0">
       <summary className="cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
       <fieldset className="mt-2 min-w-0" disabled={locked}>
         <ChannelCards editor={pickupEditor} channels={["diffuse"]} urls={pickupPreview ?? stillMaps ?? {}}/>
@@ -384,7 +386,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
 
     {!current.builtin && <><div className="flex flex-wrap gap-1">
       <button type="button" className={`${BUTTON} ${idle}`} disabled={locked} onClick={() => void save()}>{t("assetManager.image.saveDraft")}</button>
-      <button type="button" className={`${BUTTON} ${idle}`} disabled={locked} onClick={startPublish}>{t("assetManager.image.publish")}</button>
+      <PublishSlot><button type="button" className={`${BUTTON} ${idle}`} disabled={locked} onClick={startPublish}>{t("assetManager.image.publish")}</button></PublishSlot>
 
     </div>
 
