@@ -1,6 +1,6 @@
 // The guest's way to the shared store: no listing, no polling, no loading of the whole store. The map on screen says
-// which shared ids it references (game/mapSharedRefs.ts); each one that is not bundled and not registered yet is
-// fetched by its own folder (one folder listing + its meta.json + the files the game then uses). A prop's or door
+// which shared ids it references (game/mapSharedRefs.ts). Missing assets and newer revisions of bundled textures
+// are fetched by their own folders. A prop's or door
 // type's own textures are known once its definition is in, so the lookup repeats until nothing new is missing.
 //
 // World story sources have a separate, once-per-world listing because they need no map references.
@@ -14,6 +14,7 @@ import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs
 import { PROP_TYPES } from "../game/props";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
+import { bundledTextures } from "../game/sharedBuiltins";
 import { sharedImage } from "../render/sharedImages";
 import { textureTuning } from "../render/textureTuning";
 import { isTextureSetId } from "../render/textureSets";
@@ -23,6 +24,7 @@ import { doorType, loadSharedDoorsById } from "./sharedDoorTypes";
 import { loadSharedImagesById } from "./sharedImages";
 import { loadSharedPropsById } from "./sharedProps";
 import { loadSharedTexturesById } from "./sharedTextures";
+import { sharedInfo } from "./textureLibrary";
 import { loadSharedSounds } from "./sharedSounds";
 import { loadOnce } from "./loadGate";
 import { loadSharedStories } from "./sharedCommon";
@@ -55,7 +57,8 @@ function missing(map: GameMap, extraImages: readonly string[]) {
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);
   const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => !asked.has(id) && !known(id));
   return {
-    textures: fresh(refs.textures, id => isTextureSetId(id) || !isSharedTextureId(id)),
+    textures: fresh(refs.textures, id => !isSharedTextureId(id) ||
+      (bundledTextures[id] ? !!sharedInfo(id) : isTextureSetId(id))),
     images: fresh(refs.images, id => !!sharedImage(id)),
     props: fresh(refs.props, id => !!PROP_TYPES[id]),
     doors: fresh(refs.doors, id => !!doorType(id)),

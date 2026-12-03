@@ -12,6 +12,8 @@ for (const path of [
   `${base}fantasy/actor/${uuid}/r2/diffuse.webp`,
   `${base}common/dialogue/void-fantasy/r4/meta.json`,
   `${base}common/shop/market/r1/meta.json`,
+  `${base}builtin/index/r10.json`,
+  `${base}builtin/texture/floor1/r9/diffuse.png`,
 ]) assert.equal(uploadCacheControl(path, false), IMMUTABLE_CACHE_CONTROL, path);
 assert.match(IMMUTABLE_CACHE_CONTROL, /max-age=31536000/);
 assert.match(IMMUTABLE_CACHE_CONTROL, /immutable/);

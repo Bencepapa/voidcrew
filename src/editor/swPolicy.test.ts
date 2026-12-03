@@ -27,6 +27,8 @@ for (const file of ["diffuse.png", "normal.png", "depth.png", "surface.png", "em
 }
 assert.ok(isImmutableSharedUrl(`${BUCKET}/fantasy/prop/${uuid}/r12/meta.json`, STORE), "a kind folder");
 assert.ok(isImmutableSharedUrl(`${BUCKET}/common/dialogue/void-fantasy/r4/meta.json`, STORE), "common content");
+assert.ok(isImmutableSharedUrl(`${BUCKET}/builtin/index/r10.json`, STORE), "built-in index");
+assert.ok(isImmutableSharedUrl(`${BUCKET}/builtin/texture/floor1/r9/diffuse.png`, STORE), "built-in map");
 assert.ok(isImmutableSharedUrl(`${BUCKET}/fantasy/${uuid}/r3/diffuse.png`), "no configured origin: any *.supabase.co");
 assert.ok(isImmutableSharedUrl(`${BUCKET}/fantasy/${uuid}/r3/diffuse.png`, `${STORE}/`), "origin given as a URL with a slash");
 
@@ -42,6 +44,7 @@ no(`${STORE}/storage/v1/object/authenticated/void-textures/fantasy/${uuid}/r3/di
 no(`${STORE}/storage/v1/object/public/other-bucket/fantasy/${uuid}/r3/diffuse.png`, "another bucket");
 no(`${BUCKET}/fantasy/${uuid}-name.png`, "legacy flat file");
 no(`${BUCKET}/fantasy/${uuid}/meta.json`, "head file, no revision folder");
+no(`${BUCKET}/builtin/index/r0.json`, "invalid built-in index revision");
 no(`${BUCKET}/fantasy/${uuid}/r0/meta.json`, "r0 is not a revision");
 no(`${BUCKET}/fantasy/${uuid}/rx/meta.json`, "r<non-digits>");
 no(`${BUCKET}/fantasy/${uuid}/r3/sub/meta.json`, "only a file directly in the folder");

@@ -249,14 +249,15 @@ export function GameViewport({
       setTextureVersion(version => version + 1);
     }
   }), []);
-  // a shared texture whose files changed (a draft's map uploaded or removed, a publish, the store listed again): the scene
+  const activeTextureKits = useRef(new Set<string>());
+  // A texture whose files changed (a draft's map uploaded or removed, a publish, the store listed again): the scene
   // is built from the texture table once, so it would keep showing the old (often flat) maps; rebuilt when the edits settle
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const off = onSharedTexturesChanged((ids) => {
       // (a map that uses none of them keeps its scene: a full rebuild blanks the view for seconds)
       const current = latestMapRef.current;
-      if (!ids.some(id => mapUsesTexture(current, id) || current.doors?.some(spec => {
+      if (!ids.some(id => activeTextureKits.current.has(id) || mapUsesTexture(current, id) || current.doors?.some(spec => {
         const type = doorType(spec.type);
         return type?.leaf === id || type?.frame === id;
       }))) return;
@@ -522,6 +523,8 @@ export function GameViewport({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const textureKits = new Set<string>();
+    activeTextureKits.current = textureKits;
 
     let disposed = false;
     const buildStart = performance.now();
@@ -698,6 +701,7 @@ export function GameViewport({
       viewMaps.set(mat, { normal: normalMap, depth });
     }
     function createWallKit(setId: string, displace = true, accent = true, paths?: TextureSetFiles): WallKit {
+      textureKits.add(setId);
       paths ??= isTextureSetId(setId) ? TEXTURE_SETS[setId] : textureFolder(setId);
       const diffuse = kitTexture(busted(paths.diffuse));
       const normalMap = kitTexture(busted(paths.normal));

@@ -438,6 +438,8 @@ export const TEXTURE_SETS = {
   },
 };
 
+export const CODE_TEXTURE_SETS = { ...TEXTURE_SETS } as Readonly<Record<string, TextureSetPaths>>;
+
 for (const [id, entry] of Object.entries(bundledTextures)) {
   // (each file's real name - png or webp - comes from the catalog, see game/bundleFiles.ts)
   (TEXTURE_SETS as Record<string, TextureSetPaths>)[id] = {

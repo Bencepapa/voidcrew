@@ -7,9 +7,12 @@ import type { WorldId } from "../game/worlds";
 import { idb } from "./idb";
 import type { TextureTuning } from "../render/textureTuning";
 import { defaultTransparency, type Transparency } from "./imageTools";
+import type { BuiltinFields } from "../game/builtinTextureIndex";
 
-export type MapKey = "diffuse" | "normal" | "depth" | "gloss" | "metal" | "emissive";
-export const MAP_KEYS: MapKey[] = ["diffuse", "normal", "depth", "gloss", "metal", "emissive"];
+export type SharedMapKey = "diffuse" | "normal" | "depth" | "gloss" | "metal" | "emissive";
+export type MapKey = SharedMapKey | "glow";
+export const MAP_KEYS: SharedMapKey[] = ["diffuse", "normal", "depth", "gloss", "metal", "emissive"];
+export const BUILTIN_CHANNELS: MapKey[] = [...MAP_KEYS, "glow"];
 export type MapMode = "uploaded" | "auto" | "none";
 export interface MapSlot { mode: MapMode; blob?: Blob }
 export type SurfaceKind = "wall" | "floor" | "ceiling";
@@ -28,7 +31,15 @@ export interface TextureDraft {
   transparency: Transparency;
   // whether the uploaded diffuse has any alpha < 255 (found when it was chosen)
   diffuseAlpha: boolean;
-  maps: Record<MapKey, MapSlot>;
+  maps: Record<SharedMapKey, MapSlot> & { glow?: MapSlot };
+  builtin?: {
+    id: string;
+    baseHash: string;
+    baseChangedAt?: string;
+    fields: BuiltinFields;
+    restore?: boolean;
+    surface?: { blob: Blob; gloss: Blob; metal: Blob };
+  };
   // the depth is an AI result (Depth Anything V2 Small), for the status label; cleared when the depth is changed any other way
   aiDepth?: boolean;
   // the published revision this edits (0: a new texture)
@@ -37,10 +48,10 @@ export interface TextureDraft {
 }
 
 // the id the texture has in TEXTURE_SETS (and in maps)
-export const draftId = (d: Pick<TextureDraft, "world" | "uuid">) => d.world + "_shared_" + d.uuid;
+export const draftId = (d: Pick<TextureDraft, "world" | "uuid" | "builtin">) => d.builtin?.id ?? d.world + "_shared_" + d.uuid;
 export const isPropTexture = (kinds: readonly string[]) => kinds.length === 1 && kinds[0] === "propFace";
 
-export function emptyMaps(): Record<MapKey, MapSlot> {
+export function emptyMaps(): TextureDraft["maps"] {
   return { diffuse: { mode: "uploaded" }, normal: { mode: "auto" }, depth: { mode: "auto" }, gloss: { mode: "none" }, metal: { mode: "none" }, emissive: { mode: "none" } };
 }
 
@@ -52,7 +63,10 @@ export const subscribeDrafts = (l: () => void) => { listeners.add(l); return () 
 export const getDrafts = () => drafts;
 export const useDrafts = () => useSyncExternalStore(subscribeDrafts, getDrafts);
 export const draftById = (id: string) => drafts.find(d => draftId(d) === id);
-export const draftCounts = (list: TextureDraft[] = drafts) => ({ added: list.filter(d => d.baseRev === 0).length, changed: list.filter(d => d.baseRev > 0).length });
+export const draftCounts = (list: TextureDraft[] = drafts) => {
+  const added = list.filter(d => d.baseRev === 0 && !d.builtin).length;
+  return { added, changed: list.length - added };
+};
 
 // loads the saved drafts once; an unreadable store just leaves the list empty
 export const draftsReady: Promise<void> = (async () => {

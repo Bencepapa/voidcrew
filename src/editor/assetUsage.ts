@@ -19,6 +19,20 @@ import { textureTuningSnapshot } from "../render/textureTuning";
 
 const worlds = ["fantasy", "scifi"] as const;
 
+export async function inspectLocalTextureUsage(id: string): Promise<string[]> {
+  const [{ parseMap }, { mapUsesTexture }] = await Promise.all([import("../game/mapFormat"), import("./textureLibrary")]);
+  const maps = new Map(mapIds().map(key => [key, mapFile(key)]));
+  for (const draft of await allMapDrafts().catch(() => [])) maps.set(draft.id, draft.file as MapFile);
+  const sources: UsageSource[] = [];
+  for (const [key, file] of maps) {
+    if (!file) continue;
+    let implicit = false;
+    try { implicit = mapUsesTexture(parseMap(key, file), id); } catch { /* a partial draft still has explicit references */ }
+    sources.push({ group: "localMap", label: `${file.name || key} (${worldOfMap(key)}/${key})`, content: implicit ? id : file });
+  }
+  return findAssetUsage(id, sources).map(hit => hit.label);
+}
+
 export async function inspectAssetUsage(target: AssetTarget, signal: AbortSignal) {
   const sources: UsageSource[] = [];
   let incomplete = false;

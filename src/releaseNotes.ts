@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 12,
+    date: "2026-12-03",
+    items: [
+      { title: "Beépített textúrák szerkesztése", text: "A beépített textúrák az Eszközkezelőben a közösekhez hasonlóan módosíthatók és közzétehetők, mindenhol a legfrissebb változatuk látszik, és visszaállíthatók a repó változatára." },
+    ],
+  },
+  {
     version: 11,
     date: "2026-12-03",
     items: [

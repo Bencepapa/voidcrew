@@ -1,25 +1,28 @@
-import { bundledTextures } from "../game/sharedBuiltins";
 import { nameFromUpload } from "./uploadName";
+import { bundledTextures } from "../game/sharedBuiltins";
 // The Assets window's texture editing: the settings of one shared texture (a local draft of a new one, or of a
 // published one), the controls of its channel cards, and the yellow "unsaved changes" bar with Publish and Discard.
 
 import { useEffect, useRef, useState } from "react";
-import { Lock } from "lucide-react";
 import { t, type Key } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { StorageFullError } from "./idb";
-import { hasAlpha, validatePng, type TransparencySource } from "./imageTools";
+import { hasAlpha, splitSurface, validatePng, type TransparencySource } from "./imageTools";
 import { SharedLoginForm, sharedConfigured, sharedToken, useSharedAuth } from "./sharedAuth";
 import { publishDrafts } from "./sharedTextures";
+import { publishBuiltinDraft } from "./sharedBuiltinTextures";
+import { builtinBaseline, isCodeTexture } from "./builtinTextureState";
+import { builtinDraftView, builtinKinds, createBuiltinDraft } from "./builtinTextureDraft";
+import { confirmBuiltinPublish } from "./builtinTexturePanel";
 import { useImageDrafts } from "./sharedImages";
 import { usePropDrafts } from "./sharedProps";
 import { useDialogueDrafts } from "./dialogueDrafts";
 import { useShopDrafts } from "./shopDrafts";
 import { useDoorDrafts } from "./sharedDoorTypes";
-import { draftById, draftCounts, draftId, discardDraft, isPropTexture, MAP_KEYS, saveDraft, useDrafts, type MapKey, type MapMode, type SurfaceKind, type TextureDraft } from "./textureDrafts";
+import { BUILTIN_CHANNELS, draftById, draftCounts, draftId, discardDraft, isPropTexture, MAP_KEYS, saveDraft, useDrafts, type MapKey, type MapMode, type SurfaceKind, type TextureDraft } from "./textureDrafts";
 import type { TextureTuning } from "../render/textureTuning";
 import { TEXTURE_MODES, type ChannelEditor } from "./channelEditor";
-import { convertLegacy, ensureDraft, sharedInfo, textureStatus, useTextureVersion } from "./textureLibrary";
+import { convertLegacy, editableSharedInfo, ensureDraft, textureStatus, useTextureVersion } from "./textureLibrary";
 
 const small = "rounded border border-neutral-500 bg-neutral-800 px-2 py-1 text-xs hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-neutral-700 disabled:opacity-50";
 const rowKey = (k: MapKey) => ("assetManager.row." + k) as Key;
@@ -32,8 +35,10 @@ export const errorText = (error: unknown) => error instanceof StorageFullError ?
 
 // a copy to edit (the Blobs stay the same objects, so what was derived from them is kept)
 function cloneDraft(d: TextureDraft): TextureDraft {
-  return { ...d, kinds: [...d.kinds], transparency: { ...d.transparency }, tuning: d.tuning ? { ...d.tuning } : undefined, maps: Object.fromEntries(MAP_KEYS.map(k => [k, { ...d.maps[k] }])) as TextureDraft["maps"] };
+  return { ...d, kinds: [...d.kinds], transparency: { ...d.transparency }, tuning: d.tuning ? { ...d.tuning } : undefined, maps: { ...d.maps } };
 }
+
+const pendingChanges = new Map<string, Promise<void>>();
 
 // ---- editing one texture (shared by its settings and by the channel cards of the maps panel) ----
 
@@ -46,27 +51,43 @@ export function useTextureEditor(id: string, onError: (message: string) => void,
   useTextureVersion();
   const status = id ? textureStatus(id) : "builtin";
   const draft = drafts.find(d => draftId(d) === id);
-  const info = sharedInfo(id);
+  const info = editableSharedInfo(id);
+  const builtin = isCodeTexture(id) ? builtinBaseline(id) : undefined;
   const meta = info?.meta;
   const [busy, setBusy] = useState(false);
 
   // the state to show: the draft, or the published texture
-  const view = draft
+  const displayPaths = draft && builtinDraftView(draft) || builtin?.paths;
+  const view = draft && !draft.builtin?.restore
     ? { name: draft.name, kinds: draft.kinds, pixelArt: draft.pixelArt, smooth: !!draft.smooth, transparency: draft.transparency, diffuseAlpha: draft.diffuseAlpha, world: draft.world,
-        slot: (k: MapKey) => ({ mode: draft.maps[k].mode, has: !!draft.maps[k].blob }) }
+        slot: (k: MapKey) => ({ mode: draft.maps[k]?.mode ?? "none" as const, has: !!draft.maps[k]?.blob }) }
+    : displayPaths ? { name: displayPaths.label, kinds: builtinKinds(displayPaths), pixelArt: displayPaths.pixelArt,
+        smooth: !!displayPaths.smooth, transparency: { source: "alpha" as const, colorKey: "#ff00ff" },
+        diffuseAlpha: undefined, world: undefined, slot: (k: MapKey) => {
+          const role = k === "gloss" || k === "metal" ? "surface" : k;
+          const has = !!(builtin?.entry && !draft?.builtin?.restore ? builtin.entry.files[role] : displayPaths[role]);
+          return { mode: has ? "uploaded" as const : "none" as const, has };
+        } }
     : meta && info ? { name: meta.name, kinds: meta.kinds, pixelArt: meta.pixelArt, smooth: !!meta.smooth, transparency: meta.transparency, diffuseAlpha: undefined, world: info.world,
-        slot: (k: MapKey) => ({ mode: meta.maps[k], has: meta.maps[k] === "uploaded" }) }
+        slot: (k: MapKey) => ({ mode: k === "glow" ? "none" as const : meta.maps[k], has: k !== "glow" && meta.maps[k] === "uploaded" }) }
     : undefined;
 
   // changes a draft (making one from the published texture first)
   async function change(fn: (d: TextureDraft) => TextureDraft | Promise<TextureDraft>) {
     setBusy(true);
-    try {
+    const work = (pendingChanges.get(id) ?? Promise.resolve()).then(async () => {
       beforeChange?.();
-      const base = draftById(id) ?? await ensureDraft(id);
+      const base = await ensureDraft(id);
       await saveDraft(await fn(cloneDraft(base)));
+    });
+    const queued = work.catch(() => {});
+    pendingChanges.set(id, queued);
+    try {
+      await work;
     } catch (error) { onError(errorText(error)); }
-    finally { setBusy(false); }
+    finally {
+      if (!pendingChanges.has(id) || pendingChanges.get(id) === queued) { pendingChanges.delete(id); setBusy(false); }
+    }
   }
 
   async function chooseFile(key: MapKey, file: File) {
@@ -78,10 +99,26 @@ export function useTextureEditor(id: string, onError: (message: string) => void,
         d.maps[key] = { mode: "uploaded", blob };
         if (key === "depth") d.aiDepth = false;
         if (key === "diffuse") {
-          if (d.baseRev === 0) d.name = nameFromUpload(d.name, file.name, 60, ["New texture", "Új textúra"]);
+          if (d.baseRev === 0 && !d.builtin) d.name = nameFromUpload(d.name, file.name, 60, ["New texture", "Új textúra"]);
           d.diffuseAlpha = alpha;
           if (alpha) d.transparency.source = "alpha";
           else if (d.transparency.source === "alpha") d.transparency.source = "none";
+        }
+        return d;
+      });
+    } catch (error) { onError(errorText(error)); }
+  }
+
+  async function chooseSurface(file: File) {
+    try {
+      await validatePng(file, file.name);
+      const blob = file.slice(0, file.size, "image/png");
+      const { gloss, metal } = await splitSurface(blob);
+      await change(d => {
+        if (d.builtin) {
+          d.builtin = { ...d.builtin, surface: { blob, gloss, metal } };
+          d.maps.gloss = { mode: "uploaded", blob: gloss };
+          d.maps.metal = { mode: "uploaded", blob: metal };
         }
         return d;
       });
@@ -102,15 +139,22 @@ export function useTextureEditor(id: string, onError: (message: string) => void,
     return d;
   });
   // the texture's own look tuning (the sliders): kept in the draft, published with the texture
-  const setTuning = (tuning: TextureTuning | undefined) => change(d => { d.tuning = tuning; return d; });
+  const setTuning = (patch: TextureTuning | undefined) => change(d => {
+    d.tuning = patch ? { ...d.tuning, ...patch } : undefined;
+    return d;
+  });
+  const restoreRepo = async () => {
+    try { await saveDraft(await createBuiltinDraft(id, true)); }
+    catch (error) { onError(errorText(error)); }
+  };
   // "Normal from depth": the uploaded depth, and the normal made from it as an uploaded map
   const depthBlob = async () => (draftById(id) ?? await ensureDraft(id)).maps.depth.blob;
   const applyNormal = (normal: Blob) => change(d => { d.maps.normal = { mode: "uploaded", blob: normal }; return d; });
 
   const editor = {
-    id, status, draft, info, view, busy, change, chooseFile, setMode, remove, setTuning, diffuseBlob, applyAiMaps, onError, onSelect,
+    id, status, draft, info, view, busy, builtin, restoreRepo, change, chooseFile, chooseSurface, setMode, remove, setTuning, diffuseBlob, applyAiMaps, onError, onSelect,
     // (what the shared channel UI reads: see channelEditor.ts)
-    aiDepth: !!draft?.aiDepth, channels: MAP_KEYS as readonly MapKey[], modes: TEXTURE_MODES, depthBlob, applyNormal,
+    aiDepth: !!draft?.aiDepth, channels: builtin ? BUILTIN_CHANNELS : MAP_KEYS, modes: TEXTURE_MODES, depthBlob, applyNormal,
   };
   editor satisfies ChannelEditor;
   return editor;
@@ -119,7 +163,7 @@ export function useTextureEditor(id: string, onError: (message: string) => void,
 // ---- the texture's settings: above the channel cards ----
 
 export function TextureFields({ editor, embedded = false }: { editor: TextureEditor; embedded?: boolean }) {
-  const { id, status, draft, info, view, change, onError, onSelect } = editor;
+  const { id, status, draft, info, view, builtin, change, onError, onSelect } = editor;
   const [nameText, setNameText] = useState(view?.name ?? "");
   const nameTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { setNameText(view?.name ?? ""); }, [id, view?.name]);
@@ -128,8 +172,6 @@ export function TextureFields({ editor, embedded = false }: { editor: TextureEdi
   async function convert() {
     try { onSelect(await convertLegacy(id)); } catch (error) { onError(errorText(error)); }
   }
-  if (status === "builtin" && Object.hasOwn(bundledTextures, id)) return <p className="text-xs text-neutral-300">{t("assetManager.statusShared", { rev: bundledTextures[id].rev })}</p>;
-  if (status === "builtin") return <p className="my-1 flex items-center gap-1 text-xs text-neutral-300"><Lock size={14} aria-hidden="true"/>{t("assetManager.builtinHint")}</p>;
   if (status === "legacy") return <div className="my-1 flex flex-col gap-2 text-xs text-neutral-300"><p>{t("assetManager.legacyHint")}</p>
     <button className={small + " self-start"} onClick={() => void convert()}>{t("assetManager.convertLegacy")}</button></div>;
   if (!view) return null;
@@ -138,27 +180,31 @@ export function TextureFields({ editor, embedded = false }: { editor: TextureEdi
   const autoKeys = (["normal", "depth"] as const).filter(k => view.slot(k).mode === "auto");
   const colorOk = /^#[0-9a-f]{6}$/i.test(view.transparency.colorKey);
   const setSource = (source: TransparencySource) => void change(d => { d.transparency.source = source; return d; });
+  const builtinStatus = builtin?.entry
+    ? t("assetManager.builtin.published", { rev: builtin.entry.rev }) : t("assetManager.builtin.label");
 
   return <div className="mb-2 flex flex-col gap-2 text-sm">
     <p className={"text-xs " + (draft ? "text-yellow-300" : "text-neutral-300")}>
-      {isNew ? t("assetManager.statusNew") : draft ? t("assetManager.statusChanged", { rev: draft.baseRev }) : t("assetManager.statusShared", { rev: info?.rev ?? 0 })}
+      {builtin ? builtinStatus : isNew ? t("assetManager.statusNew") : draft ? t("assetManager.statusChanged", { rev: draft.baseRev }) : t("assetManager.statusShared", { rev: info?.rev ?? 0 })}
       {autoKeys.length > 0 && <> · <AutoBadge/> {autoKeys.map(k => t(rowKey(k))).join(", ")}</>}
     </p>
+    {builtin?.canRestore && !draft && <button className={small + " self-start"} disabled={editor.busy} onClick={() => void editor.restoreRepo()}>{t("assetManager.builtin.restore")}</button>}
+    {draft?.builtin?.restore ? <p className="text-xs text-yellow-300">{t("assetManager.builtin.restoreDraft")}</p> : <>
     {!embedded && <><label className="block">{t("assetManager.nameLabel")}
       <input className="mt-1 block w-full rounded border border-neutral-500 bg-neutral-900 px-2 py-1" value={nameText} maxLength={60}
         onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }}
         onChange={e => { const v = e.target.value; setNameText(v); clearTimeout(nameTimer.current); if (draft) nameTimer.current = setTimeout(() => void change(d => { d.name = v; return d; }), 350); }}
         onBlur={() => { clearTimeout(nameTimer.current); if (nameText !== view.name) void change(d => { d.name = nameText; return d; }); }}/>
     </label>
-    <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1"><legend className="mb-1 text-xs text-neutral-300">{t("assetManager.useLabel")}</legend>
+    {!builtin && <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1"><legend className="mb-1 text-xs text-neutral-300">{t("assetManager.useLabel")}</legend>
       {(["wall", "floor", "ceiling"] as SurfaceKind[]).map(kind => {
         const on = view.kinds.includes(kind);
         return <label key={kind}><input type="checkbox" checked={on} disabled={on && view.kinds.length === 1} onChange={e => void change(d => { d.kinds = (["wall", "floor", "ceiling"] as SurfaceKind[]).filter(k => k === kind ? e.target.checked : d.kinds.includes(k)); return d; })}/> {t(("assetManager." + kind) as Key)}</label>;
       })}
-    </fieldset></>}
+    </fieldset>}</>}
     <label><input type="checkbox" checked={view.pixelArt} onChange={e => void change(d => { d.pixelArt = e.target.checked; return d; })}/> {t("assetManager.pixelArt")}</label>
     <label title={t("assetManager.smoothHint")}><input type="checkbox" checked={view.smooth} onChange={e => void change(d => { d.smooth = e.target.checked; return d; })}/> {t("assetManager.smooth")}</label>
-    {!embedded && <label>{t("assetManager.world")} {isNew
+    {!embedded && !builtin && <label>{t("assetManager.world")} {isNew
       ? <select className={small} value={view.world} onChange={e => { const world = e.target.value as WorldId; void change(d => { d.world = world; return d; }).then(() => { if (draft) onSelect(world + "_shared_" + draft.uuid); }); }}><option value="fantasy">{t("assetManager.fantasy")}</option><option value="scifi">{t("assetManager.scifi")}</option></select>
       : <strong>{t(view.world === "fantasy" ? "assetManager.fantasy" : "assetManager.scifi")}</strong>}</label>}
 
@@ -176,7 +222,7 @@ export function TextureFields({ editor, embedded = false }: { editor: TextureEdi
         </div>}
         <label><input type="radio" name={"tr-" + id} checked={view.transparency.source === "none"} onChange={() => setSource("none")}/> {t("assetManager.tr.none")}</label>
       </div>
-    </fieldset>
+    </fieldset></>}
   </div>;
 }
 
@@ -186,11 +232,15 @@ export { ChannelControls } from "./ChannelControls";
 // ---- the yellow bar ----
 
 export function UnsavedBar({ onError }: { onError: (message: string) => void }) {
-  const drafts = useDrafts().filter(draft => !isPropTexture(draft.kinds));
+  const propDrafts = usePropDrafts();
+  const drafts = useDrafts().filter(draft => {
+    const id = draftId(draft);
+    return draft.builtin || !isPropTexture(draft.kinds) ||
+      (Object.hasOwn(bundledTextures, id) && !propDrafts.some(prop => prop.definition.texture === id));
+  });
   // (images - decals and stills - are published one by one from their own properties panel; the bar only reminds)
   const imageDraftList = useImageDrafts();
   const imageDrafts = imageDraftList.length;
-  const propDrafts = usePropDrafts();
   const doorDrafts = useDoorDrafts();
   const dialogueDrafts = useDialogueDrafts();
   const shopDrafts = useShopDrafts();
@@ -210,7 +260,15 @@ export function UnsavedBar({ onError }: { onError: (message: string) => void }) 
   async function publish() {
     setBusy(true); setMessage("");
     try {
-      const report = await publishDrafts([...drafts], (d, theirs) => window.confirm(t("assetManager.conflict", { name: d.name || t("assetManager.untitled"), theirs, mine: d.baseRev })), setMessage);
+      const ask = (d: TextureDraft, theirs: number) => window.confirm(t("assetManager.conflict", { name: d.name || t("assetManager.untitled"), theirs, mine: d.baseRev }));
+      const report = await publishDrafts(drafts.filter(d => !d.builtin), ask, setMessage);
+      for (const draft of drafts.filter(d => d.builtin)) {
+        const id = draftId(draft);
+        const accepted = await confirmBuiltinPublish(draft);
+        if (accepted) setMessage(t("assetManager.publishing", { name: draft.name }));
+        const published = accepted && await publishBuiltinDraft(draft, theirs => ask(draft, theirs));
+        (published ? report.published : report.skipped).push(id);
+      }
       setMessage(t("assetManager.publishedN", { n: report.published.length, skipped: report.skipped.length }));
     } catch (error) { setMessage(""); onError(errorText(error)); }
     finally { setBusy(false); }

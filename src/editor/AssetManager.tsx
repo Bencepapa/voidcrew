@@ -34,7 +34,8 @@ import { loadOnce, type LoadKind } from "./loadGate";
 import { loadSharedStories } from "./sharedCommon";
 import { SharedHttpError, sharedConfigured, sharedToken } from "./sharedAuth";
 import { migrateLegacyPreviews, readPreview, writePreview, type PreviewMaps } from "./previewStore";
-import { Lock, RefreshCw, X } from "lucide-react";
+import { RefreshCw, X } from "lucide-react";
+import { isCodeTexture } from "./builtinTextureState";
 import { DEFAULT_SETTINGS, FLOOR_BASE_DEPTH } from "../components/GameViewport";
 import type { ReliefMode } from "../game/renderLook";
 import { createReliefWallGeometry, downsampleHeightGrid, loadHeightGrid } from "../render/reliefMesh";
@@ -293,7 +294,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   // These categories own their list and preview.
   const ownPanel = sample==="dialogue" || sample==="shop" || sample==="sound";
   const entries: Entry[] = ownPanel ? []
-    : sample==="material" ? Object.entries(catalog).filter(([,v])=>isTraverse(v)||[v.kind].flat().some(k=>["wall","floor","ceiling","propFace"].includes(k))).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
+    : sample==="material" ? Object.entries(catalog).map(([key,v])=>({key,label:v.label,img:v.diffuse,groups:isTraverse(v)?["traverse"]:[v.kind].flat() as string[],world:assetWorld(key)}))
       // (a new draft with no diffuse yet isn't in the registry)
       .concat(drafts.filter(d=>!isPropTexture(d.kinds) && !catalog[draftId(d)]).map(d=>({key:draftId(d),label:d.name || t("assetManager.untitled"),img:"",groups:d.kinds as string[],world:d.world})))
     : sample==="door" ? [...doorCatalog.filter(asset => !doorDrafts.some(draft => draft.id === asset.id)), ...doorDrafts]
@@ -415,7 +416,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const maskKey = (group:string, channel:Channel) => [sample,id,group,channel].join(":");
   // the files of the selected texture (they change when a draft changes a map)
   const selectedTexture = (sample === "material" || sample === "prop") ? catalog[primary] : undefined;
-  const texSig = selectedTexture ? [selectedTexture.diffuse, selectedTexture.normal, selectedTexture.depth, selectedTexture.surface, selectedTexture.emissive].join("|") : "";
+  const texSig = selectedTexture ? [selectedTexture.diffuse, selectedTexture.normal, selectedTexture.depth, selectedTexture.surface,
+    selectedTexture.emissive, selectedTexture.glow, selectedTexture.pixelArt, selectedTexture.smooth].join("|") : "";
   const alternateSig = alternateTexture ? JSON.stringify(catalog[alternateTexture]) : "";
   // a built-in or old shared texture can't be edited: a map imported there is a local preview, kept in IndexedDB
   const previewBlobs = useRef<PreviewMaps>({});
@@ -479,7 +481,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [rimLight, setRimLight] = useState(true);
   const [turn, setTurn] = useState(0);
   // editing the selected texture (drafts of shared textures): its settings and the channel cards of the maps panel
-  const editor = useTextureEditor(ownedTexture || (sample==="material" && entry ? id : ""), setError, select, () => { if (sharedPropId) reviseSharedProp(sharedPropId); });
+  const editor = useTextureEditor(ownedTexture || (sample==="material" && entry ? id : sample==="prop" && isCodeTexture(primary) ? primary : ""),
+    setError, select, () => { if (sharedPropId && ownedTexture) reviseSharedProp(sharedPropId); });
   const editable = sample==="material" && !!entry && isEditable(id);
   // the shared textures and images are listed when the window opens (and on Refresh); the old local previews are moved over once
   // (manual: the Refresh button says what happened - or why nothing did; the automatic one on opening stays quiet)
@@ -649,15 +652,17 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const propSurfaceTexture = sample==="prop" && !ownedTexture && prop && "texture" in prop && prop.texture ? prop.texture : "";
   const elsewhereTexture = propSurfaceTexture && isEditable(propSurfaceTexture) && !isPropTexture([catalog[propSurfaceTexture]?.kind ?? []].flat()) ? propSurfaceTexture : "";
   // (a shared texture's own - a material's, or a prop's own texture's - tuning lives in its draft and is published with it)
-  const tuneEditable = editable || (!!ownedTexture && isEditable(ownedTexture));
+  const tuneEditable = editable || (!!ownedTexture && isEditable(ownedTexture)) || (tuneId === editor.id && isCodeTexture(tuneId));
+  const tuneRepoButtons = !tuneEditable && sample !== "material" && !isCodeTexture(tuneId);
+  const restoringTexture = !!editor.draft?.builtin?.restore;
   void tuneStamp;
   const tune: TextureTuning | undefined = tuneId ? { ...textureTuning(tuneId) } : undefined;
   const tuneRef = useRef(tune);
   tuneRef.current = tune;
   function patchTune(patch: TextureTuning) {
-    setTextureTuning(tuneId, { ...tuneRef.current, ...patch });
-    // a shared texture keeps its tuning with itself (a draft, published with the texture), not in the project file
-    if (tuneEditable) void editor.setTuning(textureTuning(tuneId));
+    if (restoringTexture) return;
+    if (tuneEditable) void editor.setTuning(patch);
+    else setTextureTuning(tuneId, { ...tuneRef.current, ...patch });
     setTuneStamp(n => n + 1);
     setSaveNote("");
     setCopyNote("");
@@ -1178,7 +1183,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   } : undefined);
   const strip = "grid w-8 shrink-0 place-items-start rounded-sm border border-neutral-700 bg-neutral-900 py-2 text-lg text-neutral-400 hover:text-neutral-200";
   const target: AssetTarget | undefined = !entry ? undefined
-    : sample === "material" ? { kind: "texture", world: entry.world, id, legacy: editor.info?.legacy ?? bundledTextures[id]?.rev === 0 }
+    : sample === "material" ? (isCodeTexture(id) ? undefined : { kind: "texture", world: entry.world, id, legacy: editor.info?.legacy ?? bundledTextures[id]?.rev === 0 })
     : sample === "prop" && !isDecal ? { kind: "prop", world: entry.world, id }
     : sample === "door" || sample === "actor" ? { kind: sample, world: entry.world, id }
     : undefined;
@@ -1254,7 +1259,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto" ref={listRef}>
               {shown.map(e=>{
                 const a=sample==="actor"?ACTOR_TYPES[e.key]:undefined;
-                const status=sample==="material" ? (Object.hasOwn(bundledTextures, e.key) ? "shared" : textureStatus(e.key)) : undefined;
+                const status=sample==="material" ? textureStatus(e.key) : undefined;
                 const auto=sample==="material" ? autoChannels(e.key) : [];
                 const draft=!!e.draft || !!e.propDraft || !!e.actorDraft || status==="new" || status==="changed" || (sample==="door" && doorDrafts.some(draft => draft.id === e.key));
                 return <button key={e.key} type="button" data-key={e.key}
@@ -1268,7 +1273,6 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                   <span className="min-w-0 flex-1 truncate">{e.label}</span>
                   {auto.length>0 && <AutoBadge/>}
                   {draft && <span role="img" aria-label={t("assetManager.draftTitle")} title={t("assetManager.draftTitle")} className="h-2 w-2 shrink-0 rounded-full bg-yellow-400"/>}
-                  {status==="builtin" && <span title={t("assetManager.lockedTitle")} aria-label={t("assetManager.lockedTitle")} className="shrink-0 text-neutral-500"><Lock size={11}/></span>}
                 </button>;
               })}
               {!shown.length && <p className="p-2 text-xs text-neutral-500">{t("assetManager.noAssets")}</p>}
@@ -1318,7 +1322,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               </fieldset>
             </details>}
             {sample==="material" && entry && <TextureFields editor={editor}/>}
-            {sample==="material" && <details open className="rounded border border-neutral-800 p-2">
+            {sample==="material" && !restoringTexture && <details open className="rounded border border-neutral-800 p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.baseColor")}</summary>
               <div className="mt-1 flex flex-col gap-1">
                 {(() => { const url = edits.diffuse ?? groups[primary]?.diffuse; return url
@@ -1338,7 +1342,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             {sample==="actor" && entry && (selectedActor && !isSharedActorId(id) ? <ActorSizeFields key={id} typeName={id}/>
               : isSharedActorId(id) && <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-400">{t("assetManager.npcSize.shared")}</p>)}
             <details className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
-              {tune ? <>
+              {tune && !restoringTexture ? <>
                 <p className="my-1 text-xs text-neutral-400">{t("assetManager.tuningHint")}</p>
                 {TUNING.map(({key,label,max,hint})=><label key={key} className="my-1 block text-sm" title={t(hint)}>{t(label)}: <strong>{(tune[key]??1).toFixed(2)}×</strong><input className="block w-full" type="range" min="0" max={max} step=".05" value={tune[key]??1} onChange={e=>changeTune(key,+e.target.value)}/></label>)}
                 {(sample === "material" || sample === "prop") && <ReliefZeroField depthUrl={(sample === "material" ? edits.depth : undefined) ?? groups[primary]?.depth}
@@ -1350,14 +1354,22 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                   </select></label>}
                 {sample === "material" && entry && [catalog[id]?.kind].flat().includes("floor") && <FootstepTextureField world={entry.world}
                   value={tune.footstepSound} onChange={id => changeTune("footstepSound", id)} />}
-                <div className="mt-2 flex flex-wrap items-center gap-2">{!tuneEditable && <button className={button+" !py-1"} onClick={dev ? saveTune : downloadTune}>{t(dev ? "assetManager.save" : "assetManager.download")}</button>}{!tuneEditable && !dev && <button className={button+" !py-1"} onClick={copyTune}>{t("assetManager.copy")}</button>}<button className={button+" !py-1"} onClick={()=>{setTextureTuning(tuneId,undefined);if(tuneEditable)void editor.setTuning(undefined);setTuneStamp(n=>n+1);setSaveNote("");setCopyNote("");}}>{t("assetManager.reset")}</button></div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">{tuneRepoButtons && <button className={button+" !py-1"} onClick={dev ? saveTune : downloadTune}>{t(dev ? "assetManager.save" : "assetManager.download")}</button>}{tuneRepoButtons && !dev && <button className={button+" !py-1"} onClick={copyTune}>{t("assetManager.copy")}</button>}<button className={button+" !py-1"} onClick={()=>{if(tuneEditable)void editor.setTuning(undefined);else setTextureTuning(tuneId,undefined);setTuneStamp(n=>n+1);setSaveNote("");setCopyNote("");}}>{t("assetManager.reset")}</button></div>
                 {tuneEditable && <p className="mt-1 text-xs text-neutral-300">{t("assetManager.tuningShared")}</p>}
                 {saveNote && <p className="mt-1 text-xs text-neutral-300">{saveNote}</p>}
                 {copyNote && <p className="mt-1 text-xs text-neutral-300">{copyNote}</p>}
-                {!dev && !tuneEditable && <p className="mt-1 text-xs text-neutral-400">{t("assetManager.downloadHint")}</p>}
+                {!dev && tuneRepoButtons && <p className="mt-1 text-xs text-neutral-400">{t("assetManager.downloadHint")}</p>}
               </> : <p className="my-1 text-xs text-neutral-400">{sample==="actor" ? t("assetManager.actorTuning") : t("assetManager.noTuningHint")}</p>}
             </details>
-            {!ownedTexture && <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
+            {!ownedTexture && !restoringTexture && <details open className="rounded border border-neutral-800 p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
+              {editable && editor.builtin && <label className="mt-1 inline-block cursor-pointer rounded border border-neutral-700 px-2 py-1 text-xs">
+                {t("assetManager.builtin.chooseSurface")}
+                <input type="file" accept="image/png" className="sr-only" onChange={e => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void editor.chooseSurface(file);
+                }}/>
+              </label>}
               {elsewhereTexture && <div className="mt-1 flex flex-col gap-1 text-xs text-neutral-300">
                 <p>{t("assetManager.propTextureElsewhere", { name: catalog[elsewhereTexture]?.label ?? elsewhereTexture })}</p>
                 <button className={button+" self-start !py-1"} onClick={()=>openAssetManager("material", elsewhereTexture)}>{t("assetManager.openTexture")}</button>
@@ -1365,10 +1377,10 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               {Object.entries(groups).map(([group,layers])=><section key={group}>{Object.keys(groups).length>1 && <strong>{sample==="material" ? (entry?.label ?? "") : group}</strong>}<div className="mt-1 grid grid-cols-2 gap-2">{channels.map(channel=>{
               const url=(sample==="material"?edits[channel]:undefined) ?? layers[channel];
               if(!url && sample!=="material")return null;
-              if(editable && channel==="glow" && !url)return null;
+              if(editable && !editor.channels.includes(channel) && !url)return null;
               const key=maskKey(group,channel);
               return <div key={channel} className="border border-neutral-700 p-2 text-sm"><strong>{display(channel)}</strong>{sample==="material" && (autoChannels(id) as string[]).includes(channel) && <AutoBadge className="ml-1"/>}{url &&<button className="float-right px-1" title={t(hidden[key] ? "assetManager.enableMap" : "assetManager.disableMap", { map: display(channel) })} aria-label={t(hidden[key] ? "assetManager.enableGroupMap" : "assetManager.disableGroupMap", { group: sample==="material" ? (entry?.label ?? "") : group, map: display(channel) })} aria-pressed={!hidden[key]} onClick={()=>setHidden(old=>({...old,[key]:!old[key]}))}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/>{hidden[key] && <path d="M2 2L22 22"/>}</svg></button>}{url ? <img src={url} alt={display(channel)} className="h-14 w-full object-contain"/> : <p className="h-14">{t("assetManager.empty")}</p>}
-                {editable && channel!=="glow" && <ChannelControls editor={editor} channel={channel}/>}
+                {editable && editor.channels.includes(channel) && <ChannelControls editor={editor} channel={channel}/>}
                 {sample==="material" && !editable && <><label className="cursor-pointer underline">{t("assetManager.import")}<input type="file" accept="image/*" className="sr-only" onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(file)try{await decode(file);await edit(channel,file);}catch{setError(t("assetManager.importError"));}}}/></label>
                 {url && <button className="ml-1 underline" onClick={()=>void edit(channel,"")}>{t("assetManager.clear")}</button>}
                 {edits[channel]!==undefined && <button className="underline" onClick={()=>void edit(channel)}>{t("assetManager.restore")}</button>}</>}

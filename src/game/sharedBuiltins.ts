@@ -2,6 +2,7 @@ import catalog from "./sharedBuiltins.json";
 import type { TextureTuning } from "../render/textureTuning";
 import type { BundledImageEntry } from "./bundledImages";
 import type { BundleFiles } from "./bundleFiles";
+import type { BuiltinSnapshot } from "./builtinTextureIndex";
 
 interface BundledTexture {
   rev: number;
@@ -15,6 +16,8 @@ interface BundledTexture {
 }
 
 export const bundledTextures = catalog.textures as Record<string, BundledTexture>;
+export const bundledBuiltinTextures = (catalog as { builtinTextures?: BuiltinSnapshot }).builtinTextures
+  ?? { indexRev: 0, textures: {} };
 
 export const bundledMaps: Record<string, Record<string, number>> = catalog.maps;
 /** Published props, door types and NPCs bundled by `npm run pull:shared`, by asset id (re-checked when installed). */

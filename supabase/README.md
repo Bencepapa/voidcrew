@@ -56,6 +56,8 @@ void-textures/<world>/<uuid>/r<rev>/diffuse.png    plus normal.png, depth.png, s
 
 `meta.json` is uploaded last and the loader uses the highest `r<rev>` folder that has one, so a half-published folder is never shown. Publishing again adds the next `r<rev>` folder, which replaces the old one in the game; the old one stays in storage, unlisted. Auto maps are not stored: the browser makes them from the diffuse. Publishing needs [shared-texture-folders.sql](./shared-texture-folders.sql) to have been run (it adds `application/json` to the bucket's allowed types; the insert and select policies already cover the folders). A texture's look tuning (normal strength, relief depth, roughness, metalness) and its smooth-relief flag are part of its `meta.json`.
 
+Built-in texture overrides use the same bucket. Published index revisions are under `builtin/index/` and immutable PNG maps under `builtin/texture/`. [shared-editor.sql](./shared-editor.sql) permits editors to insert both paths, [shared-public-read.sql](./shared-public-read.sql) permits guests to list the index and read it, and [shared-texture-folders.sql](./shared-texture-folders.sql) permits JSON uploads. The delete policy excludes both paths.
+
 The **Portraits and decals** panel uses the same PNG bucket and policies. Images are stored under `<world>/portrait/<uuid>/r<rev>/` or `<world>/decal/<uuid>/r<rev>/`. New image revisions announce their normal and depth files in `meta.json`. The release importer preserves those channels. Published decals appear in the editor's decal palette.
 
 ### Deleting published assets
