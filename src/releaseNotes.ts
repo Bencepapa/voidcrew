@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 16,
+    date: "2026-12-03",
+    items: [
+      { title: "Assetek és propbeállítások keresése", text: "A szerkesztő keresőjéből az assetek kiválaszthatók, és a propok alak-, textúra- vagy árnyékbeállításai közvetlenül megnyithatók." },
+    ],
+  },
+  {
     version: 15,
     date: "2026-12-03",
     items: [

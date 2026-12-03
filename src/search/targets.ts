@@ -3,10 +3,12 @@ import type { WorldId } from "../game/worlds";
 import { DEBUG_TARGETS } from "./debugTargets";
 import { MAP_RENDER_TARGETS } from "./mapRenderTargets";
 import { ASSET_TREE_TARGETS } from "./assetTreeTargets";
+import { ASSET_MANAGER_TARGETS, type PropSearchField } from "./assetManagerTargets";
+import type { SearchAsset } from "./assetTargets";
 
 import { SHORTCUT_TARGETS } from "./shortcutTargets";
 
-export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut";
+export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | SearchAsset["kind"];
 
 export interface SearchTarget {
   id: string;
@@ -17,6 +19,8 @@ export interface SearchTarget {
   detail?: string;
   world?: WorldId;
   oldIds?: readonly string[];
+  asset?: SearchAsset;
+  propField?: PropSearchField;
 }
 
 export const SEARCH_TARGETS: readonly SearchTarget[] = [
@@ -65,6 +69,7 @@ export const SEARCH_TARGETS: readonly SearchTarget[] = [
   ...DEBUG_TARGETS,
   ...ASSET_TREE_TARGETS,
   ...SHORTCUT_TARGETS,
+  ...ASSET_MANAGER_TARGETS,
 ];
 
 export const findSearchTarget = (id: string) =>
