@@ -28,6 +28,10 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # static UI design mockup, served at /voidcrew/ui-plan/
+      - run: |
+          mkdir -p dist/ui-plan
+          cp -r concept/ui-review/mockup/{index.html,mockup.css,mockup.js,assets} dist/ui-plan/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
