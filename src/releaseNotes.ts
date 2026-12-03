@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 16,
     date: "2026-12-03",
     items: [
+      { title: "Rövidebb keresési előzmények", text: "A szerkesztő keresőjének előzményeiben minden találat csak egyszer szerepel." },
       { title: "Assetek és propbeállítások keresése", text: "A szerkesztő keresőjéből az assetek kiválaszthatók, és a propok alak-, textúra- vagy árnyékbeállításai közvetlenül megnyithatók." },
     ],
   },

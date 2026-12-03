@@ -23,6 +23,8 @@ const translatedName = (name: string): Key | undefined => {
 };
 const surfaceOrder = ["wall", "floor", "ceiling"] as const;
 const surfaceTags = { wall: "fal", floor: "padló", ceiling: "plafon" };
+const propTextureIds = (prop: object): string[] => (["texture", "textureB", "side", "top"] as const)
+  .flatMap(key => { const id = (prop as Partial<Record<typeof key, unknown>>)[key]; return typeof id === "string" && id ? [id] : []; });
 
 export function useAssetSearchTargets() {
   useSyncExternalStore(subscribeAssetRetirements, assetRetirementVersion);
@@ -42,21 +44,26 @@ export function useAssetSearchTargets() {
     const nameKey = prop.kind === "fence" ? `fence.${prop.form}` as Key : prop.name ? undefined : translatedName(id);
     return [assetTarget({
       kind: "assetProp", id, name: prop.name ?? id, nameKey, world, category: prop.kind, tree,
-      tags: ["prop", "tárgy", ...(prop.kind === "prism" ? ["csillag", "sokszög", "polygon", "star"] : [])],
+      tags: ["prop", "tárgy", ...propTextureIds(prop), ...(prop.kind === "prism" ? ["csillag", "sokszög", "polygon", "star"] : [])],
     })];
   }), [props]);
 
-  const textureTargets = useMemo(() => Object.entries(TEXTURE_SETS).flatMap(([id, texture]) => {
+  // (a prop's own texture is found through the prop: listing both only repeats the name)
+  const textureTargets = useMemo(() => {
+    const worn = new Set(Object.values(PROP_TYPES).flatMap(propTextureIds));
+    return Object.entries(TEXTURE_SETS).flatMap(([id, texture]) => {
     const world = worldFor(id);
     if (textureStatus(id) === "new" || retired("texture", world, id)) return [];
     const kinds = [texture.kind].flat();
     const surface = surfaceOrder.find(kind => kinds.includes(kind));
+    if (!surface && worn.has(id)) return [];
     return [assetTarget({
       kind: "assetTexture", id, name: texture.label, nameKey: translatedName(texture.label), world,
       category: kinds.join(" "), tags: ["texture", "textúra", ...surfaceOrder.filter(kind => kinds.includes(kind)).map(kind => surfaceTags[kind])],
       tree: surface ? { group: "texture", entry: `${surface}:${id}`, tab: surface } : undefined,
     })];
-  }), [textures]);
+    });
+  }, [textures, props]);
 
   const actorTargets = useMemo(() => Object.entries(ACTOR_TYPES).flatMap(([id, actor]) => {
     const world = worldFor(id);
