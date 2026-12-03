@@ -16,6 +16,16 @@ A first-person, grid-based crew dungeon crawler set aboard a derelict spaceship 
 
 Asset pipeline, scripts, dev tools (actor editor, `?map=`, console helpers) and which files to edit when adding textures, props or actors: see [TOOLS.md](TOOLS.md). The combat plan and the suggested order of work: see [DESIGN.md](DESIGN.md).
 
+## Shared and built-in textures
+
+In the Asset Manager, edit a built-in texture's name, appearance, or maps. Your changes preview immediately and stay in a local draft. The yellow bar publishes the draft or discards it. **Restore repo version** previews the code-defined version and queues a restore for the same Publish button. Maps keep their texture IDs. Shared textures bundled in the project can also be edited. A published shared revision takes precedence when its revision number is higher than the bundled one.
+
+Publishing a built-in texture appends a global index at `void-textures/builtin/index/r<n>.json`. Map files are immutable objects under `void-textures/builtin/texture/<id>/r<rev>/`. The first publish uploads every map, and later publishes reuse unchanged files. A restore removes the override from the next index and leaves the stored files intact. Connected games check the index once per page load and fetch maps as needed. A build without a store connection, including `?shared=none`, uses its repo snapshot.
+
+After changing a code-defined texture, its files, or its entry in `src/render/textureTuning.json`, run `npm run builtin:ledger` and include `src/game/builtinLedger.json` in the change. `npm run check` reports stale hashes. An override applies when it was published after the repo version. `npm run pull:shared` records current overrides in `src/game/sharedBuiltins.json` and downloads their referenced files under `public/builtin/`. The sync records the index revision and the base hash, so later code changes and restores can supersede the synced layer. `npm run pack -- --offline` uses that snapshot.
+
+The existing Supabase editor insert, anonymous read, and JSON upload policies cover this layout. Follow the [shared store setup](supabase/README.md).
+
 ## Maps
 
 Maps are JSON files in `src/maps/` (parsed by `src/game/mapFormat.ts`): a `layout` grid (`W` wall, `.` floor, `D` door) plus optional per-cell layers, each a grid of characters with a `legend` (characters not in it, like `.`, take the layer's default):

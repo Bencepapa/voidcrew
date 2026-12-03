@@ -11,19 +11,20 @@ import { checkAssetPublication } from "./sharedAssetDeletion";
 
 import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
+import { bundledTextures } from "../game/sharedBuiltins";
+import { readTextureTuning } from "../game/readTextureTuning";
 import { autoRecipe } from "./autoMaps";
 import { MAX_PNG_BYTES, isPng } from "./imageTools";
 import { SharedHttpError, sharedConfigured, sharedProject, sharedRequest, sharedUpload } from "./sharedAuth";
 import { readSharedCache, writeSharedCache } from "./sharedCache";
-import { draftId, discardDraft, MAP_KEYS, type MapKey, type MapMode, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
+import { draftId, discardDraft, MAP_KEYS, type SharedMapKey, type MapMode, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
 import { installSharedTexture, setSharedTextures, sharedInfos, surfaceOf, uploaded, type SharedInfo, type SharedMeta } from "./textureLibrary";
 import { worldOfAssetId } from "../game/mapSharedRefs";
-import { isSharedSampleId } from "../audio/sharedSamples";
-import { readReliefSeamSettings } from "../game/reliefSeamSettings";
-import { readReliefZero } from "../render/reliefCalibration";
 
 const LIST = "/storage/v1/object/list/void-textures";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const revisionFolder = (world: WorldId, name: string) =>
+  UUID.test(name) || (/^[a-z0-9-]+$/.test(name) && Object.hasOwn(bundledTextures, `${world}_shared_${name}`));
 export const sharedAssetBase = () => sharedProject + "/storage/v1/object/public/void-textures/";
 const publicBase = sharedAssetBase;
 
@@ -41,20 +42,6 @@ const list = listSharedObjects;
 
 const revNumbers = (entries: { name: string }[]) => entries.map(e => /^r(\d+)$/.exec(e.name)).filter(Boolean).map(m => Number(m![1])).sort((a, b) => b - a);
 
-function parseTuning(raw: unknown): SharedMeta["tuning"] {
-  if (!raw || typeof raw !== "object") return undefined;
-  const out: NonNullable<SharedMeta["tuning"]> = readReliefSeamSettings(raw as Record<string, unknown>);
-  const zero = readReliefZero((raw as Record<string, unknown>).reliefZero);
-  if (zero !== undefined) out.reliefZero = zero;
-  if ("roomReflection" in raw && typeof raw.roomReflection === "boolean") out.roomReflection = raw.roomReflection;
-  if (isSharedSampleId((raw as Record<string, unknown>).footstepSound)) out.footstepSound = (raw as Record<string, unknown>).footstepSound as string;
-  for (const k of ["normal", "relief", "rough", "metal"] as const) {
-    const v = (raw as Record<string, unknown>)[k];
-    if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 10) out[k] = v;
-  }
-  return Object.keys(out).length ? out : undefined;
-}
-
 function parseMeta(raw: unknown, rev: number): SharedMeta | null {
   const m = raw as Partial<SharedMeta> | null;
   if (!m || typeof m !== "object" || typeof m.name !== "string") return null;
@@ -66,22 +53,25 @@ function parseMeta(raw: unknown, rev: number): SharedMeta | null {
   return {
     v: 1, type: "texture", name: m.name, kinds: kinds.length ? kinds : ["wall", "floor"], pixelArt: m.pixelArt !== false, rev,
     smooth: m.smooth === true,
-    tuning: parseTuning(m.tuning),
+    tuning: readTextureTuning(m.tuning),
     transparency: { source: src === "colorKey" || src === "none" ? src : "alpha", colorKey: typeof m.transparency?.colorKey === "string" ? m.transparency.colorKey : "#ff00ff" },
-    maps: Object.fromEntries(MAP_KEYS.map(k => [k, k === "diffuse" ? "uploaded" : mode(m.maps?.[k], k === "normal" || k === "depth" ? "auto" : "none")])) as Record<MapKey, MapMode>,
+    maps: Object.fromEntries(MAP_KEYS.map(k => [k, k === "diffuse" ? "uploaded" : mode(m.maps?.[k], k === "normal" || k === "depth" ? "auto" : "none")])) as Record<SharedMapKey, MapMode>,
     gen: m.gen,
   };
 }
 
 // The highest revision of a texture that has its meta.json (null: none yet).
 async function readLatest(world: WorldId, uuid: string, revs: number[], init?: RequestInit): Promise<SharedInfo | null> {
+  const id = `${world}_shared_${uuid}`;
+  const bundledRev = bundledTextures[id]?.rev ?? 0;
   for (const rev of revs) {
+    if (rev <= bundledRev) break;
     const base = `${publicBase()}${world}/${uuid}/r${rev}/`;
     try {
       const res = await fetch(base + "meta.json", init);
       if (!res.ok) continue;
       const meta = parseMeta(await res.json(), rev);
-      if (meta) return { id: `${world}_shared_${uuid}`, world, uuid, rev, legacy: false, meta, base };
+      if (meta) return { id, world, uuid, rev, legacy: false, meta, base };
     } catch { /* an unreadable revision is skipped */ }
   }
   return null;
@@ -123,7 +113,7 @@ export async function loadSharedTextures(world: WorldId, init?: RequestInit): Pr
   for (const { name } of await list(world, init)) {
     if (/^[a-z0-9-]+\.png$/.test(name)) {
       found.push({ id: `${world}_shared_${name.slice(0, -4)}`, world, uuid: name.slice(0, 36), rev: 0, legacy: true, base: "", file: `${publicBase()}${world}/${name}` });
-    } else if (UUID.test(name)) folders.push(name);
+    } else if (revisionFolder(world, name)) folders.push(name);
   }
   const loaded = await Promise.all(folders.map(async uuid => {
     try { return await readLatest(world, uuid, revNumbers(await list(`${world}/${uuid}`, init)), init); } catch { return null; }
@@ -148,7 +138,7 @@ export async function loadSharedTexturesById(ids: readonly string[], init?: Requ
     const world = worldOfAssetId(id);
     const rest = id.slice(`${world}_shared_`.length);
     try {
-      if (UUID.test(rest)) return await readLatest(world, rest, revNumbers(await list(`${world}/${rest}`, init)), init);
+      if (revisionFolder(world, rest)) return await readLatest(world, rest, revNumbers(await list(`${world}/${rest}`, init)), init);
       if (!/^[a-z0-9-]+$/.test(rest) || rest.length < 37) return null;
       // an old flat file: the id names it (HEAD: does it exist)
       const file = `${publicBase()}${world}/${rest}.png`;
@@ -170,7 +160,8 @@ export async function loadSharedTexturesById(ids: readonly string[], init?: Requ
 async function revisionState(world: WorldId, uuid: string) {
   const revs = revNumbers(await list(`${world}/${uuid}`));
   const info = await readLatest(world, uuid, revs);
-  return { published: info?.rev ?? 0, next: (revs[0] ?? 0) + 1 };
+  const bundledRev = bundledTextures[`${world}_shared_${uuid}`]?.rev ?? 0;
+  return { published: info?.rev ?? bundledRev, next: Math.max(revs[0] ?? 0, bundledRev) + 1 };
 }
 
 export function publishFiles(d: TextureDraft): Promise<{ file: string; blob: Blob }[]> {
@@ -194,8 +185,8 @@ export function publishFiles(d: TextureDraft): Promise<{ file: string; blob: Blo
 }
 
 function metaOf(d: TextureDraft, rev: number): SharedMeta {
-  const mode = (k: MapKey): MapMode => k === "diffuse" ? "uploaded" : d.maps[k].mode === "uploaded" && !d.maps[k].blob ? "none" : d.maps[k].mode;
-  const maps = Object.fromEntries(MAP_KEYS.map(k => [k, mode(k)])) as Record<MapKey, MapMode>;
+  const mode = (k: SharedMapKey): MapMode => k === "diffuse" ? "uploaded" : d.maps[k].mode === "uploaded" && !d.maps[k].blob ? "none" : d.maps[k].mode;
+  const maps = Object.fromEntries(MAP_KEYS.map(k => [k, mode(k)])) as Record<SharedMapKey, MapMode>;
   const gen: SharedMeta["gen"] = {};
   if (maps.normal === "auto") gen.normal = autoRecipe;
   if (maps.depth === "auto") gen.depth = autoRecipe;

@@ -1,12 +1,16 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
-// The texture registry as the Assets window sees it: the built-in sets (read
-// only), the published shared textures (a baseline from the store), and the
+// The texture registry as the Assets window sees it: the built-in sets,
+// the published shared textures (a baseline from the store), and the
 // local drafts laid over them. Everything ends up in TEXTURE_SETS, so the
 // palettes, the preview room and the game read one table.
 
 import { useSyncExternalStore } from "react";
-import { TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
+import { CODE_TEXTURE_SETS, TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
 import { bundledTextures } from "../game/sharedBuiltins";
+import { bundledTextureFiles } from "../game/bundleFiles";
+import { worldOfAssetId } from "../game/mapSharedRefs";
+import { builtinBaseline, codeTextureTuning, isCodeTexture, subscribeBuiltinTextures } from "./builtinTextureState";
+import { createBuiltinDraft, fetchTextureBlob } from "./builtinTextureDraft";
 import { t } from "../i18n";
 import type { GameMap } from "../game/types";
 import { PROP_TYPES } from "../game/props";
@@ -18,7 +22,7 @@ import { upgradeCacheKey } from "./derivedCache";
 import { createSharedTextureUpgradeBatch } from "./sharedTextureUpgradeBatch";
 import { idb } from "./idb";
 import { applyTransparency, composeSurface, decode, encode, hasAlpha, splitSurface, type Transparency } from "./imageTools";
-import { draftById, draftId, getDrafts, saveDraft, subscribeDrafts, type MapKey, type MapMode, type MapSlot, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
+import { draftById, draftId, getDrafts, saveDraft, subscribeDrafts, type SharedMapKey, type MapMode, type MapSlot, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
 
 const registry = TEXTURE_SETS as Record<string, TextureSetPaths>;
 const flat = { normal: `${import.meta.env.BASE_URL}textures/flat/normal.png`, depth: `${import.meta.env.BASE_URL}textures/flat/depth.png` };
@@ -32,7 +36,7 @@ export interface SharedMeta {
   pixelArt: boolean;
   rev: number;
   transparency: Transparency;
-  maps: Record<MapKey, MapMode>;
+  maps: Record<SharedMapKey, MapMode>;
   gen?: { normal?: typeof autoRecipe; depth?: typeof autoRecipe };
   // relief built smooth (see TextureSetFiles.smooth)
   smooth?: boolean;
@@ -55,6 +59,7 @@ export interface SharedInfo {
 
 const infos = new Map<string, SharedInfo>();
 const baselines = new Map<string, TextureSetPaths>();
+const bundledBaselines = new Map(Object.keys(bundledTextures).map(id => [id, registry[id]]));
 
 // ---- change notification (the palettes and the Assets window follow it) ----
 
@@ -69,9 +74,10 @@ const bump = () => {
   const changed: string[] = [];
   const now = new Set<string>();
   for (const [id, set] of Object.entries(registry)) {
-    if (!id.includes("_shared_")) continue;
+    if (!id.includes("_shared_") && !isCodeTexture(id)) continue;
     now.add(id);
-    const key = [set.diffuse, set.normal, set.depth, set.surface, set.emissive, set.pixelArt, set.smooth, JSON.stringify(textureTuning(id))].join("|");
+    const key = [set.diffuse, set.normal, set.depth, set.surface, set.emissive, set.glow, set.pixelArt, set.smooth,
+      set.grateLevels, JSON.stringify(set.accent), JSON.stringify(textureTuning(id))].join("|");
     if (fileKeys.get(id) !== key) { fileKeys.set(id, key); changed.push(id); }
   }
   for (const id of [...fileKeys.keys()]) if (!now.has(id)) { fileKeys.delete(id); changed.push(id); }
@@ -82,16 +88,35 @@ export const useTextureVersion = () => useSyncExternalStore(subscribe, () => ver
 // ---- what a texture is ----
 
 export const sharedInfo = (id: string) => infos.get(id);
+function bundledInfo(id: string): SharedInfo | undefined {
+  const entry = bundledTextures[id];
+  if (!entry || !registry[id]) return;
+  const files = bundledTextureFiles(entry.files);
+  const world = worldOfAssetId(id);
+  return {
+    id, world, uuid: id.slice(world.length + "_shared_".length), rev: entry.rev, legacy: false,
+    base: `${import.meta.env.BASE_URL}textures/${id}/`,
+    meta: {
+      v: 1, type: "texture", rev: entry.rev, name: entry.label, kinds: entry.kinds, pixelArt: entry.pixelArt,
+      smooth: entry.smooth, tuning: entry.tuning, transparency: { source: "alpha", colorKey: "#ff00ff" },
+      maps: {
+        diffuse: "uploaded", normal: files.normal ? "uploaded" : "none", depth: files.depth ? "uploaded" : "none",
+        gloss: files.surface ? "uploaded" : "none", metal: files.surface ? "uploaded" : "none", emissive: files.emissive ? "uploaded" : "none",
+      },
+    },
+  };
+}
+export const editableSharedInfo = (id: string) => sharedInfo(id) ?? bundledInfo(id);
 export type TextureStatus = "builtin" | "legacy" | "shared" | "new" | "changed";
 export function textureStatus(id: string): TextureStatus {
-  if (Object.hasOwn(bundledTextures, id)) return "builtin";
   const draft = draftById(id);
-  if (draft) return draft.baseRev === 0 ? "new" : "changed";
+  if (draft) return draft.baseRev === 0 && !draft.builtin ? "new" : "changed";
   const info = infos.get(id);
   if (info) return info.legacy ? "legacy" : "shared";
+  if (bundledInfo(id)) return "shared";
   return "builtin";
 }
-export const isEditable = (id: string) => ["shared", "new", "changed"].includes(textureStatus(id));
+export const isEditable = (id: string) => isCodeTexture(id) || ["shared", "new", "changed"].includes(textureStatus(id));
 
 // the Auto channels a texture has (a draft's, or the published meta's)
 export function autoChannels(id: string): ("normal" | "depth")[] {
@@ -164,58 +189,79 @@ export function surfaceOf(gloss?: Blob, metal?: Blob): Promise<Blob> {
 }
 
 // the blob a slot really provides (uploaded and present)
-export const uploaded = (slot: MapSlot) => slot.mode === "uploaded" ? slot.blob : undefined;
+export const uploaded = (slot?: MapSlot) => slot?.mode === "uploaded" ? slot.blob : undefined;
 
 // ---- drafts over the registry ----
 
 const label = (name: string) => name.trim() || t("assetManager.untitled");
 
-async function draftPaths(d: TextureDraft): Promise<TextureSetPaths | null> {
+export async function draftTextureBlobs(d: TextureDraft) {
   const raw = uploaded(d.maps.diffuse);
-  if (!raw) return null;
+  if (!raw) throw new Error(t("assetManager.err.needDiffuse", { name: label(d.name) }));
   const autoOf = (k: "normal" | "depth") => d.maps[k].mode === "auto";
   const derived = await derive(raw, d.transparency, { normal: autoOf("normal"), depth: autoOf("depth") });
   const pick = (k: "normal" | "depth") => uploaded(d.maps[k]) ?? (autoOf(k) ? derived[k] : undefined);
   const gloss = uploaded(d.maps.gloss), metal = uploaded(d.maps.metal), emissive = uploaded(d.maps.emissive);
-  const surface = gloss || metal ? await surfaceOf(gloss, metal) : undefined;
+  const original = d.builtin?.surface;
+  const surface = original && original.gloss === gloss && original.metal === metal ? original.blob
+    : gloss || metal ? await surfaceOf(gloss, metal) : undefined;
   const normal = pick("normal"), depth = pick("depth");
+  const glow = uploaded(d.maps.glow);
+  return { diffuse: derived.diffuse ?? raw, ...(normal && { normal }), ...(depth && { depth }),
+    ...(surface && { surface }), ...(emissive && { emissive }), ...(glow && { glow }) };
+}
+
+async function draftPaths(d: TextureDraft): Promise<TextureSetPaths | null> {
+  if (!uploaded(d.maps.diffuse)) return null;
+  const files = await draftTextureBlobs(d);
+  const path = (key: keyof typeof files) => files[key] ? urlFor(d.uuid, files[key]!) : undefined;
   return {
-    kind: d.kinds, label: label(d.name), pixelArt: d.pixelArt, ...(d.smooth ? { smooth: true } : {}),
-    diffuse: urlFor(d.uuid, derived.diffuse ?? raw),
-    normal: normal ? urlFor(d.uuid, normal) : flat.normal,
-    depth: depth ? urlFor(d.uuid, depth) : flat.depth,
-    ...(surface ? { surface: urlFor(d.uuid, surface) } : {}),
-    ...(emissive ? { emissive: urlFor(d.uuid, emissive) } : {}),
+    ...d.builtin?.fields,
+    kind: d.builtin?.fields.kind ?? d.kinds, label: label(d.name), pixelArt: d.pixelArt, smooth: !!d.smooth,
+    diffuse: urlFor(d.uuid, files.diffuse), normal: path("normal") ?? flat.normal, depth: path("depth") ?? flat.depth,
+    surface: path("surface"), emissive: path("emissive"), glow: path("glow"),
   };
 }
 
 function restore(id: string) {
-  if (Object.hasOwn(bundledTextures, id)) return;
-  setSharedTuning(id, infos.get(id)?.meta?.tuning);
-  const base = baselines.get(id);
+  const builtin = isCodeTexture(id) ? builtinBaseline(id) : undefined;
+  const bundled = bundledBaselines.get(id);
+  const retired = bundled && assetIsRetired({ kind: "texture", world: worldOfAssetId(id), id });
+  const base = builtin?.paths ?? baselines.get(id) ?? (retired ? undefined : bundled);
+  const tuning = builtin ? builtin.tuning : infos.has(id) ? infos.get(id)?.meta?.tuning : base ? bundledTextures[id]?.tuning : undefined;
+  setSharedTuning(id, tuning);
   if (base) registry[id] = base; else delete registry[id];
 }
+
+function refreshBuiltins() {
+  for (const id of Object.keys(CODE_TEXTURE_SETS)) if (!draftById(id)) restore(id);
+  bump();
+}
+subscribeBuiltinTextures(refreshBuiltins);
+refreshBuiltins();
 
 const seen = new Map<string, { draft: TextureDraft; id: string }>();
 const applying = new Map<string, number>();
 async function applyDraft(d: TextureDraft) {
   const id = draftId(d);
-  if (Object.hasOwn(bundledTextures, id)) return;
   const ticket = (applying.get(d.uuid) ?? 0) + 1;
   applying.set(d.uuid, ticket);
   try {
-    const paths = await draftPaths(d);
+    const restored = d.builtin?.restore;
+    const paths = restored ? CODE_TEXTURE_SETS[id] : await draftPaths(d);
     if (applying.get(d.uuid) !== ticket) return;
-    setSharedTuning(id, d.tuning);
-    if (paths) registry[id] = paths; else restoreOrHide(id);
+    setSharedTuning(id, restored ? codeTextureTuning(id) : d.tuning);
+    if (paths) registry[id] = paths;
+    else if (d.builtin) restore(id);
+    else delete registry[id];
   } catch {
-    if (applying.get(d.uuid) === ticket) restoreOrHide(id);
+    if (applying.get(d.uuid) === ticket) {
+      if (d.builtin) restore(id);
+      else delete registry[id];
+    }
   }
   bump();
 }
-// a draft with no usable diffuse has no registry entry (an empty new texture shows only in the Assets list)
-function restoreOrHide(id: string) { delete registry[id]; }
-
 function syncDrafts() {
   const now = getDrafts();
   const alive = new Set<string>();
@@ -251,10 +297,14 @@ export function mapUsesTexture(m: GameMap, id: string): boolean {
   if (m.textures && Object.values(m.textures).includes(id)) return true;
   if (m.props?.some(spec => {
     const type = PROP_TYPES[spec.prop];
+    if (type?.kind === "box" && (type.side === id || type.top === id)) return true;
     if (type?.kind === "prism" && type.textureB === id) return true;
     return spec.texture === id || (!spec.texture && type && "texture" in type && type.texture === id);
   })) return true;
   if (m.doors?.some(spec => spec.leafTexture === id || spec.frameTexture === id)) return true;
+  const window = m.textures?.window ?? "window1";
+  if (m.windows?.length && (id === window ||
+    (["_left", "_mid", "_right"].some(part => id === window + part) && m.windows.some(spec => spec.width > 1)))) return true;
   for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
     if (m.floorAt?.(x, y) === id || m.wallTextureAt?.(x, y) === id || m.ceilingTextureAt?.(x, y) === id) return true;
     if (m.faceTextureAt && (["N", "E", "S", "W"] as const).some((d) => m.faceTextureAt!(x, y, d) === id)) return true;
@@ -281,15 +331,16 @@ export async function convertLegacy(id: string): Promise<string> {
 }
 // ---- shared textures (published) ----
 
-function fileUrls(info: SharedInfo) {
+function fileUrls(info: SharedInfo, bundled = false) {
   const m = info.meta!.maps;
-  const at = (f: string) => info.base + f;
+  const files = bundled ? bundledTextureFiles(bundledTextures[info.id].files) : undefined;
+  const at = (role: keyof NonNullable<typeof files>) => info.base + (files?.[role] ?? role + ".png");
   return {
-    diffuse: at("diffuse.png"),
-    normal: m.normal === "uploaded" ? at("normal.png") : undefined,
-    depth: m.depth === "uploaded" ? at("depth.png") : undefined,
-    surface: m.gloss === "uploaded" || m.metal === "uploaded" ? at("surface.png") : undefined,
-    emissive: m.emissive === "uploaded" ? at("emissive.png") : undefined,
+    diffuse: at("diffuse"),
+    normal: m.normal === "uploaded" ? at("normal") : undefined,
+    depth: m.depth === "uploaded" ? at("depth") : undefined,
+    surface: m.gloss === "uploaded" || m.metal === "uploaded" ? at("surface") : undefined,
+    emissive: m.emissive === "uploaded" ? at("emissive") : undefined,
   };
 }
 
@@ -307,10 +358,7 @@ function sharedBaseline(info: SharedInfo): TextureSetPaths {
 
 // Replaces the shared textures of one world with what the store lists now.
 export function setSharedTextures(world: WorldId, list: SharedInfo[]) {
-  // (a bundled texture is complete: `pull:shared` baked its transparency and Auto maps into the files, in whatever
-  // real format (png / webp) the catalog names. It never gets an info here, so it is never tracked for upgradeShared
-  // and nothing is derived or downloaded for it. fileUrls below is only for the store's revisions, which stay png.)
-  list = list.filter(({ id }) => !Object.hasOwn(bundledTextures, id) && !assetIsRetired({ kind: "texture", world, id }));
+  list = list.filter(({ id, rev }) => rev > (bundledTextures[id]?.rev ?? -1) && !assetIsRetired({ kind: "texture", world, id }));
   const prefix = world + "_shared_";
   const keep = new Set(list.map(i => i.id));
   for (const id of [...infos.keys()]) {
@@ -318,7 +366,7 @@ export function setSharedTextures(world: WorldId, list: SharedInfo[]) {
     infos.delete(id);
     baselines.delete(id);
     upgrades.delete(id);
-    if (!draftById(id)) { delete registry[id]; setSharedTuning(id, undefined); }
+    if (!draftById(id)) restore(id);
   }
   for (const info of list) {
     infos.set(info.id, info);
@@ -451,14 +499,18 @@ async function upgradeShared(info: SharedInfo) {
 const pendingDrafts = new Map<string, Promise<TextureDraft>>();
 export function ensureDraft(id: string): Promise<TextureDraft> {
   const existing = draftById(id);
-  if (existing) return Promise.resolve(existing);
-  const info = infos.get(id);
-  if (!info || info.legacy || !info.meta) return Promise.reject(new Error(t("assetManager.err.notEditable")));
+  if (existing && !existing.builtin?.restore) return Promise.resolve(existing);
   let found = pendingDrafts.get(id);
   if (!found) {
-    const meta = info.meta, f = fileUrls(info);
     found = (async () => {
-      const get = async (url?: string) => { if (!url) return undefined; const r = await fetch(url); if (!r.ok) throw new Error(t("assetManager.err.fetch", { url })); return r.blob(); };
+      if (isCodeTexture(id)) return createBuiltinDraft(id);
+      const info = editableSharedInfo(id);
+      if (!info || info.legacy || !info.meta) throw new Error(t("assetManager.err.notEditable"));
+      const meta = info.meta, f = fileUrls(info, !infos.has(id));
+      const get = async (url?: string) => {
+        const blob = await fetchTextureBlob(url);
+        return blob && url?.endsWith(".webp") ? encode(await decode(blob)) : blob;
+      };
       const [diffuse, normal, depth, surface, emissive] = await Promise.all([get(f.diffuse), get(f.normal), get(f.depth), get(f.surface), get(f.emissive)]);
       const split = surface ? await splitSurface(surface) : undefined;
       const slot = (mode: MapMode, blob?: Blob): MapSlot => mode === "uploaded" && blob ? { mode, blob } : { mode: mode === "uploaded" ? "none" : mode };

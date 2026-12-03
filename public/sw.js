@@ -22,7 +22,7 @@ const CACHE_NAME = "void-shared-v1";
 const MAX_ENTRIES = 600;
 
 // (same as IMMUTABLE_PATH in src/editor/swPolicy.ts)
-const IMMUTABLE_PATH = /^\/storage\/v1\/object\/public\/void-textures\/(?:[^/]+\/)+r[1-9]\d*\/[^/]+$/;
+const IMMUTABLE_PATH = /^\/storage\/v1\/object\/public\/void-textures\/(?:builtin\/index\/r[1-9]\d*\.json|(?:[^/]+\/)+r[1-9]\d*\/[^/]+)$/;
 const SUPABASE_HOST = /\.supabase\.co$/;
 
 let storeOrigin = null;

@@ -8,6 +8,7 @@ import { bundledTextures } from "../game/sharedBuiltins";
 import { isSharedSampleId } from "../audio/sharedSamples";
 import { readReliefSeamSettings, type ReliefSeamSettings } from "../game/reliefSeamSettings";
 import { readReliefZero } from "./reliefCalibration";
+import builtinLedger from "../game/builtinLedger.json";
 
 export interface TextureTuning extends ReliefSeamSettings {
   // its normal map's strength
@@ -40,7 +41,7 @@ export function textureTuning(id: string): TextureTuning | undefined {
 }
 
 export function savedTextureTuning(id: string): TextureTuning | undefined {
-  return isShared(id) ? table[id] : savedTable[id];
+  return isShared(id) || Object.hasOwn(builtinLedger, id) ? table[id] : savedTable[id];
 }
 
 export function textureTuningSnapshot() {
@@ -74,7 +75,13 @@ export function onTextureTuningSaved(listener: () => void) {
 
 // the whole table as textureTuning.json (also what the dev save writes)
 export function textureTuningJson(): string {
-  return JSON.stringify(Object.fromEntries(Object.entries(table).filter(([id]) => !isShared(id))), null, 2) + "\n";
+  const merged = { ...table };
+  for (const id of Object.keys(builtinLedger)) {
+    const original = (saved as TextureTuningTable)[id];
+    if (original) merged[id] = original;
+    else delete merged[id];
+  }
+  return JSON.stringify(Object.fromEntries(Object.entries(merged).filter(([id]) => !isShared(id))), null, 2) + "\n";
 }
 
 // A shared texture's tuning as the store (or a local draft) has it: live in the table, not part of the saved file.

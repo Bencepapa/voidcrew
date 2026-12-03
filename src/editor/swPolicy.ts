@@ -8,7 +8,7 @@
 // list endpoints, the REST API (void_map_heads...), auth and the legacy flat files all change.
 
 /** The path of an immutable store file: a file directly inside an `r<N>` folder of the public bucket. */
-export const IMMUTABLE_PATH = /^\/storage\/v1\/object\/public\/void-textures\/(?:[^/]+\/)+r[1-9]\d*\/[^/]+$/;
+export const IMMUTABLE_PATH = /^\/storage\/v1\/object\/public\/void-textures\/(?:builtin\/index\/r[1-9]\d*\.json|(?:[^/]+\/)+r[1-9]\d*\/[^/]+)$/;
 /** Its source text, as written in public/sw.js. */
 export const IMMUTABLE_PATH_SOURCE = IMMUTABLE_PATH.source;
 

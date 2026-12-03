@@ -57,6 +57,8 @@ import { doorType, loadSharedDoors } from "./editor/sharedDoorTypes";
 import { loadSharedActors } from "./editor/sharedActors";
 import { isSharedActorId } from "./game/actorSheets";
 import { loadSharedTextures } from "./editor/sharedTextures";
+import { loadBuiltinTextures } from "./editor/sharedBuiltinTextures";
+import { currentBuiltinIndex } from "./editor/builtinTextureState";
 import { loadSharedFootstepSounds, loadSharedSounds } from "./editor/sharedSounds";
 import { isSharedSampleId, sharedSample } from "./audio/sharedSamples";
 import { sharedImage, useSharedImages } from "./render/sharedImages";
@@ -550,6 +552,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // Each list of the store is fetched in full once per page load (loadGate), and only when the whole store is
   // loaded at all (editors, ?shared=on). A guest gets exactly what this map references, by id, below.
   const sharedFull = useAutoLoadShared();
+  useEffect(() => { void loadBuiltinTextures(); }, []);
   useEffect(() => {
     if (needsSharedImages && sharedFull) void loadOnce("images", map.world, () => loadSharedImages(map.world)).catch(console.warn);
   }, [map.world, needsSharedImages, sharedFull]);
@@ -587,7 +590,15 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   }, [map.world, needsFootsteps, sharedFull]);
   const interactionImage = activeInteraction?.kind === "image" ? activeInteraction.image : undefined;
   useEffect(() => {
-    if (!sharedFull && sharedConfigured) void loadSharedForMap(map, interactionImage ? [interactionImage] : []).catch(console.warn);
+    if (sharedFull || !sharedConfigured) return;
+    let active = true;
+    const load = () => loadSharedForMap(map, interactionImage ? [interactionImage] : []);
+    const before = currentBuiltinIndex();
+    const index = loadBuiltinTextures();
+    void Promise.all([load(), index]).then(async () => {
+      if (active && currentBuiltinIndex() !== before) await load();
+    }).catch(console.warn);
+    return () => { active = false; };
   }, [map, sharedFull, interactionImage]);
   const compact = useMediaQuery(COMPACT_QUERY);
   const grid = settings.gridMovement;

@@ -1,6 +1,6 @@
 # Terv: a beépített assetek ugyanúgy szerkeszthetők, mint a közösek
 
-Állapot: **döntések beépítve, indításra vár**, még semmi nem készült el belőle.
+Állapot: **az 1. fázis (textúrák) elkészült** (2026-12-03), a 2–5. fázis még nem.
 
 ## Cél
 

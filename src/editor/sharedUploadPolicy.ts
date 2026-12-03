@@ -7,7 +7,7 @@
 
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
-const REVISION_FILE = /^\/storage\/v1\/object\/void-textures\/[^?#]*\/r[1-9]\d*\/[^/?#]+$/;
+const REVISION_FILE = /^\/storage\/v1\/object\/void-textures\/(?:builtin\/index\/r[1-9]\d*\.json|[^?#]*\/r[1-9]\d*\/[^/?#]+)$/;
 
 /** The Cache-Control to send with an upload to `path` (a /storage/v1/object/... path), or undefined for none. */
 export function uploadCacheControl(path: string, upsert: boolean): string | undefined {

@@ -1,0 +1,19 @@
+import type { TextureTuning } from "../render/textureTuning";
+import { isSharedSampleId } from "../audio/sharedSamples";
+import { readReliefZero } from "../render/reliefCalibration";
+import { readReliefSeamSettings } from "./reliefSeamSettings";
+
+export function readTextureTuning(raw: unknown): TextureTuning | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const value = raw as Record<string, unknown>;
+  const out: TextureTuning = readReliefSeamSettings(value);
+  const zero = readReliefZero(value.reliefZero);
+  if (zero !== undefined) out.reliefZero = zero;
+  if (typeof value.roomReflection === "boolean") out.roomReflection = value.roomReflection;
+  if (isSharedSampleId(value.footstepSound)) out.footstepSound = value.footstepSound;
+  for (const key of ["normal", "relief", "rough", "metal"] as const) {
+    const n = value[key];
+    if (typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10) out[key] = n;
+  }
+  return Object.keys(out).length ? out : undefined;
+}

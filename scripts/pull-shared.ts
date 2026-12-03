@@ -13,6 +13,9 @@ import type { WorldId } from "../src/game/worlds";
 import { bakeTexture, type TextureBakeInput } from "./bundleTexture";
 import { encodeSource, type Encoded } from "./imageEncode";
 import { readSoundDefinition } from "../src/audio/sharedSamples";
+import { readBuiltinLedger } from "./builtinLedger";
+import { pullBuiltinTextures, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
+import { BUILTIN_INDEX_FOLDER } from "../src/game/builtinTextureIndex";
 
 // npm run pull:shared [outdir] [--list]
 //   --list (alias --dry-run): only says what would be bundled (and what is kept as it is, and which files and formats
@@ -23,7 +26,7 @@ import { readSoundDefinition } from "../src/audio/sharedSamples";
 // at least 10% smaller), checks the decoded pixels against the source, and names the file after what it really is
 // (diffuse.webp only when it is WebP). The catalog records the real names (`files`, see src/game/bundleFiles.ts).
 // Every bundled texture gets its Auto normal / depth maps baked in, so the shipped game never derives anything
-// (the client never tracks a bundled texture for upgradeShared: setSharedTextures drops bundled ids).
+// (the client tracks Auto work only for newer revisions loaded from the store).
 // The resolution hook is MAX_TEXTURE_SIZE in scripts/imageEncode.ts (Infinity: nothing is resized).
 //
 // TODO (geometry, not done yet): relief geometry could be baked the same way. The game builds it from a texture's depth
@@ -184,8 +187,8 @@ if (retired.size) {
 
 async function pullTexture(world: WorldId, name: string) {
   const legacy = /^[a-z0-9-]+\.png$/.test(name);
-  if (!legacy && !uuid.test(name)) return;
   const id = `${world}_shared_${legacy ? name.slice(0, -4) : name}`;
+  if (!legacy && !uuid.test(name) && !(/^[a-z0-9-]+$/.test(name) && Object.hasOwn(catalog.textures, id))) return;
   if (retired.has(retiredFile({ kind: "texture", world, id }))) return;
   const target = join(root, "public/textures", id);
   let rev = 0;
@@ -469,6 +472,23 @@ async function pullSounds(world: WorldId) {
     await saveCatalog();
     console.log(`Bundled sound ${id} (r${found.rev}).`);
   }
+}
+
+const priorBuiltin = catalog.builtinTextures ?? { indexRev: 0, textures: {} };
+const syncedBuiltin = await pullBuiltinTextures(root, readBuiltinLedger(existsSync(join(root, "src/game/builtinLedger.json")) ? root : process.cwd()), priorBuiltin, {
+  async listIndex() {
+    const response = await request(bucket + "list/void-textures", {
+      prefix: BUILTIN_INDEX_FOLDER, limit: 1, sortBy: { column: "created_at", order: "desc" },
+    });
+    if (!response.ok) throw new Error(`Built-in index listing failed (HTTP ${response.status}).`);
+    return response.json();
+  },
+  get: file,
+}, dryRun);
+if (!dryRun && syncedBuiltin !== priorBuiltin) {
+  catalog.builtinTextures = syncedBuiltin;
+  await saveCatalog();
+  await removeObsoleteBuiltinFiles(root, priorBuiltin, syncedBuiltin);
 }
 
 for (const world of worlds) {

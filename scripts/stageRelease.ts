@@ -12,6 +12,7 @@ import { readSoundDefinition } from "../src/audio/sharedSamples";
 import { assetKey, isDepthFile, object, releaseClosure, type Ref, type ReleaseAsset, type ReleaseMap } from "./releaseClosure";
 import { restrictReleaseRegistries } from "./releaseRegistries";
 import type { PropType } from "../src/game/props";
+import { builtinTextureSource, type BuiltinLedger, type BuiltinSnapshot } from "../src/game/builtinTextureIndex";
 
 type Entry = ReleaseAsset & { files: Map<string, boolean>; metadataBytes: number };
 type ReportKind = { included: { count: number; bytes: number }; dropped: { count: number; bytes: number }; droppedIds: string[] };
@@ -33,6 +34,10 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   const remove = (file: string) => fs.rmSync(full(file), { force: true });
   const catalogFile = "src/game/sharedBuiltins.json";
   const catalog = object(json(catalogFile));
+  const builtinSnapshot = catalog.builtinTextures as BuiltinSnapshot | undefined;
+  const builtinLedger = json("src/game/builtinLedger.json") as BuiltinLedger;
+  const builtinOverlays = Object.fromEntries(Object.entries(builtinSnapshot?.textures ?? {}).filter(([id]) =>
+    builtinLedger[id] && builtinTextureSource(id, builtinLedger[id], builtinSnapshot!)));
   const textureTunings = object(json("src/render/textureTuning.json"));
   const retired = new Set(names(catalog.retiredAssets));
   const isRetired = (kind: AssetKind, id: string, owner?: WorldId) => retired.has(retiredFile({ kind, world: owner, id }));
@@ -68,6 +73,12 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   for (const file of filesIn("public")) {
     const [, folder, name] = file.split("/");
     if (name === "index.json" || folder === "sw.js") continue;
+    if (folder === "builtin" && name === "texture") {
+      const id = file.split("/")[3];
+      const entry = add({ kind: "texture", id, world: worldOf(id) ?? publicAssetWorld("texture", id) });
+      entry.files.set(file, Object.values(builtinOverlays[id]?.files ?? {}).some(path => file === "public/" + path));
+      continue;
+    }
     const kind = directories[folder] ?? flattened[folder] ?? "file";
     const id = directories[folder] || kind === "particle" ? name
       : flattened[folder] ? name.replace(/(?:\.(?:normal|depth|height|relief))?\.[^.]+$/, "") : file;
@@ -148,7 +159,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   }
   // A texture's footstep override is a sound the package must carry (built-in tuning file, or a shared texture's meta).
   const footstepRef = (id: string): Ref | undefined => {
-    const builtin = object(textureTunings[id]);
+    const builtin = object(builtinOverlays[id] ? builtinOverlays[id].tuning : textureTunings[id]);
     const shared = object(object(textures[id]).tuning);
     const sound = typeof builtin.footstepSound === "string" ? builtin.footstepSound
       : typeof shared.footstepSound === "string" ? shared.footstepSound : undefined;
@@ -263,6 +274,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   }
   const rewritten = {
     ...catalog,
+    ...(builtinSnapshot ? { builtinTextures: { indexRev: builtinSnapshot.indexRev, textures: filter(builtinOverlays, "texture") } } : {}),
     maps: { [world]: Object.fromEntries(Object.entries(object(revisions[world])).filter(([id]) => closure.maps.has(id))) },
     textures: keptTextures,
     images: filter(images, "image"),
@@ -279,7 +291,9 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     for (const [file, current] of asset.files) {
       const size = fs.statSync(full(file)).size;
       const isDepth = isDepthFile(file);
-      const fileKept = kept && (keepAll || (current && (!isDepth || closure.depth.has(key) || (asset.kind === "image" && object(images[asset.id]).hasDepth === true))));
+      const bundledOverride = file.startsWith("public/builtin/texture/");
+      const fileKept = kept && (bundledOverride ? current
+        : keepAll || (current && (!isDepth || closure.depth.has(key) || (asset.kind === "image" && object(images[asset.id]).hasDepth === true))));
       if (isDepth) count("depth", file, fileKept, size);
       else if (fileKept === kept) bytes += size;
       else count("staleFile", file, false, size);
