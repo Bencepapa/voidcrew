@@ -412,7 +412,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
             }
             const panelKit = windowSet ? windowKitFor(windowSet) : set === faceSet ? kit : wallKitFor(set as TextureSetId);
             // (not behind a riser: the raised block is there)
-            if (span.part !== "riser") {
+            if (span.part !== "riser" && !windowSet) {
               const back = skyDepth(panelKit);
               const behind = skyBehindPane(panelKit, 1, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back);
               if (behind) behind.rotation.y = face.rotY;

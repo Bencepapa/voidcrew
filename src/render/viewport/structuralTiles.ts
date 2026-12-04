@@ -3,6 +3,8 @@ import type { DecalLibrary } from "../decals";
 import { WIRE_TILE, createWiredGlass, getStarfield } from "../space";
 import type { TextureSetId } from "../textureSets";
 import type { WallKit } from "./walls";
+import type { createSkySurface } from "./skySurface";
+import { textureTuning } from "../textureTuning";
 import { WINDOW_DEPTH, GLASS_TINT, GLASS_SHEEN, TRIM_TEXELS } from "./constants";
 import type { createStructuralSurfaces } from "./structuralSurfaces";
 import type { createReliefGeometry } from "./reliefGeometry";
@@ -20,6 +22,7 @@ interface StructuralTilesContext {
   decals: DecalLibrary;
   geometries: THREE.BufferGeometry[];
   floorGeo: THREE.PlaneGeometry;
+  sky: Pick<ReturnType<typeof createSkySurface>, "skySurface">;
   markSurface: (obj: THREE.Object3D) => void;
   placeFloors: ReturnType<typeof createStructuralSurfaces>["placeFloors"];
   placeCeilings: ReturnType<typeof createStructuralSurfaces>["placeCeilings"];
@@ -31,7 +34,7 @@ interface StructuralTilesContext {
 export function createStructuralTiles({
   group, track, isRelief, wallHeight, floorKits, ceilingKits, floorDepth, windowSet, windowKits, decals,
   geometries, floorGeo, markSurface, placeFloors, placeCeilings, floorStrips, buildRelief,
-  farReliefLevels,
+  farReliefLevels, sky,
 }: StructuralTilesContext) {
   // Windows are always relief too: the frame panel with its opening cut
   // out, the opening's jambs reaching WINDOW_DEPTH back into the wall, and
@@ -80,7 +83,8 @@ export function createStructuralTiles({
           mesh.position.set(slot.x, slot.y, slot.z);
           mesh.rotation.y = slot.rotY;
           for (const [mat, z] of [
-            [spaceMat, -WINDOW_DEPTH + 0.01],
+            // (a window set to show the sky has the map's own in place of the glazed starfield)
+            [textureTuning(setId)?.skyBehind ? sky.skySurface() : spaceMat, -WINDOW_DEPTH + 0.01],
             [sheenMat, -WINDOW_DEPTH + 0.012],
           ] as const) {
             const glass = new THREE.Mesh(glassGeo, mat);
