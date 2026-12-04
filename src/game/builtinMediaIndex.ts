@@ -1,5 +1,5 @@
 import { readSoundDefinition, type SoundDefinition } from "../audio/soundDefinition";
-import { readPickupAppearance } from "./bundledImages";
+import { readNormalStrength, readPickupAppearance } from "./bundledImages";
 import type { BundledImageEntry } from "./bundledImages";
 
 export const IMAGE_FILES = ["diffuse", "normal", "depth", "surface", "emissive"] as const;
@@ -54,6 +54,7 @@ export function readBuiltinImage(id: string, raw: unknown, stamp: BuiltinRevisio
     ...(type === "portrait" && (purpose === "portrait" || purpose === "loading" || purpose === "room") ? { purpose } : {}),
     ...(type === "decal" && (surface === "wall" || surface === "floor" || surface === "ceiling") ? { surface } : {}),
     ...(type === "item" ? { pickup: readPickupAppearance(record(m.pickup)) } : {}),
+    ...(type === "decal" && readNormalStrength(m.normalStrength) !== undefined ? { normalStrength: readNormalStrength(m.normalStrength) } : {}),
     normalAuto: m.normalAuto === true, depthAuto: m.depthAuto === true, aiDepth: m.aiDepth === true,
   };
 }

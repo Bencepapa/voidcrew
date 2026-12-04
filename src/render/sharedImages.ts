@@ -32,6 +32,8 @@ export interface SharedImage {
   url: string;
   // a decal's own normal map (absent: the game makes one from the picture's brightness)
   normalUrl?: string;
+  // how strongly a decal's normal map bends the light (absent: 1)
+  normalStrength?: number;
   depthUrl?: string;
   surfaceUrl?: string;
   emissiveUrl?: string;

@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/pro
 import { basename, dirname, join, resolve } from "node:path";
 import { loadEnvFile } from "node:process";
 import sharp from "sharp";
-import { readPickupAppearance } from "../src/game/bundledImages";
+import { readNormalStrength, readPickupAppearance } from "../src/game/bundledImages";
 import { skyIssues, SKY_MAX_WIDTH, SKY_MIN_WIDTH } from "../src/game/skyImage";
 import { bundleFileNames, readBundleFiles, type BundleExt, type BundleFiles, type BundleMapKey } from "../src/game/bundleFiles";
 import { actorFiles, bundledActorFolder, revisionNumbers, type DefinitionKind } from "../src/game/sharedContent";
@@ -266,7 +266,7 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
       const response = await asset(folder + "meta.json");
       if (response.status === 400 || response.status === 404) continue;
       if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
-      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, hasSurface, hasEmissive, files: storeFiles } = await response.json();
+      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, hasSurface, hasEmissive, normalStrength, files: storeFiles } = await response.json();
       if (savedType !== type || typeof name !== "string" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) continue;
       if ((exists() || Object.hasOwn(catalog.images, id)) &&
           ((catalog.images[id]?.rev ?? 0) > rev || (exists() && (catalog.images[id]?.rev ?? 0) === rev) || (!release && !Object.hasOwn(catalog.images, id)))) {
@@ -319,6 +319,7 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
         ...(type === "decal" && ["wall", "floor", "ceiling"].includes(surface) ? { surface } : {}),
         ...(type !== "item" && encoded.normal ? { hasNormal: true } : {}),
         ...(type !== "item" && encoded.depth ? { hasDepth: true } : {}),
+        ...(type === "decal" && readNormalStrength(normalStrength) !== undefined ? { normalStrength: readNormalStrength(normalStrength) } : {}),
         ...(type === "item" ? { pickup: readPickupAppearance(pickup) } : {}) };
       await saveCatalog();
       console.log(`Bundled ${type} ${id} (r${rev}).`);

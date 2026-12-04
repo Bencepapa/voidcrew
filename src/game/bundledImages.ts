@@ -12,6 +12,12 @@ import { cleanPickupValue } from "./pickupValue";
 import { bundleExtOf, readBundleFiles, type BundleFiles } from "./bundleFiles";
 import type { SharedImage } from "../render/sharedImages";
 
+export const MAX_DECAL_NORMAL = 3;
+/** A decal's own normal map strength from a stored value; 1 (the default) and anything unusable are left out. */
+export function readNormalStrength(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= MAX_DECAL_NORMAL && value !== 1 ? value : undefined;
+}
+
 /** What the catalog (sharedBuiltins.json) keeps per bundled picture. */
 export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "depthUrl" | "surfaceUrl" | "emissiveUrl" | "pickup"> & {
   rev: number;
@@ -51,10 +57,11 @@ export function bundledImageFiles(id: string, baseUrl: string, filesValue?: unkn
 }
 
 /** The picture a catalog entry stands for. */
-export function bundledImageOf(id: string, { hasNormal, hasDepth, pickup, files: filesValue, ...entry }: BundledImageEntry, baseUrl: string): SharedImage {
+export function bundledImageOf(id: string, { hasNormal, hasDepth, pickup, files: filesValue, normalStrength, ...entry }: BundledImageEntry, baseUrl: string): SharedImage {
   const files = bundledImageFiles(id, baseUrl, filesValue);
   return {
     ...entry, id, url: files.diffuse,
+    ...(entry.type === "decal" && readNormalStrength(normalStrength) !== undefined ? { normalStrength: readNormalStrength(normalStrength) } : {}),
     // (a decal bundled with its own normal map)
     ...(hasNormal ? { normalUrl: files.normal } : {}),
     ...(hasDepth ? { depthUrl: files.depth } : {}),

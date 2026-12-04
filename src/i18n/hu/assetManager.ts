@@ -122,6 +122,7 @@ export const assetManagerHu = {
   "assetManager.roomReflectionPreviewHint": "A textúrázott 3×3 és 5×5 előnézeti szobában érhető el.",
   "assetManager.roomReflectionPreviewError": "Nem sikerült elkészíteni az előnézeti szoba tükröződési felvételét.",
   "assetManager.normalHint": "a normáltérkép fényeltérítésének erőssége",
+  "assetManager.decalNormalHint": "Ennek a matricának a saját erőssége; közzététel után a játékban is ez látszik. Feltöltött normáltérkép nélkül automatikusan készül. Víz (tócsa) matricán nincs hatása.",
   "assetManager.reliefHint": "falak, padlók és plafonok: a magasságtérkép valódi mélysége (újraépíti a játék geometriáját)",
   "assetManager.roughHint": "kisebb érték: fényesebb felület",
   "assetManager.metalHint": "saját felülettérképpel rendelkező textúrához nem használható",

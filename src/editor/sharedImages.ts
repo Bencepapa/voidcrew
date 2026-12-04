@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { DEFAULT_PICKUP, type PickupAppearance } from "../game/items";
-import { readPickupAppearance as readPickup } from "../game/bundledImages";
+import { readNormalStrength, readPickupAppearance as readPickup } from "../game/bundledImages";
 import { sharedImage, isImagePurpose, setSharedImages, type DecalSurfaceKind, type ImagePurpose, type SharedImage, type SharedImageType } from "../render/sharedImages";
 import { idb } from "./idb";
 import { decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
@@ -36,6 +36,8 @@ export interface ImageDraft {
   pickupMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
   channelMaps?: { depth?: Blob; normal?: Blob; surface?: Blob; emissive?: Blob; aiDepth?: boolean };
   builtin?: BuiltinMediaDraft;
+  // a decal's normal map strength (absent: 1)
+  normalStrength?: number;
   // Legacy draft fields are read by normalization.
   decalNormal?: Blob;
 }
@@ -68,6 +70,7 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
     purpose: type === "portrait" && isImagePurpose(value.purpose) ? value.purpose : undefined,
     pickup: type === "item" ? readPickup(value.pickup) : undefined,
     channelMaps: readImageChannels(value),
+    normalStrength: type === "decal" ? readNormalStrength(value.normalStrength) : undefined,
     builtin: isBuiltinImage(value.id ?? "") ? value.builtin : undefined,
   };
 }
@@ -217,6 +220,7 @@ function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base
     normalAuto: metadata.normalAuto === true,
     depthAuto: metadata.depthAuto === true,
     aiDepth: metadata.aiDepth === true,
+    ...(type === "decal" && readNormalStrength(metadata.normalStrength) !== undefined ? { normalStrength: readNormalStrength(metadata.normalStrength) } : {}),
     pickup: type === "item" ? { ...readPickup(pickup), depthUrl: base + "depth.png", normalUrl: base + "normal.png" } : undefined,
   };
 }
@@ -320,7 +324,7 @@ async function describeImage(draft: ImageDraft) {
     type, name, width, height,
     ...(purpose ? { purpose } : {}),
     ...imageChannelFlags(channels),
-    ...(type === "decal" ? { surface: draft.surface, hasSurface: !!maps.surface, hasEmissive: !!maps.emissive } : {}),
+    ...(type === "decal" ? { surface: draft.surface, hasSurface: !!maps.surface, hasEmissive: !!maps.emissive, normalStrength: readNormalStrength(draft.normalStrength) } : {}),
     ...(type === "item" ? { pickup: readPickup(draft.pickup) } : {}),
   };
   return { maps, meta };

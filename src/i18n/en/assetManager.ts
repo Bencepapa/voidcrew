@@ -122,6 +122,7 @@ export const assetManagerEn = {
   "assetManager.roomReflectionPreviewHint": "Available in the textured 3×3 and 5×5 preview rooms.",
   "assetManager.roomReflectionPreviewError": "Could not capture the preview room for reflections.",
   "assetManager.normalHint": "how strongly the normal map bends the light",
+  "assetManager.decalNormalHint": "This decal's own strength; the game shows it once published. Without an uploaded normal map one is made automatically. No effect on water (puddle) decals.",
   "assetManager.reliefHint": "walls, floors and ceilings: the height map's real depth (rebuilds the geometry in the game)",
   "assetManager.roughHint": "lower is shinier",
   "assetManager.metalHint": "not for a texture with its own surface map",

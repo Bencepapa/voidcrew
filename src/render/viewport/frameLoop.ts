@@ -491,7 +491,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       mat.roughness = Math.min(1, 0.75 * (s.roughness / 0.55));
       mat.metalness = s.showMetal ? Math.min(0.5, 0.15 * (s.metalness / 0.45)) : 0;
       // (like a floor's: its own strength setting, else 1)
-      const normal = s.showNormals ? (s.floorNormalStrength > 0 ? s.floorNormalStrength : 1) : 0;
+      const normal = s.showNormals ? (s.floorNormalStrength > 0 ? s.floorNormalStrength : 1) * (mat.userData.normalStrength ?? 1) : 0;
       mat.normalScale.set(normal, normal);
     });
     for (const mat of ownMaterials) {
