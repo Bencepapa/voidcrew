@@ -50,7 +50,7 @@ export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "p
       }
       if(camera) dummy.quaternion.copy(camera.quaternion);
       if(kind==="petals") dummy.rotateZ(t*0.6+p);
-      const size=e.size*(kind==="mist"?1.6:kind==="fireflies"?0.065:0.11);
+      const size=e.size*(kind==="mist"?1.6:kind==="fireflies"?0.065:0.05);
       dummy.scale.set(size*(kind==="petals"?0.4+0.6*Math.abs(Math.sin(t+p)):1),size*(kind==="mist"?0.35:1),1);
       dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
       if(kind==="fireflies") {const blink=e.blink??1;tint.setScalar(blink>0?Math.pow(Math.max(0,Math.sin(time*blink*(0.8+p*0.12)+p)),3):0.8);inst.setColorAt(i,tint);}

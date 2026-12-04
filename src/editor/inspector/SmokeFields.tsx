@@ -93,7 +93,7 @@ return <>
 {!["beam", "force", "haze"].includes(p.smoke.effect ?? "") && <>
 <TuningFields smoke={p.smoke} onChange={p.onSmokeChange}/>
 {slider(t("editorBar.amount"), p.smoke.density, 0.25, 3, 0.25, (v) => p.onSmokeChange({ density: v === 1 ? undefined : v }))}
-{slider(t("editorBar.puffSize"), p.smoke.size, 0.4, 2.5, 0.1, (v) => p.onSmokeChange({ size: v === 1 ? undefined : v }))}
+{slider(t("editorBar.puffSize"), p.smoke.size, p.smoke.effect === "petals" ? 0.1 : 0.4, 2.5, 0.1, (v) => p.onSmokeChange({ size: v === 1 ? undefined : v }))}
 {p.smoke.effect !== "groundfog" && <>
 {slider(t("editorBar.opacityLit"), p.smoke.opacity, 0.05, 1.5, 0.05, (v) => p.onSmokeChange({ opacity: v === 1 ? undefined : v }))}
 {slider(t("editorBar.opacityDark"), p.smoke.opacityDark, 0, 1, 0.05, (v) => p.onSmokeChange({ opacityDark: Math.abs(v - 0.3) < 0.001 ? undefined : v }))}
