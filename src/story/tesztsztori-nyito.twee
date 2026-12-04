@@ -22,7 +22,6 @@
 :: Sotet [on]
 @on map_entered tesztsztori-sir
 @scene
-@once
 @camera fekve
 @black on
 ($ambient: "birds-forest")

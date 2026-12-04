@@ -114,6 +114,10 @@ const nested = buildBundle([{ id: "n", twee: ':: StoryData\n{"format":"Harlowe"}
 assert.deepEqual(new StoryEngine(nested.bundle, { has: () => 0, party: () => false }).talk("a").view!.scene!
   .flatMap((b): (string | number)[] => b.k === "wait" ? [b.ms] : b.k === "line" ? [b.text] : []), [1000, "egy", 1000, "kettő", 1000, "három"]);
 
+// the test opening has no @once: every arrival on the grave map plays it again, a saved game included
+const again = new StoryEngine(harlowe.bundle, { has: () => 0, party: () => false }, timed.snapshot());
+assert.ok(again.dispatch("map_entered", "tesztsztori-sir").some((e) => e.kind === "window"));
+
 // camera and prop moves reach the stage and blend; clearing gives the game's camera back
 stageMoves(first.moves, 0);
 assert.equal(stageCamera(0)!.to!.pitch, 85);
