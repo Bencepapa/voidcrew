@@ -4,6 +4,7 @@ import { ACCENT_GLSL, ACCENT_UNIFORMS } from "./accent";
 import { REFLECTION_PROBE_GLSL, type PackedReflectionProbe } from "./reflectionProbe";
 import { cellAt, ceilingHeight, floorHeight } from "../game/mapGeometry";
 import { clearLine, SKY_CEILING, type LightBakeMap } from "./bakeOcclusion";
+import { beamLightAt } from "../game/beams";
 import { occludersOf } from "./bakeOccluders";
 import { gridPerCell, samplesPerHeight } from "./lightGridDensity";
 import { AMBIENT_SHARE, createSkyBake, type SkyLight } from "./skyBake";
@@ -55,6 +56,8 @@ export interface LightGridData {
 
 type PackedLightGrid = Omit<LightGridData, "faces"> & { faces: Uint16Array[] };
 
+// (a shaft of strength 1 lights what it falls on about as a bulb does from half a cell)
+const SPOT_GAIN = 3;
 export function packLightGrid(grid: LightGridData, ambientOnly = false): PackedLightGrid {
   const faces = (ambientOnly ? grid.faces.slice(0, 1) : grid.faces).map((face) => {
     const rgba = new Uint16Array((face.length / 3) * 4);
@@ -201,7 +204,10 @@ export function bakeLightGrid(
             if (!clearLine(map, occluders, px, py, pz, lx, ly, lz, lightCell)) continue;
             // three.js's point light falloff (decay 2, cut off at `distance`)
             const cut = Math.max(0, 1 - (d / range) ** 4);
-            const atten = (1 / Math.max(d * d, 0.01)) * cut * cut * light.intensity;
+            // (a shaft's light doesn't fade with distance as a bulb's: it is all in its shape)
+            const atten = light.spot ? beamLightAt(light.spot, -dx, -dy, -dz) * light.intensity * SPOT_GAIN
+              : (1 / Math.max(d * d, 0.01)) * cut * cut * light.intensity;
+            if (atten <= 0) continue;
             if (mainDir) {
               const lum = atten * (0.3 * color.r + 0.59 * color.g + 0.11 * color.b);
               if (pass === 0) {

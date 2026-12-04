@@ -65,6 +65,7 @@ const TOOL_ANCHOR: Record<string, ReturnType<typeof searchAnchor>> = {
   "smoke|fire": searchAnchor("tool.smoke.fire"),
   "smoke|mist": searchAnchor("tool.smoke.mist"),
   "smoke|groundfog": searchAnchor("tool.smoke.groundfog"),
+  "smoke|beam": searchAnchor("tool.smoke.beam"),
   "smoke|motes": searchAnchor("tool.smoke.motes"),
   "smoke|petals": searchAnchor("tool.smoke.petals"),
   "smoke|fireflies": searchAnchor("tool.smoke.fireflies"),
@@ -213,7 +214,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {id:"item",label:t("assetManager.items"),entries:Object.entries(ITEM_TYPES).filter(([id])=>assetInWorld(id,p.world)).map(([id,v])=>({id,label:hasKey("assetTree.name."+v.name)?assetName(v.name):v.name,search:v.name,kind:v.category,image:pickupTexture(id).diffuse,active:p.itemChoice===id,pick:()=>choose("item",()=>p.source.current.onItemChoice(id)),manager:"item"}))},
     {id:"robot",label:t("assetManager.npcs"),entries:Object.entries(ACTOR_TYPES).filter(([id])=>assetInWorld(id,p.world)).map(([id,v])=>({id,label:assetName(v.name),search:v.name,kind:id,actor:v,active:p.robotChoice===id,pick:()=>choose("robot",()=>p.source.current.onRobotChoice(id)),manager:"actor"}))},
     {id:"light",label:t("assetTree.lights"),entries:(["ceiling","point"] as const).flatMap(place=>[undefined,"flicker","spark","pulse"].map(effect=>({id:`${place}:${effect??""}`,label:`${t(place==="ceiling"?"editorBar.ceilingLamp":"editorBar.pointLight")}${effect?` · ${t(`editorBar.${effect}` as "editorBar.flicker")}`:""}`,kind:t("assetTree.lights"),active:p.lightPlace===place && p.lightEffect===effect,pick:()=>choose("light",()=>{p.source.current.onLightPlace(place);p.source.current.onAssetEffect("light",effect);})})))},
-    {id:"smoke",label:t("editorBar.particles"),entries:(["smoke","fire","mist","groundfog","motes","petals","fireflies"] as const).map(effect=>({id:effect,label:t(`effects.${effect}`),kind:t("editorBar.particles"),active:(p.smokeEffect??"smoke")===effect,pick:()=>choose("smoke",()=>p.source.current.onAssetEffect("smoke",effect))}))},
+    {id:"smoke",label:t("editorBar.particles"),entries:(["smoke","fire","mist","groundfog","motes","petals","fireflies","beam"] as const).map(effect=>({id:effect,label:t(`effects.${effect}`),kind:t("editorBar.particles"),active:(p.smokeEffect??"smoke")===effect,pick:()=>choose("smoke",()=>p.source.current.onAssetEffect("smoke",effect))}))},
     // the sound emitters: one entry for each built-in sample (what the next one placed is made as). The generated beeps and
     // noises of older maps are still edited in the Inspector, but are no longer put down from here.
     {id:"sound",label:t("sound.group"),entries:[

@@ -80,6 +80,7 @@ const MATERIAL_SLIDERS: SliderConfig[] = [
 
 // the sun's shafts through the sky openings, and their dust
 const SUN_BEAM_SLIDERS: SliderConfig[] = [
+  { key: "sunBeamSwirl", label: "debug.sunBeamSwirl", min: 0, max: 1, step: 0.05, anchor: searchAnchor("setting.sky.beamSwirl") },
   { key: "sunBeamStrength", label: "debug.sunBeamStrength", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.beamStrength") },
   { key: "sunDustDensity", label: "debug.sunDustDensity", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.dustDensity") },
   { key: "sunDustSize", label: "debug.sunDustSize", min: 0.25, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.dustSize") },

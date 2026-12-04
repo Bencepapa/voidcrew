@@ -6,6 +6,7 @@ import { PROP_TYPES, isSharedPropId } from "./props";
 import { parseRoofGroup } from "./roofAutotile";
 import { isRoofPieceId } from "./roofPieces";
 import { cleanFenceStyle, fenceFormOf, isSide, type FenceStyle } from "./fences";
+import { beamOf } from "./beams";
 import type { ActorWake, CellType, DecalSpec, Direction, DoorSpec, GameMap, MapLight, MapLinkTarget, PropAnchor, SmokeHarm, StairsDirection, StairsStyle } from "./types";
 import { readHarm } from "./emitters";
 import { readLinkTarget } from "./mapLinks";
@@ -151,6 +152,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   weather?: GameMap["weather"];
   smokes?: {
     effect?: import("./types").AmbientEffect;
+    beam?: Partial<import("./beams").BeamSpec>;
     mistStyle?: "standing" | "ground";
     spread?: number;
     height?: number;
@@ -561,6 +563,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
         size: s.size,
         color: s.color,
         blow: s.blow,
+        beam: s.effect === "beam" ? beamOf(s.beam) : undefined,
         effect: s.effect === "mist" && s.mistStyle === "ground" ? "groundfog" : s.effect ?? (s.petals ? "motes" : s.fire ? "fire" : "smoke"),
         spread: s.spread === undefined ? undefined : Math.max(.25, Math.min(12, s.spread)),
         height: s.height === undefined ? undefined : Math.max(.05, Math.min(2, s.height)),

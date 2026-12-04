@@ -166,7 +166,7 @@ export function createLightPool(deps: {
     // the map's lights (baked: only the unsteady ones), at their level now
     effectLevels.clear();
     lights.mapLights.forEach((l, i) => {
-      if (baked && !l.effect) return;
+      if (l.spot || (baked && !l.effect)) return;
       const level = l.effect ? lightLevel(l.effect, l.source * 7.13 + i, now / 1000) : 1;
       if (l.effect) effectLevels.set(i, level);
       list.push({

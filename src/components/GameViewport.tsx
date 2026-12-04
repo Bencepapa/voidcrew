@@ -102,6 +102,7 @@ import { createPostPipeline } from "../render/viewport/postPipeline";
 import { createBakeRuntime } from "../render/viewport/bakeRuntime";
 import { createSkySurface } from "../render/viewport/skySurface";
 import { createSmokeFire } from "../render/viewport/smokeFire";
+import { beamOf } from "../game/beams";
 import { createSunBeams } from "../render/sunBeams";
 import { createItemsLoot } from "../render/viewport/itemsLoot";
 import { createEditorMarkers } from "../render/viewport/editorMarkers";
@@ -1251,6 +1252,10 @@ export function GameViewport({
       const m = latestMapRef.current;
       if (!smokeFire.shownChanged(m)) return;
       smokeFire.applySmoke(m);
+      if (m.smokes?.some((s) => s.effect === "beam" && beamOf(s.beam).light > 0)) {
+        lightFixtures.applyLights(m);
+        bakeRuntime.bakeAfterLightEdit();
+      }
       liveEdits.bumpSceneVersion();
     });
 

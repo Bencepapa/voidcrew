@@ -1,3 +1,5 @@
+import { BEAM_COLOR, beamOf, beamReach, type BeamSpec } from "./beams";
+import { emittersShown } from "./emitterStore";
 import { ceilingHeight, floorHeight } from "./mapGeometry";
 import type { GameMap, LightEffect, MapLight, SmokeSpec } from "./types";
 import { DIR_VECTOR, rightOf } from "./movement";
@@ -8,7 +10,7 @@ import { DIR_VECTOR, rightOf } from "./movement";
 
 // a hand-placed free-standing light is a "point" (see MapLight.pos); a
 // window's starlight a "window"
-export type LightKind = "ceiling" | "point" | "window";
+export type LightKind = "ceiling" | "point" | "window" | "beam";
 
 export interface LightSpec {
   kind: LightKind;
@@ -27,6 +29,8 @@ export interface LightSpec {
   bulb?: boolean;
   // not steady: a real light, not baked (see lightEffects.ts)
   effect?: LightEffect;
+  // a placed shaft's light: only where the shaft goes, and baked only (see beams.ts)
+  spot?: BeamSpec;
 }
 
 // "#rrggbb" as a number (undefined if it isn't one)
@@ -109,6 +113,24 @@ export function generateLights(map: GameMap): LightSpec[] {
       });
     }
   }
+  // the placed shafts that throw light, while they're on
+  const shown = map.smokes?.some((s) => s.effect === "beam") ? emittersShown(map) : [];
+  (map.smokes ?? []).forEach((spec, i) => {
+    if (spec.effect !== "beam" || !shown[i]) return;
+    const spot = beamOf(spec.beam);
+    if (spot.light <= 0) return;
+    lights.push({
+      kind: "beam",
+      x: spec.cell.x + spec.pos[0],
+      z: spec.cell.y + spec.pos[2],
+      y: floorHeight(map, spec.cell.x, spec.cell.y) + spec.pos[1],
+      color: parseColor(spec.color) ?? BEAM_COLOR,
+      intensity: spot.light,
+      range: beamReach(spot),
+      source: -1,
+      spot,
+    });
+  });
   return lights;
 }
 

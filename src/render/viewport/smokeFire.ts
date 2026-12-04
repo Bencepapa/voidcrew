@@ -10,7 +10,9 @@ import { createGroundFog } from "../groundFog";
 import type { LightGridUniforms } from "../lightGrid";
 import { createMotes } from "../motes";
 import { createPetals, type PetalEmitter } from "../petals";
-import type { SunBeams } from "../sunBeams";
+import { createSunBeams, PLAIN_LOOK, type SunBeams } from "../sunBeams";
+import { placedBeam, type SunBeam } from "../sunBeamSpecs";
+import { BEAM_COLOR, beamAxes, beamOf } from "../../game/beams";
 import { createSmoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from "../smoke";
 import type { SpriteEmitter } from "../spriteCloud";
 import { createWeather } from "../weather";
@@ -67,6 +69,10 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     lightIntensity: spec.lightIntensity ?? 1,
     lightReach: spec.lightReach ?? 1,
   });
+  // the shafts put down in the editor (see sunBeams.ts)
+  const placed = createSunBeams(scene, settings.particleQuality);
+  let placedList: SunBeam[] = [];
+  const showPlaced = () => placed.set(JSON.stringify(placedList.map(({ holes, mask, ...rest }) => rest)), () => placedList, BEAM_COLOR, 1);
   let petalEmitters: SpriteEmitter[] = [];
   let moteEmitters: PetalEmitter[] = [], mistEmitters: SpriteEmitter[] = [], flyEmitters: SpriteEmitter[] = [];
   const effectColors = new Map<number, THREE.Color>();
@@ -77,6 +83,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     effectColors.clear();
     fireEmitters.clear();
     petalEmitters = []; moteEmitters = []; mistEmitters = []; flyEmitters = [];
+    placedList = [];
     const shown = emittersShown(m);
     appliedShown = shownSig(m);
     return createSmoke(
@@ -104,8 +111,23 @@ export function createSmokeFire(ctx: SmokeFireContext) {
         line.scale.setScalar(0.1 + 0.1 * spec.blow.speed);
         marker.add(line);
       }
+      const beam = spec.effect === "beam" ? beamOf(spec.beam) : undefined;
+      if (beam) {
+        // (its way, from the marker, for the editor)
+        const way = new THREE.Vector3(...beamAxes(beam.yaw, beam.pitch).direction);
+        const line = new THREE.Line(smokeBlowGeo, smokeBlowMat);
+        line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), way);
+        line.scale.setScalar(Math.min(0.6, beam.length * 0.4));
+        line.raycast = () => {};
+        marker.add(line);
+      }
       // (an emitter that is switched off makes nothing - its marker stays for the editor)
       if (!shown[index]) return [];
+      if (beam) {
+        const made = placedBeam(m, wallHeight, [at.x, at.y, at.z], beam, parseColor(spec.color) ?? BEAM_COLOR);
+        if (made) placedList.push(made);
+        return [];
+      }
       const emitter: SmokeEmitter = {
         x: at.x,
         y: at.y,
@@ -240,6 +262,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   }
   let smoke = buildSmoke(map);
   scene.add(smoke.mesh);
+  showPlaced();
   let fire = buildFire(map);
   scene.add(fire.mesh);
   let petals = createPetals(petalEmitters, settings.particleQuality);
@@ -266,6 +289,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     petals.dispose();
     smoke = buildSmoke(next);
     scene.add(smoke.mesh);
+    showPlaced();
     fire = buildFire(next);
     scene.add(fire.mesh);
     petals = createPetals(petalEmitters, settings.particleQuality);
@@ -300,6 +324,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     // (with a lighter setting the particles are moved every 2nd or 3rd frame, by that many frames' time)
     particleFrame++;
     ctx.sunBeams.setLook(s);
+    placed.setLook(PLAIN_LOOK);
     weather.update(gameDt, t, camera, weatherMap.weather, (x, z) => {
       const cell = cellAt(weatherMap,x,z);
       const open = (weatherMap.ceilingTextureAt?.(x,z) ?? weatherMap.textures?.ceiling) === "sky";
@@ -326,6 +351,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
 
   function setVisible(smokeShown: boolean) {
     ctx.sunBeams.setVisible(smokeShown);
+    placed.setVisible(smokeShown);
     smoke.mesh.visible = smokeShown;
     fire.mesh.visible = smokeShown;
     petals.mesh.visible = smokeShown;
@@ -337,6 +363,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     motes.dispose(); mist.dispose(); flies.dispose();
     petals.dispose();
     weather.dispose();
+    placed.dispose();
     smoke.dispose();
     fire.dispose();
     smokeMarkerMat.dispose();
