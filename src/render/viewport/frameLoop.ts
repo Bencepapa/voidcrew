@@ -97,6 +97,7 @@ interface FrameLoopDeps {
   postPipeline: Pick<ReturnType<typeof import("./postPipeline").createPostPipeline>, "renderGeometryView">;
   propInstances?: ReturnType<typeof import("./propInstances").createPropInstances>;
   markedProps: ReadonlySet<number>;
+  applySceneStage(base: import("./sceneStageView").StageBase): void;
   getPlacementRevision: () => number;
   propObjects: Map<number, THREE.Object3D>;
   getReliefStats: () => ReliefStats | null;
@@ -133,7 +134,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
-    pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, selectionBox, settings, settingsRef,
+    pointLight, postPipeline, propObjects, propInstances, markedProps, applySceneStage, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, selectionBox, settings, settingsRef,
     setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, topdown, topdownControls, transitRef,
     updateActors, updateAimFrame, updateEventMarkers, updateLightPool, updateLockMarkers, updateLoot,
     updatePartyCover, updateTracers, wallHeight } = deps;
@@ -394,6 +395,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ + lookZ + (aimLookAt.z - camZ - lookZ) * aimBlend,
     );
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
+    if (!topdown.on) applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
     if (topdown.on && !editModeRef.current) setTopdown(false);
     if (topdown.on) {
       // (it starts over the party)

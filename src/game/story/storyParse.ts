@@ -4,6 +4,7 @@ import { diagnostic, withCommandLine, type StoryDiagnostic } from "./storyDiagno
 import { parseLink } from "../dialogue";
 import { EMPTY_CONTEXT, evalExpr, parseExpr, type Expr, type ExprError, type Value, type VarRef } from "./expr";
 import type { FileKind } from "./state";
+import { CAMERA_KEYS, MOVE_KEYS, type CameraPose, type ObjectMove } from "./storyScene";
 import { convertHarlowe, type LocatedStoryLine } from "./storyHarlowe";
 import { readTweeSource, tweeDialect } from "./storyTweeSource";
 
@@ -27,6 +28,19 @@ export type StoryCommand =
   | { kind: "stat"; who: string; stat: string; delta: number; durationMs?: number }
   | { kind: "party"; action: "join" | "leave"; who: string }
   | { kind: "roll"; who: string; stat: string; target: number; success: string; fail: string }
+  /** scene presentation (see storyScene.ts) */
+  | { kind: "black"; on: boolean; ms: number }
+  | { kind: "sfx"; id: string }
+  | { kind: "wait"; ms: number }
+  /** a looping background sound; none: silence (Harlowe `($ambient:)`) */
+  | { kind: "ambient"; id?: string }
+  /** `@camera pose [seconds]`; no pose: `@camera game` */
+  | { kind: "camera"; pose?: string; ms: number }
+  | { kind: "object"; target: string; move: ObjectMove; ms: number }
+  /** who says the following lines of a scene; none: the narrator */
+  | { kind: "as"; who?: string }
+  /** `@name who New name`: the story's name for a character */
+  | { kind: "name"; who: string; name: string }
   | { kind: "unknown"; raw: string };
 
 export type StoryNode = { line?: number } & (
@@ -35,13 +49,17 @@ export type StoryNode = { line?: number } & (
   | { k: "setBatch"; edits: { cmd: SetCommand; line: number }[] }
   | { k: "choice"; label: string; to: string; guard?: ExprRef }
   | { k: "cmd"; cmd: StoryCommand }
-  | { k: "if"; cond: ExprRef; then: StoryNode[]; else: StoryNode[] });
+  | { k: "if"; cond: ExprRef; then: StoryNode[]; else: StoryNode[] }
+  /** Harlowe `(after:)`: runs `ms` after the passage (or the enclosing block) started */
+  | { k: "after"; ms: number; nodes: StoryNode[] });
 
 export interface PassageHeader {
   npc?: string;
   overlay: boolean;
   /** an `[on]` passage with `@window`: opened as a dialogue window, not only logged */
   window: boolean;
+  /** `@scene`: played step by step, locking the game */
+  scene?: true;
   when?: ExprRef;
   priority: number;
   once: boolean;
@@ -70,6 +88,8 @@ export interface StoryFile {
   sourceLines?: ReadonlyMap<string, number>;
   vars: Record<string, Value>;
   returns: string[];
+  /** `@campose name key=value ...` */
+  camposes: Record<string, CameraPose>;
   start?: string;
   passages: Record<string, StoryPassage>;
   /** passage names in file order */
@@ -93,7 +113,7 @@ export interface StoryBundle {
   campaign?: string;
 }
 
-const HEADER_WORDS = new Set(["npc", "overlay", "window", "when", "priority", "once", "on", "speaker", "reply", "title", "goal", "ready_when", "fate", "chapter", "next"]);
+const HEADER_WORDS = new Set(["npc", "overlay", "window", "scene", "when", "priority", "once", "on", "speaker", "reply", "title", "goal", "ready_when", "fate", "chapter", "next"]);
 
 export const exprRef = (src: string): ExprRef => {
   const r = parseExpr(src);
@@ -103,6 +123,17 @@ export const exprRef = (src: string): ExprRef => {
 const emptyHeader = (): PassageHeader => ({ overlay: false, window: false, priority: 0, once: false, nexts: [] });
 
 export const questIdOf = (passageName: string): string => passageName.replace(/^quest\s+/i, "").trim();
+
+/** `key=number` words over the allowed keys; undefined when one is neither */
+function parseKeys<K extends string>(words: readonly string[], keys: readonly K[]): Partial<Record<K, number>> | undefined {
+  const out: Partial<Record<K, number>> = {};
+  for (const word of words) {
+    const m = /^(\w+)=(-?\d+(?:\.\d+)?)s?$/.exec(word);
+    if (!m || !(keys as readonly string[]).includes(m[1])) return undefined;
+    out[m[1] as K] = Number(m[2]);
+  }
+  return out;
+}
 
 function parseDelay(s: string | undefined): number | undefined {
   const m = /^(\d+(?:\.\d+)?)(ms|s)?$/.exec(s ?? "");
@@ -167,6 +198,33 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
         ? { kind: "roll", who: r[1], stat: r[2], target: Number(r[3]), success: r[4], fail: r[5] }
         : bad(diagnostic("rollSyntax")`Malformed @roll (want \`@roll who STAT target -> Success | Fail\`)`);
     }
+    case "black": {
+      const b = /^(on|off)(?:\s+(\S+))?$/.exec(rest);
+      const ms = b?.[2] === undefined ? (b?.[1] === "off" ? 800 : 0) : parseDelay(b[2]);
+      return b && ms !== undefined ? { kind: "black", on: b[1] === "on", ms } : bad(diagnostic("blackSyntax")`Malformed @black (want \`@black on|off [seconds]\`)`);
+    }
+    case "wait": {
+      const ms = parts.length === 1 ? parseDelay(parts[0]) : undefined;
+      return ms !== undefined ? { kind: "wait", ms } : bad(diagnostic("waitSyntax")`Malformed @wait (want \`@wait seconds\`)`);
+    }
+    case "sfx": return parts.length === 1 && /^[\w-]+$/.test(parts[0]) ? { kind: "sfx", id: parts[0] } : bad(diagnostic("sfxSyntax")`Malformed @sfx (want \`@sfx sound-id\`)`);
+    case "as": return parts.length <= 1 ? { kind: "as", who: parts[0] } : bad(diagnostic("asSyntax")`Malformed @as (want \`@as [who]\`)`);
+    case "camera": {
+      const ms = parts[1] === undefined ? 0 : parseDelay(parts[1]);
+      return parts.length >= 1 && parts.length <= 2 && ms !== undefined
+        ? { kind: "camera", ...(parts[0] !== "game" && { pose: parts[0] }), ms }
+        : bad(diagnostic("cameraSyntax")`Malformed @camera (want \`@camera pose|game [seconds]\`)`);
+    }
+    case "object": {
+      const values = parts[1] === "move" ? parseKeys(parts.slice(2), [...MOVE_KEYS, "time"]) : undefined;
+      if (!values) return bad(diagnostic("objectSyntax")`Malformed @object (want \`@object prop move forward= side= h= tilt= turn= time=\`)`);
+      const { time = 0, ...move } = values;
+      return { kind: "object", target: parts[0], move: { forward: 0, side: 0, h: 0, tilt: 0, turn: 0, ...move }, ms: Math.round(time * 1000) };
+    }
+    case "name": {
+      const n = /^(\S+)\s+(.+)$/.exec(rest);
+      return n ? { kind: "name", who: n[1], name: n[2].trim() } : bad(diagnostic("nameSyntax")`Malformed @name (want \`@name who New name\`)`);
+    }
     default: c.report("warning", diagnostic("unknownCommand")`Unknown command ${line.trim()}`); return { kind: "unknown", raw: line.trim() };
   }
 }
@@ -181,6 +239,7 @@ function parseHeaderLine(line: string, h: PassageHeader, c: Ctx) {
     case "npc": if (parts.length === 1) h.npc = parts[0]; else c.report("error", diagnostic("npcArguments")`@npc takes one id: ${line.trim()}`); break;
     case "overlay": h.overlay = true; break;
     case "window": h.window = true; break;
+    case "scene": h.scene = true; break;
     case "once": h.once = true; break;
     case "when": h.when = headerExpr(rest); break;
     case "ready_when": h.readyWhen = headerExpr(rest); break;
@@ -218,6 +277,12 @@ function parseNodes(lines: readonly (string | LocatedStoryLine)[], header: Passa
   for (const entry of lines) {
     c.line = typeof entry === "string" ? undefined : entry.line;
     if (typeof entry !== "string" && "node" in entry) { add(entry.node); continue; }
+    if (typeof entry !== "string" && "after" in entry) {
+      const nodes = parseNodes(entry.after.body, header, c);
+      c.line = entry.line;
+      add({ k: "after", ms: entry.after.ms, nodes });
+      continue;
+    }
     if (typeof entry !== "string" && "branch" in entry) {
       const { cond, then, else: otherwise } = entry.branch;
       const yes = parseNodes(then, header, c);
@@ -269,6 +334,7 @@ export function allNodes(nodes: StoryNode[], out: StoryNode[] = []): StoryNode[]
   for (const n of nodes) {
     out.push(n);
     if (n.k === "if") { allNodes(n.then, out); allNodes(n.else, out); }
+    if (n.k === "after") allNodes(n.nodes, out);
   }
   return out;
 }
@@ -282,7 +348,7 @@ export function parseStoryFile(source: string, id: string): StoryFile {
   const raw = converted?.passages ?? passages;
 
   const file: StoryFile = {
-    id, title: id, kind: "global", vars: converted?.vars ?? {}, returns: [], passages: Object.create(null), order: [], entries: [], handlers: [], banters: [], quests: [], chain: [], problems,
+    id, title: id, kind: "global", vars: converted?.vars ?? {}, returns: [], camposes: Object.create(null), passages: Object.create(null), order: [], entries: [], handlers: [], banters: [], quests: [], chain: [], problems,
     ...(converted && { harlowe: true, bindings: converted.bindings, sourceLines: new Map(raw.map(p => [p.name, p.line])) }),
   };
   let sawFileData = false;
@@ -347,6 +413,11 @@ function parseFileData(file: StoryFile, body: string[], headerLine?: number) {
       });
     } else if (word === "returns") {
       file.returns.push(...rest.split(/[\s,]+/).filter(Boolean));
+    } else if (word === "campose") {
+      const [name, ...words] = rest.split(/\s+/);
+      const values = name && name !== "game" ? parseKeys(words, CAMERA_KEYS) : undefined;
+      if (values) file.camposes[name] = { forward: 0, side: 0, h: 0, pitch: 0, yaw: 0, ...values };
+      else c.report("error", diagnostic("camposeSyntax")`Malformed @campose: ${t}`);
     } else if (word === "start") file.start = rest;
     else c.report("warning", diagnostic("unknownFileDataCommand")`Unknown FileData command ${t}`);
   }

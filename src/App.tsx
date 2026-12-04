@@ -23,7 +23,8 @@ import { InteractionPopup } from "./components/InteractionPopup";
 import { DialoguePopup } from "./components/DialoguePopup";
 import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
 import { StoryWindow } from "./components/StoryWindow";
-import { configureStoryUi, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
+import { StoryScene } from "./components/StoryScene";
+import { configureStoryUi, storyCurrentView, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
 import { getShopIds } from "./game/shopCatalog";
 import { gameClock } from "./game/clock";
@@ -428,6 +429,9 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the talk on screen runs through the story engine (see storyRuntime.ts), not an old dialogue library
   const [storyTalking, setStoryTalking] = useState(false);
   const storyTalkingRef = useRef(false);
+  // a `@scene` on screen, from an event window or from an NPC's talk: it replaces their popups
+  const storyView = storyWindowOpen || storyTalking ? storyCurrentView() : null;
+  const storyScene = storyView?.scene ? storyView : null;
   const closeInteraction = useCallback(() => {
     activeInteractionRef.current = null;
     interactionBlocksMovement.current = false;
@@ -630,7 +634,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   });
   const view = useViewControls({
     grid,
-    blocked: worldPaused.blocksView,
+    blocked: worldPaused.blocksView || storyWindowOpen,
     onForward: moveForward,
     onBack: moveBackward,
     onTurnLeft: turnL,
@@ -3083,7 +3087,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         />
       )}
       {hurtAt > 0 && <div key={hurtAt} className="hurt-flash absolute inset-0 pointer-events-none" />}
-      {activeInteraction && !editMode && ((activeInteraction.kind === "dialogue" || activeInteraction.kind === "shop") && storyTalking
+      {activeInteraction && !editMode && !storyScene && ((activeInteraction.kind === "dialogue" || activeInteraction.kind === "shop") && storyTalking
         ? <StoryDialoguePopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>
         : activeInteraction.kind === "dialogue"
         ? <DialoguePopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>
@@ -3091,7 +3095,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         ? <ShopPanel shopId={activeInteraction.shop} partyDock={partyDock} onClose={closeInteraction}
             intro={{ portrait: activeInteraction.portrait, text: activeInteraction.greeting?.trim() || t("shop.greeting"), npc: activeInteraction.npc ? ACTOR_TYPES[activeInteraction.npc]?.name : undefined }}/>
         : <InteractionPopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>)}
-      {storyWindowOpen && !editMode && <StoryWindow partyDock={partyDock}/>}
+      {storyWindowOpen && !editMode && !storyScene && <StoryWindow partyDock={partyDock}/>}
+      {storyScene && !editMode && <StoryScene view={storyScene} close={storyWindowOpen ? storyEndDialogue : closeInteraction}/>}
       {editMode && <PropEditor />}
       {editMode && (
         <Inspector
@@ -3379,7 +3384,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           <FpsCounter fps={stats?.fps} />
         </div>
 
-        <div className="absolute top-2 left-2 flex gap-1 pointer-events-none portrait:right-12 landscape:w-52 landscape:max-w-[48vw] landscape:flex-col">
+        <div data-hud className="absolute top-2 left-2 flex gap-1 pointer-events-none portrait:right-12 landscape:w-52 landscape:max-w-[48vw] landscape:flex-col">
           <div className="w-28 shrink-0">
             <Minimap map={map} pos={pos} dir={dir} compact loot={editMode ? undefined : lootMarks} locked={lockedDoors} showRestricted={editMode} />
           </div>
@@ -3389,6 +3394,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         </div>
 
         <button
+          data-hud
           onClick={() => setMenuOpen((open) => !open)}
           aria-label={menuOpen ? t("app.closeMenu") : t("app.openMenu")}
           className="absolute top-2 right-2 pointer-events-auto w-9 h-9 flex items-center justify-center border border-neutral-700 bg-neutral-950/90 text-neutral-200 text-lg rounded-sm"
@@ -3397,7 +3403,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         </button>
 
         {/* the party at the bottom, the menu (action + debug) under it: scrolls when it is long */}
-        <div className="absolute bottom-2 inset-x-2 max-h-[calc(100%-8.5rem)] overflow-y-auto flex flex-col gap-1 pointer-events-none landscape:max-h-none landscape:overflow-visible">
+        <div data-hud className="absolute bottom-2 inset-x-2 max-h-[calc(100%-8.5rem)] overflow-y-auto flex flex-col gap-1 pointer-events-none landscape:max-h-none landscape:overflow-visible">
           {!editMode && !menuOpen && <div ref={setPartyDock}><PartyPanel crew={crew} compact readyAt={readyAt} aiming={aim?.crew ?? null} onUseHand={onUseHand} /></div>}
           {menuOpen && (
             <div className="pointer-events-auto flex flex-col gap-1 landscape:fixed landscape:top-12 landscape:right-2 landscape:bottom-16 landscape:w-48 landscape:overflow-y-auto">
@@ -3435,7 +3441,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     <div className="relative h-[100dvh] w-screen flex flex-col p-2 gap-2 overflow-hidden bg-neutral-950 font-sans">
       <ReleaseNotes {...releaseNotes} />
       <div className="flex-1 flex gap-2 min-h-0">
-        <div className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
+        <div data-hud className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
           {editMode && editorSearch.assetRequest && <button type="button" className="hidden shrink-0 self-end rounded border border-neutral-600 px-2 text-neutral-200 max-md:block" aria-label={t("dialog.close")} onClick={editorSearch.closeAssetTree}>×</button>}
           {editMode && !zoomed ? (
             <section {...toned("gold")} className="flex shrink-0 flex-col overflow-hidden">
@@ -3526,7 +3532,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap} onMapProps={() => selectOnly(null)} shared={<div className="flex flex-wrap gap-2">{sharedConfigured && <SharedEditor key={map.world} map={map} openMap={openMap} changed={() => setEdits(n => n + 1)} />}<AssetManager reliefMode={settings.reliefMode} reliefDepth={map.reliefDepth ?? settings.reliefDepth} wallDetail={settings.wallDetail} /></div>} compact={compact} hint={areaClip.hint} />}
         </div>
 
-        <div className={`${editMode ? "w-64 xl:w-80 max-md:w-44" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0`}>
+        <div data-hud className={`${editMode ? "w-64 xl:w-80 max-md:w-44" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0`}>
           {SHOW_ACTION_MENU && actionMenu}
           {/* the map editor's tools dock here while editing (see EditorBar) */}
           {editMode && <section {...toned("gold")} className="tone-boxed flex min-h-0 flex-1 flex-col bg-neutral-900 p-2 text-neutral-200"><strong className="tone-head flex items-center gap-2 text-xs"><Settings size={14} aria-hidden="true"/>{t("editorShell.properties")}</strong><div ref={setEditDock} className="min-h-0 flex-1 overflow-auto"/>
@@ -3562,7 +3568,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       {draftNotice}
       {editMode && <EditorStatusBar log={log} mapName={map.name} unsaved={hasUnsavedEdits(map.id)} tool={editorToolLabel(editTool)}/>}
       {!editMode && (
-        <div className="flex gap-2 items-end">
+        <div data-hud className="flex gap-2 items-end">
           {grid && (
             <MoveControls
               onTurnLeft={turnL}

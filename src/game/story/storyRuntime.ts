@@ -83,7 +83,10 @@ export function canSave(): boolean {
 
 const gate = createSaveGate(canSave, () => { if (engine && engineWorld) saveStoryState(engineWorld, engine.snapshot()); });
 
-const speakerName = (id: string) => crewOf(activeWorld()).find((c) => c.id === id)?.name ?? id.toUpperCase();
+/** The name the story gave a character (`@name`). Safe to call while rendering. */
+export const storyName = (id: string): string | undefined => engine?.state.names?.[id];
+
+export const speakerName = (id: string) => storyName(id) ?? crewOf(activeWorld()).find((c) => c.id === id)?.name ?? id.toUpperCase();
 
 function effectTarget(): StoryEffectTarget {
   return {
@@ -123,8 +126,8 @@ function effectTarget(): StoryEffectTarget {
       const result = success ? t("story.rollSuccess") : t("story.rollFailure");
       ui.log?.(getStoryRollVerbose() ? t("story.rollCheck", { stat, roll, target, result }) : result);
     },
-    window: (file, passage, text, choices, ended) => {
-      windowView = { npc: "", file, passage, text, choices, ended };
+    window: (file, passage, text, choices, ended, scene) => {
+      windowView = { npc: "", file, passage, text, choices, ended, ...(scene && { scene }) };
       view = windowView;
       storyDialogue = true;
     },

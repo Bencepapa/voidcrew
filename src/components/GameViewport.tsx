@@ -57,6 +57,7 @@ import { mapUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
 import { onSharedPropsChanged } from "../editor/sharedProps";
 import { doorType, onSharedDoorsChanged } from "../editor/sharedDoorTypes";
 import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
+import { createSceneStageView } from "../render/viewport/sceneStageView";
 import type { DoorAnimation } from "../render/viewport/doorAnimation";
 import {
 onSharedDecalsChanged,
@@ -1427,7 +1428,9 @@ export function GameViewport({
       selectedLightRef, selectedEventRef,
     });
 
+    const applySceneStage = createSceneStageView({ camera, propObjects, markedProps, getLiveMap: () => liveMap, wallHeight });
     const frameLoop = createFrameLoop({
+      applySceneStage,
       getLiveMap: () => liveMap, getSightCells, getVisibleProps,
       isDisposed: () => disposed, isReady: () => ready,
       hasPendingSceneWork: () => buildsPending > 0 || texturesLoaded < texturesTotal,

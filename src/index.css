@@ -126,6 +126,9 @@ option:hover {
   color: #fff3cf;
 }
 
+/* a story scene is on (components/StoryScene.tsx): no HUD, the layout stays */
+html[data-scene] [data-hud] { visibility: hidden; }
+
 /* ---- colour-coded editor groups (see editor/groupTones.ts, which sets the --tone-* colours) ---- */
 [data-tone] { border: 1px solid var(--tone-border) !important; border-radius: 4px; }
 [data-tone] > summary, [data-tone] > legend, [data-tone] > .tone-head {

@@ -1,6 +1,7 @@
 import { useSharedImages } from "../render/sharedImages";
 import { useEffect, useState } from "react";
 import type { Crewmate } from "../game/types";
+import { storyName, useStoryRevision } from "../game/story/storyRuntime";
 import { gameClock } from "../game/clock";
 import { LEFT, RIGHT, effectiveHand, type HandIndex } from "../game/inventory";
 import { handWeapon, useInventory } from "../game/inventoryStore";
@@ -130,6 +131,9 @@ export function PartyPanel({
   onUseHand: (index: number, hand: HandIndex) => boolean;
 }) {
   useCooldownTick(readyAt);
+  useStoryRevision();
+  // (a character may have been named by the story, see `@name`)
+  crew = crew.map((c) => { const name = storyName(c.id); return name ? { ...c, name } : c; });
   // (a loose item dragged from the view is over this card: it is a drop target, see worldDrop.ts)
   const dropOver = useDropOverCrew();
   const lit = (id: string) => (dropOver === id ? "outline outline-2 outline-emerald-400" : "");

@@ -105,6 +105,43 @@ random, and fire an event by hand.
 The dice formula: no external ruleset is bundled in this repo, so `@roll` uses `d20 + floor(stat / 5) >= target`; `statModifier`,
 `rollD20` and `resolveCheck` in `src/game/story/storyCrew.ts` are the single source. Tests and the preview inject the RNG.
 
+## Scenes
+
+A passage with an `@scene` header line is played step by step, and the game is the story's while it is on: no HUD, no
+movement, no keys. It starts like any passage: from an `[on]` passage (it opens by itself, no `@window` needed), an NPC
+entry or a link; the passages reached from a scene stay in it. Each text line is shown alone and waits for a click or Enter;
+the choices come after the last one. State commands take effect at once, so Skip loses nothing.
+
+| Command | Meaning |
+|---|---|
+| `@black on\|off [seconds]` | black the screen out, or show the world again (fading) |
+| `@sfx <id>` | play a sound once: a sample id, or a file `public/sounds/<id>.mp3` |
+| `@wait <seconds>` | pause |
+| `@as [who]` | who says the following lines (portrait `portraits/<who>.webp`); without an id: the narrator. Reset by each passage |
+| `@name <who> <New name>` | name a character (saved); shown on the party card and as the speaker |
+| `{name:<who>}` | that name inside a scene's or a dialogue window's text |
+
+### Timing and sound in Harlowe
+
+`(after: 2s)[…]` runs its block 2 seconds after the passage started (nested: after the outer block). A passage with such a
+block is timed: its lines replace each other by themselves, a click cuts the current wait short, `(go-to:)` in a block
+moves on. `($sfx: "id")` plays a sound once, `($ambient: "id")` loops it while the passage on screen asks for it. In Twine
+both are the author's own macros, defined in a passage tagged `startup twine-only`; the game skips `twine-only` passages.
+In a scene a line written `NAME: text` is said by `name`.
+
+### Camera and props
+
+| Command | Meaning |
+|---|---|
+| `@campose name forward= side= h= pitch= yaw= fov=` | FileData: a camera position from the party's cell and facing (cells; `h` above the standing eye; degrees, pitch + is up) |
+| `@camera name [seconds]` / `@camera game [seconds]` | glide to it, or back to the game's camera |
+| `@object prop move forward= side= h= tilt= turn= time=` | move a prop (its id on the map, else the first of that type) from where the map has it |
+
+Both last as long as the scene: when it closes, the camera and the props are as before.
+
+The draft of the opening scene is `tesztsztori-nyito.twee`, played on the `tesztsztori-sir` map (a coffin in a night grave):
+`?map=tesztsztori-sir&world=fantasy`.
+
 ## Saving
 
 The story state is saved per world in the game's save (`Meta.storyStates`) whenever it changes, and restored at start. Existing fantasy

@@ -170,6 +170,11 @@
     "changedAt": "2026-11-23T23:37:50+01:00",
     "storeOnly": false
   },
+  "common:src/story/tesztsztori-nyito.twee": {
+    "hash": "ef41cfe3bbd9bd5bd70577fda6c2b6784ccfd87851b2d8396144ad22f574030f",
+    "changedAt": "2026-12-04T21:46:14.324Z",
+    "storeOnly": false
+  },
   "common:src/story/tesztsztori-party-banter.twee": {
     "hash": "f0ba9e47af1c1328af9538c4cff7fe305a426732baec15af679fc833c5cc657e",
     "changedAt": "2026-11-23T23:37:50+01:00",
@@ -698,6 +703,18 @@
   "prop:deadtree1": {
     "hash": "c28ce77c1bb7c3fbb2951a26c0679bed556efc17e594492f091eb07a8c2f73c4",
     "changedAt": "2026-12-03T13:35:34.458Z"
+  },
+  "prop:fantasy_coffin_end": {
+    "hash": "91427b3768332521677712c7065735aaa0ec120df06a6c1c61a32b6f90e3c867",
+    "changedAt": "2026-12-04T21:46:14.324Z"
+  },
+  "prop:fantasy_coffin_lid": {
+    "hash": "9c1d5c637b4524ec21ece45ed77dfdba227d7f184725644f9ffd8aee8e6a2c25",
+    "changedAt": "2026-12-04T21:32:59.465Z"
+  },
+  "prop:fantasy_coffin_side": {
+    "hash": "7add31c41791a75cd1e48f6448693b8c38b9ec5bc4bd9a3a153c5a482b75b709",
+    "changedAt": "2026-12-04T21:46:14.324Z"
   },
   "prop:fence1": {
     "hash": "1d91be7adb12e610942ed6977210cad5f90c8486af0d93f0ffa99330dcace97c",

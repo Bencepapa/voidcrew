@@ -1,0 +1,77 @@
+:: StoryData
+{ "format": "Harlowe", "format-version": "3.3.8", "start": "Kezdet" }
+
+
+:: Twine hang [startup twine-only]
+(set: $hangok to "http://localhost:3000/sounds/")
+(set: $sfx to (macro: str-type _id, [(output-data: "<audio autoplay src='" + $hangok + _id + ".mp3'></audio>")]))
+(set: $ambient to (macro: str-type _id, [(output-data: "<audio autoplay loop src='" + $hangok + _id + ".mp3'></audio>")]))
+
+
+:: Kezdet [twine-only]
+[[Koppints a kezdéshez->Sotet]]
+
+
+:: FileData
+@kind global
+@campose fekve h=-0.38 pitch=85 fov=70
+@campose ulve h=-0.02 pitch=20
+@campose elore h=0.12 pitch=0
+
+
+:: Sotet [on]
+@on map_entered tesztsztori-sir
+@scene
+@once
+@camera fekve
+@black on
+($ambient: "birds-forest")
+(after: 2s)[BALZAALI: Ezt nem hiszem el!]
+(after: 4s)[($sfx: "hammer")]
+(after: 6s)[BALZAALI: Pont velem történik ilyen!]
+(after: 8s)[($sfx: "hammer")]
+(after: 10s)[BALZAALI: Pont velem, a nagy Balzaalival!]
+(after: 13s)[(go-to: "Sir")]
+
+
+:: Sir
+@scene
+($sfx: "hammer")
+(after: 1s)[BALZAALI: Morten szakállára, elegem van ebből! Most már mássz ki onnan!]
+(after: 3s)[
+@black off 1.5
+]
+(after: 5s)[
+@object coffin_lid move side=0.62 h=-0.05 tilt=20 time=3
+]
+(after: 7s)[BALZAALI: Engem fogsz szolgálni, mert nekem köszönheted a létezésed.]
+(after: 9s)[
+@camera ulve 2.5
+]
+(after: 12s)[
+@camera elore 1.5
+]
+(after: 11s)[BALZAALI: Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
+(after: 15s)[SKELETON: Akkor is, ha Hugónak hívtak… míg éltem?]
+(after: 18s)[
+[[Igen, akkor is! Most már Simon vagy.->Simon]]
+[[Mit bánom én! Akkor legyél Hugo!->Hugo]]
+]
+
+
+:: Simon
+@scene
+(set: $nev to "Simon")(go-to: "Vege")
+
+
+:: Hugo
+@scene
+(set: $nev to "Hugo")(go-to: "Vege")
+
+
+:: Vege
+@scene
+@name skeleton $nev
+@camera game 1
+SKELETON: Legyen, óhajod szerint, Mester!
+(after: 3s)[BALZAALI: Úgy is lesz, $nev! És most ne a szád járjon, hanem a kezed!]

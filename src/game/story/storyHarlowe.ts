@@ -6,7 +6,8 @@ import type { ExprRef, SetCommand, StoryNode, StoryProblem } from "./storyParse"
 import { debugPassage, harloweMacro, harloweVariable, lifecycleTag, type TweePassage } from "./storyTweeSource";
 
 type Branch = { cond: ExprRef; then: LocatedStoryLine[]; else: LocatedStoryLine[] };
-export type LocatedStoryLine = { line: number } & ({ raw: string } | { node: StoryNode } | { branch: Branch });
+type Timed = { ms: number; body: LocatedStoryLine[] };
+export type LocatedStoryLine = { line: number } & ({ raw: string } | { node: StoryNode } | { branch: Branch } | { after: Timed });
 type ConvertedPassage = Omit<TweePassage, "body"> & { body: LocatedStoryLine[] };
 
 const commandLine = /^[\t ]*@[^\n]*/;
@@ -160,6 +161,17 @@ export function convertHarlowe(id: string, passages: readonly TweePassage[], pre
               if (args.length !== 1) report(at, name, true);
               const branch = hooks(name, at, cond, depth);
               if (branch) out.push({ branch, line: line(at) });
+            } else if (name === "after") {
+              // (a second argument, how fast a held key skips, has no meaning in the game)
+              const time = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(args[0]?.text ?? "");
+              if (!time || args.length > 2) report(at, name, true);
+              const nodes = hook(name, at, depth);
+              if (time) out.push({ after: { ms: Math.round(Number(time[1]) * (time[2] === "s" ? 1000 : 1)), body: nodes }, line: line(at) });
+            } else if (name === "$sfx" || name === "$ambient") {
+              // the story's sound macros: Twine runs the author's own definitions (a `twine-only` passage)
+              const id = args.length === 1 ? harloweString(args[0].text) : undefined;
+              if (!id || !/^[\w-]+$/.test(id)) report(at, name, true);
+              else add({ k: "cmd", cmd: { kind: name === "$sfx" ? "sfx" : "ambient", id } }, at);
             } else if (name === "set") {
               if (!args.length) report(at, name, true);
               const edits: { cmd: SetCommand; line: number }[] = [];

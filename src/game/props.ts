@@ -61,6 +61,8 @@ export type PropType = {
       kind: "box";
       side: string;
       top: string;
+      // textured underneath too (one that is seen from below: a coffin lid); the others stand on something
+      bottom?: true;
     }
   | {
       // box parts projection-textured from orthographic views: texture
@@ -199,6 +201,11 @@ function roof(id: RoofPieceId): PropType {
 // front view, y up it, z across the side view (+z = the front).
 export const PROP_TYPES: Record<string, PropType> = {
   crate1: { kind: "box", size: [0.5, 0.4, 0.5], side: "crate1", top: "crate1_top", container: "crate" },
+  // the grave's coffin, in pieces: a scene lifts the lid off (see the story's `@object`)
+  fantasy_coffin_side: { kind: "box", size: [1, 0.4, 0.05], side: "bridgewall1", top: "bridgewall1" },
+  fantasy_coffin_end: { kind: "box", size: [0.05, 0.4, 0.42], side: "bridgewall1", top: "bridgewall1" },
+  fantasy_coffin_lid: { kind: "box", size: [1.04, 0.04, 0.52], side: "bridgewall1", top: "bridgewall1", bottom: true },
+
   // a hospital bed, headboard at -x; parts measured off its front view
   medbed1: {
     kind: "views",
