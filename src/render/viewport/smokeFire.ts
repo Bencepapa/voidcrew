@@ -181,7 +181,10 @@ export function createSmokeFire(ctx: SmokeFireContext) {
           y: emitter.y,
           z: emitter.z,
           floor: emitter.floor,
-          spread: effect === "groundfog" ? spec.spread ?? 3 : .9,
+          spread: effect === "groundfog" ? spec.spread ?? 3 : effect === "fireflies" ? spec.flyArea ?? .9 : .9,
+          ownLight: spec.ownLight,
+          speed: spec.flySpeed, blink: spec.flyBlink, brightness: spec.flyBrightness,
+          flyHeight: spec.flyHeight === undefined ? undefined : spec.flyHeight * wallHeight,
           density: emitter.density,
           size: emitter.size,
           color,
@@ -265,9 +268,9 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   showPlaced();
   let fire = buildFire(map);
   scene.add(fire.mesh);
-  let petals = createPetals(petalEmitters, settings.particleQuality);
+  let petals = createPetals(petalEmitters, settings.particleQuality, lightGrid);
   scene.add(petals.mesh);
-  let motes = createMotes(moteEmitters, settings.particleQuality);
+  let motes = createMotes(moteEmitters, settings.particleQuality, lightGrid);
   let mist = createGroundFog(mistEmitters, settings.particleQuality, lightGrid, (x,z)=>cellAt(getLatestMap(),x,z)!=="wall" && cellAt(getLatestMap(),x,z)!==undefined);
   let flies = createFireflies(flyEmitters, settings.particleQuality);
   const weather = createWeather(settings.particleQuality, lightGrid.weather);
@@ -292,9 +295,9 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     showPlaced();
     fire = buildFire(next);
     scene.add(fire.mesh);
-    petals = createPetals(petalEmitters, settings.particleQuality);
+    petals = createPetals(petalEmitters, settings.particleQuality, lightGrid);
     scene.add(petals.mesh);
-    motes = createMotes(moteEmitters, settings.particleQuality);
+    motes = createMotes(moteEmitters, settings.particleQuality, lightGrid);
     mist = createGroundFog(mistEmitters, settings.particleQuality, lightGrid, (x,z)=>cellAt(getLatestMap(),x,z)!=="wall" && cellAt(getLatestMap(),x,z)!==undefined);
     flies = createFireflies(flyEmitters, settings.particleQuality);
     scene.add(motes.mesh, mist.mesh, flies.mesh);
@@ -336,7 +339,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       smoke.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
       fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
       petals.update(pdt, t, camera);
-      motes.update(pdt, t); mist.update(pdt, t, camera); flies.update(pdt, t, camera);
+      motes.update(pdt, t, camera); mist.update(pdt, t, camera); flies.update(pdt, t, camera);
     }
   }
 

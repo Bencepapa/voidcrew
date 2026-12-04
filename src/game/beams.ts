@@ -16,6 +16,9 @@ export interface BeamSpec {
   // the visible shaft, the dust in it, how much its haze swirls (0: even)
   strength: number;
   dust: number;
+  // its motes' size and how solid they are (factors)
+  dustSize: number;
+  dustOpacity: number;
   swirl: number;
   // the light it throws on what it meets (0: only the shaft)
   light: number;
@@ -23,13 +26,13 @@ export interface BeamSpec {
 
 export const BEAM_DEFAULTS: BeamSpec = {
   yaw: 0, pitch: -90, length: 1.5, width: 0.35, height: 0.35, round: true, flare: 0.8,
-  strength: 1, dust: 1, swirl: 0.4, light: 0.8,
+  strength: 1, dust: 1, dustSize: 1, dustOpacity: 1, swirl: 0.4, light: 0.8,
 };
 export const BEAM_COLOR = 0xffe6b0;
 
 export const BEAM_LIMITS = {
   yaw: [0, 359], pitch: [-90, 90], length: [0.25, 8], width: [0.05, 3], height: [0.05, 3],
-  flare: [0, 4], strength: [0, 3], dust: [0, 3], swirl: [0, 1], light: [0, 3],
+  flare: [0, 4], strength: [0, 3], dust: [0, 3], dustSize: [0.25, 3], dustOpacity: [0, 3], swirl: [0, 1], light: [0, 3],
 } as const;
 
 // a spec's (or a file's) values over the defaults, within their limits

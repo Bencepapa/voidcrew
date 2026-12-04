@@ -5,6 +5,7 @@ import type { EditorBarProps } from "../EditorBar";
 import { CommitContext, Section, slider, chanceSlider, linkFields, BUTTON, idle, smokeBlow } from "./parts";
 
 import { EffectFields } from "../EffectFields";
+import { PARTICLE_DEFAULTS, PARTICLE_LIMITS, type ParticleTuning } from "../../game/particleTuning";
 import { BEAM_DEFAULTS, BEAM_LIMITS, type BeamSpec } from "../../game/beams";
 import { SmokeTrapFields } from "./SmokeTrapFields";
 // a shaft of light put down by hand: which way it points, how big it is and what it does
@@ -24,7 +25,25 @@ function BeamFields({ beam, onChange }: { beam: BeamSpec; onChange: (beam: BeamS
     {field("strength", t("effects.beamStrength"), 0.05)}
     {field("light", t("effects.beamLight"), 0.05)}
     {field("dust", t("effects.beamDust"), 0.1)}
+    {field("dustSize", t("effects.beamDustSize"), 0.05)}
+    {field("dustOpacity", t("effects.beamDustOpacity"), 0.05)}
     {field("swirl", t("effects.beamSwirl"), 0.05)}
+  </>;
+}
+
+// motes, petals, fireflies: their own (see particleTuning.ts)
+function TuningFields({ smoke, onChange }: { smoke: NonNullable<EditorBarProps["smoke"]>; onChange: EditorBarProps["onSmokeChange"] }) {
+  const field = (key: keyof ParticleTuning, label: string, step: number) =>
+    slider(label, smoke[key] ?? PARTICLE_DEFAULTS[key], PARTICLE_LIMITS[key][0], PARTICLE_LIMITS[key][1], step,
+      (v) => onChange({ [key]: v }), PARTICLE_DEFAULTS[key]);
+  if (smoke.effect === "motes" || smoke.effect === "petals") return field("ownLight", t("effects.ownLight"), 0.05);
+  if (smoke.effect !== "fireflies") return null;
+  return <>
+    {field("flySpeed", t("effects.flySpeed"), 0.05)}
+    {field("flyBrightness", t("effects.flyBrightness"), 0.05)}
+    {field("flyBlink", t("effects.flyBlink"), 0.05)}
+    {field("flyArea", t("effects.flyArea"), 0.1)}
+    {field("flyHeight", t("effects.flyHeight"), 0.05)}
   </>;
 }
 
@@ -45,6 +64,7 @@ return <>
             )}
 {p.smoke.effect === "beam" && p.smoke.beam && <BeamFields beam={p.smoke.beam} onChange={(beam) => p.onSmokeChange({ beam })}/>}
 {p.smoke.effect !== "beam" && <>
+<TuningFields smoke={p.smoke} onChange={p.onSmokeChange}/>
 {slider(t("editorBar.amount"), p.smoke.density, 0.25, 3, 0.25, (v) => p.onSmokeChange({ density: v === 1 ? undefined : v }))}
 {slider(t("editorBar.puffSize"), p.smoke.size, 0.4, 2.5, 0.1, (v) => p.onSmokeChange({ size: v === 1 ? undefined : v }))}
 {p.smoke.effect !== "groundfog" && <>

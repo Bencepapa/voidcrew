@@ -1,3 +1,4 @@
+import type { ParticleTuning } from "../game/particleTuning";
 import type { BeamSpec } from "../game/beams";
 import type { SmokeHarm, SmokeSpec, Weather } from "../game/types";
 import type { NoiseColor, SoundKind, SoundPulse, SoundSpec, SoundWave } from "../game/sounds";
@@ -171,6 +172,12 @@ export interface EditorBarProps {
   onSmokeChange: (
     patch: {
       beam?: Partial<BeamSpec>;
+      ownLight?: number;
+      flySpeed?: number;
+      flyBlink?: number;
+      flyBrightness?: number;
+      flyArea?: number;
+      flyHeight?: number;
       effect?: SmokeSpec["effect"];
       mistStyle?: SmokeSpec["mistStyle"];
       sprite?: string;
@@ -311,7 +318,7 @@ export interface DecalInfo extends SurfaceAlpha {
 // no pitch when it's level
 
 // the selected smoke emitter as the panel shows it
-export interface SmokeInfo {
+export interface SmokeInfo extends ParticleTuning {
   effect?: SmokeSpec["effect"];
   // a placed shaft of light, all of it (see beams.ts)
   beam?: BeamSpec;

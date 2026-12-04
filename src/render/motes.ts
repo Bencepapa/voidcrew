@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { LightGridUniforms } from "./lightGrid";
+import { litParticleMaterial, tintParticle } from "./particleMaterial";
 
 // Falling petals (a smoke emitter with `petals`): small coloured squares that
 // drift down from the emitter's height to the floor, swaying, carried by the
@@ -18,17 +20,50 @@ export interface PetalEmitter {
   color: THREE.Color;
   // the wind that carries them (world units per second)
   wind: [number, number];
+  // see ParticleTuning
+  ownLight?: number;
 }
 
 const PER_EMITTER = 40;
 
-export interface Petals {
-  mesh: THREE.Points;
-  update(dt: number, time: number): void;
-  dispose(): void;
+export function createMotes(emitters: PetalEmitter[], quality: number, light: LightGridUniforms) {
+  const glowing = pointMotes(emitters.filter((e) => (e.ownLight ?? 1) >= 1), quality);
+  const lit = emitters.filter((e) => (e.ownLight ?? 1) < 1).map((e) => {
+    const drift = pointMotes([e], quality);
+    const at = drift.mesh.geometry.getAttribute("position");
+    const plane = new THREE.PlaneGeometry(0.035 * e.size, 0.035 * e.size);
+    const material = litParticleMaterial(light, {});
+    const cloud = new THREE.InstancedMesh(plane, material, at.count);
+    cloud.frustumCulled = false;
+    return { e, drift, at, plane, material, cloud };
+  });
+  const mesh = new THREE.Group();
+  mesh.add(glowing.mesh, ...lit.map((b) => b.cloud));
+  const dummy = new THREE.Object3D();
+  return {
+    mesh,
+    update(dt: number, time: number, camera: THREE.Camera) {
+      glowing.update(dt, time);
+      for (const { e, drift, at, material, cloud } of lit) {
+        drift.update(dt, time);
+        tintParticle(material, e.color, e.ownLight ?? 1);
+        dummy.quaternion.copy(camera.quaternion);
+        for (let i = 0; i < at.count; i++) {
+          dummy.position.fromBufferAttribute(at, i);
+          dummy.updateMatrix();
+          cloud.setMatrixAt(i, dummy.matrix);
+        }
+        cloud.instanceMatrix.needsUpdate = true;
+      }
+    },
+    dispose() {
+      glowing.dispose();
+      for (const b of lit) { b.drift.dispose(); b.plane.dispose(); b.material.dispose(); b.cloud.dispose(); }
+    },
+  };
 }
 
-export function createMotes(emitters: PetalEmitter[], quality = 1): Petals {
+function pointMotes(emitters: PetalEmitter[], quality: number) {
   const items: { e: PetalEmitter; i0: number; n: number }[] = [];
   let total = 0;
   for (const e of emitters) {
@@ -72,7 +107,7 @@ export function createMotes(emitters: PetalEmitter[], quality = 1): Petals {
 
   return {
     mesh,
-    update(dt, time) {
+    update(dt: number, time: number) {
       for (const { e, i0, n } of items) {
         for (let k = 0; k < n; k++) {
           const i = i0 + k;
