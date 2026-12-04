@@ -31,18 +31,19 @@ float openAt(vec2 st) {
   return 1.0 - texture2D(uMask, uRect.xy + st * uRect.zw).r;
 }`;
 
+// how far (world units) a slice reaches past the opening's rectangle, for the samples moved off it
+const MARGIN = 0.3;
+
 const SLICE_VERTEX = `
 attribute float aAt;
-varying vec2 vSt;
-varying float vAt;
 varying vec3 vWorld;
 uniform vec3 uOrigin, uU, uV, uDir;
 uniform float uLength;
 #include <fog_pars_vertex>
 void main() {
-  vSt = position.xy;
-  vAt = aAt;
-  vWorld = uOrigin + uU * position.x + uV * position.y + uDir * (aAt * uLength);
+  vec2 pad = ${MARGIN.toFixed(2)} / vec2(length(uU), length(uV));
+  vec2 st = position.xy * (1.0 + 2.0 * pad) - pad;
+  vWorld = uOrigin + uU * st.x + uV * st.y + uDir * (aAt * uLength);
   vec4 mvPosition = viewMatrix * vec4(vWorld, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -51,19 +52,31 @@ void main() {
 const SLICE_FRAGMENT = `${COMMON}
 uniform vec3 uColor;
 uniform float uAlpha, uStrength;
-uniform float uFloor;
-varying vec2 vSt;
-varying float vAt;
+uniform float uFloor, uSlices;
+// from world offsets to (across, down, along) the beam, each 0..1
+uniform mat3 uToBeam;
 varying vec3 vWorld;
 #include <fog_pars_fragment>
 void main() {
+  // The slices would show as stripes, worst seen edge on: each pixel takes its sample somewhere between this
+  // slice and the next along its own line of sight, so together they cover the space evenly (a fine grain).
+  vec3 ray = normalize(vWorld - cameraPosition);
+  vec3 n = normalize(cross(uU, uV));
+  float apart = uLength / uSlices * abs(dot(uDir, n));
+  float step = apart / max(abs(dot(ray, n)), apart / ${MARGIN.toFixed(2)});
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  vec3 p = vWorld + ray * jitter * step;
+  vec3 local = uToBeam * (p - uOrigin);
+  vec2 st = local.xy;
+  float at = local.z;
+  if (at < 0.0 || at > 1.0) discard;
   // (softened: a little of the mask around the spot)
-  vec2 d = vec2(0.02 + 0.08 * vAt) / max(vec2(length(uU), length(uV)), vec2(0.1)) * 0.5;
-  float open = (openAt(vSt) * 2.0 + openAt(vSt + vec2(d.x, 0.0)) + openAt(vSt - vec2(d.x, 0.0))
-    + openAt(vSt + vec2(0.0, d.y)) + openAt(vSt - vec2(0.0, d.y))) / 6.0;
-  float swirl = 0.85 + 0.15 * sin(vWorld.x * 7.0 + uTime * 0.3) * sin(vWorld.y * 9.0 - uTime * 0.23) * sin(vWorld.z * 8.0 + uTime * 0.17);
-  float fade = (1.0 - vAt * vAt) * smoothstep(0.0, 0.06, vAt) * smoothstep(0.05, 0.35, distance(cameraPosition, vWorld))
-    * smoothstep(0.0, 0.12, vWorld.y - uFloor);
+  vec2 d = vec2(0.02 + 0.08 * at) / max(vec2(length(uU), length(uV)), vec2(0.1)) * 0.5;
+  float open = (openAt(st) * 2.0 + openAt(st + vec2(d.x, 0.0)) + openAt(st - vec2(d.x, 0.0))
+    + openAt(st + vec2(0.0, d.y)) + openAt(st - vec2(0.0, d.y))) / 6.0;
+  float swirl = 0.85 + 0.15 * sin(p.x * 7.0 + uTime * 0.3) * sin(p.y * 9.0 - uTime * 0.23) * sin(p.z * 8.0 + uTime * 0.17);
+  float fade = (1.0 - at * at) * smoothstep(0.0, 0.06, at) * smoothstep(0.05, 0.35, distance(cameraPosition, p))
+    * smoothstep(0.0, 0.12, p.y - uFloor);
   float alpha = uAlpha * uStrength * open * swirl * fade;
   #ifdef USE_FOG
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
@@ -174,6 +187,12 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uSize: size,
         uOpacity: opacity,
         uFloor: { value: beam.floor },
+        uSlices: { value: slices },
+        uToBeam: { value: new THREE.Matrix3().set(
+          beam.u[0], beam.v[0], beam.direction[0] * beam.length,
+          beam.u[1], beam.v[1], beam.direction[1] * beam.length,
+          beam.u[2], beam.v[2], beam.direction[2] * beam.length,
+        ).invert() },
         uColor: { value: new THREE.Color(color) },
         // (the same glow however many slices make it up)
         uAlpha: { value: 0.16 * bright * beam.clear * Math.min(1.5, beam.length) / slices },
