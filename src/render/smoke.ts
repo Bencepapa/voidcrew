@@ -1,3 +1,4 @@
+import { forceAt, type Force } from "../game/forces";
 import * as THREE from "three";
 import type { LightGridUniforms } from "./lightGrid";
 import { experimentMode } from "./renderExperiments";
@@ -57,6 +58,7 @@ export interface SmokePhysics {
   walls: boolean;
   props: boolean;
   actors: SmokeBody[] | null;
+  forces?: readonly Force[];
 }
 
 interface Puff {
@@ -599,6 +601,7 @@ void main() {
       material.uniforms.uBump.value = shade?.bump ?? BUMP;
       material.uniforms.uWrap.value = shade?.wrap ?? WRAP;
       order.length = 0;
+      const pushed: [number, number, number] = [0, 0, 0];
       camera.getWorldPosition(view);
       for (let i = 0; i < puffs.length; i++) {
         let p = puffs[i];
@@ -625,14 +628,17 @@ void main() {
         // out of a wall or a prop it was put in)
         const free = !inside(p.x, p.y, p.z);
         if (e.standing) { p.vx = Math.sin(p.age * 0.1 + p.shape * 9) * 0.008; p.vz = Math.cos(p.age * 0.1 + p.shape * 9) * 0.008; }
-        const nx = p.x + (p.vx + p.jx) * dt;
+        const fields = physics?.forces;
+        if (fields?.length && forceAt(fields, p.x, p.y, p.z, p.age, pushed)) p.age = p.life;
+        else if (!fields?.length) pushed[0] = pushed[1] = pushed[2] = 0;
+        const nx = p.x + (p.vx + p.jx + pushed[0]) * dt;
         if (free && inside(nx, p.y, p.z)) {
           p.vx *= -BOUNCE;
           p.jx *= -BOUNCE;
         } else {
           p.x = nx;
         }
-        const nz = p.z + (p.vz + p.jz) * dt;
+        const nz = p.z + (p.vz + p.jz + pushed[2]) * dt;
         if (free && inside(p.x, p.y, nz)) {
           p.vz *= -BOUNCE;
           p.jz *= -BOUNCE;
@@ -641,7 +647,7 @@ void main() {
         }
         // (stopped going up or down, it waits there for its drift to take
         // it clear - under a table, say)
-        const ny = Math.max(floor + 0.03, Math.min(ceiling - 0.06, p.y + (p.vy + p.jy) * dt));
+        const ny = Math.max(floor + 0.03, Math.min(ceiling - 0.06, p.y + (p.vy + p.jy + pushed[1]) * dt));
         if (free && inside(p.x, ny, p.z)) p.jy *= -BOUNCE;
         else p.y = ny;
         // robots push it aside: kept off their middle, given a shove away

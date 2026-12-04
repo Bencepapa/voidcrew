@@ -1,3 +1,6 @@
+import { createHeatHaze, type PlacedHaze } from "../heatHaze";
+import { hazeOf } from "../../game/haze";
+import { forceOf, type Force } from "../../game/forces";
 import * as THREE from "three";
 import { emittersShown } from "../../game/emitterStore";
 import { fireLightColor, parseColor } from "../../game/lights";
@@ -72,19 +75,34 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   // the shafts put down in the editor (see sunBeams.ts)
   const placed = createSunBeams(scene, settings.particleQuality);
   let placedList: SunBeam[] = [];
+  // the force fields on now: the particle systems hold on to this list, so a switch changes it under them
+  const forces: Force[] = [];
+  const readForces = (m: GameMap) => {
+    const on = emittersShown(m);
+    forces.length = 0;
+    (m.smokes ?? []).forEach((spec, i) => {
+      if (spec.effect !== "force" || !on[i]) return;
+      forces.push({ ...forceOf(spec.force), x: spec.cell.x + spec.pos[0], y: (floorHeight(map, spec.cell.x, spec.cell.y) + spec.pos[1]) * wallHeight, z: spec.cell.y + spec.pos[2] });
+    });
+  };
+  const heat = createHeatHaze(scene);
+  let hazeList: PlacedHaze[] = [];
   const showPlaced = () => placed.set(JSON.stringify(placedList.map(({ holes, mask, ...rest }) => rest)), () => placedList, BEAM_COLOR, 1);
   let petalEmitters: SpriteEmitter[] = [];
   let moteEmitters: PetalEmitter[] = [], mistEmitters: SpriteEmitter[] = [], flyEmitters: SpriteEmitter[] = [];
   const effectColors = new Map<number, THREE.Color>();
   // which emitters are shown now (see emitterStore.ts: while playing only those that are on; the editor shows all)
-  const shownSig = (m: GameMap) => emittersShown(m).map(Number).join("");
+  // (force fields aside: switching one makes nothing anew, see readForces)
+  const shownSig = (m: GameMap) => emittersShown(m).map((on, i) => (m.smokes?.[i].effect === "force" ? "" : Number(on))).join("");
   let appliedShown = "";
   const buildSmoke = (m: GameMap) => {
     effectColors.clear();
     fireEmitters.clear();
     petalEmitters = []; moteEmitters = []; mistEmitters = []; flyEmitters = [];
     placedList = [];
+    hazeList = [];
     const shown = emittersShown(m);
+    readForces(m);
     appliedShown = shownSig(m);
     return createSmoke(
     (m.smokes ?? []).flatMap((spec, index): SmokeEmitter[] => {
@@ -121,11 +139,28 @@ export function createSmokeFire(ctx: SmokeFireContext) {
         line.raycast = () => {};
         marker.add(line);
       }
+      if (spec.effect === "force") {
+        // (its reach, while it is the one selected)
+        const reach = forceOf(spec.force).radius;
+        const ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.01, reach - 0.03), reach, 64), fogRingMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.renderOrder = 9;
+        ring.raycast = () => {};
+        ring.userData.fogShape = true;
+        geometries.push(ring.geometry);
+        marker.add(ring);
+        return [];
+      }
       // (an emitter that is switched off makes nothing - its marker stays for the editor)
       if (!shown[index]) return [];
       if (beam) {
         const made = placedBeam(m, wallHeight, [at.x, at.y, at.z], beam, parseColor(spec.color) ?? BEAM_COLOR);
         if (made) placedList.push(made);
+        return [];
+      }
+      if (spec.effect === "haze") {
+        const haze = hazeOf(spec.haze);
+        hazeList.push({ ...haze, height: haze.height * wallHeight, x: at.x, y: at.y, z: at.z });
         return [];
       }
       const emitter: SmokeEmitter = {
@@ -266,13 +301,14 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   let smoke = buildSmoke(map);
   scene.add(smoke.mesh);
   showPlaced();
+  heat.set(hazeList);
   let fire = buildFire(map);
   scene.add(fire.mesh);
-  let petals = createPetals(petalEmitters, settings.particleQuality, lightGrid);
+  let petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces);
   scene.add(petals.mesh);
-  let motes = createMotes(moteEmitters, settings.particleQuality, lightGrid);
+  let motes = createMotes(moteEmitters, settings.particleQuality, lightGrid, forces);
   let mist = createGroundFog(mistEmitters, settings.particleQuality, lightGrid, (x,z)=>cellAt(getLatestMap(),x,z)!=="wall" && cellAt(getLatestMap(),x,z)!==undefined);
-  let flies = createFireflies(flyEmitters, settings.particleQuality);
+  let flies = createFireflies(flyEmitters, settings.particleQuality, forces);
   const weather = createWeather(settings.particleQuality, lightGrid.weather);
   let weatherMap = map;
   scene.add(motes.mesh, mist.mesh, flies.mesh, weather.mesh);
@@ -293,13 +329,14 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     smoke = buildSmoke(next);
     scene.add(smoke.mesh);
     showPlaced();
+    heat.set(hazeList);
     fire = buildFire(next);
     scene.add(fire.mesh);
-    petals = createPetals(petalEmitters, settings.particleQuality, lightGrid);
+    petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces);
     scene.add(petals.mesh);
-    motes = createMotes(moteEmitters, settings.particleQuality, lightGrid);
+    motes = createMotes(moteEmitters, settings.particleQuality, lightGrid, forces);
     mist = createGroundFog(mistEmitters, settings.particleQuality, lightGrid, (x,z)=>cellAt(getLatestMap(),x,z)!=="wall" && cellAt(getLatestMap(),x,z)!==undefined);
-    flies = createFireflies(flyEmitters, settings.particleQuality);
+    flies = createFireflies(flyEmitters, settings.particleQuality, forces);
     scene.add(motes.mesh, mist.mesh, flies.mesh);
     weatherMap = next;
   }
@@ -323,7 +360,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   }
 
   function updateParticles(gameDt: number, t: number, s: ViewportSettings, cells: Set<string>, smokeBodies: SmokeBody[]) {
-    const smokePhysics = { walls: s.smokeWalls, props: s.smokeProps, actors: s.smokeActors ? smokeBodies : null };
+    const smokePhysics = { walls: s.smokeWalls, props: s.smokeProps, actors: s.smokeActors ? smokeBodies : null, forces };
     // (with a lighter setting the particles are moved every 2nd or 3rd frame, by that many frames' time)
     particleFrame++;
     ctx.sunBeams.setLook(s);
@@ -355,6 +392,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   function setVisible(smokeShown: boolean) {
     ctx.sunBeams.setVisible(smokeShown);
     placed.setVisible(smokeShown);
+    heat.setVisible(smokeShown);
     smoke.mesh.visible = smokeShown;
     fire.mesh.visible = smokeShown;
     petals.mesh.visible = smokeShown;
@@ -367,6 +405,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     petals.dispose();
     weather.dispose();
     placed.dispose();
+    heat.dispose();
     smoke.dispose();
     fire.dispose();
     smokeMarkerMat.dispose();
@@ -379,6 +418,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   }
   return {
     smokeMarkers, fireEmitters, applySmoke, updateSmokeSpecs, updateParticles, updateMarkers, setVisible,
+    readForces,
     shownChanged: (m: GameMap) => shownSig(m) !== appliedShown,
     getSmoke: () => smoke,
     setWeatherMap: (m: GameMap) => { weatherMap = m; },
