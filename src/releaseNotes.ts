@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 28,
+    date: "2026-12-04",
+    items: [
+      { title: "Fénypászma porszemcséi", text: "A lerakott fénypászma porának külön állítható a szemcsemérete és az átlátszatlansága." },
+      { title: "Részecskék a fényben", text: "A fénypor és a szirom Saját fény csúszkájával beállítható, hogy sötétben is világítson, vagy csak a környező fényben látsszon." },
+      { title: "Szentjánosbogarak beállításai", text: "Állítható a repülés sebessége, a fényerő, a villogás üteme, a repülési terület és a magasság." },
+    ],
+  },
+  {
     version: 27,
     date: "2026-12-04",
     items: [
