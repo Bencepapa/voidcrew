@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 20,
+    date: "2026-12-04",
+    items: [
+      { title: "Kijelölt entitások másolása", text: "A csoportosan kijelölt entitások Ctrl+C / Ctrl+V-vel úgy illeszthetők be, hogy a cél meglévő tartalma és mezői megmaradnak." },
+      { title: "Figyelmeztetés felülírás előtt", text: "A területbeillesztés előre jelzi pirossal, mi törlődne, megerősítést kér, és a pályáról kilógó beillesztést nem hajtja végre." },
+    ],
+  },
+  {
     version: 19,
     date: "2026-12-03",
     items: [

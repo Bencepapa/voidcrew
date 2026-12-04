@@ -140,5 +140,5 @@ export function useMultiSelection(options: Options) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [active, clear]);
 
-  return { mode, changeMode, cells, rectangle, entityCells, count: selected.length, onSelect, clear, clearGroup, focusCell };
+  return { mode, changeMode, cells, rectangle, entityCells, selected, count: selected.length, onSelect, clear, clearGroup, focusCell };
 }

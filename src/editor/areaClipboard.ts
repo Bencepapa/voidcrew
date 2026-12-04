@@ -40,6 +40,8 @@ export type AreaClip = {
   // the size in cells
   w: number;
   h: number;
+  // a clip of picked entities, not of an area: pasting adds them and changes nothing else (the mask: their cells)
+  entities?: boolean;
   // the cells of the w x h box that belong to the clip (relative, as runs), when not all of them do: an L shape,
   // a ring, islands. A cell outside the mask is neither copied nor written over when pasting (see clipHasCell).
   mask?: CellRun[];
@@ -432,7 +434,7 @@ function xDecal(d: Decal, size: [number, number] | undefined, tx: Tx): Decal {
 
 function transformClip(clip: AreaClip, tx: Tx): AreaClip {
   const { w, h } = clip;
-  const out: AreaClip = { version: CLIP_VERSION, w: tx.w, h: tx.h, ...(clip.source ? { source: clip.source } : {}), layout: [], layers: {}, skipped: { ...clip.skipped } };
+  const out: AreaClip = { version: CLIP_VERSION, ...(clip.entities ? { entities: true } : {}), w: tx.w, h: tx.h, ...(clip.source ? { source: clip.source } : {}), layout: [], layers: {}, skipped: { ...clip.skipped } };
   const lists = listsOf(out);
   const from = listsOf(clip);
 
@@ -597,25 +599,26 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
       const y = at.y + ly;
       if (!clipHasCell(clip, lx, ly)) continue;
       if (x < 0 || y < 0 || x >= W || y >= H) report.clipped++;
-      else if (protectedCells.has(`${x},${y}`)) report.kept++;
+      else if (!clip.entities && protectedCells.has(`${x},${y}`)) report.kept++;
       else targets.push({ i: ly * clip.w + lx, x, y });
     }
   }
   const live = new Set(targets.map((c) => `${c.x},${c.y}`));
-  report.cells = targets.length;
+  report.cells = clip.entities ? 0 : targets.length;
   if (!targets.length) return report;
-  const cells = targets.map(({ x, y }) => ({ x, y }));
+  const written = clip.entities ? [] : targets;
+  const cells = written.map(({ x, y }) => ({ x, y }));
 
   // what stood there goes (the windows too: clearCells does not know them)
-  const wasWall = new Set(targets.filter((c) => file.layout[c.y][c.x] === "W").map((c) => `${c.x},${c.y}`));
+  const wasWall = new Set(written.filter((c) => file.layout[c.y][c.x] === "W").map((c) => `${c.x},${c.y}`));
   clearCells(file, cells);
-  if (file.windows) {
+  if (file.windows && !clip.entities) {
     file.windows = file.windows.filter((win) => !windowCells(win).some((c) => live.has(`${c.x},${c.y}`)));
     if (!file.windows.length) delete file.windows;
   }
 
   // the layout and the layers
-  for (const { i, x, y } of targets) {
+  for (const { i, x, y } of written) {
     const lx = i % clip.w;
     const ly = Math.floor(i / clip.w);
     const char = clip.layout[ly][lx];
@@ -639,7 +642,7 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
   }
   for (const name of LAYER_NAMES) {
     const values = clip.layers[name];
-    for (const { i, x, y } of targets) setLayerCell(file, name, { x, y }, values?.[i] ?? null);
+    for (const { i, x, y } of written) setLayerCell(file, name, { x, y }, values?.[i] ?? null);
   }
 
   // ids: the ones the map has still (after what was cleared) are made new
@@ -769,6 +772,7 @@ export function parseClip(raw: unknown): AreaClip | null {
   const { w, h } = r;
   if (!Array.isArray(r.layout) || r.layout.length !== h || !r.layout.every((row) => typeof row === "string" && row.length === w && /^[W.D]*$/.test(row))) return null;
   const clip: AreaClip = { version: CLIP_VERSION, w, h, layout: r.layout as string[], layers: {}, skipped: {} };
+  if (r.entities === true) clip.entities = true;
   if (typeof r.source === "string") clip.source = r.source;
   if (r.mask !== undefined) {
     // (a damaged mask is no mask: the whole box would be written over)
