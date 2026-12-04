@@ -2,6 +2,7 @@
 // picture along the light's way, and dust that drifts about inside and glints. All of it moves on the GPU.
 import * as THREE from "three";
 import { SKY_MASK } from "./skyHoles";
+import type { SmokeBody } from "./smoke";
 import type { SunBeam } from "./sunBeamSpecs";
 
 const SLICE_STEP = 0.05;
@@ -163,19 +164,39 @@ attribute vec3 aSpot;
 attribute vec4 aSeed;
 uniform float uSize, uOwnSize;
 uniform mat3 uToBeam;
+// the steady stream the motes go with; and how stirred up they are by something passing (0..1), where, and how many
+// are there when they are not
+uniform vec3 uDrift, uStirAt;
+uniform float uStir, uBase;
 varying vec2 vLocal;
 varying float vShine;
 #include <fog_pars_vertex>
 void main() {
   // each mote circles slowly about its spot, creeping along the beam
-  float t = fract(aSpot.z + uTime * (aSeed.x - 0.5) * 0.012);
-  vec2 spot = (aSpot.xy - 0.5) * (1.0 + uFlare * t) + 0.5;
+  vec3 shift = uToBeam * uDrift * uTime;
+  float t = fract(aSpot.z + shift.z + uTime * (aSeed.x - 0.5) * 0.012);
+  vec2 at = aSpot.xy;
+  // (carried across, a mote comes back in on the far side: faint at the edges, so it is not seen to jump)
+  float edge = 1.0;
+  if (dot(uDrift, uDrift) > 0.0) {
+    at = fract(at + shift.xy);
+    vec2 e = smoothstep(vec2(0.0), vec2(0.12), at) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - at);
+    if (length(shift.xy) > 0.0) edge = e.x * e.y;
+  }
+  vec2 spot = (at - 0.5) * (1.0 + uFlare * t) + 0.5;
   vec3 p = uOrigin + uU * spot.x + uV * spot.y + uDir * (t * uLength);
   p += vec3(
     sin(uTime * (0.11 + aSeed.y * 0.17) + aSeed.x * 40.0) + 0.5 * sin(uTime * 0.37 + aSeed.z * 30.0),
     sin(uTime * (0.09 + aSeed.z * 0.13) + aSeed.y * 50.0) + 0.5 * sin(uTime * 0.29 + aSeed.w * 20.0),
     sin(uTime * (0.10 + aSeed.w * 0.15) + aSeed.z * 60.0) + 0.5 * sin(uTime * 0.33 + aSeed.x * 10.0)
   ) * 0.045;
+  // stirred up near what passed: quick eddies, and as many motes again
+  float stir = uStir * (1.0 - smoothstep(0.5, 1.3, distance(p, uStirAt)));
+  p += stir * 0.09 * vec3(
+    sin(uTime * (2.2 + aSeed.y * 2.0) + aSeed.z * 40.0),
+    sin(uTime * (1.7 + aSeed.z * 2.0) + aSeed.w * 50.0),
+    sin(uTime * (2.0 + aSeed.w * 2.0) + aSeed.x * 60.0));
+  float extra = float(gl_InstanceID) < uBase ? 1.0 : stir;
   // back along the light to the opening's plane: lit if that meets a hole
   vec3 local = uToBeam * (p - uOrigin);
   float s = local.z * uLength;
@@ -183,12 +204,12 @@ void main() {
     * step(0.0, s) * (1.0 - smoothstep(0.7 * uLength, uLength, s)) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.92, 1.0, t));
   // a flake turning in the light: dim mostly, now and then a flash
   float glint = pow(0.5 + 0.5 * sin(uTime * (0.5 + aSeed.y * 1.6) + aSeed.w * 80.0), 24.0);
-  vShine = lit * (0.22 + 0.2 * aSeed.z + 1.6 * glint);
+  vShine = lit * edge * extra * (0.22 + 0.2 * aSeed.z + 1.6 * glint);
   vLocal = position.xy * 2.0;
   vec4 mvPosition = viewMatrix * vec4(p, 1.0);
   vShine *= smoothstep(0.08, 0.3, -mvPosition.z);
   mvPosition.xy += position.xy * (0.004 + 0.006 * aSeed.x) * uSize * uOwnSize * (1.0 + 0.5 * glint);
-  gl_Position = lit > 0.0 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_Position = vShine > 0.0 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
   #include <fog_vertex>
 }`;
 
@@ -207,6 +228,20 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+interface Dust {
+  geometry: THREE.InstancedBufferGeometry;
+  count: number;
+  base: { value: number };
+  stir: { value: number };
+  stirAt: THREE.Vector3;
+  origin: THREE.Vector3;
+  toBeam: THREE.Matrix3;
+  flare: number;
+  // how far beside the shaft a body still stirs it (in widths of the shaft)
+  pad: number;
+}
+const probe = new THREE.Vector3();
+
 export function createSunBeams(scene: THREE.Scene, quality: number) {
   // (the haze swirls only on the fuller settings: it reads the noise at every pixel of every slice)
   const swirling = quality >= 0.5;
@@ -218,10 +253,17 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
   // the map's factors, shared by every beam: changed without making them anew
   const strengthFactor = { value: 1 }, size = { value: 1 }, opacity = { value: 1 };
   let density = 1, enabled = true, layerShown = true;
-  let dusts: { geometry: THREE.InstancedBufferGeometry; count: number }[] = [];
+  let dusts: Dust[] = [];
+  // where the passing bodies were a moment ago: one that is not there has moved
+  let seen: SmokeBody[] | undefined;
   const apply = () => {
     group.visible = enabled && layerShown;
-    for (const d of dusts) d.geometry.instanceCount = Math.round(d.count * density);
+    for (const d of dusts) count(d);
+  };
+  // (twice as many while stirred)
+  const count = (d: Dust) => {
+    d.base.value = Math.round(d.count * density);
+    d.geometry.instanceCount = d.base.value * (d.stir.value > 0 ? 2 : 1);
   };
   let owned: { dispose(): void }[] = [];
   let shownKey = "";
@@ -281,6 +323,10 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uOpacity: opacity,
         uOwnSize: { value: beam.dustSize ?? 1 },
         uOwnOpacity: { value: beam.dustOpacity ?? 1 },
+        uDrift: { value: new THREE.Vector3(...(beam.drift ?? [0, 0, 0])) },
+        uStir: { value: 0 },
+        uStirAt: { value: new THREE.Vector3() },
+        uBase: { value: 0 },
         uFloor: { value: beam.floor },
         uSlices: { value: slices },
         uCorners: { value: corners },
@@ -325,7 +371,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       const count = wanted > 0 ? Math.max(1, Math.round(wanted * quality)) : 0;
       let seed = 7919 * (index + 1);
       const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-      const most = count * DENSITY_LIMIT;
+      const most = count * DENSITY_LIMIT * 2;
       const spots = new Float32Array(most * 3), seeds = new Float32Array(most * 4);
       for (let i = 0; i < most; i++) {
         const [u, v] = beam.holes[Math.floor(random() * beam.holes.length)];
@@ -336,7 +382,12 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         quad(0, { aSpot: new THREE.InstancedBufferAttribute(spots, 3), aSeed: new THREE.InstancedBufferAttribute(seeds, 4) }, most),
         material(DUST_VERTEX, DUST_FRAGMENT),
       );
-      dusts.push({ geometry: dust.geometry as THREE.InstancedBufferGeometry, count });
+      dusts.push({
+        geometry: dust.geometry as THREE.InstancedBufferGeometry, count,
+        base: uniforms.uBase, stir: uniforms.uStir, stirAt: uniforms.uStirAt.value,
+        origin: uniforms.uOrigin.value, toBeam: uniforms.uToBeam.value, flare,
+        pad: 0.3 / Math.max(0.1, Math.min(across, down)),
+      });
       for (const mesh of [shaft, dust]) {
         mesh.frustumCulled = false;
         mesh.raycast = () => {};
@@ -360,6 +411,28 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       enabled = look.sunBeams;
       density = Math.min(DENSITY_LIMIT, Math.max(0, look.sunDustDensity));
       apply();
+    },
+    // (each frame) what moves through a shaft stirs its dust up; it settles again in a few seconds
+    stir(bodies: readonly SmokeBody[], dt: number) {
+      const moved = bodies.filter((b) => seen && !seen.some((s) => Math.hypot(s.x - b.x, s.bottom - b.bottom, s.z - b.z) < 0.003));
+      seen = bodies.map((b) => ({ ...b }));
+      for (const d of dusts) {
+        let hit = false;
+        for (const b of moved) {
+          for (const y of [b.bottom, (b.bottom + b.top) / 2, b.top]) {
+            probe.set(b.x, y, b.z).sub(d.origin).applyMatrix3(d.toBeam);
+            const reach = 0.5 * (1 + d.flare * probe.z) + d.pad;
+            if (probe.z < -0.15 || probe.z > 1.15 || Math.abs(probe.x - 0.5) > reach || Math.abs(probe.y - 0.5) > reach) continue;
+            hit = true;
+            d.stirAt.set(b.x, y, b.z);
+            break;
+          }
+          if (hit) break;
+        }
+        const was = d.stir.value;
+        d.stir.value = hit ? Math.min(1, was + dt * 5) : was < 0.02 ? 0 : was * Math.exp(-dt / 1.5);
+        if ((was > 0) !== (d.stir.value > 0)) count(d);
+      }
     },
     dispose() { clear(); noise.dispose(); scene.remove(group); },
   };

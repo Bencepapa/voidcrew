@@ -3,6 +3,8 @@ export interface ParticleTuning {
   // motes and petals: how much of their colour is their own glow (1: bright even in the dark); the rest shows only
   // in the light around them
   ownLight?: number;
+  // petals: how long (seconds) one lies on the floor before it is gone (0: gone at once)
+  petalRest?: number;
   // fireflies: how fast they fly and blink (0: a steady light), how bright, how wide their ground is (world units)
   // and how high they go (wall heights; unset: up to the emitter's marker)
   flySpeed?: number;
@@ -13,10 +15,10 @@ export interface ParticleTuning {
 }
 
 export const PARTICLE_LIMITS = {
-  ownLight: [0, 1], flySpeed: [0, 4], flyBlink: [0, 4], flyBrightness: [0.1, 3], flyArea: [0.2, 8], flyHeight: [0.1, 2],
+  ownLight: [0, 1], petalRest: [0, 20], flySpeed: [0, 4], flyBlink: [0, 4], flyBrightness: [0.1, 3], flyArea: [0.2, 8], flyHeight: [0.1, 2],
 } as const satisfies Record<keyof ParticleTuning, readonly [number, number]>;
 
-export const PARTICLE_DEFAULTS = { ownLight: 1, flySpeed: 1, flyBlink: 1, flyBrightness: 1, flyArea: 0.9, flyHeight: 0.5 };
+export const PARTICLE_DEFAULTS = { ownLight: 1, petalRest: 4, flySpeed: 1, flyBlink: 1, flyBrightness: 1, flyArea: 0.9, flyHeight: 0.5 };
 
 // a file's values, within their limits (those not given stay unset)
 export function particleTuningOf(raw: ParticleTuning): ParticleTuning {

@@ -753,7 +753,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const templates = useRef<Record<"smoke" | "sound" | "light" | "prop" | "item" | "actor", Record<string, unknown>>>({ smoke: {}, sound: { kind: "sample", sample: DEFAULT_SAMPLE }, light: {}, prop: {}, item: {}, actor: {} });
   const TEMPLATE_KEYS = {
     sound: ["kind", "wave", "pitch", "noise", "sample", "rate", "interval", "volume", "pulse", "range", "rolloff", "active"],
-    smoke: ["effect", "mistStyle", "sprite", "spread", "height", "density", "size", "color", "blow", "chance", "decorative", "opacity", "opacityDark", "lightColor", "lightIntensity", "lightReach", "active", "harm", "beam", "force", "haze", "ownLight", "flySpeed", "flyBlink", "flyBrightness", "flyArea", "flyHeight"],
+    smoke: ["effect", "mistStyle", "sprite", "spread", "height", "density", "size", "color", "blow", "chance", "decorative", "opacity", "opacityDark", "lightColor", "lightIntensity", "lightReach", "active", "harm", "beam", "force", "haze", "ownLight", "petalRest", "flySpeed", "flyBlink", "flyBrightness", "flyArea", "flyHeight"],
     light: ["color", "intensity", "range", "effect", "bulb", "chance"],
     prop: ["texture", "scale", "chance"],
     item: ["count", "chance"],

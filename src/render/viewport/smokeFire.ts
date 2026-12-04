@@ -216,7 +216,8 @@ export function createSmokeFire(ctx: SmokeFireContext) {
           y: emitter.y,
           z: emitter.z,
           floor: emitter.floor,
-          spread: effect === "groundfog" ? spec.spread ?? 3 : effect === "fireflies" ? spec.flyArea ?? .9 : .9,
+          rest: spec.petalRest,
+          spread: effect === "petals" ? spec.spread ?? .9 : effect === "groundfog" ? spec.spread ?? 3 : effect === "fireflies" ? spec.flyArea ?? .9 : .9,
           ownLight: spec.ownLight,
           speed: spec.flySpeed, blink: spec.flyBlink, brightness: spec.flyBrightness,
           flyHeight: spec.flyHeight === undefined ? undefined : spec.flyHeight * wallHeight,
@@ -304,7 +305,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   heat.set(hazeList);
   let fire = buildFire(map);
   scene.add(fire.mesh);
-  let petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces);
+  let petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces, smokeWorld(map));
   scene.add(petals.mesh);
   let motes = createMotes(moteEmitters, settings.particleQuality, lightGrid, forces);
   let mist = createGroundFog(mistEmitters, settings.particleQuality, lightGrid, (x,z)=>cellAt(getLatestMap(),x,z)!=="wall" && cellAt(getLatestMap(),x,z)!==undefined);
@@ -332,7 +333,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     heat.set(hazeList);
     fire = buildFire(next);
     scene.add(fire.mesh);
-    petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces);
+    petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces, smokeWorld(next));
     scene.add(petals.mesh);
     motes = createMotes(moteEmitters, settings.particleQuality, lightGrid, forces);
     mist = createGroundFog(mistEmitters, settings.particleQuality, lightGrid, (x,z)=>cellAt(getLatestMap(),x,z)!=="wall" && cellAt(getLatestMap(),x,z)!==undefined);
@@ -364,6 +365,11 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     // (with a lighter setting the particles are moved every 2nd or 3rd frame, by that many frames' time)
     particleFrame++;
     ctx.sunBeams.setLook(s);
+    // whatever moves stirs up the shafts' dust: the actors, what flies, and the party itself
+    const eye = camera.position;
+    const movers = [...smokeBodies, { x: eye.x, z: eye.z, bottom: eye.y - 0.8, top: eye.y }];
+    ctx.sunBeams.stir(movers, gameDt);
+    placed.stir(movers, gameDt);
     placed.setLook(PLAIN_LOOK);
     weather.update(gameDt, t, camera, weatherMap.weather, (x, z) => {
       const cell = cellAt(weatherMap,x,z);
@@ -375,7 +381,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       const pdt = gameDt * every;
       smoke.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
       fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
-      petals.update(pdt, t, camera);
+      petals.update(pdt, t, camera, smokePhysics);
       motes.update(pdt, t, camera); mist.update(pdt, t, camera); flies.update(pdt, t, camera);
     }
   }

@@ -30,6 +30,11 @@ function BeamFields({ beam, onChange }: { beam: BeamSpec; onChange: (beam: BeamS
     {field("dustSize", t("effects.beamDustSize"), 0.05)}
     {field("dustOpacity", t("effects.beamDustOpacity"), 0.05)}
     {field("swirl", t("effects.beamSwirl"), 0.05)}
+    {field("drift", t("effects.beamDrift"), 0.05)}
+    {beam.drift > 0 && <>
+      {field("driftYaw", t("effects.beamDriftYaw"), 5)}
+      {field("driftPitch", t("effects.beamDriftPitch"), 5)}
+    </>}
   </>;
 }
 
@@ -38,7 +43,8 @@ function TuningFields({ smoke, onChange }: { smoke: NonNullable<EditorBarProps["
   const field = (key: keyof ParticleTuning, label: string, step: number) =>
     slider(label, smoke[key] ?? PARTICLE_DEFAULTS[key], PARTICLE_LIMITS[key][0], PARTICLE_LIMITS[key][1], step,
       (v) => onChange({ [key]: v }), PARTICLE_DEFAULTS[key]);
-  if (smoke.effect === "motes" || smoke.effect === "petals") return field("ownLight", t("effects.ownLight"), 0.05);
+  if (smoke.effect === "motes") return field("ownLight", t("effects.ownLight"), 0.05);
+  if (smoke.effect === "petals") return <>{field("ownLight", t("effects.ownLight"), 0.05)}{field("petalRest", t("effects.petalRest"), 0.5)}</>;
   if (smoke.effect !== "fireflies") return null;
   return <>
     {field("flySpeed", t("effects.flySpeed"), 0.05)}

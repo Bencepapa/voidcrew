@@ -36,6 +36,8 @@ export interface SunBeam {
   dustSize?: number;
   dustOpacity?: number;
   swirl?: number;
+  // the stream its dust goes with (world units per second)
+  drift?: Vec;
   // holes of the mask within the rectangle, as 0..1 across and down it
   holes: [number, number][];
 }
@@ -106,6 +108,7 @@ export function placedBeam(map: ReachMap, wallHeight: number, start: Vec, spec: 
     // (it widens by its own length: cut short, it has widened less)
     flare: spec.flare * (stop / spec.length),
     dust: spec.dust, dustSize: spec.dustSize, dustOpacity: spec.dustOpacity, swirl: spec.swirl,
+    drift: beamAxes(spec.driftYaw, spec.driftPitch).direction.map((v) => v * spec.drift) as Vec,
   };
 }
 
