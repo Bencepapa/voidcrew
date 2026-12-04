@@ -35,7 +35,7 @@ export function DoorAssemblyPreview({ door, world, reliefMode, reliefDepth, wall
   const preview = useMemo(() => ({ name: "", leaf, frame, motion, hinge, swingTo, angle }), [leaf, frame, motion, hinge, swingTo, angle]);
   const settings = useMemo(() => ({
     ...DEFAULT_SETTINGS, wallProfile: "flat" as const, reliefMode, reliefDepth, wallDetail,
-    normalMaps: 1 as const, particleQuality: 0, pixelRatioCap: 1, decalsEnabled: false, headlamp: true,
+    normalMaps: 1 as const, particleQuality: 0, fisheye: 0, pixelRatioCap: 1, decalsEnabled: false, headlamp: true,
   }), [reliefMode, reliefDepth, wallDetail]);
   return <div className="flex min-h-0 flex-1 flex-col gap-2">
     <div className="flex flex-wrap items-center gap-2">

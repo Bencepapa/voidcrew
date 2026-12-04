@@ -5,6 +5,7 @@ export const debugHu = {
   "debug.beveledConvexBulgesOut": "Letört - domború (kifelé)",
   "debug.beveledConcaveRecedesIn": "Letört - homorú (befelé)",
   "debug.fov": "Látószög",
+  "debug.fisheye": "Halszemoptika (0: ki)",
   "debug.stepDurationMs": "Lépésidő (ms)",
   "debug.mapLights": "Pályafények",
   "debug.headlamp": "Fejlámpa",

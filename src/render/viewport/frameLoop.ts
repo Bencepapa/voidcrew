@@ -7,6 +7,7 @@ import {
   LIFT_DIP_MS, PEEK_IDLE_MS, PEEK_RETURN_TAU, SHAFT_LIGHT_INTENSITY, SHAFT_LIGHT_PERIOD_MS, SHAFT_LIGHT_SWEEP,
   STAIRS_RISE, STAIRS_WALK, TOPDOWN_FOV, TOPDOWN_REACH, TRANSIT_FADE_IN_S, verticalFov, zoomedFov,
 } from "./camera";
+import { lensK } from "../lens";
 import { cellAt, liftDoorOf } from "../../game/map";
 import { climbPose, easeOutQuad, FALL_GRAVITY, FALL_START, jumpPose, lerp, smoothstep } from "./poses";
 import { DIR_VECTOR } from "../../game/movement";
@@ -373,12 +374,16 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     aimBlend += ((focused ? 1 : 0) - aimBlend) * (1 - Math.exp(-dt / AIM_CAMERA_TAU));
     aimFov += (aimFovGoal - aimFov) * (1 - Math.exp(-dt / AIM_CAMERA_TAU));
     if (!focused) aimFovGoal = fov;
-    const viewFov = topdown.on ? TOPDOWN_FOV : fov + (aimFov - fov) * aimBlend;
+    const plainFov = topdown.on ? TOPDOWN_FOV : fov + (aimFov - fov) * aimBlend;
+    // the fisheye lens (first person, textured view): the camera takes in more, the lens fits it back (see lens.ts)
+    const lens = !topdown.on && s.geometryView === "textured" ? lensK(s.fisheye) : 0;
+    camera.userData.lens = lens;
+    const viewFov = lens ? zoomedFov(plainFov, 1 / (1 + lens)) : plainFov;
     if (Math.abs(camera.fov - viewFov) > 1e-3) {
       camera.fov = viewFov;
       camera.updateProjectionMatrix();
     }
-    aimZoom = Math.tan(THREE.MathUtils.degToRad(fov) / 2) / Math.tan(THREE.MathUtils.degToRad(viewFov) / 2);
+    aimZoom = Math.tan(THREE.MathUtils.degToRad(fov) / 2) / Math.tan(THREE.MathUtils.degToRad(plainFov) / 2);
     // editing: the view looks up or down as dragged (the look target is a
     // unit ahead, so the lift is the pitch's tangent)
     if (peek && !editModeRef.current) peek.pitch = 0;

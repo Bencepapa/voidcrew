@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 25,
+    date: "2026-12-04",
+    items: [
+      { title: "Halszemoptika", text: "A Nézet és kamera beállításainál csúszkával kérhető halszemoptika a belső nézethez (alapból kikapcsolva); a böngésző megjegyzi, a kattintás és a célzás vele is pontos." },
+    ],
+  },
+  {
     version: 24,
     date: "2026-12-04",
     items: [

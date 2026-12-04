@@ -8,6 +8,7 @@ import { PARTY_COVER_REFRESH_MS, PARTY_BODY_HEIGHTS, PARTY_BODY_HALF_WIDTH, CHAN
   AIM_CHANCE_REFRESH_MS, AIM_CHANCE_PARTS_PER_FRAME, TRACER_MS, PARTY_FLASH_COLOR } from "./actors";
 import type { ActorEntry } from "./actorRendering";
 import { partAt } from "./aimHitPart";
+import { pickPoint, shownPoint } from "../lens";
 import type { AimFrame, AimTarget } from "./contracts";
 import { drawnChain, seeThrough, isProp } from "./raycastObjects";
 
@@ -145,6 +146,7 @@ export function createCombatAiming(deps: {
         ]) {
           actorPoint(entry, actor.type, u, v, aimVec).project(camera);
           if (aimVec.z > 1) behind = true;
+          shownPoint(camera, aimVec);
           const sx = ((aimVec.x + 1) / 2) * cw;
           const sy = ((1 - aimVec.y) / 2) * ch;
           [x0, y0, x1, y1] = [Math.min(x0, sx), Math.min(y0, sy), Math.max(x1, sx), Math.max(y1, sy)];
@@ -180,7 +182,7 @@ export function createCombatAiming(deps: {
         parts.push({ part, label: type.parts[part].label, rect: [x0, y0, x1, y1], chance: chanceCache.get(key)! });
       }
       // the two arms: named by the side of the screen they're on
-      actorPoint(entry, actor.type, 0.5, 0.5, aimVec).project(camera);
+      shownPoint(camera, actorPoint(entry, actor.type, 0.5, 0.5, aimVec).project(camera));
       const midX = ((aimVec.x + 1) / 2) * cw;
       for (const p of parts) {
         if (p.part === "armL" || p.part === "armR") {
@@ -245,7 +247,7 @@ export function createCombatAiming(deps: {
     const cw = container.clientWidth || 1;
     const ch = container.clientHeight || 1;
     aimNdc.set((sx / cw) * 2 - 1, -((sy / ch) * 2 - 1));
-    aimRaycaster.setFromCamera(aimNdc, camera);
+    aimRaycaster.setFromCamera(pickPoint(camera, aimNdc), camera);
     aimRaycaster.far = 40;
     for (const hit of aimRaycaster.intersectObjects(group.children, true)) {
       if (!drawnChain(hit.object) || seeThrough(hit.object)) continue;

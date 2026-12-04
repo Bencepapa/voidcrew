@@ -1,6 +1,7 @@
 import { defaultPostSettings, type PostProcessSettings } from "../postSettings";
 import { type SmokeStyle } from "../smoke";
 import { loadGraphics } from "../graphics";
+import { loadFisheye } from "../lens";
 import type { ReflectionMode } from "../reflectionMode";
 import type { LightGridMode } from "../lightGrid";
 import { loadPostSaved } from "../postSettingsStore";
@@ -92,6 +93,8 @@ export interface ViewportSettings extends PostProcessSettings {
   cameraPullback: number;
   moveDurationMs: number;
   fov: number;
+  // the fisheye lens's strength (0..1, 0: off; the player's, kept in the browser - see render/lens.ts)
+  fisheye: number;
   pointLightIntensity: number;
   ambientIntensity: number;
   bobEnabled: boolean;
@@ -203,6 +206,7 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   cameraPullback: 0.3,
   moveDurationMs: 220,
   fov: 72,
+  fisheye: loadFisheye(),
   pointLightIntensity: 1.6,
   ambientIntensity: 0.35,
   bobEnabled: true,

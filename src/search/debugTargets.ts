@@ -77,6 +77,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.graphics.viewDistance", "debug.viewDistanceCells", ["látótávolság", "view distance", "fog"]),
 
   d("debug.camera.fov", "debug.fov", ["látószög", "fov", "field of view"]),
+  d("debug.camera.fisheye", "debug.fisheye", ["halszem", "halszemoptika", "fisheye", "lencse", "hordótorzítás", "lens distortion"]),
   d("debug.camera.stepDuration", "debug.stepDurationMs", ["lépés idő", "step duration", "move speed"]),
   d("debug.camera.eyeHeight", "debug.eyeHeight", ["szemmagasság", "eye height"]),
   d("debug.camera.pullback", "debug.cameraPullback", ["kamera hátra", "camera pullback"]),
