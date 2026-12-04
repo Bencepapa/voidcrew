@@ -54,6 +54,7 @@ export function draftFromPublished(image: SharedImage, files: { png: Blob | null
     transparency: { source: "alpha", colorKey: "#ff00ff" },
     purpose: image.purpose,
     pickup: image.type === "item" ? appearance : undefined,
+    normalStrength: image.normalStrength,
     channelMaps: readImageChannels({ type: image.type, channelMaps: {
       normal: image.normalAuto ? undefined : files.normal,
       depth: image.depthAuto ? undefined : files.depth,

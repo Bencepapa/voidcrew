@@ -21,7 +21,7 @@ const table: PropType = { kind: "views", size: [1, .6, .5], views: "table1", par
 assert.deepEqual(applyPropAppearance(table, readPropAppearance(propAppearance(table))!), table);
 
 const robot = {
-  name: "Robot", sheet: "robot1", cols: 5, rows: 7, height: .93, cellAspect: 1,
+  name: "Robot", sheet: "robot1", cols: 5, rows: 7, height: .93, eyeHeight: .62, cellAspect: 1,
   idleRow: 0, walkRows: [1, 0, 2, 0], hitRow: 4, dieRows: [4, 5], wreckRow: 6,
   hp: 55, loot: "wreck", body: { headroom: .9 },
   crits: [{ zones: [[], [[0, 0, 1, 1]], [], [], []] }],
@@ -35,7 +35,10 @@ const changed = readActorAppearance({ ...appearance, name: "Sentinel", height: 1
 const actor = applyActorAppearance({ ...robot, hp: 90 }, 1.2, changed, { diffuse: "/robot.png" })!;
 assert.equal(actor.height * 1.2, 1.2);
 assert.equal(actor.hp, 90);
-assert.equal(actor.body, robot.body);
+// a new height takes the eyes and the headroom along; the written one leaves them as they are
+assert.ok(Math.abs(actor.eyeHeight / robot.eyeHeight - actor.height / robot.height) < 1e-5);
+assert.ok(actor.body.headroom >= robot.body.headroom);
+assert.equal(applyActorAppearance(robot, 1.2, appearance, { diffuse: "/robot.png" })!.body, robot.body);
 assert.equal(actor.crits, robot.crits);
 assert.equal(actor.watcher, robot.watcher);
 assert.ok(actorGridAllowsZones(robot, resizeActorLayout(appearance.layout, 2, 6)));

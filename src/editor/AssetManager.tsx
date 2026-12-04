@@ -24,6 +24,7 @@ import { ActorThumb, Thumb } from "./Thumb";
 import { actorTypeOffsets } from "../render/actorOffsets";
 import { ActorEditor } from "./ActorEditor";
 import { NpcAssetEditor } from "./NpcAssetEditor";
+import { NpcSizePanel } from "./NpcSizePanel";
 import { createActorDraft, discardActorDraft, loadActorDrafts, loadSharedActors, reviseActor, useActorDrafts, useSharedActorVersion, type ActorDraft } from "./sharedActors";
 import { TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
 import { baseMaps, channels, type Channel, type MaterialMaps } from "./materialMaps";
@@ -56,7 +57,7 @@ import { ITEM_TYPES } from "../game/items";
 import { activeWorld, assetInWorld, assetWorld, type WorldId } from "../game/worlds";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createAssetRoomReflection } from "./assetRoomReflection";
-import { fetchDecalManifest } from "../render/decals";
+import { fetchDecalManifest, normalCanvas } from "../render/decals";
 import { sharedImage, useSharedImages, type ImagePurpose, type SharedImage } from "../render/sharedImages";
 import { neutralStyle } from "./inspector/parts";
 import { createImageDraft, loadSharedImages, getImageDrafts, useImageDrafts, type ImageDraft } from "./sharedImages";
@@ -344,6 +345,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const pickupDraftPreview = useImageDraftPreview(selectedPickupDraft);
   const [decals, setDecals] = useState<Awaited<ReturnType<typeof fetchDecalManifest>>>({});
   useEffect(() => { if (open) void fetchDecalManifest(import.meta.env.BASE_URL, "").then(setDecals).catch(() => setError(t("assetManager.loadDecals"))); }, [open]);
+  const decalNormalRef = useRef(1);
   const [inventoryPreview, setInventoryPreview] = useState(false);
   const isPuddle = sample === "prop" && entry?.key === PUDDLE_PROP;
   const preview2D = isPuddle || sample === "still" || sample === "sky" || (sample === "item" && inventoryPreview);
@@ -351,6 +353,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const stillDraftPreview = useImageDraftPreview(selectedStillDraft);
   const skyDraftPreview = useImageDraftPreview(selectedSkyDraft);
   const restoredImage = useMemo(() => selectedImageDraft?.builtin?.restore ? builtinImage(selectedImageDraft.id, true) : undefined, [selectedImageDraft]);
+  decalNormalRef.current = (restoredImage ? restoredImage.normalStrength : selectedDecalDraft ? selectedDecalDraft.normalStrength : entry?.image?.normalStrength) ?? 1;
   const previewUrl = restoredImage?.url ?? (selectedDecalDraft ? decalDraftPreview : selectedStillDraft ? stillDraftPreview : selectedSkyDraft ? skyDraftPreview : isPickupDraft ? pickupDraftPreview : (entry?.img ?? ""));
   const isDecal = sample === "prop" && !!entry && entry.groups.includes("decal");
   const propDraft = entry?.propDraft;
@@ -451,6 +454,14 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       }else if(id.startsWith("decal:")){
         const image = entry?.image;
         result[id] = image ? { diffuse: image.url, normal: image.normalUrl, depth: image.depthUrl, emissive: image.emissiveUrl, surface: image.surfaceUrl } : {};
+        // (no normal map of its own: the one the game makes from the picture, so the strength shows here too)
+        if(image && !image.normalUrl && !image.depthUrl && !decals[image.id]?.water) {
+          const picture = new Image();
+          picture.crossOrigin = "anonymous";
+          picture.src = image.url;
+          await picture.decode();
+          result[id].normal = normalCanvas(picture)?.toDataURL();
+        }
       }else{
         const names = new Set([primary, ...(prop ? propAppearanceTextureIds(prop) : [])]);
         // (a new draft without a diffuse has no files yet)
@@ -462,7 +473,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture]);
+  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -642,7 +653,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [tuneStamp, setTuneStamp] = useState(0);
   const [saveNote, setSaveNote] = useState("");
   const [copyNote, setCopyNote] = useState("");
-  // the texture whose look the sliders tune (an NPC's normal strength is set in the NPC editor, a decal has none)
+  // the texture whose look the sliders tune (an NPC's normal strength is set in the NPC editor, a decal's with its picture: ImageAssetInspector)
   const tuneId = !entry || sample==="actor" || sample==="still" || sample==="sky" || sample==="door" || isDecal || isPuddle || pickup || (propDraft && !ownedTexture) || id.startsWith("decal:") ? "" : sample==="material" ? id : sample==="item" ? "item_"+id : ownedTexture || propTexture(id);
   // a prop that uses a shared wall / floor / ceiling texture: that texture's maps are edited in Textures (a link says so)
   const propSurfaceTexture = sample==="prop" && !ownedTexture && prop && "texture" in prop && prop.texture ? prop.texture : "";
@@ -923,7 +934,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       const actor=ACTOR_TYPES[id];
       const mat=assetMaterial(primary,{alphaTest:.5,side:THREE.DoubleSide});
       // (the size as the game has it now, with the size factor)
-      const height=actorHeight(id);
+      const height=entry.actorDraft?.worldHeight ?? actorHeight(id);
       const sprite=new THREE.Mesh(keep(new THREE.PlaneGeometry(height*actor.cellAspect,height)),mat);
       sprite.position.y=height/2; object.add(sprite);
       animate=time=>{
@@ -979,6 +990,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           }
         }
       }
+      apply = () => { stamp.normalScale.setScalar(decalNormalRef.current); };
       void projectSamples().then(()=>roomReflection.invalidate()).catch(()=>{if(!disposed)setError(t("assetManager.decalError"));});
     } else if (!propDraft || groups[primary]?.diffuse) {
       const onWall=!!prop && (placement==="Wall" || (placement==="Auto" && prop.wall));
@@ -1162,7 +1174,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       roomReflection.dispose();
       resources.forEach(r=>r.dispose());
     };
-  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion]);
+  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion,entry?.actorDraft?.worldHeight]);
   const newInfo: { disabled: boolean; title: string; run?: () => Promise<void> } =
     sample === "material" ? { disabled: false, title: t("assetManager.newTexture"), run: createTexture }
       : sample === "still" ? { disabled: false, title: t("assetManager.newStill"), run: createStill }
@@ -1340,8 +1352,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 </label>
               </div>
             </details>}
-            {sample==="actor" && entry && (isBuiltinActor(id) ? <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>
-              : isSharedActorId(id) && <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-400">{t("assetManager.npcSize.shared")}</p>)}
+            {sample==="actor" && entry && <>
+              {isBuiltinActor(id) && <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>}
+              {(isBuiltinActor(id) || isSharedActorId(id)) && <NpcSizePanel key={"size:" + id} id={id} world={entry.world}
+                builtin={isBuiltinActor(id)} draft={entry.actorDraft} onError={setError}/>}
+            </>}
             <details {...toned("purple")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
               {tune && !restoringTexture ? <>
                 <p className="my-1 text-xs text-neutral-400">{t("assetManager.tuningHint")}</p>

@@ -1,7 +1,11 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { ACTOR_TYPES, type ActorType } from "../game/actors";
-import { ACTOR_ROW_ROLES, defaultActorView, sheetLayout, type ActorRowRole, type ActorView } from "../game/actorSheets";
+import { defaultActorView, sheetLayout } from "../game/actorSheets";
+import {
+  actorDefinitionOf, diffuseFileOf, readActorDefinition as readDefinition, sharedActorSize,
+  type ActorDefinition, type DiffuseFile,
+} from "../game/sharedActorDefinition";
 import type { WorldId } from "../game/worlds";
 import { setSharedActorOffsets, type ActorOffsets } from "../render/actorOffsets";
 import { bundledDefinitions } from "../game/sharedBuiltins";
@@ -15,26 +19,8 @@ import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { loadDefinitions, publishDefinition } from "./sharedDefinitions";
 import { definitionRevisionOf, type DefinitionHead } from "./sharedDefinitionRevisions";
 
-export const MAX_ACTOR_ROWS = 32;
-export const MAX_ACTOR_COLUMNS = 8;
+export { actorGridValid, diffuseFileOf, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type DiffuseFile } from "../game/sharedActorDefinition";
 type Offset = ActorOffsets["offsets"][number];
-
-interface ActorDefinition {
-  name: string;
-  width: number;
-  height: number;
-  worldHeight: number;
-  cols: number;
-  roles: ActorRowRole[];
-  directions: ActorView[];
-  offsets: Offset[];
-  hasNormal: boolean;
-  // File name of the colour map in the revision folder; missing in old revisions = "diffuse.png".
-  diffuseFile?: DiffuseFile;
-}
-
-export type DiffuseFile = "diffuse.png" | "diffuse.webp";
-export const diffuseFileOf = (d: Pick<ActorDefinition, "diffuseFile">): DiffuseFile => d.diffuseFile ?? "diffuse.png";
 
 export interface ActorDraft extends Omit<ActorDefinition, "hasNormal"> {
   id: string;
@@ -46,33 +32,6 @@ export interface ActorDraft extends Omit<ActorDefinition, "hasNormal"> {
 
 interface PublishedActor extends DefinitionHead<ActorDefinition> {
   base: string;
-}
-
-export function actorGridValid(width: number, height: number, cols: number, rows: number) {
-  return Number.isInteger(cols) && cols >= 1 && cols <= MAX_ACTOR_COLUMNS &&
-    Number.isInteger(rows) && rows >= 1 && rows <= MAX_ACTOR_ROWS &&
-    Number.isInteger(width) && width > 0 && width <= 2048 && width % cols === 0 &&
-    Number.isInteger(height) && height > 0 && height <= 2048 && height % rows === 0;
-}
-
-function readDefinition(raw: unknown): ActorDefinition | undefined {
-  if (!raw || typeof raw !== "object") return;
-  const d = raw as ActorDefinition;
-  if (typeof d.name !== "string" || !d.name.trim() || d.name.length > 100 ||
-      !Number.isFinite(d.worldHeight) || d.worldHeight < 0.1 || d.worldHeight > 4 ||
-      !Array.isArray(d.roles) || !actorGridValid(d.width, d.height, d.cols, d.roles.length) ||
-      !d.roles.every(role => ACTOR_ROW_ROLES.includes(role)) ||
-      d.roles.filter(role => role === "idle").length !== 1 ||
-      d.roles.filter(role => role === "hit").length > 1 || d.roles.filter(role => role === "wreck").length > 1 ||
-      !Array.isArray(d.directions) || d.directions.length !== 8 ||
-      !d.directions.every(view => view && Number.isInteger(view.col) && view.col >= 0 && view.col < d.cols &&
-        typeof view.mirror === "boolean") ||
-      !Array.isArray(d.offsets) || d.offsets.length !== d.cols * d.roles.length ||
-      !d.offsets.every(offset => Array.isArray(offset) && offset.length === 2 &&
-        offset.every(n => Number.isInteger(n) && Math.abs(n) <= 2048)) ||
-      typeof d.hasNormal !== "boolean" ||
-      (d.diffuseFile !== undefined && d.diffuseFile !== "diffuse.png" && d.diffuseFile !== "diffuse.webp")) return;
-  return d;
 }
 
 let drafts: ActorDraft[] = [];
@@ -154,6 +113,14 @@ export async function reviseActor(id: string, world: WorldId) {
   return { ...definition, id, world, diffuse, normal, transparency: alpha } satisfies ActorDraft;
 }
 
+let sizing: Promise<unknown> = Promise.resolve();
+// The size set from the Asset Manager's side panel: kept in the NPC's draft (made from the published one if there is none).
+export function setActorDraftHeight(id: string, world: WorldId, worldHeight: number): Promise<void> {
+  const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), worldHeight }));
+  sizing = next;
+  return next;
+}
+
 export async function importActorSheet(file: File) {
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const webp = String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
@@ -204,10 +171,9 @@ function install(entries: Map<string, PublishedActor>) {
     const cell: ActorOffsets["cell"] = [d.width / layout.cols, d.height / layout.rows];
     const source = ACTOR_TYPES.robot1;
     const type: ActorType = {
-      ...source, ...layout, name: d.name, sheet: id, cellAspect: cell[0] / cell[1], height: d.worldHeight,
+      ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: cell[0] / cell[1],
       sheetFiles: { diffuse: entry.base + diffuseFileOf(d), normal: d.hasNormal ? entry.base + "normal.png" : undefined },
-      passive: { fleeMs: 7000, fleeSpeed: 2.2 }, body: { ...source.body, headroom: Math.min(d.worldHeight, 1) },
-      eyeHeight: d.worldHeight * 0.8, loot: undefined, glow: undefined, crits: [], damage: [0, 0],
+      passive: { fleeMs: 7000, fleeSpeed: 2.2 }, loot: undefined, glow: undefined, crits: [], damage: [0, 0],
     };
     setSharedActorOffsets(id, { cell, offsets: d.offsets });
     ACTOR_TYPES[id] = type;
@@ -275,9 +241,8 @@ subscribeAssetRetirements(() => {
 
 export async function publishActor(draft: ActorDraft) {
   if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
-  const { name, cols, roles, width, height, worldHeight, directions, normal } = draft;
-  const offsets = Array.from({ length: cols * roles.length }, (_, index): Offset => draft.offsets[index] ?? [0, 0]);
-  const meta = { name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, hasNormal: !!normal };
+  const { normal } = draft;
+  const meta = actorDefinitionOf(draft);
   if (!readDefinition(meta) || !draft.diffuse) throw new Error(t("assetManager.npcSheet.invalid"));
   // The cut-out is applied first, so the stored map already has it.
   const diffuse = (await actorDiffuse(draft))!;

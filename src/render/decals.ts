@@ -27,8 +27,7 @@ const LAYER_UNITS = 3;
 
 // A decal with no normal map of its own (a path, ruts) lay perfectly flat on a relief ground, so it caught no
 // glints where the ground around it did. Its normal is made from the picture's brightness (lighter: higher).
-function normalFromDiffuse(map: THREE.Texture): THREE.Texture | null {
-  const image = map.image as CanvasImageSource & { width: number; height: number };
+export function normalCanvas(image: CanvasImageSource & { width: number; height: number }): HTMLCanvasElement | null {
   const { width, height } = image;
   if (!width || !height || typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -57,6 +56,11 @@ function normalFromDiffuse(map: THREE.Texture): THREE.Texture | null {
     }
   }
   ctx.putImageData(out, 0, 0);
+  return canvas;
+}
+function normalFromDiffuse(map: THREE.Texture): THREE.Texture | null {
+  const canvas = normalCanvas(map.image as CanvasImageSource & { width: number; height: number });
+  if (!canvas) return null;
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.NearestFilter;
   texture.wrapS = map.wrapS;
@@ -226,7 +230,7 @@ export class DecalLibrary {
   private asset(name: string): Promise<DecalAsset> {
     const image = sharedImage(name);
     const shared = image?.type === "decal" ? image : undefined;
-    const cacheKey = shared ? JSON.stringify([shared.url, shared.normalUrl, shared.depthUrl, shared.surfaceUrl, shared.emissiveUrl]) : name;
+    const cacheKey = shared ? JSON.stringify([shared.url, shared.normalUrl, shared.depthUrl, shared.surfaceUrl, shared.emissiveUrl, shared.normalStrength]) : name;
     let asset = this.assets.get(cacheKey);
     if (!asset) {
       const entryPromise = this.manifest.then(manifest => manifest[name] ?? (shared ? {} : undefined));
@@ -264,6 +268,9 @@ export class DecalLibrary {
           roughness: surface ? 1 : 0.75,
           metalness: surface ? 1 : 0.15,
         });
+        // the decal's own strength; the viewer's sliders multiply it (see forEachLitMaterial's caller)
+        lit.userData.normalStrength = shared?.normalStrength ?? 1;
+        lit.normalScale.setScalar(lit.userData.normalStrength);
         const material = entry.water ? this.waterMaterial(map) : lit;
         this.disposables.push(lit);
         if (material !== lit) this.disposables.push(material);

@@ -1,4 +1,5 @@
 import type { ActorType } from "./actors";
+import { sizedBody } from "./actorSize";
 import { record } from "./builtinMediaIndex";
 import { defaultActorView, type ActorSheetLayout, type ActorView } from "./actorSheets";
 
@@ -83,8 +84,12 @@ export function applyActorAppearance(type: ActorType, factor: number, appearance
   if (!actorGridAllowsZones(type, appearance.layout)) return;
   const { name, height, cellAspect, layout } = appearance;
   // Explicit optional slots clear the base layout when removed by the editor.
+  // a new height takes the eyes and the lowest opening it fits through along (a hung fixture's eyes are
+  // measured from the floor: those stay)
+  const ratio = Math.round(height / factor / type.height * 1e6) / 1e6;
+  const sized = ratio === 1 || type.ceiling ? {} : { eyeHeight: type.eyeHeight * ratio, body: sizedBody(type.body, ratio) };
   return {
-    ...type, shootRow: undefined, shootRows: undefined, hitRow: undefined, dieRows: undefined, wreckRow: undefined,
+    ...type, ...sized, shootRow: undefined, shootRows: undefined, hitRow: undefined, dieRows: undefined, wreckRow: undefined,
     directions: undefined, ...layout, name, height: height / factor, cellAspect, sheetFiles,
   };
 }

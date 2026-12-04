@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import { activeWorld } from "../game/worlds";
 import { DEFAULT_PICKUP, ITEM_CATEGORIES, type PickupAppearance } from "../game/items";
+import { MAX_DECAL_NORMAL } from "../game/bundledImages";
 import { MAX_PICKUP_VALUE, categoryValue, pickupValue } from "../game/pickupValue";
 import { sharedImage } from "../render/sharedImages";
 import type { DecalSurfaceKind, ImagePurpose, SharedImage, SharedImageType } from "../render/sharedImages";
@@ -119,6 +120,7 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
     {image.type === "portrait"
       ? <p><span className="text-neutral-400">{t("assetManager.image.purpose")}: </span>{purposeLabel(image.purpose)}</p>
       : image.surface && <p><span className="text-neutral-400">{t("assetManager.image.surface")}: </span>{surfaceLabel(image.surface)}</p>}
+    {image.type === "decal" && <p><span className="text-neutral-400">{t("assetManager.normalForce")}: </span>{(image.normalStrength ?? 1).toFixed(2)}×</p>}
     {image.pickup && <>
       {!builtin && <p>{t("assetManager.pickup.category")}: {t(`assetManager.pickup.${image.pickup.category}`)}</p>}
       <p>{t("assetManager.pickup.height")}: {image.pickup.height}</p>
@@ -339,10 +341,15 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
       </fieldset>
       <fieldset className="mt-2 min-w-0" disabled={busy || !current.png}>
         <ChannelCards editor={pickupEditor} channels={current.type === "decal" ? ["depth", "normal", "emissive"] : ["depth", "normal"]} urls={pickupPreview ?? stillMaps ?? {}} onAiRunning={setAiRunning}/>
-        {current.type === "decal" && <div className="mt-2 grid gap-1">
+        {current.type === "decal" && <div className="mt-2 grid grid-cols-1 gap-1">
+          <label title={t("assetManager.decalNormalHint")}>{t("assetManager.normalForce")}: <strong>{(current.normalStrength ?? 1).toFixed(2)}×</strong>
+            <input className="block w-full" type="range" min="0" max={MAX_DECAL_NORMAL} step="0.05" value={current.normalStrength ?? 1}
+              onChange={event => autosave({ normalStrength: +event.target.value })}/>
+          </label>
+          <p className="text-xs text-neutral-400">{t("assetManager.decalNormalHint")}</p>
           {packedSurface && <img className="h-16 object-contain" src={packedSurface} alt={t("assetManager.surface")}/>}
           <label>{t("assetManager.builtin.chooseSurface")}
-            <input type="file" accept="image/png" onChange={event => {
+            <input type="file" accept="image/png" className="block w-full min-w-0" onChange={event => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
               if (file) void choosePickupMap("surface", file);
