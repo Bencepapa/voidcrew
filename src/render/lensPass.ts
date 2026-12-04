@@ -7,8 +7,10 @@ import { screenToCamera } from "./lens";
 // materials only. The target is larger than the screen, since the lens magnifies the middle of the picture.
 
 const GRID = 64;
-// the most the scene's target is larger than the screen, a side
-const MAX_SUPERSAMPLE = 1.4;
+// how much larger than the screen the scene's target is, a side: 1 + k up to SUPERSAMPLE, then slowly on up to
+// MAX_SUPERSAMPLE (a strong lens magnifies the middle far more than any affordable target makes up for)
+const SUPERSAMPLE = 1.4;
+const MAX_SUPERSAMPLE = 2;
 
 export class LensPass extends Pass {
   k = 0;
@@ -34,7 +36,8 @@ export class LensPass extends Pass {
   }
 
   override render(renderer: THREE.WebGLRenderer, _write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget) {
-    const scale = Math.min(MAX_SUPERSAMPLE, 1 + this.k);
+    const wanted = this.k <= 0.5 ? Math.min(SUPERSAMPLE, 1 + this.k) : Math.min(MAX_SUPERSAMPLE, SUPERSAMPLE + (this.k - 0.5) * 0.4);
+    const scale = Math.min(wanted, renderer.capabilities.maxTextureSize / Math.max(this.width, this.height));
     const width = Math.max(1, Math.round(this.width * scale));
     const height = Math.max(1, Math.round(this.height * scale));
     if (!this.target) {

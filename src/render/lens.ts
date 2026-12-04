@@ -6,12 +6,15 @@
 // straight lines bow outwards, more is seen towards the edges, and the corners meet the corners: nothing is empty.
 // All coordinates are normalized device coordinates (-1..1, y up).
 
-// k at the slider's full strength
-const LENS_MAX_K = 0.5;
+// the setting's top, and k per unit of it
+export const LENS_MAX_STRENGTH = 8;
+const LENS_K_PER_STRENGTH = 0.5;
 
-/** The distortion k for the setting (0..1); 0: no lens. */
+const clampStrength = (value: number) => (Number.isFinite(value) ? Math.min(LENS_MAX_STRENGTH, Math.max(0, value)) : 0);
+
+/** The distortion k for the setting (0..LENS_MAX_STRENGTH); 0: no lens. */
 export function lensK(strength: number): number {
-  return Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) * LENS_MAX_K : 0;
+  return clampStrength(strength) * LENS_K_PER_STRENGTH;
 }
 
 type Point = { x: number; y: number };
@@ -80,8 +83,7 @@ const KEY = "voidcrew.fisheye";
 
 export function loadFisheye(): number {
   try {
-    const value = Number(localStorage.getItem(KEY) ?? 0);
-    return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+    return clampStrength(Number(localStorage.getItem(KEY) ?? 0));
   } catch {
     return 0; // (no storage: off)
   }
