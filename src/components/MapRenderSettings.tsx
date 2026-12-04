@@ -78,6 +78,12 @@ const MATERIAL_SLIDERS: SliderConfig[] = [
   { key: "normalStrength", label: "debug.normalMapStrength", min: 0, max: 3, step: 0.1, anchor: searchAnchor("setting.material.normalStrength") },
 ];
 
+// the glow round bright things, and the rays from the sun's side of the screen (post passes, see glowPass.ts)
+const GLOW_SLIDERS: SliderConfig[] = [
+  { key: "glowStrength", label: "debug.glowStrength", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.glow") },
+  { key: "glowThreshold", label: "debug.glowThreshold", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.glowThreshold") },
+  { key: "godRays", label: "debug.godRays", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.godRays") },
+];
 // the sun's shafts through the sky openings, and their dust
 const SUN_BEAM_SLIDERS: SliderConfig[] = [
   { key: "sunBeamSwirl", label: "debug.sunBeamSwirl", min: 0, max: 1, step: 0.05, anchor: searchAnchor("setting.sky.beamSwirl") },
@@ -266,6 +272,7 @@ export function MapRenderSettings({
           </label>
           {check("sunBeams", t("debug.sunBeams"), searchAnchor("setting.sky.beams"))}
           {settings.sunBeams && SUN_BEAM_SLIDERS.map(slider)}
+          {GLOW_SLIDERS.map(slider)}
         </>,
       )}
       {group(

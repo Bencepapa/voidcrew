@@ -9,7 +9,9 @@ import { WORLDS } from "../../game/worlds";
 import { createColorLookPass, type ColorLookPass } from "../colorLookPass";
 import { DarkFantasyShader, updateDarkFantasyUniforms } from "../darkFantasyShader";
 import { cameraLens } from "../lens";
+import { GlowPass } from "../glowPass";
 import { HeatHazeShader } from "../heatHaze";
+import { sunOnScreen } from "../sunOnScreen";
 import { LensPass } from "../lensPass";
 import { geometryViewMaterial } from "./materials";
 import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
@@ -66,7 +68,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   // output pass (tone mapping, sRGB), then the map's colour look (a LUT, see colorLookPass.ts), then the
   // dark fantasy colour pass last, to the screen; a pass that isn't on is skipped. Textured view only, and
   // only when one of them is on: otherwise the scene is drawn straight to the screen as ever.
-  let post: { composer: EffectComposer; scene: RenderPass; lens: LensPass; haze: ShaderPass; pass: ShaderPass; look: ColorLookPass; ratio: number; w: number; h: number } | null = null;
+  let post: { composer: EffectComposer; scene: RenderPass; lens: LensPass; haze: ShaderPass; glow: GlowPass; pass: ShaderPass; look: ColorLookPass; ratio: number; w: number; h: number } | null = null;
   const resolveLook = createLookResolver();
   // the colour look to draw now: the map's own, else its world's default (null: none, or switched off)
   function currentLook(s: ViewportSettings): ResolvedLook | null {
@@ -88,12 +90,14 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       composer.addPass(lens);
       const haze = new ShaderPass(HeatHazeShader);
       composer.addPass(haze);
+      const glow = new GlowPass();
+      composer.addPass(glow);
       composer.addPass(new OutputPass());
       const lookPass = createColorLookPass();
       composer.addPass(lookPass.pass);
       const pass = new ShaderPass(DarkFantasyShader);
       composer.addPass(pass);
-      post = { composer, scene: scenePass, lens, haze, pass, look: lookPass, ratio, w: size.x, h: size.y };
+      post = { composer, scene: scenePass, lens, haze, glow, pass, look: lookPass, ratio, w: size.x, h: size.y };
     } else if (post.ratio !== ratio || post.w !== size.x || post.h !== size.y) {
       post.composer.setPixelRatio(ratio);
       post.composer.setSize(size.x, size.y);
@@ -110,6 +114,10 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     updateDarkFantasyUniforms(u, s);
     post.pass.enabled = s.postDark;
     post.look.apply(look);
+    post.glow.glow = s.glowStrength;
+    post.glow.threshold = s.glowThreshold;
+    post.glow.rays = s.godRays > 0 && s.skyLightIntensity > 0 ? s.godRays * sunOnScreen(camera, s.skyLightAzimuth, s.skyLightElevation, post.glow.sun) : 0;
+    post.glow.enabled = post.glow.glow > 0 || post.glow.rays > 0;
     const sheets = hazeSheets(s);
     post.haze.enabled = !!sheets;
     if (sheets) {
@@ -122,6 +130,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       if (sheets) sheets.visible = false;
     }
   }
+  const glowing = (s: ViewportSettings) => s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
   // the heat haze to draw now (see heatHaze.ts); left out on the lighter particle settings
   function hazeSheets(s: ViewportSettings): THREE.Object3D | undefined {
     const group = scene.userData.heatHaze as THREE.Object3D | undefined;
@@ -131,7 +140,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     scene.overrideMaterial = geometryViewMaterial(view);
     if (view === "textured") {
       const look = currentLook(settingsRef.current);
-      if (settingsRef.current.postDark || look || cameraLens(camera) || hazeSheets(settingsRef.current)) {
+      if (settingsRef.current.postDark || look || cameraLens(camera) || hazeSheets(settingsRef.current) || glowing(settingsRef.current)) {
         renderPost(settingsRef.current, look);
         return;
       }
@@ -165,6 +174,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     post?.composer.dispose();
     post?.look.dispose();
     post?.lens.dispose();
+    post?.glow.dispose();
     post = null;
   }
 
