@@ -18,7 +18,10 @@ export interface StoryCheckOptions {
 
 const nodeLists = (nodes: StoryNode[]): StoryNode[][] => {
   const out: StoryNode[][] = [nodes];
-  for (const n of nodes) if (n.k === "if") out.push(...nodeLists(n.then), ...nodeLists(n.else));
+  for (const n of nodes) {
+    if (n.k === "if") out.push(...nodeLists(n.then), ...nodeLists(n.else));
+    if (n.k === "after") out.push(...nodeLists(n.nodes));
+  }
   return out;
 };
 /** every node at any depth, with whether it is under an @if */
@@ -26,12 +29,13 @@ function walk(nodes: StoryNode[], fn: (n: StoryNode, conditional: boolean) => vo
   for (const n of nodes) {
     fn(n, conditional);
     if (n.k === "if") { walk(n.then, fn, true); walk(n.else, fn, true); }
+    if (n.k === "after") walk(n.nodes, fn, conditional);
   }
 }
 
 /** a choice the player always gets: unguarded and not under an @if (or in both branches of one) */
 function alwaysChoice(nodes: StoryNode[]): boolean {
-  return nodes.some(n => (n.k === "choice" && !n.guard) || (n.k === "if" && n.else.length > 0 && alwaysChoice(n.then) && alwaysChoice(n.else)));
+  return nodes.some(n => (n.k === "choice" && !n.guard) || (n.k === "after" && alwaysChoice(n.nodes)) || (n.k === "if" && n.else.length > 0 && alwaysChoice(n.then) && alwaysChoice(n.else)));
 }
 
 export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {}): StoryProblem[] {
@@ -117,6 +121,7 @@ export function checkStory(bundle: StoryBundle, options: StoryCheckOptions = {})
           checkTarget(f, name, n.to, `link "${n.label}"`);
         } else if (n.k === "cmd") {
           const c = n.cmd;
+          if (c.kind === "camera" && c.pose !== undefined && !f.camposes[c.pose]) add("error", f.id, name, diagnostic("unknownPose")`Unknown camera pose "${c.pose}"`);
           if (c.kind === "set") { checkSet(f, name, c.target); checkExpr(f, name, c.value); }
           else if (c.kind === "quest") {
             if (!questIds.has(c.id)) add("error", f.id, name, diagnostic("unknownQuestCommand")`Unknown quest "${c.id}" in @quest ${c.action}`);

@@ -169,6 +169,7 @@ export function createPropModels(deps: {
         face((i % 2 === 0 ? side : end).geometry, sideKit, [(Math.sin(a) * length) / 2, h / 2, (Math.cos(a) * depth) / 2], [0, a]);
       }
       face(top.geometry, topKit, [0, h, 0], [-Math.PI / 2, 0]);
+      if (type.bottom) face(top.geometry, topKit, [0, 0, 0], [Math.PI / 2, 0]);
       return finishRaisedBox();
     }
 

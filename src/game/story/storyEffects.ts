@@ -3,6 +3,7 @@
 import type { Effect } from "./storyEngine";
 import type { StoryStat } from "./storyCrew";
 import type { QuestState } from "./state";
+import type { SceneBeat } from "./storyScene";
 
 export interface StoryEffectTarget {
   give(item: string, n: number): void;
@@ -26,7 +27,7 @@ export interface StoryEffectTarget {
   partyJoin(who: string): void;
   partyLeave(who: string): void;
   roll(who: string, stat: StoryStat, roll: number, modifier: number, target: number, success: boolean): void;
-  window(file: string, passage: string, text: string, choices: { label: string }[], ended: boolean): void;
+  window(file: string, passage: string, text: string, choices: { label: string }[], ended: boolean, scene?: SceneBeat[]): void;
   error(effect: Extract<Effect, { kind: "error" }>): void;
 }
 
@@ -51,7 +52,7 @@ export function applyStoryEffects(effects: readonly Effect[], target: StoryEffec
       case "partyJoin": target.partyJoin(e.who); break;
       case "partyLeave": target.partyLeave(e.who); break;
       case "roll": target.roll(e.who, e.stat, e.roll, e.modifier, e.target, e.success); break;
-      case "window": target.window(e.file, e.passage, e.text, e.choices, e.ended); break;
+      case "window": target.window(e.file, e.passage, e.text, e.choices, e.ended, e.scene); break;
       case "error": target.error(e); break;
     }
   }

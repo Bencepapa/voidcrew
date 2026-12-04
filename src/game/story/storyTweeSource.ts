@@ -23,7 +23,8 @@ export const harloweMacro = /^\(\s*([$\p{L}_][\p{L}\p{N}_-]*)\s*:/u;
 const macroSomewhere = new RegExp(harloweMacro.source.slice(1), "u");
 const knownMacro = /\(\s*(?:set|put|if|unless|else-if|else|print|link|link-goto|link-reveal|go-to|display|either|random)\s*:/i;
 export const harloweVariable = /^\$(?!\p{N})[\p{L}\p{N}_]+/u;
-export const debugPassage = (passage: TweePassage) => passage.tags.some(tag => /^debug-/i.test(tag));
+/** passages the game leaves out: Harlowe's debug ones and those marked `twine-only` (sound macros, a Twine start page) */
+export const debugPassage = (passage: TweePassage) => passage.tags.some(tag => /^(?:debug-|twine-only$)/i.test(tag));
 export const lifecycleTag = /^(?:startup|header|footer)$/i;
 
 export function tweeDialect(passages: readonly TweePassage[]): "dialogue" | "story" | "harlowe" {

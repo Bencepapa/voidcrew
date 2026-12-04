@@ -10,6 +10,7 @@ only in blocks marked `tesztsztori: remove together`. To remove it all:
 | `src/story/tesztsztori-*.twee` (7 files) | the story: campaign, chapters 1-3, smith, Lana, party banter |
 | `src/story/tesztsztori-switch.ts` | the on/off switch (`?map=tesztsztori...`, `?story=`, `voidcrew-story`) |
 | `src/story/TESZTSZTORI-REMOVE.md` | this file |
+| `src/story/tesztsztori-nyito.twee`, `src/maps/fantasy/tesztsztori-sir.json` | the opening scene's draft and its grave (the `fantasy_coffin_*` props in `props.ts` go with them) |
 | `src/maps/fantasy/tesztsztori.json`, `src/maps/fantasy/tesztsztori-labirintus.json` | the two maps (town, labyrinth) |
 | `src/dialogues/tesztsztori.twee` | the fallback dialogue library of the test NPCs (story layer off) |
 | `public/textures/item_tesztsztori_fagyerc/`, `item_tesztsztori_gyuru/`, `item_tesztsztori_runakard/` | the pickup sprites (copies of `item_gem`, `item_coins`, `item_sword`) |

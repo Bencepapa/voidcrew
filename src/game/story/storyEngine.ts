@@ -5,12 +5,13 @@ import {
   closeChapter, canSave, enterChapter, markOnce, markVisited, newState, passageKey, questState, readVar, setVar, setVarDebug, transitionQuest,
   type QuestAction, type QuestState, type StoryState, type VarOwner,
 } from "./state";
-import { resolveTarget, type ExprRef, type QuestDef, type StoryBundle, type StoryCommand, type StoryFile, type StoryNode } from "./storyParse";
+import { allNodes, resolveTarget, type ExprRef, type QuestDef, type StoryBundle, type StoryCommand, type StoryFile, type StoryNode } from "./storyParse";
 import { withStoryDefaults } from "./storyStateDefaults";
 import { diagnostic, type StoryDiagnostic } from "./storyDiagnostics";
 import { normalizeStat, resolveCheck, rollD20, statModifier, type StoryStat } from "./storyCrew";
 import { boundItem } from "./storyBindings";
 import { MAX_PARTY } from "../party";
+import type { SceneBeat } from "./storyScene";
 
 /** What the story needs to ask the game. */
 export interface StoryHost {
@@ -55,7 +56,7 @@ export type Effect =
   /** a stat check: the host logs the short line (or just success/fail, see storySettings.ts) */
   | { kind: "roll"; who: string; stat: StoryStat; roll: number; modifier: number; target: number; success: boolean }
   /** an `[on]` passage with `@window`: open a dialogue window with its text and choices */
-  | { kind: "window"; file: string; passage: string; text: string; choices: { label: string }[]; ended: boolean }
+  | { kind: "window"; file: string; passage: string; text: string; choices: { label: string }[]; ended: boolean; scene?: SceneBeat[] }
   | ({ kind: "error"; severity: "error" | "warning"; file?: string; passage?: string } & StoryDiagnostic);
 
 export interface DialogueView {
@@ -66,13 +67,18 @@ export interface DialogueView {
   choices: { label: string }[];
   /** no more choices to make (the host closes the dialogue box; a shop effect may still be open) */
   ended: boolean;
+  /** a scene's beats, in order; the choices follow them */
+  scene?: SceneBeat[];
 }
 
 export interface StepResult { view: DialogueView | null; effects: Effect[] }
 
 interface Choice { label: string; file: string; passage: string }
 interface Dialogue { npc: string; choices: Choice[]; view: DialogueView }
-interface Run { effects: Effect[]; text: string[]; choices: Choice[]; ended: boolean; cur: { file: string; passage: string }; depth: number }
+interface Run { effects: Effect[]; text: string[]; choices: Choice[]; ended: boolean; cur: { file: string; passage: string }; depth: number; scene?: SceneRun }
+/** `taken`: how many entries of the run's text are already beats */
+interface SceneRun { beats: SceneBeat[]; taken: number; speaker?: string; timed?: boolean; timers?: Timer[] }
+interface Timer { at: number; nodes: StoryNode[] }
 
 const MAX_GOTO_DEPTH = 20;
 const MAX_SETTLE_STEPS = 200;
@@ -229,16 +235,9 @@ export class StoryEngine {
   }
 
   private step(npc: string, file: string, passage: string, effects: Effect[]): StepResult {
-    const run = this.newRun(effects, file, passage);
+    const run = this.newRun(effects, file, passage, !!this.dlg?.view.scene || this.isScene(file, passage));
     this.runPassage(file, passage, run);
-    const view: DialogueView = {
-      npc,
-      file: run.cur.file,
-      passage: run.cur.passage,
-      text: run.text.join("\n").replace(/^\s*\n/, "").trim(),
-      choices: run.choices.map(c => ({ label: c.label })),
-      ended: run.ended || run.choices.length === 0,
-    };
+    const view = this.viewOf(npc, run);
     this.dlg = view.ended ? null : { npc, choices: run.choices, view };
     if (this.inWindow) {
       this.windowView = view;
@@ -356,7 +355,7 @@ export class StoryEngine {
       const key = passageKey(c.file.id, c.name);
       if (p.header.once && this.state.once.includes(key)) continue;
       if (!this.guard(p.header.when, c.file.id)) continue;
-      if (p.header.window && p.tags.includes("on")) {
+      if ((p.header.window || p.header.scene) && p.tags.includes("on")) {
         if (!this.calm()) { this.deferred.push({ file: c.file.id, passage: c.name }); continue; }
         if (p.header.once) this.state = markOnce(this.state, key);
         this.openWindow(c.file.id, c.name, effects);
@@ -377,19 +376,12 @@ export class StoryEngine {
     if (!p) { effects.push(this.err(diagnostic("missingRuntimePassage")`No passage "${passage}"`, file)); return; }
     this.inWindow = true;
     this.windowOpen = true;
-    const run = this.newRun(effects, file, passage);
+    const run = this.newRun(effects, file, passage, !!p.header.scene);
     this.runPassage(file, passage, run);
-    const view: DialogueView = {
-      npc: p.header.speaker ?? "",
-      file: run.cur.file,
-      passage: run.cur.passage,
-      text: run.text.join("\n").replace(/^\s*\n/, "").trim(),
-      choices: run.choices.map(c => ({ label: c.label })),
-      ended: run.ended || run.choices.length === 0,
-    };
+    const view = this.viewOf(p.header.speaker ?? "", run);
     this.windowView = view;
     this.dlg = view.ended ? null : { npc: view.npc, choices: run.choices, view };
-    effects.push({ kind: "window", file: view.file, passage: view.passage, text: view.text, choices: view.choices, ended: view.ended });
+    effects.push({ kind: "window", file: view.file, passage: view.passage, text: view.text, choices: view.choices, ended: view.ended, ...(view.scene && { scene: view.scene }) });
   }
 
   private findReply(f: StoryFile, reply: { id: string; delayMs: number } | undefined, effects: Effect[]) {
@@ -448,8 +440,50 @@ export class StoryEngine {
 
   // ---- running passages ----
 
-  private newRun(effects: Effect[], file: string, passage: string): Run {
-    return { effects, text: [], choices: [], ended: false, cur: { file, passage }, depth: 0 };
+  private newRun(effects: Effect[], file: string, passage: string, scene = false): Run {
+    return { effects, text: [], choices: [], ended: false, cur: { file, passage }, depth: 0, ...(scene && { scene: { beats: [], taken: 0 } }) };
+  }
+
+  private isScene(file: string, passage: string): boolean { return !!this.bundle.files[file]?.passages[passage]?.header.scene; }
+
+  private viewOf(npc: string, run: Run): DialogueView {
+    this.takeLines(run);
+    return {
+      npc,
+      file: run.cur.file,
+      passage: run.cur.passage,
+      text: this.fill(run.text.join("\n").replace(/^\s*\n/, "").trim()),
+      choices: run.choices.map(c => ({ label: this.fill(c.label) })),
+      ended: run.ended || run.choices.length === 0,
+      ...(run.scene && { scene: run.scene.beats }),
+    };
+  }
+
+  /** The text gathered since the last scene command becomes one beat per line. */
+  private takeLines(run: Run) {
+    const scene = run.scene;
+    if (!scene) return;
+    const lines: Extract<SceneBeat, { k: "line" }>[] = [];
+    for (const line of run.text.slice(scene.taken).join("\n").split("\n")) {
+      let text = this.fill(line.trim());
+      // `NAME: text` names the speaker of that line
+      const said = /^(\p{Lu}[\p{Lu}\p{N}_-]+):\s+(.+)$/u.exec(text);
+      const speaker = said ? said[1].toLowerCase() : scene.speaker;
+      if (said) text = said[2];
+      if (!text) continue;
+      const last = lines.at(-1);
+      // (a timed passage shows what came at one moment together)
+      if (scene.timed && last && last.speaker === speaker) last.text += `\n${text}`;
+      else lines.push({ k: "line", ...(speaker && { speaker }), text, ...(scene.timed && { auto: true as const }) });
+    }
+    scene.beats.push(...lines);
+    // (inline Harlowe text is appended to the last entry: give what comes next an untaken one)
+    scene.taken = run.text.push("") - 1;
+  }
+
+  /** `{name:who}` in a text: the story's name for the character (the id until it has one). */
+  private fill(text: string): string {
+    return text.replace(/\{name:([\w-]+)\}/g, (_, who: string) => this.state.names?.[who] ?? who);
   }
 
   private runText(file: string, passage: string, effects: Effect[]): string {
@@ -463,9 +497,45 @@ export class StoryEngine {
     const p = file?.passages[name];
     if (!p) { run.effects.push(this.err(diagnostic("missingRuntimePassage")`No passage "${name}"`, fileId)); return; }
     run.cur = { file: fileId, passage: name };
+    const scene = run.scene;
+    const outer = scene && { timed: scene.timed, timers: scene.timers };
+    if (scene) {
+      scene.speaker = undefined;
+      scene.timed = allNodes(p.nodes).some(n => n.k === "after");
+      scene.timers = [];
+      // as in Twine, a sound loop lasts only while the passage on screen asks for it
+      if (file.harlowe) scene.beats.push({ k: "ambient" });
+    }
     if (file.harlowe) run.text.push("");
     this.state = markVisited(this.state, passageKey(fileId, name));
-    this.execNodes(p.nodes, fileId, name, run);
+    const stopped = this.execNodes(p.nodes, fileId, name, run);
+    this.takeLines(run);
+    if (scene) {
+      if (!stopped) this.runTimers(fileId, name, run);
+      Object.assign(scene, outer);
+    }
+  }
+
+  /** The passage's `(after:)` blocks in time order, with the waits between them; a go-to drops the rest. */
+  private runTimers(fileId: string, passage: string, run: Run) {
+    const scene = run.scene!;
+    const timers = scene.timers!;
+    for (let now = 0; timers.length;) {
+      timers.sort((a, b) => a.at - b.at);
+      const timer = timers.shift()!;
+      if (timer.at > now) scene.beats.push({ k: "wait", ms: timer.at - now });
+      now = timer.at;
+      scene.speaker = undefined;
+      scene.timers = timers;
+      const before = timers.length;
+      const own: Timer[] = [];
+      scene.timers = own;
+      const stopped = this.execNodes(timer.nodes, fileId, passage, run);
+      this.takeLines(run);
+      if (stopped) return;
+      // (a block inside a block counts from the outer one)
+      timers.splice(before, 0, ...own.map(t => ({ at: now + t.at, nodes: t.nodes })));
+    }
   }
 
   /** true = stop the passage (`@end` or a `@goto` ran) */
@@ -493,6 +563,10 @@ export class StoryEngine {
           else run.choices.push({ label: n.label, file: t.file, passage: t.passage });
           break;
         }
+        case "after":
+          if (run.scene) run.scene.timers!.push({ at: n.ms, nodes: n.nodes });
+          else if (this.execNodes(n.nodes, fileId, passage, run)) return true;
+          break;
         case "if":
           if (this.execNodes(this.guard(n.cond, fileId) ? n.then : n.else, fileId, passage, run)) return true;
           break;
@@ -533,7 +607,8 @@ export class StoryEngine {
         if (!t) { eff.push(this.err(diagnostic("missingGoto")`@goto target "${cmd.target}" does not exist`, fileId, passage)); break; }
         if (run.depth >= MAX_GOTO_DEPTH) { eff.push(this.err(diagnostic("gotoDepth")`@goto chain too deep`, fileId, passage)); break; }
         run.choices = [];
-        if (cmd.replaceText) run.text = [];
+        this.takeLines(run);
+        if (cmd.replaceText) { run.text = []; if (run.scene) run.scene.taken = 0; }
         run.depth++;
         this.runPassage(t.file, t.passage, run);
         run.depth--;
@@ -543,9 +618,37 @@ export class StoryEngine {
       case "party": this.execParty(cmd, fileId, passage, eff); break;
       case "roll": return this.execRoll(cmd, fileId, passage, run);
       case "set": this.execSet(cmd, fileId, passage, eff); break;
+      case "black": this.beat(run, { k: "black", on: cmd.on, ms: cmd.ms }); break;
+      case "sfx": this.beat(run, { k: "sfx", id: cmd.id }); break;
+      case "wait": this.beat(run, { k: "wait", ms: cmd.ms }); break;
+      case "ambient": this.beat(run, { k: "ambient", ...(cmd.id && { id: cmd.id }) }); break;
+      case "as":
+        this.takeLines(run);
+        if (run.scene) run.scene.speaker = cmd.who;
+        break;
+      case "camera": {
+        const pose = cmd.pose === undefined ? undefined : this.bundle.files[fileId].camposes[cmd.pose];
+        if (cmd.pose !== undefined && !pose) eff.push(this.err(diagnostic("unknownPose")`Unknown camera pose "${cmd.pose}"`, fileId, passage));
+        else this.beat(run, { k: "camera", ...(pose && { pose }), ms: cmd.ms });
+        break;
+      }
+      case "object": this.beat(run, { k: "object", target: cmd.target, move: cmd.move, ms: cmd.ms }); break;
+      case "name": {
+        // `@name who $variable` takes the variable's value
+        const variable = /^\$(\w+)$/.exec(cmd.name)?.[1];
+        const name = variable ? String(this.ctx(fileId).getVar({ name: variable }) ?? "") : cmd.name;
+        if (name) this.state = { ...this.state, names: { ...this.state.names, [cmd.who]: name } };
+        break;
+      }
       case "unknown": eff.push(this.err(diagnostic("unknownCommand")`Unknown command ${cmd.raw}`, fileId, passage, "warning")); break;
     }
     return false;
+  }
+
+  /** outside a scene the presentation commands do nothing */
+  private beat(run: Run, beat: SceneBeat) {
+    this.takeLines(run);
+    run.scene?.beats.push(beat);
   }
 
   private execSet(cmd: Extract<StoryCommand, { kind: "set" }>, fileId: string, passage: string, eff: Effect[], evaluated?: Value) {

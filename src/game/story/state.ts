@@ -26,6 +26,8 @@ export interface StoryState {
   visited: string[];
   /** "file/Passage" keys of the `@once` passages already shown */
   once: string[];
+  /** names the story gave to characters (`@name`), by id */
+  names?: Record<string, string>;
 }
 
 export function newState(campaign: Record<string, Value> = {}, globals: Record<string, Record<string, Value>> = {}): StoryState {

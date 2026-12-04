@@ -1,0 +1,126 @@
+// Run: npx tsx src/game/story/storyScene.test.ts
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { buildBundle } from "./storyParse";
+import { StoryEngine } from "./storyEngine";
+import { clearStage, stageCamera, stageMoves, stageObjects } from "./sceneStage";
+import { checkStory } from "./storyCheck";
+import { runScene, skipScene, type SceneBeat } from "./storyScene";
+import { deserializeState, serializeState } from "./state";
+
+const TWEE = `:: Intro [on]
+@on map_entered
+@scene
+@once
+@black on
+- Ezt nem hiszem el!
+@sfx hammer
+@wait 1.5
+@black off 2
+@as balzaali
+Elegem van ebből!
+Mássz ki!
+[[Simon->Simon]]
+[[Hugo->Hugo]]
+
+:: Simon
+@name skeleton Simon
+@goto Say
+
+:: Say
+@as skeleton
+{name:skeleton} vagyok.
+
+:: Hugo
+@name skeleton Hugo
+@goto Say
+
+:: Talk
+@npc smith
+Plain
+dialogue.
+`;
+
+const { bundle, problems } = buildBundle([{ id: "intro", twee: `:: FileData\n@kind global\n\n${TWEE}` }]);
+assert.deepEqual(problems.filter((p) => p.severity === "error"), []);
+const make = () => new StoryEngine(bundle, { has: () => 0, party: () => false });
+
+// an [on] @scene passage opens as a window without @window, with its beats in order
+const engine = make();
+const effects = engine.dispatch("map_entered", "x");
+const window = effects.find((e) => e.kind === "window");
+assert.ok(window && window.kind === "window");
+assert.deepEqual(window.scene, [
+  { k: "black", on: true, ms: 0 },
+  { k: "line", text: "- Ezt nem hiszem el!" },
+  { k: "sfx", id: "hammer" },
+  { k: "wait", ms: 1500 },
+  { k: "black", on: false, ms: 2000 },
+  { k: "line", speaker: "balzaali", text: "Elegem van ebből!" },
+  { k: "line", speaker: "balzaali", text: "Mássz ki!" },
+]);
+assert.equal(engine.canSave(), false);
+
+// the choice stays in scene mode, renames, and fills the name in
+const picked = engine.choose(0).view!;
+assert.deepEqual(picked.scene, [{ k: "line", speaker: "skeleton", text: "Simon vagyok." }]);
+assert.equal(picked.text, "Simon vagyok.");
+assert.equal(picked.ended, true);
+engine.endDialogue();
+assert.equal(engine.canSave(), true);
+assert.equal(deserializeState(serializeState(engine.state))!.names!.skeleton, "Simon");
+
+// a @goto inside the scene keeps collecting beats
+const other = make();
+other.dispatch("map_entered", "x");
+assert.deepEqual(other.choose(1).view!.scene, [{ k: "line", speaker: "skeleton", text: "Hugo vagyok." }]);
+
+// an ordinary talk has no beats
+assert.equal(make().talk("smith").view!.scene, undefined);
+
+// the player stops at lines and waits; skipping keeps only the screen's last state
+const beats = window.scene as SceneBeat[];
+assert.deepEqual(runScene(beats, 0, false), { index: 1, black: true, fadeMs: 0, sounds: [], moves: [] });
+assert.deepEqual(runScene(beats, 2, true), { index: 3, black: true, fadeMs: 0, sounds: ["hammer"], moves: [] });
+assert.deepEqual(runScene(beats, 4, true), { index: 5, black: false, fadeMs: 2000, sounds: [], moves: [] });
+assert.deepEqual(skipScene(beats, 1, true), { index: beats.length, black: false, fadeMs: 0, sounds: [], moves: [] });
+
+// bad syntax is reported
+const bad = buildBundle([{ id: "b", twee: ":: FileData\n@kind global\n\n:: A\n@black maybe\n@wait x\n@sfx\n@as a b\n@name x\n" }]);
+assert.equal(bad.problems.filter((p) => p.severity === "error").length, 5);
+
+// Harlowe timing and sound: blocks in time order, nested ones from the outer; go-to moves on
+const harlowe = buildBundle([{ id: "h", twee: readFileSync("src/story/tesztsztori-nyito.twee", "utf8") }]);
+assert.deepEqual(harlowe.problems.filter((p) => p.severity === "error"), []);
+assert.deepEqual(checkStory(harlowe.bundle).filter((p) => p.message.startsWith("Unreachable")), []);
+const timed = new StoryEngine(harlowe.bundle, { has: () => 0, party: () => false });
+timed.startCampaign();
+const opened = timed.dispatch("map_entered", "tesztsztori-sir").find((e) => e.kind === "window");
+assert.ok(opened && opened.kind === "window" && opened.scene);
+assert.deepEqual(opened.scene.slice(0, 6), [
+  { k: "ambient" }, { k: "camera", pose: { forward: 0, side: 0, h: -0.38, pitch: 85, yaw: 0, fov: 70 }, ms: 0 }, { k: "black", on: true, ms: 0 }, { k: "ambient", id: "birds-forest" },
+  { k: "wait", ms: 2000 }, { k: "line", speaker: "balzaali", text: "Ezt nem hiszem el!", auto: true },
+]);
+assert.equal(opened.choices.length, 2);
+assert.equal(opened.scene.reduce((sum, b) => sum + (b.k === "wait" ? b.ms : 0), 0), 13000 + 18000);
+const first = runScene(opened.scene, 0, false);
+assert.equal(first.ambient, "birds-forest");
+assert.equal(runScene(opened.scene, first.index + 1, first.black, first.ambient).index, 6);
+const end = timed.choose(1).view!;
+assert.equal(timed.state.names!.skeleton, "Hugo");
+assert.deepEqual(end.scene!.filter((b) => b.k === "line").map((b) => b.k === "line" && b.text),
+  ["Legyen, óhajod szerint, Mester!", "Úgy is lesz, Hugo! És most ne a szád járjon, hanem a kezed!"]);
+const nested = buildBundle([{ id: "n", twee: ':: StoryData\n{"format":"Harlowe"}\n\n:: A\n@npc a\n@scene\n(after: 1s)[egy(after: 2s)[három]]\n(after: 2s)[kettő]\n' }]);
+assert.deepEqual(new StoryEngine(nested.bundle, { has: () => 0, party: () => false }).talk("a").view!.scene!
+  .flatMap((b): (string | number)[] => b.k === "wait" ? [b.ms] : b.k === "line" ? [b.text] : []), [1000, "egy", 1000, "kettő", 1000, "három"]);
+
+// camera and prop moves reach the stage and blend; clearing gives the game's camera back
+stageMoves(first.moves, 0);
+assert.equal(stageCamera(0)!.to!.pitch, 85);
+const lid = skipScene(opened.scene, 0, false).moves.filter((m) => m.k === "object");
+stageMoves([{ ...lid[0], ms: 1000 }], 0);
+assert.equal(stageObjects(500)[0][1].side, 0.31);
+clearStage();
+assert.equal(stageCamera(0), undefined);
+
+console.log("storyScene tests passed");

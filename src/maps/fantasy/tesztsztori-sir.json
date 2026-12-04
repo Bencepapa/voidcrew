@@ -1,0 +1,129 @@
+{
+  "name": "tesztsztori-sir",
+  "showTitle": false,
+  "deck": 2,
+  "textures": {
+    "wall": "fantasywall1",
+    "floor": "fantasyearth1",
+    "ceiling": "sky",
+    "sky": "ejszaka"
+  },
+  "render": {
+    "roughness": 1,
+    "metalness": 0,
+    "normalStrength": 0.2,
+    "skyLightIntensity": 0.8,
+    "skyLightColor": "#a8bcff",
+    "skyLightElevation": 55,
+    "ambientIntensity": 0.7,
+    "headlamp": true,
+    "bobEnabled": false,
+    "reliefMode": "smooth"
+  },
+  "start": {
+    "x": 3,
+    "y": 3,
+    "facing": "N"
+  },
+  "layout": [
+    "WWWWWWW",
+    "W.....W",
+    "W.....W",
+    "W.....W",
+    "W.....W",
+    "W.....W",
+    "WWWWWWW"
+  ],
+  "lights": [
+    {
+      "x": 3,
+      "y": 2,
+      "color": "#7f93d8",
+      "intensity": 1.2
+    }
+  ],
+  "props": [
+    {
+      "prop": "fantasy_coffin_side",
+      "x": 3,
+      "y": 3,
+      "offset": [
+        -0.235,
+        0
+      ],
+      "rotation": 90
+    },
+    {
+      "prop": "fantasy_coffin_side",
+      "x": 3,
+      "y": 3,
+      "offset": [
+        0.235,
+        0
+      ],
+      "rotation": 90
+    },
+    {
+      "prop": "fantasy_coffin_end",
+      "x": 3,
+      "y": 3,
+      "offset": [
+        0,
+        -0.475
+      ],
+      "rotation": 90
+    },
+    {
+      "prop": "fantasy_coffin_end",
+      "x": 3,
+      "y": 3,
+      "offset": [
+        0,
+        0.475
+      ],
+      "rotation": 90
+    },
+    {
+      "prop": "fantasy_coffin_lid",
+      "x": 3,
+      "y": 3,
+      "offset": [
+        0,
+        0
+      ],
+      "rotation": 90,
+      "elevation": 0.4,
+      "id": "coffin_lid"
+    }
+  ],
+  "layers": {
+    "floor": {
+      "legend": {
+        "g": -0.25
+      },
+      "rows": [
+        ".......",
+        ".......",
+        ".......",
+        "...g...",
+        ".......",
+        ".......",
+        "......."
+      ]
+    },
+    "ceiling": {
+      "legend": {
+        "t": 2
+      },
+      "rows": [
+        ".......",
+        ".ttttt.",
+        ".ttttt.",
+        ".ttttt.",
+        ".ttttt.",
+        ".ttttt.",
+        "......."
+      ]
+    }
+  }
+}

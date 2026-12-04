@@ -3,6 +3,7 @@ import type { Value } from "../game/story/expr";
 import { setVar, type VarOwner } from "../game/story/state";
 import type { DialogueView, Effect, StepResult } from "../game/story/storyEngine";
 import type { StoryBundle, StoryFile } from "../game/story/storyParse";
+import type { SceneBeat } from "../game/story/storyScene";
 import { createStoryPreview, previewInitialState, type RollMode } from "../game/story/storyPreview";
 import { STORY_STATS, type StoryStat } from "../game/story/storyCrew";
 import { t } from "../i18n";
@@ -10,6 +11,13 @@ import { storyDiagnosticText } from "./StoryProblems";
 
 const field = "min-w-0 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs text-neutral-100";
 const button = "rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-left hover:bg-neutral-700 disabled:opacity-40";
+
+// a scene's beats as the author wrote them
+const sceneText = (beat: SceneBeat): string => beat.k === "line" ? `${beat.speaker ? `${beat.speaker}: ` : ""}${beat.text}`
+  : beat.k === "black" ? `@black ${beat.on ? "on" : "off"} ${beat.ms / 1000}`
+  : beat.k === "sfx" ? `@sfx ${beat.id}` : beat.k === "camera" ? `@camera ${beat.pose ? "…" : "game"} ${beat.ms / 1000}`
+  : beat.k === "object" ? `@object ${beat.target} ${beat.ms / 1000}`
+  : beat.k === "ambient" ? `@ambient ${beat.id ?? "off"}` : `@wait ${beat.ms / 1000}`;
 
 function effectText(effect: Effect): string {
   switch (effect.kind) {
@@ -160,7 +168,7 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
     </table>}
     {active && view && <div className="flex flex-col gap-2 border-t border-neutral-800 pt-2">
       <span className="text-neutral-400">{view.file} / {view.passage}</span>
-      <p className="whitespace-pre-wrap text-sm text-neutral-100">{view.text}</p>
+      <p className="whitespace-pre-wrap text-sm text-neutral-100">{view.scene ? view.scene.map(sceneText).join("\n") : view.text}</p>
       {!view.ended && view.choices.map((choice, index) => <button key={index} type="button" className={button} onClick={() => show(active.choose(index))}>{choice.label}</button>)}
       {view.ended && <p className="text-neutral-400">{t("dialogue.ended")}</p>}
       {effects.length > 0 && <ul className="text-yellow-300">{effects.map((effect, index) => <li key={index}>{effectText(effect)}</li>)}</ul>}

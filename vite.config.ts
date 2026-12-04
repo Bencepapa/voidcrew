@@ -305,6 +305,11 @@ export default defineConfig({
   // (a packaged world is served from the root of its own server)
   base: process.env.VOID_BASE ?? "/voidcrew/",
   plugins: [react(), tailwindcss(), textureHotReload(), viewCaptures(), actorOffsets(), mapFiles(), propFiles(), textureTuningFile(), actorSizesFile()],
+  // Each checkout's own dep cache, outside node_modules: git worktrees here link node_modules to the main
+  // checkout's, so the default node_modules/.vite is shared, and one dev server re-optimizing rewrites the chunks
+  // under another that is running. That one then serves them without their ?v= query and the page gets a second
+  // copy of three (meshes without computeBoundsTree, see render/bvh.ts).
+  cacheDir: ".cache/vite",
   // ES workers: the AI depth worker imports Transformers.js dynamically (a separate chunk), which IIFE workers can't do
   worker: { format: "es" },
   // pre-bundled at startup: otherwise the first AI depth click finds a "new dependency" and the dev server reloads the page
