@@ -1,3 +1,4 @@
+import { HAZE_DEFAULTS, HAZE_LIMITS, type HazeSpec } from "../../game/haze";
 import { FORCE_DEFAULTS, FORCE_LIMITS, type ForceSpec } from "../../game/forces";
 import { ColorField } from "../ColorField";
 import { useContext } from "react";
@@ -60,6 +61,17 @@ function ForceFields({ force, onChange }: { force: ForceSpec; onChange: (force: 
   </>;
 }
 
+function HazeFields({ haze, onChange }: { haze: HazeSpec; onChange: (haze: HazeSpec) => void }) {
+  const field = (key: keyof HazeSpec, label: string) =>
+    slider(label, haze[key], HAZE_LIMITS[key][0], HAZE_LIMITS[key][1], 0.1, (v) => onChange({ ...haze, [key]: v }), HAZE_DEFAULTS[key]);
+  return <>
+    {field("width", t("effects.hazeWidth"))}
+    {field("height", t("effects.hazeHeight"))}
+    {field("strength", t("effects.hazeStrength"))}
+    {field("speed", t("effects.hazeSpeed"))}
+  </>;
+}
+
 export function SmokeFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);
 if (!p.smoke) return null;
@@ -77,7 +89,8 @@ return <>
             )}
 {p.smoke.effect === "beam" && p.smoke.beam && <BeamFields beam={p.smoke.beam} onChange={(beam) => p.onSmokeChange({ beam })}/>}
 {p.smoke.effect === "force" && p.smoke.force && <ForceFields force={p.smoke.force} onChange={(force) => p.onSmokeChange({ force })}/>}
-{p.smoke.effect !== "beam" && p.smoke.effect !== "force" && <>
+{p.smoke.effect === "haze" && p.smoke.haze && <HazeFields haze={p.smoke.haze} onChange={(haze) => p.onSmokeChange({ haze })}/>}
+{!["beam", "force", "haze"].includes(p.smoke.effect ?? "") && <>
 <TuningFields smoke={p.smoke} onChange={p.onSmokeChange}/>
 {slider(t("editorBar.amount"), p.smoke.density, 0.25, 3, 0.25, (v) => p.onSmokeChange({ density: v === 1 ? undefined : v }))}
 {slider(t("editorBar.puffSize"), p.smoke.size, 0.4, 2.5, 0.1, (v) => p.onSmokeChange({ size: v === 1 ? undefined : v }))}
@@ -86,7 +99,7 @@ return <>
 {slider(t("editorBar.opacityDark"), p.smoke.opacityDark, 0, 1, 0.05, (v) => p.onSmokeChange({ opacityDark: Math.abs(v - 0.3) < 0.001 ? undefined : v }))}
 </>}
 </>}
-{p.smoke.effect !== "force" && <label className="flex items-center gap-1">
+{p.smoke.effect !== "force" && p.smoke.effect !== "haze" && <label className="flex items-center gap-1">
               {t("editorBar.color")}<ColorField value={p.smoke.color} onChange={color => p.onSmokeChange({color})}/>
             </label>}
 </Section>
@@ -102,7 +115,7 @@ return <>
 {chanceSlider(p.smoke.chance, (chance) => p.onSmokeChange({ chance }))}
 {linkFields(p.smoke.links, p.linkIds, p.onSmokeChange)}
 </Section>
-{p.smoke.effect !== "beam" && p.smoke.effect !== "force" && <Section kind="smoke" section="advanced">
+{!["beam", "force", "haze"].includes(p.smoke.effect ?? "") && <Section kind="smoke" section="advanced">
 {slider(t("editorBar.blow"), p.smoke.blow.speed, 0, 4, 0.25, (v) => p.onSmokeChange({ blow: smokeBlow({ ...p.smoke!.blow, speed: v }) }))}
 {p.smoke.blow.speed > 0 && (
               <>

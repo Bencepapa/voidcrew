@@ -19,7 +19,9 @@ export class LensPass extends Pass {
   private height = 1;
   private built = "";
   private readonly geometry = new THREE.PlaneGeometry(2, 2, GRID, GRID);
-  private readonly material = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  private readonly material = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, toneMapped: false, fog: false,
+    // (the alpha is passed on as it is: it carries the heat haze's mark, see heatHaze.ts)
+    blending: THREE.NoBlending });
   private readonly grid = new THREE.Mesh(this.geometry, this.material);
   private readonly view = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 

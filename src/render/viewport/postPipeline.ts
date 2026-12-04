@@ -9,6 +9,7 @@ import { WORLDS } from "../../game/worlds";
 import { createColorLookPass, type ColorLookPass } from "../colorLookPass";
 import { DarkFantasyShader, updateDarkFantasyUniforms } from "../darkFantasyShader";
 import { cameraLens } from "../lens";
+import { HeatHazeShader } from "../heatHaze";
 import { LensPass } from "../lensPass";
 import { geometryViewMaterial } from "./materials";
 import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
@@ -65,7 +66,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   // output pass (tone mapping, sRGB), then the map's colour look (a LUT, see colorLookPass.ts), then the
   // dark fantasy colour pass last, to the screen; a pass that isn't on is skipped. Textured view only, and
   // only when one of them is on: otherwise the scene is drawn straight to the screen as ever.
-  let post: { composer: EffectComposer; scene: RenderPass; lens: LensPass; pass: ShaderPass; look: ColorLookPass; ratio: number; w: number; h: number } | null = null;
+  let post: { composer: EffectComposer; scene: RenderPass; lens: LensPass; haze: ShaderPass; pass: ShaderPass; look: ColorLookPass; ratio: number; w: number; h: number } | null = null;
   const resolveLook = createLookResolver();
   // the colour look to draw now: the map's own, else its world's default (null: none, or switched off)
   function currentLook(s: ViewportSettings): ResolvedLook | null {
@@ -85,12 +86,14 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       composer.addPass(scenePass);
       const lens = new LensPass(scene, camera, s.antialias ? 4 : 0);
       composer.addPass(lens);
+      const haze = new ShaderPass(HeatHazeShader);
+      composer.addPass(haze);
       composer.addPass(new OutputPass());
       const lookPass = createColorLookPass();
       composer.addPass(lookPass.pass);
       const pass = new ShaderPass(DarkFantasyShader);
       composer.addPass(pass);
-      post = { composer, scene: scenePass, lens, pass, look: lookPass, ratio, w: size.x, h: size.y };
+      post = { composer, scene: scenePass, lens, haze, pass, look: lookPass, ratio, w: size.x, h: size.y };
     } else if (post.ratio !== ratio || post.w !== size.x || post.h !== size.y) {
       post.composer.setPixelRatio(ratio);
       post.composer.setSize(size.x, size.y);
@@ -107,13 +110,28 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     updateDarkFantasyUniforms(u, s);
     post.pass.enabled = s.postDark;
     post.look.apply(look);
-    post.composer.render();
+    const sheets = hazeSheets(s);
+    post.haze.enabled = !!sheets;
+    if (sheets) {
+      post.haze.uniforms.uTime.value = (performance.now() / 1000) % 10000;
+      sheets.visible = true;
+    }
+    try {
+      post.composer.render();
+    } finally {
+      if (sheets) sheets.visible = false;
+    }
+  }
+  // the heat haze to draw now (see heatHaze.ts); left out on the lighter particle settings
+  function hazeSheets(s: ViewportSettings): THREE.Object3D | undefined {
+    const group = scene.userData.heatHaze as THREE.Object3D | undefined;
+    return s.particleQuality >= 0.5 && group?.userData.count ? group : undefined;
   }
   function renderGeometryView(view: GeometryViewId) {
     scene.overrideMaterial = geometryViewMaterial(view);
     if (view === "textured") {
       const look = currentLook(settingsRef.current);
-      if (settingsRef.current.postDark || look || cameraLens(camera)) {
+      if (settingsRef.current.postDark || look || cameraLens(camera) || hazeSheets(settingsRef.current)) {
         renderPost(settingsRef.current, look);
         return;
       }

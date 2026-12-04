@@ -1,3 +1,5 @@
+import { createHeatHaze, type PlacedHaze } from "../heatHaze";
+import { hazeOf } from "../../game/haze";
 import { forceOf, type Force } from "../../game/forces";
 import * as THREE from "three";
 import { emittersShown } from "../../game/emitterStore";
@@ -83,6 +85,8 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       forces.push({ ...forceOf(spec.force), x: spec.cell.x + spec.pos[0], y: (floorHeight(map, spec.cell.x, spec.cell.y) + spec.pos[1]) * wallHeight, z: spec.cell.y + spec.pos[2] });
     });
   };
+  const heat = createHeatHaze(scene);
+  let hazeList: PlacedHaze[] = [];
   const showPlaced = () => placed.set(JSON.stringify(placedList.map(({ holes, mask, ...rest }) => rest)), () => placedList, BEAM_COLOR, 1);
   let petalEmitters: SpriteEmitter[] = [];
   let moteEmitters: PetalEmitter[] = [], mistEmitters: SpriteEmitter[] = [], flyEmitters: SpriteEmitter[] = [];
@@ -96,6 +100,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     fireEmitters.clear();
     petalEmitters = []; moteEmitters = []; mistEmitters = []; flyEmitters = [];
     placedList = [];
+    hazeList = [];
     const shown = emittersShown(m);
     readForces(m);
     appliedShown = shownSig(m);
@@ -151,6 +156,11 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       if (beam) {
         const made = placedBeam(m, wallHeight, [at.x, at.y, at.z], beam, parseColor(spec.color) ?? BEAM_COLOR);
         if (made) placedList.push(made);
+        return [];
+      }
+      if (spec.effect === "haze") {
+        const haze = hazeOf(spec.haze);
+        hazeList.push({ ...haze, height: haze.height * wallHeight, x: at.x, y: at.y, z: at.z });
         return [];
       }
       const emitter: SmokeEmitter = {
@@ -291,6 +301,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   let smoke = buildSmoke(map);
   scene.add(smoke.mesh);
   showPlaced();
+  heat.set(hazeList);
   let fire = buildFire(map);
   scene.add(fire.mesh);
   let petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces);
@@ -318,6 +329,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     smoke = buildSmoke(next);
     scene.add(smoke.mesh);
     showPlaced();
+    heat.set(hazeList);
     fire = buildFire(next);
     scene.add(fire.mesh);
     petals = createPetals(petalEmitters, settings.particleQuality, lightGrid, forces);
@@ -380,6 +392,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   function setVisible(smokeShown: boolean) {
     ctx.sunBeams.setVisible(smokeShown);
     placed.setVisible(smokeShown);
+    heat.setVisible(smokeShown);
     smoke.mesh.visible = smokeShown;
     fire.mesh.visible = smokeShown;
     petals.mesh.visible = smokeShown;
@@ -392,6 +405,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     petals.dispose();
     weather.dispose();
     placed.dispose();
+    heat.dispose();
     smoke.dispose();
     fire.dispose();
     smokeMarkerMat.dispose();
