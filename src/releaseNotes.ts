@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 27,
+    date: "2026-12-04",
+    items: [
+      { title: "Lerakható fénypászma", text: "A szerkesztőben a Részecskék között fénypászma rakható le: állítható az iránya, dőlése, hossza, alakja, mérete, kiszélesedése, színe, erőssége, pora és a felületek megvilágítása, és karral is kapcsolható." },
+      { title: "Gomolygó fénypászmák", text: "A fény- és napnyalábokban lassan gomolygó pára látszik; a napnyaláboké a pálya megjelenítési beállításainál állítható, gyenge részecskeminőségnél kimarad." },
+    ],
+  },
+  {
     version: 26,
     date: "2026-12-04",
     items: [
