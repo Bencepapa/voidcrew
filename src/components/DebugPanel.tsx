@@ -363,7 +363,7 @@ export function DebugPanel({
                   <option value="cube">{t("debug.cubeSixDirections")}</option>
                 </select>,
               )}
-              {slider({ key: "lightGridDensity", label: "debug.bakedSamplesPerCellUnlessTheMap", min: 2, max: 12, step: 1, anchor: searchAnchor("debug.lights.gridDensity") })}
+              {slider({ key: "lightGridDensity", label: "debug.bakedSamplesPerCellUnlessTheMap", min: 2, max: 32, step: 1, anchor: searchAnchor("debug.lights.gridDensity") })}
               {slider({ key: "lightGridQuickDensity", label: "debug.quickBakeSamplesPerCell", min: 0, max: 4, step: 1, anchor: searchAnchor("debug.lights.quickDensity") })}
               {slider({ key: "lightBounce", label: "debug.lightBounce0UnlitRoomsStayDark", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.bounce") })}
               {slider({ key: "skyDomeIntensity", label: "debug.skyDomeStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.skyDome") })}

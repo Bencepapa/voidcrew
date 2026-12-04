@@ -78,6 +78,14 @@ const MATERIAL_SLIDERS: SliderConfig[] = [
   { key: "normalStrength", label: "debug.normalMapStrength", min: 0, max: 3, step: 0.1, anchor: searchAnchor("setting.material.normalStrength") },
 ];
 
+// the sun's shafts through the sky openings, and their dust
+const SUN_BEAM_SLIDERS: SliderConfig[] = [
+  { key: "sunBeamStrength", label: "debug.sunBeamStrength", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.beamStrength") },
+  { key: "sunDustDensity", label: "debug.sunDustDensity", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.dustDensity") },
+  { key: "sunDustSize", label: "debug.sunDustSize", min: 0.25, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.dustSize") },
+  { key: "sunDustOpacity", label: "debug.sunDustOpacity", min: 0, max: 2, step: 0.05, anchor: searchAnchor("setting.sky.dustOpacity") },
+];
+
 // times of day for the sky's light: strength, colour, where from, how high
 const SKY_PRESETS: Record<string, Partial<ViewportSettings>> = {
   "Night (moon)": { skyDomeIntensity: 0.3, skyLightIntensity: 0.6, skyLightColor: "#8fa8ff", skyLightAzimuth: 200, skyLightElevation: 45 },
@@ -255,6 +263,8 @@ export function MapRenderSettings({
               className="w-8 h-6 bg-transparent border border-neutral-600"
             />
           </label>
+          {check("sunBeams", t("debug.sunBeams"), searchAnchor("setting.sky.beams"))}
+          {settings.sunBeams && SUN_BEAM_SLIDERS.map(slider)}
         </>,
       )}
       {group(

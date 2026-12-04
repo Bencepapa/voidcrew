@@ -9,6 +9,16 @@ const MAX_SLICES = 96;
 // motes per square world unit of open window and per unit of beam
 const DUST = 260;
 const MAX_DUST = 600;
+// as far as the map's dust density factor goes
+const DENSITY_LIMIT = 3;
+
+export interface SunBeamLook {
+  sunBeams: boolean;
+  sunBeamStrength: number;
+  sunDustDensity: number;
+  sunDustSize: number;
+  sunDustOpacity: number;
+}
 
 // what both shaders share: a spot of the beam traced back to the opening, and the mask there
 const COMMON = `
@@ -40,7 +50,7 @@ void main() {
 
 const SLICE_FRAGMENT = `${COMMON}
 uniform vec3 uColor;
-uniform float uAlpha;
+uniform float uAlpha, uStrength;
 uniform float uFloor;
 varying vec2 vSt;
 varying float vAt;
@@ -54,7 +64,7 @@ void main() {
   float swirl = 0.85 + 0.15 * sin(vWorld.x * 7.0 + uTime * 0.3) * sin(vWorld.y * 9.0 - uTime * 0.23) * sin(vWorld.z * 8.0 + uTime * 0.17);
   float fade = (1.0 - vAt * vAt) * smoothstep(0.0, 0.06, vAt) * smoothstep(0.05, 0.35, distance(cameraPosition, vWorld))
     * smoothstep(0.0, 0.12, vWorld.y - uFloor);
-  float alpha = uAlpha * open * swirl * fade;
+  float alpha = uAlpha * uStrength * open * swirl * fade;
   #ifdef USE_FOG
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
@@ -65,6 +75,7 @@ void main() {
 const DUST_VERTEX = `${COMMON}
 attribute vec3 aSpot;
 attribute vec4 aSeed;
+uniform float uSize;
 varying vec2 vLocal;
 varying float vShine;
 #include <fog_pars_vertex>
@@ -89,19 +100,19 @@ void main() {
   vLocal = position.xy * 2.0;
   vec4 mvPosition = viewMatrix * vec4(p, 1.0);
   vShine *= smoothstep(0.08, 0.3, -mvPosition.z);
-  mvPosition.xy += position.xy * (0.004 + 0.006 * aSeed.x) * (1.0 + 0.5 * glint);
+  mvPosition.xy += position.xy * (0.004 + 0.006 * aSeed.x) * uSize * (1.0 + 0.5 * glint);
   gl_Position = lit > 0.0 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
   #include <fog_vertex>
 }`;
 
 const DUST_FRAGMENT = `
 uniform vec3 uColor;
-uniform float uDust;
+uniform float uDust, uOpacity;
 varying vec2 vLocal;
 varying float vShine;
 #include <fog_pars_fragment>
 void main() {
-  float alpha = max(0.0, 1.0 - dot(vLocal, vLocal)) * vShine * uDust;
+  float alpha = max(0.0, 1.0 - dot(vLocal, vLocal)) * vShine * uDust * uOpacity;
   #ifdef USE_FOG
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
@@ -114,12 +125,21 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
   group.name = "sun-beams";
   scene.add(group);
   const time = { value: 0 };
+  // the map's factors, shared by every beam: changed without making them anew
+  const strengthFactor = { value: 1 }, size = { value: 1 }, opacity = { value: 1 };
+  let density = 1, enabled = true, layerShown = true;
+  let dusts: { geometry: THREE.InstancedBufferGeometry; count: number }[] = [];
+  const apply = () => {
+    group.visible = enabled && layerShown;
+    for (const d of dusts) d.geometry.instanceCount = Math.round(d.count * density);
+  };
   let owned: { dispose(): void }[] = [];
   let shownKey = "";
   const clear = () => {
     group.clear();
     for (const thing of owned) thing.dispose();
     owned = [];
+    dusts = [];
   };
 
   // `strength`: the map's sun strength (about 0..3)
@@ -150,6 +170,9 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uRect: { value: new THREE.Vector4(...beam.rect) },
         uLength: { value: beam.length },
         uTime: time,
+        uStrength: strengthFactor,
+        uSize: size,
+        uOpacity: opacity,
         uFloor: { value: beam.floor },
         uColor: { value: new THREE.Color(color) },
         // (the same glow however many slices make it up)
@@ -185,16 +208,18 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       const count = Math.max(1, Math.round(Math.min(MAX_DUST, openArea * beam.length * DUST) * quality));
       let seed = 7919 * (index + 1);
       const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-      const spots = new Float32Array(count * 3), seeds = new Float32Array(count * 4);
-      for (let i = 0; i < count; i++) {
+      const most = count * DENSITY_LIMIT;
+      const spots = new Float32Array(most * 3), seeds = new Float32Array(most * 4);
+      for (let i = 0; i < most; i++) {
         const [u, v] = beam.holes[Math.floor(random() * beam.holes.length)];
         spots.set([u + (random() - 0.5) / (SKY_MASK * beam.rect[2]), v + (random() - 0.5) / (SKY_MASK * beam.rect[3]), random()], i * 3);
         seeds.set([random(), random(), random(), random()], i * 4);
       }
       const dust = new THREE.Mesh(
-        quad(0, { aSpot: new THREE.InstancedBufferAttribute(spots, 3), aSeed: new THREE.InstancedBufferAttribute(seeds, 4) }, count),
+        quad(0, { aSpot: new THREE.InstancedBufferAttribute(spots, 3), aSeed: new THREE.InstancedBufferAttribute(seeds, 4) }, most),
         material(DUST_VERTEX, DUST_FRAGMENT),
       );
+      dusts.push({ geometry: dust.geometry as THREE.InstancedBufferGeometry, count });
       for (const mesh of [shaft, dust]) {
         mesh.frustumCulled = false;
         mesh.raycast = () => {};
@@ -202,11 +227,22 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       }
       shaft.onBeforeRender = () => { time.value = (performance.now() / 1000) % 10000; };
     });
+    apply();
   }
 
   return {
     set,
-    setVisible(visible: boolean) { group.visible = visible; },
+    setVisible(visible: boolean) { layerShown = visible; apply(); },
+    // (each frame)
+    setLook(look: SunBeamLook) {
+      strengthFactor.value = look.sunBeamStrength;
+      size.value = look.sunDustSize;
+      opacity.value = look.sunDustOpacity;
+      if (enabled === look.sunBeams && density === look.sunDustDensity) return;
+      enabled = look.sunBeams;
+      density = Math.min(DENSITY_LIMIT, Math.max(0, look.sunDustDensity));
+      apply();
+    },
     dispose() { clear(); scene.remove(group); },
   };
 }

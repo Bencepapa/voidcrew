@@ -27,6 +27,11 @@ export const RENDER_NUMBER_KEYS = [
   "skyDomeIntensity",
   "skyLightAzimuth",
   "skyLightElevation",
+  // the sun's shafts and the dust in them (see sunBeams.ts), each a factor: 1 as made
+  "sunBeamStrength",
+  "sunDustDensity",
+  "sunDustSize",
+  "sunDustOpacity",
   "reliefLevels",
   "reliefMinIsland",
   "displacementScale",
@@ -56,6 +61,8 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   headlampColor?: string;
   // the view bobs a little while the party stands still
   bobEnabled?: boolean;
+  // the sun's shafts are drawn
+  sunBeams?: boolean;
 }
 
 const PROFILES: WallProfile[] = ["flat", "convex", "concave", "relief"];
@@ -77,6 +84,7 @@ export function cleanRenderLook(raw: unknown): RenderLook | undefined {
   if (typeof src.skyLightColor === "string" && /^#[0-9a-fA-F]{6}$/.test(src.skyLightColor)) out.skyLightColor = src.skyLightColor;
   if (typeof src.fogColor === "string" && /^#[0-9a-fA-F]{6}$/.test(src.fogColor)) out.fogColor = src.fogColor;
   if (typeof src.bobEnabled === "boolean") out.bobEnabled = src.bobEnabled;
+  if (typeof src.sunBeams === "boolean") out.sunBeams = src.sunBeams;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -86,7 +94,7 @@ export function pickRender(settings: object, defaults: object): RenderLook | und
   const s = settings as Record<string, unknown>;
   const d = defaults as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const key of [...RENDER_NUMBER_KEYS, "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "skyLightColor", "fogColor"]) {
+  for (const key of [...RENDER_NUMBER_KEYS, "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "sunBeams", "skyLightColor", "fogColor"]) {
     if (s[key] !== d[key]) out[key] = s[key];
   }
   return cleanRenderLook(out);
@@ -95,5 +103,5 @@ export function pickRender(settings: object, defaults: object): RenderLook | und
 // the viewer's defaults for the render keys (what a map without a render
 // block - or without some of them - gets)
 export function renderDefaults(defaults: object): RenderLook {
-  return cleanRenderLook(Object.fromEntries([...RENDER_NUMBER_KEYS, "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "skyLightColor", "fogColor"].map((k) => [k, (defaults as Record<string, unknown>)[k]]))) ?? {};
+  return cleanRenderLook(Object.fromEntries([...RENDER_NUMBER_KEYS, "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "sunBeams", "skyLightColor", "fogColor"].map((k) => [k, (defaults as Record<string, unknown>)[k]]))) ?? {};
 }
