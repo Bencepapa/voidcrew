@@ -31,7 +31,7 @@ jobs:
       # static UI design mockup, served at /voidcrew/ui-plan/
       - run: |
           mkdir -p dist/ui-plan
-          cp -r concept/ui-review/mockup/{index.html,mockup.css,mockup.js,assets} dist/ui-plan/
+          cp -r concept/ui-review/mockup/{index.html,mockup.css,mockup.js,play.js,assets} dist/ui-plan/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

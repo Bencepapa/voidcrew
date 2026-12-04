@@ -3,13 +3,19 @@ const A = (n) => `assets/${n}.webp`;
 const params = new URLSearchParams(location.search);
 const state = {
   mode: params.get("mode") || "spells",
-  arrows: params.get("arrows") !== "off",
+  arrows: params.get("arrows") === "on",
+  place: "dungeon",
   floatArrows: true,
   ratio: params.get("ratio") || "auto",
-  layout: params.get("layout") === "compact" ? "compact" : "full", // compact: panels slide over the fixed view
+  // compact: panels slide over a full-width view; dock: one panel is always open beside a narrower view
+  layout: ["compact", "dock"].includes(params.get("layout")) ? params.get("layout") : "full",
+  side: params.get("panel") === "left" ? "left" : "right", // docked panel
   left: ["left", "both"].includes(params.get("panel")),
-  right: ["right", "both"].includes(params.get("panel")),
+  right: ["right", "both"].includes(params.get("panel")) || (params.get("layout") === "dock" && params.get("panel") !== "left"),
   target: null, // spell waiting for a character
+  restore: null,
+  cd: {},
+  hit: {},
   mobile: params.get("mobile") === "on",
   level: 2,
   category: 0,
@@ -102,6 +108,9 @@ const JOURNAL = [
 ];
 
 const stage = document.getElementById("stage");
+const ui = document.createElement("div");
+ui.id = "ui";
+stage.append(ui);
 const tips = new Map();
 let tipId = 0;
 
@@ -164,28 +173,23 @@ function spellTile(s, x, y, size, level) {
   const all = s.extra ? `${need} + ${s.extra[1]}` : need;
   const why = s.cls === "missing" ? "Nincs meg a hozzávaló!" : s.cls === "cooling" ? "Töltődik…" : s.tier ? "Még 3 elsütésre elég." : "Korlátlan, amíg van mana.";
   return tile(s.icon, x, y, size,
-    tip(s.name, [`${s.mana} mana · ${all}`, (s.info || []).filter((r) => ["Sebzés", "Hatás", "Célpont"].includes(r[0])).map((r) => r[1]).join(" · "), why], { icon: s.icon, kind: `${ROMAN[level]}. szintű varázslat${s.element ? ` · ${s.element}` : ""}`, stats: [["Mana", s.mana], ["Hozzávaló", all], ...(s.info || [])], text: s.text, actions: ["Kézbe", "Rögzít"] }),
-    s.cls, badges(s)).replace('class="tile', s.aimed ? `data-aim="${s.name}" class="tile` : 'class="tile');
+    tip(s.name, [`${s.mana} mana · ${all}`, (s.info || []).filter((r) => ["Sebzés", "Hatás", "Célpont"].includes(r[0])).map((r) => r[1]).join(" · "), why], { icon: s.icon, kind: `${ROMAN[level]}. szintű varázslat${s.element ? ` · ${s.element}` : ""}`, stats: [["Mana", s.mana], ["Hozzávaló", all], ...(s.info || [])], text: s.text, actions: ["Bezár"] }),
+    s.cls === "missing" ? "missing" : "", badges(s) + cooldown(s.name)).replace('class="tile', `data-spell="${s.name}" data-slot="book:${s.name}" class="tile`);
 }
 function spellPage() {
   let out = book() + heading(`${ROMAN[state.level]}. szintű varázslatok`);
   SPELLS[state.level].forEach((s, i) => { out += spellTile(s, 78 + (i % 3) * 95, 462 + Math.floor(i / 3) * 122, 84, state.level); });
-  if (!SPELLS[state.level].length) out += el("ink note", 90, 560, 250, 200, "<i>Ezek a lapok még üresek.<br>Ilyen szintű varázslatra még nem emlékszel.</i>");
+  if (!SPELLS[state.level].length) out += el("ink note", 90, 560, 250, 200, `<i>Nem emlékszem egy ${ROMAN[state.level]}. szintű varázslatra sem</i>`);
   return out + marks(ROMAN, state.level, "level");
 }
 function bagPage() {
   const cats = ["Mind", "Fegyver", "Páncél", "Fogyó", "Küldetés", "Tarisznya"];
   const pouch = state.category === 5;
-  let out = book() + heading(pouch ? `Tarisznya ${INGREDIENTS.length} / 24` : `Hátizsák ${ITEMS.length} / 24`);
+  let out = book() + heading(pouch ? `Tarisznya ${INGREDIENTS.length} / 24` : `Hátizsák ${bag.filter(Boolean).length} / 24`);
   for (let i = 0; i < 24; i++) {
     const x = 75 + (i % 4) * 71, y = 448 + Math.floor(i / 4) * 71;
-    out += el("slot", x, y, 68, 68);
-    if (pouch && INGREDIENTS[i]) out += ingredient(INGREDIENTS[i], x, y, 68);
-    else if (!pouch && ITEMS[i]) {
-      const [icon, name, cat, count, kind, stats, text] = ITEMS[i];
-      out += tile(icon, x + 4, y + 4, 60, tip(name, [kind, stats[0] ? `${stats[0][0]}: ${stats[0][1]}` : ""], { icon, kind, stats, text, actions: ["Használ", "Eldob", "Rögzít"] }),
-        state.category && state.category !== cat ? "dim" : "", count > 1 ? `<span class="count">${count}</span>` : "");
-    }
+    if (!pouch) out += slotBox(`bag:${i}`, x, y, 68, 68, "Üres hely", "slot bagcell");
+    else out += el("slot", x, y, 68, 68) + (INGREDIENTS[i] ? ingredient(INGREDIENTS[i], x, y, 68) : "");
   }
   return out + marks(cats, state.category, "category", true);
 }
@@ -231,7 +235,7 @@ function workshop() {
 
 const gear = (x, y, s = 56) => btn("gear", x, y, s, s, `<img src="${A("s3-10")}" alt="Beállítások">`, `data-open="settings" ${tip("Beállítások", [])}`);
 function leftColumn() {
-  const head = gear(4, 4) + el("plaque", 64, 6, 330, 54, state.mode === "workshop" ? "Műhely" : "Kazamata – 1. szint");
+  const head = gear(4, 4) + el("plaque", 64, 6, 330, 54, state.mode === "workshop" ? "Műhely" : placeName());
   const body = state.mode === "workshop" ? workshop()
     : mapPanel(6, 64, 388, 298, 52) + ({ spells: spellPage, journal: journalPage, bag: bagPage }[state.mode] || spellPage)();
   const buttons = MODE_BUTTONS.map((b, i) => modeButton(b, 4 + i * 99, 944, 96, 132, b[1] === state.mode)).join("");
@@ -242,13 +246,7 @@ function leftColumn() {
 const bars = (c) => [["HP", c.hp, "#c8261f"], ["MANA", c.mana, "#2f55e0"]];
 const shortSheet = (c) => tip(c.name, [c.role, `HP ${c.hp[0]}/${c.hp[1]} · Mana ${c.mana[0]}/${c.mana[1]}`, `Erő ${c.stats[0]} · Ügy. ${c.stats[1]} · Ész ${c.stats[2]} · Véd. ${c.stats[3]}`, ...c.status.map((s) => `${s[0]} ${s[1]}`), "<small>Kattintás: karakterlap</small>"]);
 const statusIcons = (c, x, y) => c.status.map(([sign, text], k) => `<div class="status" style="left:${x + k * 34}px;top:${y}px" ${tip("Állapot", [text])}>${sign}</div>`).join("");
-const portrait = (c, i, x, y, w, h) => `<img class="abs portrait clickable" src="${A(c.face)}" alt="${c.name}" style="${at(x, y, w, h)}" data-char="${i}" ${shortSheet(c)}>`;
-function handSlot(item, x, y, w, h, label, weapon) {
-  const info = weapon && weaponItem(item, weapon);
-  const lines = info ? [info[4], ...info[5].map(([k, v]) => `${k}: ${v}`), "Kattintás: használat"] : [item ? "Kattintás: használat" : "Üres"];
-  return el("slot", x, y, w, h, item ? `<img src="${A(item)}" alt="">` : "", tip(info ? weapon : label, lines));
-}
-
+const portrait = (c, i, x, y, w, h) => `<img class="abs portrait clickable${heroClass(i)}" src="${A(c.face)}" alt="${c.name}" style="${at(x, y, w, h)}" data-char="${i}" ${shortSheet(c)}>`;
 function cards(x0) {
   const m = state.mobile;
   return CREW.map((c, i) => {
@@ -260,9 +258,9 @@ function cards(x0) {
     bars(c).forEach(([label, [v, max], color], k) => {
       out += el("bar", tx, y + (m ? 62 : 84) + k * (m ? 62 : 46), tw, m ? 56 : 36, `${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b>`);
     });
-    const wide = c.hands.length === 1;
-    for (let h = 0; h < (wide ? 1 : 2); h++) out += handSlot(c.hands[h], x + 16 + h * 106, y + 194, wide ? 210 : 104, 136, wide ? "Kétkezes fegyver" : "Kéz", c.held?.[h]);
-    for (let q = 0; q < 2; q++) out += handSlot(c.quick[q], x + 230, y + 194 + q * 69, 54, 67, "Gyors slot");
+    const wide = !!c.hands[0]?.two;
+    for (let h = 0; h < (wide ? 1 : 2); h++) out += slotBox(`hand:${i}:${h}`, x + 16 + h * 106, y + 194, wide ? 210 : 104, 136, "Kéz", c.hp[0] ? "slot" : "slot off");
+    for (let q = 0; q < 2; q++) out += slotBox(`quick:${i}:${q}`, x + 230, y + 194 + q * 69, 54, 67, "Gyors slot", c.hp[0] ? "slot" : "slot off");
     return out;
   }).join("");
 }
@@ -270,18 +268,19 @@ function cards(x0) {
 function characterSheet(x) {
   const c = CREW[state.char];
   let out = el("panel opaque", x + 2, 2, 596, 1076);
-  CREW.forEach((m, i) => { out += `<img class="abs portrait clickable ${i === state.char ? "chosen" : ""}" src="${A(m.face)}" alt="${m.name}" data-char="${i}" style="${at(x + 24 + i * 84, 22, 74, 84)}">`; });
+  CREW.forEach((m, i) => { out += `<img class="abs portrait clickable ${i === state.char ? "chosen" : ""}${heroClass(i)}" src="${A(m.face)}" alt="${m.name}" data-char="${i}" style="${at(x + 24 + i * 84, 22, 74, 84)}">`; });
   out += btn("", x + 494, 28, 80, 72, "✕", `data-char="close" title="Bezárás"`);
-  out += `<img class="abs portrait" src="${A(c.face)}" alt="" style="${at(x + 24, 120, 220, 270)}">` + statusIcons(c, x + 30, 352);
+  out += `<img class="abs portrait${heroClass(state.char)}" src="${A(c.face)}" alt="" data-char="${state.char}" style="${at(x + 24, 120, 220, 270)}">` + statusIcons(c, x + 30, 352);
   out += el("title", x + 262, 122, 310, 44, c.name) + el("label left", x + 262, 168, 310, 26, c.role);
   bars(c).forEach(([label, [v, max], color], k) => { out += el("bar", x + 262, 204 + k * 52, 306, 46, `${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b>`); });
   out += el("stats", x + 262, 310, 310, 84, ["Erő", "Ügyesség", "Értelem", "Védelem"].map((s, i) => `<span>${s} <b>${c.stats[i]}</b></span>`).join(""));
   out += el("label", x + 20, 404, 560, 26, "Felszerelés");
   [["Fej", 40, 440], ["Nyak", 40, 540], ["Test", 150, 440], ["Öv", 150, 540], ["Gyűrű", 260, 440], ["Láb", 260, 540]].forEach(([name, dx, y]) => {
-    out += handSlot(c.gear[name], x + dx - 14, y, 96, 76, name) + el("tiny", x + dx - 14, y + 76, 96, 20, name);
+    out += slotBox(`gear:${state.char}:${name}`, x + dx - 14, y, 96, 76, name) + el("tiny", x + dx - 14, y + 76, 96, 20, name);
   });
-  out += handSlot(c.hands[0], x + 372, 440, 96, 116, "Jobb kéz", c.held?.[0]) + handSlot(c.hands[1], x + 474, 440, 96, 116, "Bal kéz", c.held?.[1]) + el("tiny", x + 372, 556, 198, 20, "Kezek");
-  out += handSlot(c.quick[0], x + 408, 578, 60, 60, "Gyors slot") + handSlot(c.quick[1], x + 474, 578, 60, 60, "Gyors slot");
+  out += slotBox(`hand:${state.char}:0`, x + 372, 440, 96, 116, "Jobb kéz") + slotBox(`hand:${state.char}:1`, x + 474, 440, 96, 116, "Bal kéz") + el("tiny", x + 372, 556, 198, 20, "Kezek");
+  out += slotBox(`quick:${state.char}:0`, x + 408, 578, 60, 60, "Gyors slot") + slotBox(`quick:${state.char}:1`, x + 474, 578, 60, 60, "Gyors slot");
+  out += btn("small", x + 368, 28, 118, 72, "Hátizsák", "data-openbag");
   out += el("label", x + 20, 652, 560, 26, "Hatások");
   out += el("text", x + 34, 684, 530, 100, c.status.length ? c.status.map((s) => `${s[0]} ${s[1]}`).join("<br>") : "Nincs aktív hatás.");
   out += el("label", x + 20, 794, 560, 26, "Leírás") + el("text", x + 34, 826, 530, 220, `<i>${c.bio}</i>`);
@@ -289,9 +288,9 @@ function characterSheet(x) {
 }
 
 // right panel closed: small floating portraits with thin bars
-function miniCrew(W) {
+function miniCrew(W, column = false) {
   return CREW.map((c, i) => {
-    const x = W - 276 + (i % 2) * 136, y = 10 + Math.floor(i / 2) * 184;
+    const x = column ? W - 164 : W - 276 + (i % 2) * 136, y = column ? 6 + i * 186 : 10 + Math.floor(i / 2) * 184;
     return portrait(c, i, x, y, 128, 150) + statusIcons(c, x + 4, y + 114) +
       bars(c).map(([, [v, max], color], k) => el("strip", x, y + 153 + k * 11, 128, 9, `<i style="width:${(v / max) * 100}%;background:${color}"></i>`)).join("");
   }).join("");
@@ -302,10 +301,11 @@ const ARROWS = ["s3-00", "s3-01", "s3-02", "s3-03", "s3-04", "s3-05"];
 const arrowGrid = (x, y, w, h, cls = "") => ARROWS.map((icon, i) =>
   btn(`arrow ${cls}`, x + (i % 3) * (w + 3), y + Math.floor(i / 3) * (h + 6), w, h, `<img src="${A(icon)}" alt="">`)).join("");
 const arrowPad = (x) => img("s4-03", x + 2, 704, 54, 370) + img("s4-03", x + 544, 704, 54, 370) + arrowGrid(x + 59, 736, 158, 154);
+const placeName = () => (state.place === "forest" ? "Erdő – északi rész" : "Kazamata – 1. szint");
 function contextBar(x, w) {
-  const list = [["Kinyit", "ajtó előtted", true], ["Átkutat", "láda"], ["Felvesz", "2 tárgy"], ["Pihenés", "mana vissza"], ["Leugrik", "a hídról"]];
+  const list = [["Kinyit", "ajtó előtted", "open", true], ["Átkutat", "környék", "search"], ["Felvesz", `${floor.length} tárgy`, "take"], ["Pihenés", "HP, mana", "rest"], ["Leugrik", "a hídról", "jump"]];
   const bw = Math.min(200, (w - 24) / list.length), start = x + (w - bw * list.length) / 2;
-  return list.map(([name, hint, on], i) => btn(on ? "on" : "", start + i * bw + 3, 890, bw - 6, 150, `<span>${name}<br><small>${hint}</small></span>`)).join("");
+  return list.map(([name, hint, action, on], i) => btn(on ? "context on" : "context", start + i * bw + 3, 890, bw - 6, 150, `<span>${name}<br><small>${hint}</small></span>`, `data-action="${action}"`)).join("");
 }
 
 /* ---------- overlays ---------- */
@@ -313,7 +313,7 @@ const shade = (x, w, h) => el("shade", x, 0, w, h, "", "data-close-overlay");
 const closer = (x, y) => btn("", x, y, 76, 68, "✕", "data-close-overlay");
 function bigMap(W) {
   return shade(0, W, 1080) + el("parch", 60, 30, W - 120, 1020) + mapSvg(180, 130, W - 360, 800) +
-    el("ink title", 100, 60, W - 200, 50, "Kazamata – 1. szint") +
+    el("ink title", 100, 60, W - 200, 50, placeName()) +
     el("ink legend", 100, 970, W - 200, 36, "▲ csapat &nbsp;·&nbsp; ▌ ajtó &nbsp;·&nbsp; ○ érdekes hely &nbsp;·&nbsp; halvány: még felfedezetlen") + closer(W - 170, 55);
 }
 function bigLog(x, w) {
@@ -333,7 +333,7 @@ function settings(W) {
       check("fullscreen", "Teljes képernyő", !!document.fullscreenElement, true) + check("mobile", "Mobil GUI (nagy feliratok)", state.mobile, true),
     slider("master", "Fő hangerő", 80) + slider("music", "Zene", 55) + slider("fx", "Effektek", 70) + slider("voice", "Beszéd", 90) + check("mute", "Némítás háttérben", true),
     check("arrows", "Iránygombok", state.arrows, true) + check("floatArrows", "Lebegő iránygombok csukott jobb panelnél", state.floatArrows, true) +
-      select("layout", "Panelek", [["full", "Mindig nyitva"], ["compact", "Becsukható (mobil)"]], state.layout, true) +
+      select("layout", "Panelek", [["full", "Mindig nyitva"], ["dock", "Egy panel mindig (mobil)"], ["compact", "Becsukható (mobil)"]], state.layout, true) +
       check("controls", "Mockup vezérlősáv elrejtése", document.getElementById("controls").hidden, true) +
       slider("speed", "Harc tempója", 50) + check("hints", "Tippek mutatása", true) + check("auto", "Automatikus tárgyfelvétel", false),
   ];
@@ -358,11 +358,12 @@ function sheet(viewX, viewW) {
 /* ---------- layout ---------- */
 function geometry(W) {
   if (state.layout === "compact") return { gutter: 0, viewX: 0, viewW: W };
+  if (state.layout === "dock") return { gutter: 0, viewX: state.side === "left" ? 400 : 0, viewW: W - 600 };
   const gutter = W - 1920 >= 240 ? 150 : 0; // corner dragons only when there is room to spare
   return { gutter, viewX: gutter + 400, viewW: W - 2 * gutter - 1000 };
 }
 // the view never resizes under a sliding panel; only its picture shifts toward the free area
-const view = (x, w, h, shift = 0) => el("view", x + 2, 2, w - 4, h - 4, `<img src="${A("view")}" alt="" style="transform:translateX(${shift}px)"><div class="viewframe"></div>`);
+const view = (x, w, h, shift = 0) => el("view", x + 2, 2, w - 4, h - 4, `<img src="${A("view")}" alt="" style="transform:translateX(${shift}px);object-position:50% ${pictureFit(w).top}px"><div class="viewframe"></div>`);
 const MODE_BUTTONS = [["s3-06", "spells", "Varázslatok"], ["s3-07", "journal", "Napló"], ["s3-08", "bag", "Hátizsák"], ["s3-09", "workshop", "Műhely"]];
 const modeButton = ([icon, mode, label], x, y, w, h, on) => btn(on ? "on" : "", x, y, w, h, `<img src="${A(icon)}" alt="${label}">`, `data-mode="${mode}" ${tip(label, [])}`);
 
@@ -374,21 +375,25 @@ function render() {
   const keep = state.sheet && tips.get(state.sheet)?.title;
   tips.clear();
   tipId = 0;
-  const compact = state.layout === "compact";
-  const L = compact && state.left ? 400 : 0, R = compact && state.right ? 600 : 0;
-  const freeX = compact ? L : viewX, freeW = compact ? W - L - R : viewW; // part of the view no panel covers
-  let html = view(viewX, viewW, 856, (L - R) / 2);
+  const sliding = state.layout !== "full", dock = state.layout === "dock";
+  // while dragging from the room the extra panel only covers the view, nothing moves
+  const held = drag?.restore || state;
+  const L = sliding && state.left ? 400 : 0, R = sliding && state.right ? 600 : 0;
+  const freeX = sliding ? Math.max(viewX, L) : viewX, freeW = sliding ? Math.min(viewX + viewW, W - R) - freeX : viewW; // part of the view no panel covers
+  const shift = state.layout === "compact" ? ((held.left ? 400 : 0) - (held.right ? 600 : 0)) / 2 : 0;
+  let html = view(viewX, viewW, 856, shift) + scene(viewX, viewW, shift);
   const column = () => `<div class="abs column" style="left:${gutter}px;top:0">${leftColumn()}</div>`;
 
-  if (compact) {
-    const float = !R && state.arrows && state.floatArrows;
-    html += logBox(freeX + 2, 858, freeW - 4 - (float ? 492 : 0), 220);
+  if (sliding) {
+    const float = !R && (!state.arrows || state.floatArrows);
+    const logX = dock ? viewX : L, logEnd = Math.min(dock ? viewX + viewW : W - R, float ? W - 492 : W);
+    html += logBox(logX + 2, 858, logEnd - logX - 4, 220);
     if (L) html += el("drawer", 0, 0, 400, 1080) + column();
     else html += mapPanel(10, 10, 300, 224, 22) + gear(320, 14, 70) + MODE_BUTTONS.map((b, i) => modeButton(b, 10, 250 + i * 126, 112, 122, false)).join("");
     if (R) html += el("drawer", W - 600, 0, 600, 1080) + cards(W - 600) + (state.arrows ? arrowPad(W - 600) : contextBar(W - 600, 600));
     else {
-      html += miniCrew(W);
-      if (float) html += el("backdrop", W - 492, 754, 492, 326) + arrowGrid(W - 486, 760, 158, 154, "float");
+      html += miniCrew(W, dock);
+      if (float) html += state.arrows ? el("backdrop", W - 492, 754, 492, 326) + arrowGrid(W - 486, 760, 158, 154, "float") : el("backdrop", W - 492, 874, 492, 206) + contextBar(W - 492, 492);
     }
   } else {
     const rightX = viewX + viewW;
@@ -397,13 +402,15 @@ function render() {
     else html += contextBar(viewX, viewW) + logBox(rightX + 2, 704, 596, 372);
     if (gutter) html += img("s4-02", 14, 90, 122, 600) + img("s4-02", W - 136, 90, 122, 600) + img("s4-00", 0, 850, 160, 230) + img("s4-01", W - 160, 850, 160, 230);
   }
-  if (state.target) html += btn("small aim", freeX + freeW / 2 - 230, 14, 460, 60, `Válassz célpontot: ${state.target} &nbsp;✕`, "data-unaim");
-  if (state.char !== null && (!compact || R)) html += characterSheet(compact ? W - 600 : viewX + viewW);
+  if (state.target) html += btn("small aim", freeX + freeW / 2 - 230, 44, 460, 60, `${state.target.revive ? "Kit élesszünk fel" : "Válassz célpontot"}: ${state.target.name} &nbsp;✕`, "data-unaim");
+  if (state.char !== null && (!sliding || R)) html += characterSheet(sliding ? W - 600 : viewX + viewW);
+  if (CREW.every((c) => !c.hp[0])) html += btn("on aim", freeX + freeW / 2 - 200, 400, 400, 90, "A csapat elesett – Újrakezdés", "data-restart");
   if (state.overlay === "map") html += bigMap(W);
   if (state.overlay === "log") html += bigLog(freeX, freeW);
   if (state.overlay === "settings") html += settings(W);
 
-  stage.innerHTML = html;
+  ui.innerHTML = html;
+  if (fx.parentNode !== stage) stage.append(fx); // re-appending would restart running effects
   stage.classList.toggle("mobile", state.mobile);
   stage.style.width = `${W}px`;
   const scale = Math.min(screen.clientWidth / W, screen.clientHeight / 1080);
@@ -412,7 +419,7 @@ function render() {
     const found = [...tips].find(([, t]) => t.title === keep && t.detail);
     state.sheet = found ? found[0] : null;
     if (found) found[1].x = 0;
-    stage.insertAdjacentHTML("beforeend", sheet(freeX, freeW));
+    ui.insertAdjacentHTML("beforeend", sheet(freeX, freeW));
   }
   const history = document.getElementById("history");
   if (history) history.scrollTop = history.scrollHeight;
@@ -430,25 +437,34 @@ function render() {
 function openLeft(mode) {
   const closing = state.left && state.mode === mode;
   state.mode = mode;
-  if (state.layout !== "compact") return;
-  state.left = !closing;
-  state.target = null;
-  if (state.left && mode !== "bag") { state.right = false; state.char = null; }
+  if (state.layout === "full") return;
+  if (state.target) endAim();
+  state.mode = mode;
+  if (closing) {
+    state.left = false;
+    if (state.layout === "dock") { state.right = true; state.side = "right"; }
+  } else if (mode === "bag" && state.right) {
+    state.left = true; // alongside the characters
+  } else {
+    state.left = true;
+    state.right = false;
+    state.char = null;
+    state.side = "left";
+  }
 }
 function openRight() {
-  if (state.layout !== "compact") return;
+  if (state.layout === "full") return;
   state.right = true;
-  if (state.mode !== "bag" && !state.target) state.left = false;
+  if (!(state.left && state.mode === "bag")) { state.left = false; state.side = "right"; }
+}
+function closeExtra() {
+  if (state.layout === "compact") { state.left = state.right = false; state.char = null; }
+  else if (state.left && state.right) { state[state.side === "right" ? "left" : "right"] = false; if (!state.right) state.char = null; }
 }
 function pickChar(c) {
   if (c === "close") { state.char = null; return; }
-  if (state.target) {
-    LOG.push(`&gt; Balzaali: ${state.target} → ${CREW[c].name}.`);
-    state.target = null;
-    state.right = false;
-    return;
-  }
-  const wasClosed = state.layout === "compact" && !state.right;
+  if (state.target) return aimAt(Number(c));
+  const wasClosed = state.layout !== "full" && !state.right;
   openRight();
   state.char = wasClosed && !(state.left && state.mode === "bag") ? null : Number(c);
 }
@@ -458,14 +474,15 @@ const inStage = (node) => {
   const s = stage.getBoundingClientRect(), r = node.getBoundingClientRect(), k = s.width / stage.offsetWidth;
   return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
 };
-const hideTip = () => stage.querySelector(".tip")?.remove();
+const hideTip = () => ui.querySelector(".tip")?.remove();
 
 stage.addEventListener("pointerover", (e) => {
   const node = e.target.closest("[data-tip]");
   hideTip();
   if (!node) return;
   const t = tips.get(Number(node.dataset.tip)), r = inStage(node);
-  stage.insertAdjacentHTML("beforeend", `<div class="tip"><b>${t.title}</b>${t.lines.filter(Boolean).join("<br>")}</div>`);
+  if (drag?.on) return;
+  ui.insertAdjacentHTML("beforeend", `<div class="tip"><b>${t.title}</b>${t.lines.filter(Boolean).join("<br>")}</div>`);
   const box = stage.querySelector(".tip");
   const x = r.x + r.w + 10 + box.offsetWidth > stage.offsetWidth ? r.x - box.offsetWidth - 10 : r.x + r.w + 10;
   box.style.left = `${x}px`;
@@ -475,31 +492,31 @@ stage.addEventListener("pointerover", (e) => {
 document.addEventListener("click", (e) => {
   const q = (sel) => e.target.closest(sel);
   const data = (key) => q(`[data-${key}]`)?.dataset[key];
-  if (q("[data-close]")) { state.sheet = null; stage.querySelector(".sheet")?.remove(); return; }
+  if (q("[data-close]") || q(".sheet .actions button")) { state.sheet = null; ui.querySelector(".sheet")?.remove(); return; }
   if (q("[data-close-overlay]")) state.overlay = null;
   else if (q("[data-open]")) { state.overlay = q("[data-open]").dataset.open; state.sheet = null; }
   else if (q("[data-tab]")) state.tab = Number(data("tab"));
   else if (q("[data-reset]")) state.dummy = {};
-  else if (q("[data-unaim]")) { state.target = null; state.right = false; }
-  else if (q("[data-aim]")) { state.target = data("aim"); state.char = null; state.sheet = null; if (state.layout === "compact") state.right = true; }
+  else if (q("[data-unaim]")) endAim();
+  else if (q("[data-openbag]")) { if (!(state.left && state.mode === "bag")) openLeft("bag"); state.sheet = null; }
   else if (q("[data-char]")) { pickChar(data("char")); state.sheet = null; }
   else if (q("[data-mode]")) { openLeft(data("mode")); state.sheet = null; state.entry = null; }
   else if (q("[data-level]")) state.level = Number(data("level"));
   else if (q("[data-category]")) state.category = Number(data("category"));
   else if (q("[data-journal]")) { state.journal = Number(data("journal")); state.entry = null; }
   else if (q("[data-entry]")) { const v = q("[data-entry]").dataset.entry; state.entry = v === "back" ? null : Number(v); }
-  else if (state.layout === "compact" && q(".view")) { state.left = state.right = false; state.char = state.sheet = state.target = null; }
+  else if (state.layout !== "full" && q(".view")) { if (state.target) endAim(); closeExtra(); state.sheet = null; }
   else if (q("#arrowsToggle")) state.arrows = !state.arrows;
   else if (q("#mobileToggle")) state.mobile = !state.mobile;
   else if (q("#openSettings")) state.overlay = "settings";
   else if (q("#hideControls")) document.getElementById("controls").hidden = true;
   else if (q("[data-tip]") && tips.get(Number(q("[data-tip]").dataset.tip))?.detail) {
     const node = q("[data-tip]"), id = Number(node.dataset.tip);
-    stage.querySelector(".sheet")?.remove();
+    ui.querySelector(".sheet")?.remove();
     hideTip();
     state.sheet = id;
     tips.get(id).x = inStage(node).x;
-    stage.insertAdjacentHTML("beforeend", sheet(Number(stage.dataset.viewX), Number(stage.dataset.viewW)));
+    ui.insertAdjacentHTML("beforeend", sheet(Number(stage.dataset.viewX), Number(stage.dataset.viewW)));
     return;
   } else return;
   render();
@@ -522,15 +539,16 @@ document.addEventListener("change", (e) => {
   }
   if (id === "controls") document.getElementById("controls").hidden = t.checked;
   else state[id] = t.type === "checkbox" ? t.checked : t.value;
+  if (id === "layout") { if (state.target) endAim(); state.side = "right"; state.left = false; state.right = state.layout === "dock"; }
   render();
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (state.overlay) state.overlay = null;
     else if (state.sheet) state.sheet = null;
-    else if (state.target) state.target = null;
+    else if (state.target) endAim();
     else if (state.char !== null) state.char = null;
-    else state.left = state.right = false;
+    else closeExtra();
     render();
   }
   if (e.key.toLowerCase() === "h") { const c = document.getElementById("controls"); c.hidden = !c.hidden; render(); }
@@ -538,10 +556,3 @@ addEventListener("keydown", (e) => {
 addEventListener("resize", render);
 document.addEventListener("fullscreenchange", render);
 if (params.get("controls") === "off") document.getElementById("controls").hidden = true;
-function start() {
-  state.sheet = null;
-  render();
-  if (params.has("sheet")) stage.querySelector(".tile[data-tip]")?.click();
-}
-start();
-addEventListener("load", start);

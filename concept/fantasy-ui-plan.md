@@ -278,6 +278,22 @@ Második kör (a mockupban elkészült):
     portréra kattintás.
   - A 3D nézetre kattintás (vagy Esc) mindent becsuk.
 
+Harmadik kör (`play.js`, csak látvány és próba):
+- „Egy panel mindig” mobil nézet (`?layout=dock`): alapból a jobb panel van
+  nyitva, a játéktér a nagyobb panel szélességével keskenyebb, és oldalt vált.
+  Bal oldal nyitva: a kis portrék a jobb szélső sávban.
+- Tárgy felvétele a szobából: húzás közben mindkét panel nyitva, a játéktér nem
+  mozdul. Drag and drop: hátizsák, kezek, quickslot, testfelszerelés, padló.
+- Karakterlapról „Hátizsák” gomb nyitja mellé az inventoryt.
+- Támadás kézslotra kattintva, varázslás a varázslatra kattintva (adatlap: jobb
+  klikk / hosszú nyomás). Az ogrére kattintva ő támad. Elesett társ: Holtak
+  támasztása. „Újrakezdés” a vezérlősávban. A számok nem játékszabályok.
+
+Környezeti műveletek (iránygombok nélkül; ez az alap): Kinyit (elsötétedés,
+töltőképernyő, kattintásra Erdő – északi rész, újra vissza), Átkutat, Felvesz
+(a tárgyak berepülnek a hátizsákba), Pihenés (HP/mana max), Leugrik
+(elszürkülés, „MEGHALTÁL”, kattintásra újrakezdés). Erdei 3D nézet nincs.
+
 Tooltip-értékek: a Drive „Táblázatok.xlsx” (Fegyverek, Varázslatok lapok).
 A mockupban: Rövidkard, Rövid íj, Tőr, Alabárd, Mágikus lövedék, Páncélvarázs,
 Tüzes érintés, Félelem varázs; a többi helykitöltő. A mana ára nincs a
