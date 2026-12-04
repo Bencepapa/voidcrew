@@ -104,6 +104,9 @@ export interface ViewportSettings extends PostProcessSettings {
   sunDustSize: number;
   sunDustOpacity: number;
   sunBeamSwirl: number;
+  glowStrength: number;
+  glowThreshold: number;
+  godRays: number;
   bevelFraction: number;
   bevelAngleDeg: number;
   displacementScale: number;
@@ -217,6 +220,9 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   sunDustSize: 1,
   sunDustOpacity: 1,
   sunBeamSwirl: 0.4,
+  glowStrength: 0,
+  glowThreshold: 1,
+  godRays: 0,
   ...defaultPostSettings(),
   // (the dark fantasy look the browser kept, see render/postSettingsStore.ts)
   ...loadPostSaved(),
