@@ -1353,6 +1353,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                   <select className={selectClass} value={String(tune.roomReflection ?? "auto")} onChange={e=>changeTune("roomReflection", e.target.value === "auto" ? undefined : e.target.value === "true")}>
                     <option value="auto">{display("Auto")}</option><option value="true">{display("On")}</option><option value="false">{display("Off")}</option>
                   </select></label>}
+                {sample === "material" && [catalog[id]?.kind].flat().some(kind => kind === "wall" || kind === "window" || kind === "ceiling") && <label className="my-1 flex items-center gap-2 text-sm" title={t("assetManager.skyBehindHint")}>
+                  <input type="checkbox" checked={tune.skyBehind === true} onChange={e=>changeTune("skyBehind", e.target.checked || undefined)}/>{t("assetManager.skyBehind")}</label>}
                 {sample === "material" && entry && [catalog[id]?.kind].flat().includes("floor") && <FootstepTextureField world={entry.world}
                   value={tune.footstepSound} onChange={id => changeTune("footstepSound", id)} />}
                 <div className="mt-2 flex flex-wrap items-center gap-2">{tuneRepoButtons && <button className={button+" !py-1"} onClick={dev ? saveTune : downloadTune}>{t(dev ? "assetManager.save" : "assetManager.download")}</button>}{tuneRepoButtons && !dev && <button className={button+" !py-1"} onClick={copyTune}>{t("assetManager.copy")}</button>}<button className={button+" !py-1"} onClick={()=>{if(tuneEditable)void editor.setTuning(undefined);else setTextureTuning(tuneId,undefined);setTuneStamp(n=>n+1);setSaveNote("");setCopyNote("");}}>{t("assetManager.reset")}</button></div>

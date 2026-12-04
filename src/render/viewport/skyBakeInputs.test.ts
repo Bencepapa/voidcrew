@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { cleanRenderLook, pickRender } from "../../game/renderLook";
-import { SKY_CEILING, SKY_FACE } from "../bakeOcclusion";
-import { skyLightOf, skySurfaceMask, type SkyBakeMap } from "./skyBakeInputs";
+import { createSkyRayTest, SKY_CEILING, SKY_FACE, type SkyOpening } from "../bakeOcclusion";
+import { skyLightOf, skyOpenings, skySurfaceMask, type SkyBakeMap } from "./skyBakeInputs";
 
 const map: SkyBakeMap = {
   width: 3, height: 1, cells: [["floor", "floor", "wall"]],
@@ -21,3 +21,20 @@ assert.deepEqual(skyLightOf(settings, true), {
 assert.equal(skyLightOf({ ...settings, skyDomeIntensity: 0 }, false), undefined);
 assert.equal(skyLightOf({ ...settings, skyLightIntensity: 1, skyDomeIntensity: 0 }, false)?.intensity, 3);
 assert.deepEqual(cleanRenderLook(pickRender({ ...settings, skyDomeIntensity: 0 }, settings)), { skyDomeIntensity: 0 });
+
+// one storey of a two-storey face painted: only that part opens (or, on a sky side, closes)
+{
+  const tall: SkyBakeMap = {
+    width: 1, height: 1, cells: [["floor"]], floorHeights: [[0]], ceilingHeights: [[2]],
+    faceLevels: [{ x: 0, y: 0, face: "N", level: 1, texture: "sky" }],
+    faceLevelTextureAt: (_x, _y, side, level) => side === "N" && level === 1 ? "sky" : undefined,
+  };
+  assert.deepEqual(skyOpenings(tall, () => false), [[3, 1, 2]]);
+  assert.deepEqual(skySurfaceMask(tall, () => false), Uint8Array.of(0));
+  const shut = { ...tall, faceLevelTextureAt: (_x: number, _y: number, side: string, level: number) => side === "N" && level === 1 ? "stone" : undefined };
+  assert.deepEqual(skyOpenings(shut, () => true), [[3, 0, 1]]);
+  const trace = (openings: SkyOpening[]) => createSkyRayTest(
+    { ...tall, floorHeights: [[0]], ceilingHeights: [[2]], skySurfaces: Uint8Array.of(0), skyOpenings: openings } as never, { width: 1, cells: [] });
+  assert.equal(trace(skyOpenings(tall, () => false))(0, 1.2, 0, [0, 0.5, -1]), true);
+  assert.equal(trace([])(0, 1.2, 0, [0, 0.5, -1]), false);
+}

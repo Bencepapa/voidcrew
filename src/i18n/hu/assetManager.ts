@@ -114,6 +114,8 @@ export const assetManagerHu = {
   "assetManager.reliefDepth": "Domborzat mélysége",
   "assetManager.roughness": "Érdesség",
   "assetManager.metalness": "Fémesség",
+  "assetManager.skyBehind": "Égbolt a lyukak mögött",
+  "assetManager.skyBehindHint": "A fal-, ablak- vagy mennyezettextúra átlátszó részein az égbolt látszik. Mentés után a pálya újraépül.",
   "assetManager.roomReflection": "Szobatükröződés",
   "assetManager.roomReflectionPreview": "Szobatükröződés az előnézetben",
   "assetManager.roomReflectionPreviewHint": "A textúrázott 3×3 és 5×5 előnézeti szobában érhető el.",

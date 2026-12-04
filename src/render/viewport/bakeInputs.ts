@@ -3,7 +3,7 @@ import type { PropType } from "../../game/props";
 import type { GameMap } from "../../game/types";
 import { bakeCacheKey } from "../lightBakeCache";
 import type { ViewportSettings } from "./settings";
-import { skyLightOf, skySurfaceMask, type SkyBakeMap, type SkyBakeSettings, type SkyWall } from "./skyBakeInputs";
+import { skyLightOf, skyOpenings, skySurfaceMask, type SkyBakeMap, type SkyBakeSettings, type SkyWall } from "./skyBakeInputs";
 
 const LIGHT_BAKE_VERSION = 1;
 
@@ -30,6 +30,7 @@ export function bakeInputs(
 ) {
   const sky = skyLightOf(settings, quick || preview);
   const skySurfaces = sky && skySurfaceMask(m, isSkyWall);
+  const openings = skySurfaces ? skyOpenings(m, isSkyWall) : undefined;
   const options = {
     // (a rough bake while the quick preview of an edit shows - see applyStructure - or the first, quick one after an
     // edit, see bakeLatest)
@@ -48,7 +49,7 @@ export function bakeInputs(
     .filter(({ prop }) => isSharedPropId(prop) && propTypes[prop])
     .map(({ prop }) => [prop, propTypes[prop]]));
   const cacheKey = bakeCacheKey({
-    width: m.width, height: m.height, cells: m.cells, floorHeights: m.floorHeights, ceilingHeights: m.ceilingHeights, skySurfaces,
+    width: m.width, height: m.height, cells: m.cells, floorHeights: m.floorHeights, ceilingHeights: m.ceilingHeights, skySurfaces, skyOpenings: openings,
     props: m.props, bridges: m.bridges, sharedPropTypes, lights, wallHeight, options, ambientDensity, reflectionDensity,
   });
   return {
@@ -58,6 +59,7 @@ export function bakeInputs(
       lights,
       sharedPropTypes,
       skySurfaces,
+      skyOpenings: openings,
       cacheKey: `${LIGHT_BAKE_VERSION}:${cacheKey}`
   };
 }

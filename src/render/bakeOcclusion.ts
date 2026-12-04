@@ -6,6 +6,8 @@ import type { SkyDirection } from "./skySampling";
 export type LightBakeMap = Pick<GameMap, "width" | "height" | "cells" | "floorHeights" | "ceilingHeights" | "props" | "bridges"> & {
   sharedPropTypes?: Record<string, PropType>;
   skySurfaces?: Uint8Array;
+  // parts of single faces that are open to the sky: [cell * 4 + side, bottom, top] (see skyOpenings)
+  skyOpenings?: SkyOpening[];
 };
 
 const MARCH_STEP = 0.12;
@@ -15,6 +17,7 @@ const MARCH_STEP = 0.12;
 export const SKY_CEILING = 1;
 export const SKY_FACE = { E: 2, W: 4, S: 8, N: 16 } satisfies Record<Direction, number>;
 const SIDES = ["E", "W", "S", "N"] as const;
+export type SkyOpening = [face: number, bottom: number, top: number];
 const RAY_EPSILON = 1e-6;
 
 // What else casts shadows in the bake: the props (but plants - they're
@@ -108,10 +111,14 @@ export function createSkyRayTest(map: LightBakeMap, occluders: Occluders) {
     for (const box of boxes ?? []) top = Math.max(top, box.skyMaxY ?? box.maxY);
   }
 
+  const open = new Map<number, SkyOpening[]>();
+  for (const opening of map.skyOpenings ?? []) open.set(opening[0], [...(open.get(opening[0]) ?? []), opening]);
+
   const inMap = (x: number, z: number) => x >= 0 && x < width && z >= 0 && z < height;
   const hitsFace = (x: number, z: number, side: number, y: number) =>
     inMap(x, z) && spans[(z * width + x) * 4 + side]?.some(({ bottom, top }) =>
-      y > bottom + RAY_EPSILON && y < top - RAY_EPSILON);
+      y > bottom + RAY_EPSILON && y < top - RAY_EPSILON)
+      && !open.get((z * width + x) * 4 + side)?.some(([, bottom, top]) => y >= bottom && y <= top);
 
   return (px: number, py: number, pz: number, [dx, dy, dz]: SkyDirection): boolean => {
     let cx = Math.round(px);

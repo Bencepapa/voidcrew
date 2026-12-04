@@ -63,10 +63,10 @@ export function createBakeRuntime({
   const bake = (m: GameMap, quick = false): Promise<void> => {
     cancelBake?.();
     const bakeFrom = performance.now();
-    const { options, ambientDensity, reflectionDensity, lights, sharedPropTypes, skySurfaces, cacheKey } = inputsFor(m, quick);
+    const { options, ambientDensity, reflectionDensity, lights, sharedPropTypes, skySurfaces, skyOpenings, cacheKey } = inputsFor(m, quick);
     const finishTiming = timeEditorBake(quick ? "quick-bake" : "full-bake", options.perCell);
     const { width, height, cells, floorHeights, ceilingHeights, props, bridges } = m;
-    const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces };
+    const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces, skyOpenings };
     const request: LightBakeRequest = { map: bakeMap, lights, wallHeight, options, ambientDensity, reflectionDensity };
     const applyBake = ({ data, ambient, reflection, timing }: LightBakeResult) => {
       bakeCache.set(cacheKey, { data, ambient, reflection });
