@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 23,
+    date: "2026-12-04",
+    items: [
+      { title: "NPC-méret csúszkával", text: "A feltöltött és a beépített NPC-k mérete az Asset Manager tulajdonságpaneljén és az NPC-szerkesztőben is csúszkával állítható; a beépítetteknél a szemmagasság és a legalacsonyabb átjárható nyílás is követi." },
+    ],
+  },
+  {
     version: 22,
     date: "2026-12-04",
     items: [

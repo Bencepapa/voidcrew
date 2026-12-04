@@ -8,6 +8,7 @@ import { ACTOR_TYPES } from "../game/actors";
 import { t } from "../i18n";
 import { actorSheetFiles } from "../render/actorSheetFiles";
 import { ActorAlignment } from "./ActorAlignment";
+import { NpcSizeField } from "./NpcSizeField";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
 import { importActorSheet } from "./sharedActors";
@@ -99,12 +100,12 @@ export function BuiltinActorFields({ id }: { id: string }) {
       <div className="flex flex-wrap gap-3">
         <label>{t("assetManager.nameLabel")} <input className={field} value={appearance.name} maxLength={100}
           onChange={event => change({ name: event.target.value })}/></label>
-        {(["height", "cellAspect"] as const).map(key => <label key={key}>
-          {t(key === "height" ? "assetManager.npcSheet.height" : "assetManager.builtin.cellAspect")}{" "}
-          <input className={field + " w-24"} type="number" step="any" min={0.001} value={appearance[key]} onChange={event => {
-            if (event.target.valueAsNumber > 0) change({ [key]: event.target.valueAsNumber });
+        <label>{t("assetManager.builtin.cellAspect")}{" "}
+          <input className={field + " w-24"} type="number" step="any" min={0.001} value={appearance.cellAspect} onChange={event => {
+            if (event.target.valueAsNumber > 0) change({ cellAspect: event.target.valueAsNumber });
           }}/>
-        </label>)}
+        </label>
+        <NpcSizeField value={appearance.height} onChange={height => change({ height })}/>
         {(["cols", "rows"] as const).map(key => <label key={key}>
           {t(key === "cols" ? "assetManager.npcSheet.columns" : "assetManager.npcSheet.rows")}{" "}
           <select className={field} value={layout[key]} onChange={event => changeGrid(

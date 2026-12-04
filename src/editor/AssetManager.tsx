@@ -24,6 +24,7 @@ import { ActorThumb, Thumb } from "./Thumb";
 import { actorTypeOffsets } from "../render/actorOffsets";
 import { ActorEditor } from "./ActorEditor";
 import { NpcAssetEditor } from "./NpcAssetEditor";
+import { NpcSizePanel } from "./NpcSizePanel";
 import { createActorDraft, discardActorDraft, loadActorDrafts, loadSharedActors, reviseActor, useActorDrafts, useSharedActorVersion, type ActorDraft } from "./sharedActors";
 import { TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
 import { baseMaps, channels, type Channel, type MaterialMaps } from "./materialMaps";
@@ -923,7 +924,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       const actor=ACTOR_TYPES[id];
       const mat=assetMaterial(primary,{alphaTest:.5,side:THREE.DoubleSide});
       // (the size as the game has it now, with the size factor)
-      const height=actorHeight(id);
+      const height=entry.actorDraft?.worldHeight ?? actorHeight(id);
       const sprite=new THREE.Mesh(keep(new THREE.PlaneGeometry(height*actor.cellAspect,height)),mat);
       sprite.position.y=height/2; object.add(sprite);
       animate=time=>{
@@ -1162,7 +1163,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       roomReflection.dispose();
       resources.forEach(r=>r.dispose());
     };
-  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion]);
+  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion,entry?.actorDraft?.worldHeight]);
   const newInfo: { disabled: boolean; title: string; run?: () => Promise<void> } =
     sample === "material" ? { disabled: false, title: t("assetManager.newTexture"), run: createTexture }
       : sample === "still" ? { disabled: false, title: t("assetManager.newStill"), run: createStill }
@@ -1340,8 +1341,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 </label>
               </div>
             </details>}
-            {sample==="actor" && entry && (isBuiltinActor(id) ? <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>
-              : isSharedActorId(id) && <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-400">{t("assetManager.npcSize.shared")}</p>)}
+            {sample==="actor" && entry && <>
+              {isBuiltinActor(id) && <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>}
+              {(isBuiltinActor(id) || isSharedActorId(id)) && <NpcSizePanel key={"size:" + id} id={id} world={entry.world}
+                builtin={isBuiltinActor(id)} draft={entry.actorDraft} onError={setError}/>}
+            </>}
             <details {...toned("purple")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
               {tune && !restoringTexture ? <>
                 <p className="my-1 text-xs text-neutral-400">{t("assetManager.tuningHint")}</p>
