@@ -14,6 +14,7 @@ import { createProbeDebug } from "./probeDebug";
 import { bakeCache } from "./sceneCache";
 import type { ViewportSettings } from "./settings";
 import type { SkyWall } from "./skyBakeInputs";
+import { skyHolesOf } from "./skyHoleInputs";
 import { wallVariantRoll } from "./walls";
 
 function skyWallOf(map: GameMap, settings: ViewportSettings): SkyWall {
@@ -59,14 +60,16 @@ export function createBakeRuntime({
   let cancelBake: (() => void) | undefined;
   const previewingStructure = () => getLiveMap().structureKey !== map.structureKey;
   const inputsFor = (m: GameMap, quick: boolean) =>
-    bakeInputs(m, quick, previewingStructure(), settingsRef.current, getMapLights(), wallHeight, PROP_TYPES, isSharedPropId, skyWallOf(m, settingsRef.current));
+    bakeInputs(m, quick, previewingStructure(), settingsRef.current, getMapLights(), wallHeight, PROP_TYPES, isSharedPropId, skyWallOf(m, settingsRef.current),
+      // (a texture read late: bake again with it)
+      skyHolesOf(m, settingsRef.current, () => { if (!isDisposed()) rebakeRef.current?.(); }));
   const bake = (m: GameMap, quick = false): Promise<void> => {
     cancelBake?.();
     const bakeFrom = performance.now();
-    const { options, ambientDensity, reflectionDensity, lights, sharedPropTypes, skySurfaces, skyOpenings, cacheKey } = inputsFor(m, quick);
+    const { options, ambientDensity, reflectionDensity, lights, sharedPropTypes, skySurfaces, skyOpenings, skyHoles, cacheKey } = inputsFor(m, quick);
     const finishTiming = timeEditorBake(quick ? "quick-bake" : "full-bake", options.perCell);
     const { width, height, cells, floorHeights, ceilingHeights, props, bridges } = m;
-    const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces, skyOpenings };
+    const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces, skyOpenings, skyHoles };
     const request: LightBakeRequest = { map: bakeMap, lights, wallHeight, options, ambientDensity, reflectionDensity };
     const applyBake = ({ data, ambient, reflection, timing }: LightBakeResult) => {
       bakeCache.set(cacheKey, { data, ambient, reflection });

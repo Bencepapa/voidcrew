@@ -1,3 +1,4 @@
+import { createHoleTest, type SkyHoles } from "./skyHoles";
 import { cellAt, ceilingHeight, floorHeight, wallFaceSpans } from "../game/mapGeometry";
 import type { PropType } from "../game/props";
 import type { Direction, GameMap } from "../game/types";
@@ -8,6 +9,8 @@ export type LightBakeMap = Pick<GameMap, "width" | "height" | "cells" | "floorHe
   skySurfaces?: Uint8Array;
   // parts of single faces that are open to the sky: [cell * 4 + side, bottom, top] (see skyOpenings)
   skyOpenings?: SkyOpening[];
+  // textures with the sky behind their holes: rays pass through them there (see skyHoles.ts)
+  skyHoles?: SkyHoles;
 };
 
 const MARCH_STEP = 0.12;
@@ -115,8 +118,9 @@ export function createSkyRayTest(map: LightBakeMap, occluders: Occluders) {
   for (const opening of map.skyOpenings ?? []) open.set(opening[0], [...(open.get(opening[0]) ?? []), opening]);
 
   const inMap = (x: number, z: number) => x >= 0 && x < width && z >= 0 && z < height;
-  const hitsFace = (x: number, z: number, side: number, y: number) =>
-    inMap(x, z) && spans[(z * width + x) * 4 + side]?.some(({ bottom, top }) =>
+  const holes = createHoleTest(map.skyHoles, width);
+  const hitsFace = (x: number, z: number, side: number, y: number, atX: number, atZ: number) =>
+    inMap(x, z) && !holes.face((z * width + x) * 4 + side, atX, y, atZ) && spans[(z * width + x) * 4 + side]?.some(({ bottom, top }) =>
       y > bottom + RAY_EPSILON && y < top - RAY_EPSILON)
       && !open.get((z * width + x) * 4 + side)?.some(([, bottom, top]) => y >= bottom && y <= top);
 
@@ -141,7 +145,10 @@ export function createSkyRayTest(map: LightBakeMap, occluders: Occluders) {
       if (cellAt(map, cx, cz) !== "wall") {
         if (y0 < floorHeight(map, cx, cz) - RAY_EPSILON) return false;
         const ceiling = ceilingHeight(map, cx, cz);
-        if (!((skySurfaces?.[cell] ?? 0) & SKY_CEILING) && y0 <= ceiling && y1 >= ceiling) return false;
+        if (!((skySurfaces?.[cell] ?? 0) & SKY_CEILING) && y0 <= ceiling && y1 >= ceiling) {
+          const t = dy ? (ceiling - py) / dy : enter;
+          if (!holes.ceiling(cell, px + dx * t, pz + dz * t)) return false;
+        }
       }
       const boxes = occluders.cells[cell];
       if (boxes?.some((box) => intersectsBox(box, px, py, pz, dx, dy, dz, enter, exit))) return false;
@@ -150,8 +157,9 @@ export function createSkyRayTest(map: LightBakeMap, occluders: Occluders) {
       // The two cells can each contribute a different face at this edge.
       const crossX = nextX === exit;
       const crossZ = nextZ === exit;
-      if (crossX && (hitsFace(cx, cz, sideX, y1) || hitsFace(cx + stepX, cz, sideX ^ 1, y1))) return false;
-      if (crossZ && (hitsFace(cx, cz, sideZ, y1) || hitsFace(cx, cz + stepZ, sideZ ^ 1, y1))) return false;
+      const atX = px + dx * exit, atZ = pz + dz * exit;
+      if (crossX && (hitsFace(cx, cz, sideX, y1, atX, atZ) || hitsFace(cx + stepX, cz, sideX ^ 1, y1, atX, atZ))) return false;
+      if (crossZ && (hitsFace(cx, cz, sideZ, y1, atX, atZ) || hitsFace(cx, cz + stepZ, sideZ ^ 1, y1, atX, atZ))) return false;
       if (crossX) {
         cx += stepX;
         nextX += strideX;

@@ -101,7 +101,7 @@ export function bakeLightGrid(
   if (!Number.isFinite(lo)) [lo, hi] = [0, 1];
   const { sky, bounce = 0 } = options;
   const hasSky = !!sky && (sky.intensity > 0 || sky.domeIntensity > 0) &&
-    !!map.skySurfaces?.some((mask) => mask & SKY_CEILING);
+    (!!map.skySurfaces?.some((mask) => mask & SKY_CEILING) || !!map.skyHoles || !!map.skyOpenings?.length);
   const occluders = occludersOf(map, hasSky);
   let roofTop = hi;
   if (hasSky) {
