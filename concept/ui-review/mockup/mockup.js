@@ -4,33 +4,75 @@ const params = new URLSearchParams(location.search);
 const state = {
   mode: params.get("mode") || "spells",
   arrows: params.get("arrows") !== "off",
+  floatArrows: true,
   ratio: params.get("ratio") || "auto",
+  layout: params.get("layout") === "compact" ? "compact" : "full", // compact: panels slide over the fixed view
+  left: ["left", "both"].includes(params.get("panel")),
+  right: ["right", "both"].includes(params.get("panel")),
+  target: null, // spell waiting for a character
+  mobile: params.get("mobile") === "on",
   level: 2,
   category: 0,
+  journal: 0,
+  entry: null,
+  overlay: params.get("open") || null, // map | log | settings
+  tab: 0,
+  char: params.has("char") ? Number(params.get("char")) : null,
   sheet: null,
+  dummy: {},
 };
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 const MARKS = ["s5-00", "s5-01", "s5-03", "s5-05", "s5-07", "s5-09"];
+const RARITY = ["", "közönséges", "nem gyakori", "ritka"];
+const POUCH = ["", "s10-10", "s10-11", "s10-12"];
+// [icon, name, mana, component tier 0-3, text, state, extra ingredient]
+const sp = (icon, name, mana, tier, text, cls = "", extra = null) => ({ icon, name, mana, tier, text, cls, extra });
+// element, range, target, damage, duration, save and effect come from the "Táblázatok" sheet (Varázslatok)
+const rules = (element, range, target, damage, duration, save, effect) => ({ element, info: [["Hatótáv", range], ["Célpont", target], ["Sebzés", damage], ["Hatás", effect], ["Időtartam", duration], ["Mentődobás", save]].filter((r) => r[1]) });
+const MISSILE = { ...sp("s9-00", "Mágikus lövedék", 10, 0, "Tiszta energia, mindig talál."), ...rules("Energia", "távolsági", "1 ellenfél", "1–4 + szint", "azonnali", "nincs") };
+const SHIELD = { ...sp("s9-05", "Páncélvarázs", 12, 1, "Egy társ köré védőburkot von.", "", [null, "1 arany"]), aimed: true, ...rules("Energia", "közeli", "1 szövetséges", "", "5 kör", "nincs", "+3 Védelem") };
+const TOUCH = { ...sp("s9-02", "Tüzes érintés", 8, 1, "Az izzó tenyér felgyújthatja az ellenfelet.", "", ["s10-06", "Szén"]), ...rules("Tűz", "közeli", "1 ellenfél", "2–8", "azonnali", "felező", "80% Égés") };
+const FEAR = { ...sp("s9-12", "Félelem varázs", 12, 1, "Az ellenfél megrémül."), ...rules("Illúzió", "távolsági", "1 ellenfél", "", "3 kör", "van") };
+const ICE = sp("s9-03", "Jégszilánkok", 14, 1, "Lassítja az ellenfelet.");
+const HEAL = { ...sp("s9-06", "Gyógyítás", 14, 1, "Egy társ életerejét tölti vissza."), aimed: true };
+const BOLT = sp("s9-01", "Villámcsapás", 20, 2, "Egy ellenfelet sújt, és elkábítja.");
+const FIRE = sp("s9-02", "Tűzgolyó", 24, 2, "Robbanás: a szomszédos ellenfelek is sérülnek.", "cooling", ["s10-06", "Szén"]);
 const SPELLS = [
-  ["s9-00", "Mágikus lövedék", 10, 0, "Tiszta energia, mindig talál.", ""],
-  ["s9-01", "Villámcsapás", 18, 2, "Egy ellenfelet sújt, és elkábítja.", ""],
-  ["s9-02", "Tűzgolyó", 24, 2, "Robbanás: a célpont melletti ellenfelek is sérülnek.", "cooling"],
-  ["s9-03", "Jégszilánkok", 16, 2, "Lassítja az ellenfelet.", ""],
-  ["s9-04", "Forgószél", 20, 2, "Hátralöki az ellenfeleket.", ""],
-  ["s9-05", "Pajzs", 12, 2, "A csapat egy ideig kevesebb sebzést kap.", ""],
-  ["s9-06", "Gyógyítás", 14, 2, "Egy társ életerejét tölti vissza.", ""],
-  ["s9-14", "Illúzió", 15, 2, "Megtéveszti az őrt. Szemgolyó is kell hozzá.", "missing"],
-  ["s9-11", "Pentagramma", 30, 2, "Idézőkör. Ritka rituálé.", "missing"],
+  [MISSILE, SHIELD, TOUCH, sp("s9-13", "Fény", 6, 1, "Fénygömb világítja be a folyosót.")],
+  [ICE, HEAL, FEAR],
+  [BOLT, FIRE, sp("s9-04", "Forgószél", 20, 2, "Hátralöki az ellenfeleket.")],
+  [
+    sp("s9-07", "Szellemidézés", 26, 2, "Egy kóbor szellem harcol melletted."),
+    sp("s9-08", "Holtak támasztása", 30, 2, "Csontváz harcost emel a földből."),
+    sp("s9-09", "Életszívás", 22, 2, "A sebzés egy részét visszakapod."),
+    sp("s9-10", "Méregfelhő", 24, 2, "Mérgező köd egy mezőn."),
+    sp("s9-14", "Illúzió", 18, 2, "Megtéveszti az őrt.", "missing", ["s10-07", "Szemgolyó"]),
+    sp("s9-11", "Rituális kör", 40, 3, "Ritka rituálé.", "missing"),
+  ],
+  [],
+  [],
 ];
+// weapon rows of the same sheet (Fegyverek): weight, size, damage, damage type, hands, ability, minimum, effect
+const WEAPONS = {
+  "Rövidkard": [5, "Közepes", "1–6", "vágó", "Egykezes", "Erő", 8],
+  "Rövid íj": [5, "Közepes", "1–5", "szúró", "Kétkezes", "Ügyesség", 10],
+  "Tőr": [3, "Kicsi", "1–4", "vágó", "Egykezes", "Ügyesség", 6, "15% Vérzés"],
+  "Alabárd": [11, "Nagy", "2–12", "vágó", "Kétkezes", "Erő", 15],
+};
+function weaponItem(icon, name) {
+  const [weight, size, damage, type, hands, ability, min, effect] = WEAPONS[name];
+  const stats = [["Sebzés", `${damage} ${type}`], ["Súly / méret", `${weight} · ${size.toLowerCase()}`], ["Követelmény", `${ability} ${min}`], ...(effect ? [["Hatás", effect]] : [])];
+  return [icon, name, 1, 1, `Fegyver · ${hands.toLowerCase()}`, stats, ""];
+}
 // icon, name, category (1 weapon, 2 armour, 3 consumable, 4 quest), count, type line, stats, text
 const ITEMS = [
-  ["s7-00", "Rövid kard", 1, 1, "Fegyver · egykezes", [["Sebzés", "6–9 (+2)"], ["Töltődés", "1,4 mp"], ["Érték", "25 arany"]], "Kopott, de éles penge."],
-  ["s7-03", "Vadászíj", 1, 1, "Fegyver · kétkezes", [["Sebzés", "5–11"], ["Hatótáv", "6 mező"], ["Érték", "40 arany"]], "Szívós kőrisfából."],
+  weaponItem("s7-00", "Rövidkard"),
+  weaponItem("s7-03", "Rövid íj"),
   ["s7-06", "Csillagpajzs", 2, 1, "Pajzs · bal kéz", [["Védelem", "+3"], ["Érték", "55 arany"]], "A csillag fénye már megfakult."],
   ["s10-13", "Gyógyital", 3, 4, "Fogyó", [["Gyógyít", "20 HP"], ["Érték", "12 arany"]], "Keserű, de hat."],
   ["s10-14", "Mana ital", 3, 2, "Fogyó", [["Visszaad", "25 mana"], ["Érték", "18 arany"]], "Hideg és enyhén szikrázik."],
-  ["s7-07", "Tőr", 1, 1, "Fegyver · egykezes", [["Sebzés", "3–6"], ["Töltődés", "0,8 mp"]], "Gyors kézhez való."],
+  weaponItem("s7-07", "Tőr"),
   ["s9-15", "Tűzgolyó tekercs", 3, 1, "Tekercs · mana nélkül", [["Sebzés", "14–22"]], "Egyszer olvasható fel."],
   ["s10-04", "Ark gyümölcs", 3, 7, "Összetevő", [["Egység", "2 db = 1"]], "Savanykás erdei bogyó."],
   ["s7-04", "Rituális koponya", 4, 1, "Küldetéstárgy", [], "Nem dobható el."],
@@ -41,20 +83,22 @@ const INGREDIENTS = [
   ["s10-08", "Galóca", 6, 2], ["s10-09", "Taplógomba", 1, 3],
 ];
 const CREW = [
-  { name: "Balzaali", face: "portrait-balzaali", icon: "s7-02", hp: [92, 92], mana: [110, 150], hands: ["s9-00", "s7-02"], quick: ["s10-13", "s10-14"], status: [["🛡", "Pajzs: 24 mp"]] },
-  { name: "Bolondos", face: "portrait-bolondos", icon: "s7-00", hp: [84, 118], mana: [20, 60], hands: ["s7-00", "s7-06"], quick: ["s10-13"], status: [] },
-  { name: "Simon", face: "portrait-simon", icon: "s7-01", hp: [40, 134], mana: [30, 30], hands: ["s7-01"], quick: ["s10-13", "s10-08"], status: [["☠", "Mérgezés: −2 HP / 5 mp"], ["🔥", "Ég"]] },
-  { name: "Ilona", face: "portrait-elara", icon: "s7-03", hp: [98, 98], mana: [40, 40], hands: ["s7-03", "s7-07"], quick: [], status: [] },
+  { name: "Balzaali", role: "Nekromanta · 4. szint", face: "portrait-balzaali", icon: "s7-02", hp: [92, 92], mana: [110, 150], hands: ["s9-00", "s7-02"], quick: ["s10-13", "s10-14"], status: [["🛡", "Pajzs: 24 mp"]], stats: [8, 11, 18, 3], gear: { Nyak: "s7-04", Test: "s7-06" }, bio: "Egykor nagy hatalmú mágus. A rituáléra ráment minden pénze, a varázslatait pedig újra kell tanulnia." },
+  { name: "Bolondos", role: "Élőholt harcos · 3. szint", face: "portrait-bolondos", icon: "s7-00", hp: [84, 118], mana: [20, 60], hands: ["s7-00", "s7-06"], held: ["Rövidkard"], quick: ["s10-13"], status: [], stats: [16, 9, 4, 8], gear: { Fej: "s7-06", Test: "s7-06" }, bio: "Vidám csontváz, aki nem emlékszik, miért ilyen vidám." },
+  { name: "Simon", role: "Élőholt őr · 3. szint", face: "portrait-simon", icon: "s7-01", hp: [40, 134], mana: [30, 30], hands: ["s7-01"], held: ["Alabárd"], quick: ["s10-13", "s10-08"], status: [["☠", "Mérgezés: −2 HP / 5 mp"], ["🔥", "Ég: 6 mp"]], stats: [17, 7, 6, 9], gear: { Test: "s7-06" }, bio: "Hallgatag alabárdos. A csuklya alól zöld fény pislog." },
+  { name: "Ilona", role: "Íjász · 4. szint", face: "portrait-elara", icon: "s7-03", hp: [98, 98], mana: [40, 40], hands: ["s7-03", "s7-07"], held: ["Rövid íj", "Tőr"], quick: [], status: [], stats: [11, 18, 10, 4], gear: {}, bio: "Erdei nyomkereső, aki jobban bízik az íjában, mint a mágusban." },
 ];
 const LOG = [
-  "> Beléptél a kazamatába – 1. szint.",
-  "> Előtted egy ogre bukkant fel!",
-  "> Balzaali Mágikus lövedéket lőtt: 8 sebzés.",
-  "> Simon megmérgeződött.",
-  "> Bolondos kardja még nem töltődött vissza.",
-  "> Találtál: 2 goblinfül.",
-  "> Az ajtó zárva van.",
-  "> Ilona nyila célba ért: 11 sebzés.",
+  "Balzaali felébredt a rituálé után.", "A csapat elindult a kazamata felé.", "Ilona csapdát vett észre a folyosón.", "Találtál: 6 mocsárszirom.",
+  "Bolondos betörte a rozsdás rácsot.", "Találtál: 1 gyógyital.", "A fáklya sercegve kialudt.", "Simon valami mozgást hallott észak felől.",
+  "Beléptél a kazamatába – 1. szint.", "Előtted egy ogre bukkant fel!", "Balzaali Mágikus lövedéket lőtt: 8 sebzés.", "Simon megmérgeződött.",
+  "Bolondos kardja még nem töltődött vissza.", "Találtál: 2 goblinfül.", "Az ajtó zárva van.", "Ilona nyila célba ért: 11 sebzés.",
+].map((l) => `&gt; ${l}`);
+const JOURNAL = [
+  ["Tudás", [["Hogyan működnek a varázslatok?", "A varázslathoz mana kell, és legtöbbször komponens. Az energiamágiának a mana is elég. Használat után a varázslat visszatöltődik."], ["Komponensek készítése", "3 egység alapanyagból közönséges, 5-ből nem gyakori, 10-ből ritka komponens készül. Műhely kell hozzá."]]],
+  ["Küldetés", [["A rituálé ára", "Minden pénzed ráment a rituáléra. Szerezz aranyat, és tanuld újra a varázslataidat."], ["A zárt ajtó", "A kazamata mélyén egy ajtó nem enged. Valahol lennie kell a kulcsnak."]]],
+  ["Lények", [["Ogre", "Lassú, de egyetlen csapása is súlyos. Tartsd a távolságot, és kábítsd el."], ["Goblin", "Gyáva egyedül, veszélyes csapatban. A füle jó alapanyag."]]],
+  ["Helyek", [["Balzaali háza", "Itt a műhely. Hazatérve komponenseket készíthetsz."], ["A kazamata", "Nedves kőfolyosók, fáklyák, és valami, ami régóta vár."]]],
 ];
 
 const stage = document.getElementById("stage");
@@ -64,190 +108,303 @@ let tipId = 0;
 const at = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
 const el = (cls, x, y, w, h, inner = "", attrs = "") => `<div class="abs ${cls}" style="${at(x, y, w, h)}" ${attrs}>${inner}</div>`;
 const img = (n, x, y, w, h, extra = "") => `<img class="abs" src="${A(n)}" alt="" style="${at(x, y, w, h)};object-fit:contain;${extra}">`;
+const btn = (cls, x, y, w, h, inner, attrs = "") => `<button class="abs btn ${cls}" style="${at(x, y, w, h)}" ${attrs}>${inner}</button>`;
 function tip(title, lines, detail) {
   tips.set(++tipId, { title, lines, detail });
   return `data-tip="${tipId}"`;
 }
 
-function title(text) { return el("plaque", 6, 6, 388, 54, text); }
-
-function automap() {
+/* ---------- map, log ---------- */
+function mapSvg(x, y, w, h) {
   // explored rooms; the faded cells mark where unexplored space goes on
   const cells = [[5,1],[5,2],[5,3],[2,3],[3,3],[4,3],[6,3],[7,3],[8,3],[8,2],[9,2],[9,3],[9,1],[8,1],[5,4],[5,5],[4,5],[3,5],[3,6],[2,6]];
   const faded = [[10,1,.55],[10,2,.55],[11,1,.2],[1,6,.45],[1,3,.45],[5,0,.45],[0,3,.15]];
   const S = 24;
-  const open = new Set(faded.map(([x, y]) => `${x},${y}`));
-  const known = new Set(cells.map(([x, y]) => `${x},${y}`));
+  const open = new Set(faded.map(([a, b]) => `${a},${b}`));
+  const known = new Set(cells.map(([a, b]) => `${a},${b}`));
   let svg = "";
-  for (const [x, y, o] of [...cells.map((c) => [...c, 1]), ...faded])
-    svg += `<rect x="${x * S}" y="${y * S}" width="${S}" height="${S}" fill="#f6dfa4" fill-opacity="${o}" stroke="#7a5527" stroke-opacity="${o * .45}"/>`;
-  for (const [x, y] of cells)
+  for (const [cx, cy, o] of [...cells.map((c) => [...c, 1]), ...faded])
+    svg += `<rect x="${cx * S}" y="${cy * S}" width="${S}" height="${S}" fill="#f6dfa4" fill-opacity="${o}" stroke="#7a5527" stroke-opacity="${o * .45}"/>`;
+  for (const [cx, cy] of cells)
     for (const [dx, dy, x1, y1, x2, y2] of [[0,-1,0,0,1,0],[0,1,0,1,1,1],[-1,0,0,0,0,1],[1,0,1,0,1,1]]) {
-      const k = `${x + dx},${y + dy}`;
-      if (!known.has(k) && !open.has(k)) svg += `<path d="M${(x + x1) * S} ${(y + y1) * S}L${(x + x2) * S} ${(y + y2) * S}" stroke="#3a2410" stroke-width="4" stroke-linecap="square"/>`;
+      const k = `${cx + dx},${cy + dy}`;
+      if (!known.has(k) && !open.has(k)) svg += `<path d="M${(cx + x1) * S} ${(cy + y1) * S}L${(cx + x2) * S} ${(cy + y2) * S}" stroke="#3a2410" stroke-width="4" stroke-linecap="square"/>`;
     }
   svg += `<path d="M132 75l9 18h-18z" fill="#b3201a"/><rect x="171" y="70" width="6" height="28" fill="#6b3d17"/><circle cx="228" cy="36" r="6" fill="none" stroke="#3a2410" stroke-width="3"/>`;
-  return img("s6-00", 6, 64, 388, 298, "object-fit:fill") +
-    `<svg class="abs map" style="${at(56, 120, 288, 192)}" viewBox="0 0 288 168">${svg}</svg>`;
+  return `<svg class="abs map" style="${at(x, y, w, h)}" viewBox="0 0 288 168">${svg}</svg>`;
 }
+const mapPanel = (x, y, w, h, pad) => el("clickable", x, y, w, h,
+  img("s6-00", 0, 0, w, h, "object-fit:fill") + mapSvg(pad, pad, w - 2 * pad, h - 2 * pad), `data-open="map" title="Nagy térkép"`);
 
+const logBox = (x, y, w, h) => {
+  const lines = Math.max(2, Math.floor((h - 44) / (state.mobile ? 38 : 30)));
+  return el("logbox log clickable", x, y, w, h, LOG.slice(-lines).join("<br>"), `data-open="log" title="Korábbi üzenetek"`);
+};
+
+/* ---------- book ---------- */
 function marks(labels, selected, key, small = false) {
+  const m = state.mobile;
   return labels.map((label, i) =>
-    `<div class="mark ${small ? "small" : ""} ${i === selected ? "on" : ""}" data-${key}="${i}" style="left:376px;top:${400 + i * 70}px;background-image:url(${A(i === selected ? "s5-06" : MARKS[i])})">${label}</div>`).join("");
+    `<div class="mark ${small ? "small" : ""} ${i === selected ? "on" : ""}" data-${key}="${i}" style="left:376px;top:${400 + i * (m ? 80 : 70)}px;background-image:url(${A(i === selected ? "s5-06" : MARKS[i])})">${label}</div>`).join("");
 }
-
-function tile(icon, x, y, s, attrs, cls = "", extra = "") {
-  return `<div class="tile ${cls}" style="${at(x, y, s, s)}" ${attrs}><img src="${A(icon)}" alt="">${extra}</div>`;
-}
+const tile = (icon, x, y, s, attrs, cls = "", extra = "") =>
+  `<div class="tile ${cls}" style="${at(x, y, s, s)}" ${attrs}><img class="art" src="${A(icon)}" alt="">${extra}</div>`;
 const stripes = (n) => `<span class="stripes">${"<i></i>".repeat(n)}</span>`;
-const heading = (text, y = 410) => `<div class="abs ink" style="${at(52, y, 300, 28)};font-size:20px;text-align:center;font-weight:bold">${text}</div>`;
+const heading = (text) => el("ink heading", 70, 408, 290, 40, text);
 const book = () => el("book", 2, 364, 398, 574);
 
+// the tag hanging off a spell: component pouch (1-3 stripes) and any extra ingredient
+function badges(s) {
+  if (!s.tier && !s.extra) return "";
+  const one = (icon, n) => `<span class="badge t${n}">${icon ? `<img src="${A(icon)}" alt="">` : `<i class="coin"></i>`}${n ? `<b>${"I".repeat(n)}</b>` : ""}</span>`;
+  return `<span class="badges">${s.tier ? one(POUCH[s.tier], s.tier) : ""}${s.extra ? one(s.extra[0], 0) : ""}</span>`;
+}
+function spellTile(s, x, y, size, level) {
+  const need = s.tier ? `1 ${RARITY[s.tier]} komponens` : "csak mana";
+  const all = s.extra ? `${need} + ${s.extra[1]}` : need;
+  const why = s.cls === "missing" ? "Nincs meg a hozzávaló!" : s.cls === "cooling" ? "Töltődik…" : s.tier ? "Még 3 elsütésre elég." : "Korlátlan, amíg van mana.";
+  return tile(s.icon, x, y, size,
+    tip(s.name, [`${s.mana} mana · ${all}`, (s.info || []).filter((r) => ["Sebzés", "Hatás", "Célpont"].includes(r[0])).map((r) => r[1]).join(" · "), why], { icon: s.icon, kind: `${ROMAN[level]}. szintű varázslat${s.element ? ` · ${s.element}` : ""}`, stats: [["Mana", s.mana], ["Hozzávaló", all], ...(s.info || [])], text: s.text, actions: ["Kézbe", "Rögzít"] }),
+    s.cls, badges(s)).replace('class="tile', s.aimed ? `data-aim="${s.name}" class="tile` : 'class="tile');
+}
 function spellPage() {
-  let out = book() + heading(`${ROMAN[state.level]}. szintű varázslatok`, 410);
-  SPELLS.forEach(([icon, name, mana, comp, text, cls], i) => {
-    const need = ["csak mana", "", "1 nem gyakori komponens"][comp];
-    const why = cls === "missing" ? "Nincs meg a hozzávaló!" : cls === "cooling" ? "Töltődik…" : "Még 3 elsütésre elég.";
-    out += tile(icon, 56 + (i % 3) * 99, 456 + Math.floor(i / 3) * 112, 92,
-      tip(name, [`${mana} mana · ${need}`, comp ? why : "Korlátlan, amíg van mana."], { icon, kind: `${ROMAN[state.level]}. szintű varázslat`, stats: [["Mana", mana], ["Komponens", need]], text, actions: ["Kézbe", "Rögzít"] }), cls);
-  });
+  let out = book() + heading(`${ROMAN[state.level]}. szintű varázslatok`);
+  SPELLS[state.level].forEach((s, i) => { out += spellTile(s, 78 + (i % 3) * 95, 462 + Math.floor(i / 3) * 122, 84, state.level); });
+  if (!SPELLS[state.level].length) out += el("ink note", 90, 560, 250, 200, "<i>Ezek a lapok még üresek.<br>Ilyen szintű varázslatra még nem emlékszel.</i>");
   return out + marks(ROMAN, state.level, "level");
 }
-
 function bagPage() {
   const cats = ["Mind", "Fegyver", "Páncél", "Fogyó", "Küldetés", "Tarisznya"];
   const pouch = state.category === 5;
   let out = book() + heading(pouch ? `Tarisznya ${INGREDIENTS.length} / 24` : `Hátizsák ${ITEMS.length} / 24`);
   for (let i = 0; i < 24; i++) {
-    const x = 52 + (i % 4) * 75, y = 442 + Math.floor(i / 4) * 75;
-    out += el("slot", x, y, 72, 72);
-    if (pouch && INGREDIENTS[i]) out += ingredient(INGREDIENTS[i], x, y, 72);
+    const x = 75 + (i % 4) * 71, y = 448 + Math.floor(i / 4) * 71;
+    out += el("slot", x, y, 68, 68);
+    if (pouch && INGREDIENTS[i]) out += ingredient(INGREDIENTS[i], x, y, 68);
     else if (!pouch && ITEMS[i]) {
       const [icon, name, cat, count, kind, stats, text] = ITEMS[i];
-      out += tile(icon, x + 4, y + 4, 64, tip(name, [kind, stats[0] ? `${stats[0][0]}: ${stats[0][1]}` : ""], { icon, kind, stats, text, actions: ["Használ", "Eldob", "Rögzít"] }),
+      out += tile(icon, x + 4, y + 4, 60, tip(name, [kind, stats[0] ? `${stats[0][0]}: ${stats[0][1]}` : ""], { icon, kind, stats, text, actions: ["Használ", "Eldob", "Rögzít"] }),
         state.category && state.category !== cat ? "dim" : "", count > 1 ? `<span class="count">${count}</span>` : "");
     }
   }
   return out + marks(cats, state.category, "category", true);
 }
-
 function ingredient([icon, name, count, rarity], x, y, s) {
-  const word = ["", "Közönséges", "Nem gyakori", "Ritka"][rarity];
+  const word = RARITY[rarity];
   return tile(icon, x + 4, y + 4, s - 8, tip(name, [`${word} összetevő`, `${count} db a veremben`], { icon, kind: `${word} összetevő`, stats: [["Veremben", count], ["Max.", 20]], text: "Komponens készíthető belőle a műhelyben.", actions: ["Elad", "Visszavesz"] }),
     "", stripes(rarity) + `<span class="count">${count}</span>`);
 }
-
 function journalPage() {
-  const entries = ["Hogyan működnek a varázslatok?", "Komponensek készítése", "A műhely", "Küldetés: a rituálé ára", "A kazamata ogréja"];
-  return book() + heading("Balzaali emlékezete", 410) +
-    entries.map((e, i) => `<div class="abs ink" style="${at(62, 466 + i * 66, 280, 60)};font:italic 19px Georgia;border-bottom:1px solid #6d4b2266">• ${e}</div>`).join("") +
-    marks(["Tudás", "Küldetés", "Lények", "Helyek"], 0, "noop", true);
+  const [category, entries] = JOURNAL[state.journal];
+  let out = book();
+  if (state.entry === null) {
+    out += heading(`Emlékezet · ${category}`);
+    entries.forEach(([name], i) => { out += el("ink entry clickable", 80, 470 + i * 96, 270, 86, `• ${name}`, `data-entry="${i}"`); });
+  } else {
+    const [name, text] = entries[state.entry];
+    out += el("ink entrytitle", 78, 408, 275, 70, name) + el("ink body", 80, 490, 270, 330, text) +
+      btn("", 130, 820, 180, 56, "‹ Vissza", `data-entry="back"`);
+  }
+  return out + marks(JOURNAL.map((j) => j[0]), state.journal, "journal", true);
 }
-
 function workshop() {
-  let out = title("Műhely") + el("panel", 2, 64, 396, 874);
-  [["Közönséges", "s10-11", 3, 12], ["Nem gyakori", "s10-11", 5, 3], ["Ritka", "s10-12", 10, 0]].forEach(([name, icon, units, have], i) => {
+  let out = el("panel", 2, 64, 396, 874);
+  [["Közönséges", 12, 3], ["Nem gyakori", 3, 5], ["Ritka", 0, 10]].forEach(([name, have, units], i) => {
     const x = 16 + i * 125;
-    out += `<div class="abs" style="${at(x, 76, 118, 22)};font-size:15px;text-align:center">${name}</div>`;
-    out += el("slot", x + 14, 100, 90, 90) + tile(i === 0 ? "s10-10" : icon, x + 21, 107, 76, tip(`${name} komponens`, [`${units} egység alapanyagból`, `Készleten: ${have}`]), "", `<span class="count">${have}</span>`);
-    out += `<button class="abs btn" style="${at(x, 194, 118, 44)};font-size:16px">−  2  +</button><button class="abs btn on" style="${at(x, 240, 118, 46)};font-size:16px">Készít</button>`;
+    out += el("label", x - 3, 74, 124, 24, name);
+    out += el("slot", x + 14, 100, 90, 90) + tile(POUCH[i + 1], x + 21, 107, 76, tip(`${name} komponens`, [`${units} egység alapanyagból`, `Készleten: ${have}`]), "", `<span class="count">${have}</span>`);
+    out += btn("small", x, 194, 118, 44, "−  2  +") + btn("small on", x, 240, 118, 46, "Készít");
   });
-  out += `<div class="abs" style="${at(16, 292, 368, 24)};font-size:17px;text-align:center">Összetevők</div>`;
+  out += el("label", 16, 291, 368, 26, "Összetevők");
   for (let i = 0; i < 24; i++) {
     const x = 68 + (i % 4) * 66, y = 318 + Math.floor(i / 4) * 66;
     out += el("slot", x, y, 64, 64);
     if (INGREDIENTS[i]) out += ingredient(INGREDIENTS[i], x, y, 64);
   }
-  out += `<button class="abs btn" style="${at(20, 718, 360, 48)};font-size:17px">Mindent a műhelybe</button>
-    <button class="abs btn" style="${at(20, 768, 178, 48)};font-size:17px">Elad</button><button class="abs btn" style="${at(202, 768, 178, 48)};font-size:17px">Visszavesz</button>
-    <div class="abs" style="${at(16, 822, 368, 24)};font-size:16px;text-align:center">A tulajdonos kínálata · díj 10 arany</div>`;
+  out += btn("small", 20, 718, 360, 48, "Mindent a műhelybe") + btn("small", 20, 768, 178, 48, "Elad") + btn("small", 202, 768, 178, 48, "Visszavesz") +
+    el("label", 8, 820, 384, 26, "Kínálat · díj 10 arany");
   ["s10-06", "s10-07", "s10-00", "s10-03", "s10-05", "s10-09"].forEach((icon, i) => {
     out += el("slot", 20 + i * 60, 852, 60, 60) + tile(icon, 24 + i * 60, 856, 52, tip("Megvehető", [`${4 + i * 2} arany`]));
   });
   return out;
 }
 
+const gear = (x, y, s = 56) => btn("gear", x, y, s, s, `<img src="${A("s3-10")}" alt="Beállítások">`, `data-open="settings" ${tip("Beállítások", [])}`);
+function leftColumn() {
+  const head = gear(4, 4) + el("plaque", 64, 6, 330, 54, state.mode === "workshop" ? "Műhely" : "Kazamata – 1. szint");
+  const body = state.mode === "workshop" ? workshop()
+    : mapPanel(6, 64, 388, 298, 52) + ({ spells: spellPage, journal: journalPage, bag: bagPage }[state.mode] || spellPage)();
+  const buttons = MODE_BUTTONS.map((b, i) => modeButton(b, 4 + i * 99, 944, 96, 132, b[1] === state.mode)).join("");
+  return head + body + buttons;
+}
+
+/* ---------- characters ---------- */
+const bars = (c) => [["HP", c.hp, "#c8261f"], ["MANA", c.mana, "#2f55e0"]];
+const shortSheet = (c) => tip(c.name, [c.role, `HP ${c.hp[0]}/${c.hp[1]} · Mana ${c.mana[0]}/${c.mana[1]}`, `Erő ${c.stats[0]} · Ügy. ${c.stats[1]} · Ész ${c.stats[2]} · Véd. ${c.stats[3]}`, ...c.status.map((s) => `${s[0]} ${s[1]}`), "<small>Kattintás: karakterlap</small>"]);
+const statusIcons = (c, x, y) => c.status.map(([sign, text], k) => `<div class="status" style="left:${x + k * 34}px;top:${y}px" ${tip("Állapot", [text])}>${sign}</div>`).join("");
+const portrait = (c, i, x, y, w, h) => `<img class="abs portrait clickable" src="${A(c.face)}" alt="${c.name}" style="${at(x, y, w, h)}" data-char="${i}" ${shortSheet(c)}>`;
+function handSlot(item, x, y, w, h, label, weapon) {
+  const info = weapon && weaponItem(item, weapon);
+  const lines = info ? [info[4], ...info[5].map(([k, v]) => `${k}: ${v}`), "Kattintás: használat"] : [item ? "Kattintás: használat" : "Üres"];
+  return el("slot", x, y, w, h, item ? `<img src="${A(item)}" alt="">` : "", tip(info ? weapon : label, lines));
+}
+
 function cards(x0) {
+  const m = state.mobile;
   return CREW.map((c, i) => {
     const x = x0 + (i % 2) * 300, y = Math.floor(i / 2) * 350;
-    let out = el("panel", x + 2, y + 2, 296, 346);
-    out += `<img class="abs portrait" src="${A(c.face)}" alt="" style="${at(x + 18, y + 20, 128, 164)}">`;
-    c.status.forEach(([sign, text], k) => { out += `<div class="status" style="left:${x + 22 + k * 34}px;top:${y + 150}px" ${tip("Állapot", [text])}>${sign}</div>`; });
-    out += img(c.icon, x + 152, y + 20, 38, 38) + `<div class="abs name" style="${at(x + 194, y + 28, 92, 28)}">${c.name}</div>`;
-    [["HP", c.hp, "#c8261f"], ["MANA", c.mana, "#2f55e0"]].forEach(([label, [v, max], color], k) => {
-      out += `<div class="abs bar" style="${at(x + 154, y + 84 + k * 46, 128, 36)}">${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b></div>`;
+    const pw = m ? 108 : 128, tx = x + 18 + pw + 8, tw = 296 - pw - 38;
+    let out = el("panel", x + 2, y + 2, 296, 346) + portrait(c, i, x + 18, y + 20, pw, 164) + statusIcons(c, x + 22, y + 150);
+    if (!m) out += img(c.icon, tx - 2, y + 20, 38, 38);
+    out += el("name", m ? tx : tx + 40, y + (m ? 20 : 28), m ? tw : tw - 40, 34, c.name);
+    bars(c).forEach(([label, [v, max], color], k) => {
+      out += el("bar", tx, y + (m ? 62 : 84) + k * (m ? 62 : 46), tw, m ? 56 : 36, `${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b>`);
     });
     const wide = c.hands.length === 1;
-    for (let h = 0; h < (wide ? 1 : 2); h++) {
-      const hx = x + 16 + h * 106, w = wide ? 210 : 104;
-      out += el("slot", hx, y + 194, w, 136, c.hands[h] ? `<img src="${A(c.hands[h])}" alt="">` : "", c.hands[h] ? tip(wide ? "Kétkezes fegyver" : "Kézben", ["Kattintás: használat"]) : "");
-    }
-    for (let q = 0; q < 2; q++) out += el("slot", x + 230, y + 194 + q * 69, 54, 67, c.quick[q] ? `<img src="${A(c.quick[q])}" alt="">` : "", c.quick[q] ? tip("Gyors slot", ["Kattintás: használat"]) : "");
+    for (let h = 0; h < (wide ? 1 : 2); h++) out += handSlot(c.hands[h], x + 16 + h * 106, y + 194, wide ? 210 : 104, 136, wide ? "Kétkezes fegyver" : "Kéz", c.held?.[h]);
+    for (let q = 0; q < 2; q++) out += handSlot(c.quick[q], x + 230, y + 194 + q * 69, 54, 67, "Gyors slot");
     return out;
   }).join("");
 }
 
-function bottomButtons() {
-  const current = { spells: 0, journal: 1, bag: 2, workshop: 2 }[state.mode];
-  return [["s3-06", "spells", "Varázslatok"], ["s3-07", "journal", "Napló"], ["s3-08", "bag", "Hátizsák"], ["s3-10", "", "Beállítások"]].map(([icon, mode, label], i) =>
-    `<button class="abs btn ${i === current ? "on" : ""}" style="${at(4 + i * 99, 944, 96, 132)}" data-mode="${mode}" ${tip(label, [])}><img src="${A(icon)}" alt="${label}"></button>`).join("");
-}
-
-function logBox(x, y, w, h, lines) {
-  return el("logbox log", x, y, w, h, LOG.slice(-lines).join("<br>"));
-}
-
-function arrowPad(x0) {
-  let out = img("s4-03", x0 + 2, 704, 54, 370) + img("s4-03", x0 + 544, 704, 54, 370);
-  ["s3-00", "s3-01", "s3-02", "s3-03", "s3-04", "s3-05"].forEach((icon, i) => {
-    out += `<button class="abs btn" style="${at(x0 + 59 + (i % 3) * 161, 736 + Math.floor(i / 3) * 160, 158, 154)};padding:16px"><img src="${A(icon)}" alt=""></button>`;
+function characterSheet(x) {
+  const c = CREW[state.char];
+  let out = el("panel opaque", x + 2, 2, 596, 1076);
+  CREW.forEach((m, i) => { out += `<img class="abs portrait clickable ${i === state.char ? "chosen" : ""}" src="${A(m.face)}" alt="${m.name}" data-char="${i}" style="${at(x + 24 + i * 84, 22, 74, 84)}">`; });
+  out += btn("", x + 494, 28, 80, 72, "✕", `data-char="close" title="Bezárás"`);
+  out += `<img class="abs portrait" src="${A(c.face)}" alt="" style="${at(x + 24, 120, 220, 270)}">` + statusIcons(c, x + 30, 352);
+  out += el("title", x + 262, 122, 310, 44, c.name) + el("label left", x + 262, 168, 310, 26, c.role);
+  bars(c).forEach(([label, [v, max], color], k) => { out += el("bar", x + 262, 204 + k * 52, 306, 46, `${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b>`); });
+  out += el("stats", x + 262, 310, 310, 84, ["Erő", "Ügyesség", "Értelem", "Védelem"].map((s, i) => `<span>${s} <b>${c.stats[i]}</b></span>`).join(""));
+  out += el("label", x + 20, 404, 560, 26, "Felszerelés");
+  [["Fej", 40, 440], ["Nyak", 40, 540], ["Test", 150, 440], ["Öv", 150, 540], ["Gyűrű", 260, 440], ["Láb", 260, 540]].forEach(([name, dx, y]) => {
+    out += handSlot(c.gear[name], x + dx - 14, y, 96, 76, name) + el("tiny", x + dx - 14, y + 76, 96, 20, name);
   });
+  out += handSlot(c.hands[0], x + 372, 440, 96, 116, "Jobb kéz", c.held?.[0]) + handSlot(c.hands[1], x + 474, 440, 96, 116, "Bal kéz", c.held?.[1]) + el("tiny", x + 372, 556, 198, 20, "Kezek");
+  out += handSlot(c.quick[0], x + 408, 578, 60, 60, "Gyors slot") + handSlot(c.quick[1], x + 474, 578, 60, 60, "Gyors slot");
+  out += el("label", x + 20, 652, 560, 26, "Hatások");
+  out += el("text", x + 34, 684, 530, 100, c.status.length ? c.status.map((s) => `${s[0]} ${s[1]}`).join("<br>") : "Nincs aktív hatás.");
+  out += el("label", x + 20, 794, 560, 26, "Leírás") + el("text", x + 34, 826, 530, 220, `<i>${c.bio}</i>`);
   return out;
 }
 
-// without the arrows the log moves right, and context buttons take its old place
+// right panel closed: small floating portraits with thin bars
+function miniCrew(W) {
+  return CREW.map((c, i) => {
+    const x = W - 276 + (i % 2) * 136, y = 10 + Math.floor(i / 2) * 184;
+    return portrait(c, i, x, y, 128, 150) + statusIcons(c, x + 4, y + 114) +
+      bars(c).map(([, [v, max], color], k) => el("strip", x, y + 153 + k * 11, 128, 9, `<i style="width:${(v / max) * 100}%;background:${color}"></i>`)).join("");
+  }).join("");
+}
+
+/* ---------- movement ---------- */
+const ARROWS = ["s3-00", "s3-01", "s3-02", "s3-03", "s3-04", "s3-05"];
+const arrowGrid = (x, y, w, h, cls = "") => ARROWS.map((icon, i) =>
+  btn(`arrow ${cls}`, x + (i % 3) * (w + 3), y + Math.floor(i / 3) * (h + 6), w, h, `<img src="${A(icon)}" alt="">`)).join("");
+const arrowPad = (x) => img("s4-03", x + 2, 704, 54, 370) + img("s4-03", x + 544, 704, 54, 370) + arrowGrid(x + 59, 736, 158, 154);
 function contextBar(x, w) {
   const list = [["Kinyit", "ajtó előtted", true], ["Átkutat", "láda"], ["Felvesz", "2 tárgy"], ["Pihenés", "mana vissza"], ["Leugrik", "a hídról"]];
-  const bw = Math.min(200, (w - 24) / list.length);
-  const start = x + (w - bw * list.length) / 2;
-  return list.map(([name, hint, on], i) =>
-    `<button class="abs btn ${on ? "on" : ""}" style="${at(start + i * bw + 3, 890, bw - 6, 150)}"><span>${name}<br><small style="font-size:14px;opacity:.8">${hint}</small></span></button>`).join("");
+  const bw = Math.min(200, (w - 24) / list.length), start = x + (w - bw * list.length) / 2;
+  return list.map(([name, hint, on], i) => btn(on ? "on" : "", start + i * bw + 3, 890, bw - 6, 150, `<span>${name}<br><small>${hint}</small></span>`)).join("");
+}
+
+/* ---------- overlays ---------- */
+const shade = (x, w, h) => el("shade", x, 0, w, h, "", "data-close-overlay");
+const closer = (x, y) => btn("", x, y, 76, 68, "✕", "data-close-overlay");
+function bigMap(W) {
+  return shade(0, W, 1080) + el("parch", 60, 30, W - 120, 1020) + mapSvg(180, 130, W - 360, 800) +
+    el("ink title", 100, 60, W - 200, 50, "Kazamata – 1. szint") +
+    el("ink legend", 100, 970, W - 200, 36, "▲ csapat &nbsp;·&nbsp; ▌ ajtó &nbsp;·&nbsp; ○ érdekes hely &nbsp;·&nbsp; halvány: még felfedezetlen") + closer(W - 170, 55);
+}
+function bigLog(x, w) {
+  return shade(x, w, 855) + el("logbox log history", x + 30, 24, w - 60, 812,
+    `<div class="scroll" id="history">${LOG.join("<br>")}</div>`) + closer(x + w - 130, 46);
+}
+const val = (id, fallback) => state.dummy[id] ?? fallback;
+const slider = (id, label, v) => `<label class="row"><span>${label}</span><input type="range" data-dummy="${id}" value="${val(id, v)}"><output>${val(id, v)}%</output></label>`;
+const check = (id, label, on, wired = false) => `<label class="row"><span>${label}</span><input type="checkbox" ${wired ? `data-wire="${id}"` : `data-dummy="${id}"`} ${(wired ? on : val(id, on)) ? "checked" : ""}></label>`;
+const select = (id, label, options, current, wired = false) => `<label class="row"><span>${label}</span><select ${wired ? `data-wire="${id}"` : `data-dummy="${id}"`}>${options.map(([v, t]) => `<option value="${v}" ${String(wired ? current : val(id, current)) === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+function settings(W) {
+  const tabs = ["Grafika", "Audio", "Játékmenet"];
+  const pages = [
+    select("quality", "Részletesség", [["low", "Alacsony"], ["mid", "Közepes"], ["high", "Magas"]], "high") +
+      slider("light", "Fényerő", 60) + slider("view", "Látótávolság", 75) + check("shadow", "Árnyékok", true) + check("reflect", "Tükröződések", true) +
+      select("ratio", "Képarány", [["auto", "Ablak szerint"], ["1920", "16:9"], ["1728", "16:10"], ["2160", "2:1"], ["2560", "21:9"]], state.ratio, true) +
+      check("fullscreen", "Teljes képernyő", !!document.fullscreenElement, true) + check("mobile", "Mobil GUI (nagy feliratok)", state.mobile, true),
+    slider("master", "Fő hangerő", 80) + slider("music", "Zene", 55) + slider("fx", "Effektek", 70) + slider("voice", "Beszéd", 90) + check("mute", "Némítás háttérben", true),
+    check("arrows", "Iránygombok", state.arrows, true) + check("floatArrows", "Lebegő iránygombok csukott jobb panelnél", state.floatArrows, true) +
+      select("layout", "Panelek", [["full", "Mindig nyitva"], ["compact", "Becsukható (mobil)"]], state.layout, true) +
+      check("controls", "Mockup vezérlősáv elrejtése", document.getElementById("controls").hidden, true) +
+      slider("speed", "Harc tempója", 50) + check("hints", "Tippek mutatása", true) + check("auto", "Automatikus tárgyfelvétel", false),
+  ];
+  const x = (W - 1100) / 2;
+  return shade(0, W, 1080) + el("panel opaque", x, 70, 1100, 940) + el("title center", x + 200, 100, 700, 50, "Beállítások") + closer(x + 990, 96) +
+    tabs.map((t, i) => btn(i === state.tab ? "on" : "", x + 60 + i * 330, 182, 320, 74, t, `data-tab="${i}"`)).join("") +
+    el("form", x + 80, 280, 940, 600, pages[state.tab]) +
+    btn("", x + 250, 900, 280, 76, "Alapértékek", "data-reset") + btn("on", x + 570, 900, 280, 76, "Kész", "data-close-overlay");
 }
 
 function sheet(viewX, viewW) {
   const s = state.sheet && tips.get(state.sheet);
   if (!s || !s.detail) return "";
-  const d = s.detail;
-  const right = s.x > viewX + viewW;
+  const d = s.detail, right = s.x > viewX + viewW;
   return `<div class="sheet" style="left:${right ? viewX + viewW - 440 : viewX + 84}px;top:100px">
     <img src="${A(d.icon)}" alt=""><h2>${s.title}</h2><p>${d.kind}</p>
     <table>${d.stats.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
     <p><i>${d.text}</i></p>
-    <div class="actions">${d.actions.map((a) => `<button class="btn" data-close>${a}</button>`).join("")}</div></div>`;
+    <div class="actions">${d.actions.map((a) => `<button class="btn small" data-close>${a}</button>`).join("")}</div></div>`;
 }
+
+/* ---------- layout ---------- */
+function geometry(W) {
+  if (state.layout === "compact") return { gutter: 0, viewX: 0, viewW: W };
+  const gutter = W - 1920 >= 240 ? 150 : 0; // corner dragons only when there is room to spare
+  return { gutter, viewX: gutter + 400, viewW: W - 2 * gutter - 1000 };
+}
+// the view never resizes under a sliding panel; only its picture shifts toward the free area
+const view = (x, w, h, shift = 0) => el("view", x + 2, 2, w - 4, h - 4, `<img src="${A("view")}" alt="" style="transform:translateX(${shift}px)"><div class="viewframe"></div>`);
+const MODE_BUTTONS = [["s3-06", "spells", "Varázslatok"], ["s3-07", "journal", "Napló"], ["s3-08", "bag", "Hátizsák"], ["s3-09", "workshop", "Műhely"]];
+const modeButton = ([icon, mode, label], x, y, w, h, on) => btn(on ? "on" : "", x, y, w, h, `<img src="${A(icon)}" alt="${label}">`, `data-mode="${mode}" ${tip(label, [])}`);
 
 function render() {
   const screen = document.getElementById("screen");
   const width = state.ratio === "auto" ? Math.round(1080 * Math.max(1.5, Math.min(2.4, screen.clientWidth / screen.clientHeight))) : Number(state.ratio);
   const W = Math.max(1728, width);
-  const gutter = W - 1920 >= 240 ? 150 : 0; // corner dragons only when there is room to spare
-  const left = gutter, viewX = left + 400, viewW = W - 2 * gutter - 1000, rightX = viewX + viewW;
-
+  const { gutter, viewX, viewW } = geometry(W);
   const keep = state.sheet && tips.get(state.sheet)?.title;
   tips.clear();
   tipId = 0;
-  const column = state.mode === "workshop" ? workshop() : title("Kazamata – 1. szint") + automap() + ({ spells: spellPage, journal: journalPage, bag: bagPage }[state.mode] || spellPage)();
-  let html = `<div class="abs" style="left:${left}px;top:0;z-index:2">${column}${bottomButtons()}</div>`;
-  html += el("view", viewX + 2, 2, viewW - 4, 852, `<img src="${A("view")}" alt=""><div class="viewframe"></div>`);
-  html += cards(rightX);
-  if (state.arrows) html += logBox(viewX + 2, 858, viewW - 4, 218, 5) + arrowPad(rightX);
-  else html += contextBar(viewX, viewW) + logBox(rightX + 2, 704, 596, 372, 10);
-  if (gutter) {
-    html += img("s4-02", 14, 90, 122, 600) + img("s4-02", W - 136, 90, 122, 600);
-    html += img("s4-00", 0, 850, 160, 230) + img("s4-01", W - 160, 850, 160, 230);
+  const compact = state.layout === "compact";
+  const L = compact && state.left ? 400 : 0, R = compact && state.right ? 600 : 0;
+  const freeX = compact ? L : viewX, freeW = compact ? W - L - R : viewW; // part of the view no panel covers
+  let html = view(viewX, viewW, 856, (L - R) / 2);
+  const column = () => `<div class="abs column" style="left:${gutter}px;top:0">${leftColumn()}</div>`;
+
+  if (compact) {
+    const float = !R && state.arrows && state.floatArrows;
+    html += logBox(freeX + 2, 858, freeW - 4 - (float ? 492 : 0), 220);
+    if (L) html += el("drawer", 0, 0, 400, 1080) + column();
+    else html += mapPanel(10, 10, 300, 224, 22) + gear(320, 14, 70) + MODE_BUTTONS.map((b, i) => modeButton(b, 10, 250 + i * 126, 112, 122, false)).join("");
+    if (R) html += el("drawer", W - 600, 0, 600, 1080) + cards(W - 600) + (state.arrows ? arrowPad(W - 600) : contextBar(W - 600, 600));
+    else {
+      html += miniCrew(W);
+      if (float) html += el("backdrop", W - 492, 754, 492, 326) + arrowGrid(W - 486, 760, 158, 154, "float");
+    }
+  } else {
+    const rightX = viewX + viewW;
+    html += column() + cards(rightX);
+    if (state.arrows) html += logBox(viewX + 2, 858, viewW - 4, 218) + arrowPad(rightX);
+    else html += contextBar(viewX, viewW) + logBox(rightX + 2, 704, 596, 372);
+    if (gutter) html += img("s4-02", 14, 90, 122, 600) + img("s4-02", W - 136, 90, 122, 600) + img("s4-00", 0, 850, 160, 230) + img("s4-01", W - 160, 850, 160, 230);
   }
-  // tip positions are relative to the left column, which may be shifted by the gutter
+  if (state.target) html += btn("small aim", freeX + freeW / 2 - 230, 14, 460, 60, `Válassz célpontot: ${state.target} &nbsp;✕`, "data-unaim");
+  if (state.char !== null && (!compact || R)) html += characterSheet(compact ? W - 600 : viewX + viewW);
+  if (state.overlay === "map") html += bigMap(W);
+  if (state.overlay === "log") html += bigLog(freeX, freeW);
+  if (state.overlay === "settings") html += settings(W);
+
   stage.innerHTML = html;
+  stage.classList.toggle("mobile", state.mobile);
   stage.style.width = `${W}px`;
   const scale = Math.min(screen.clientWidth / W, screen.clientHeight / 1080);
   stage.style.transform = `translate(${(screen.clientWidth - W * scale) / 2}px, ${(screen.clientHeight - 1080 * scale) / 2}px) scale(${scale})`;
@@ -255,14 +412,48 @@ function render() {
     const found = [...tips].find(([, t]) => t.title === keep && t.detail);
     state.sheet = found ? found[0] : null;
     if (found) found[1].x = 0;
-    stage.insertAdjacentHTML("beforeend", sheet(viewX, viewW));
+    stage.insertAdjacentHTML("beforeend", sheet(freeX, freeW));
   }
-  stage.dataset.viewX = viewX;
-  stage.dataset.viewW = viewW;
+  const history = document.getElementById("history");
+  if (history) history.scrollTop = history.scrollHeight;
+  stage.dataset.viewX = freeX;
+  stage.dataset.viewW = freeW;
   document.querySelectorAll("#controls [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === state.mode));
   document.getElementById("arrowsToggle").textContent = state.arrows ? "be" : "ki";
+  document.getElementById("mobileToggle").textContent = state.mobile ? "be" : "ki";
+  document.getElementById("ratio").value = state.ratio;
+  document.getElementById("layout").value = state.layout;
 }
 
+/* ---------- panels ---------- */
+// one side at a time; the backpack is the exception, it works together with the characters
+function openLeft(mode) {
+  const closing = state.left && state.mode === mode;
+  state.mode = mode;
+  if (state.layout !== "compact") return;
+  state.left = !closing;
+  state.target = null;
+  if (state.left && mode !== "bag") { state.right = false; state.char = null; }
+}
+function openRight() {
+  if (state.layout !== "compact") return;
+  state.right = true;
+  if (state.mode !== "bag" && !state.target) state.left = false;
+}
+function pickChar(c) {
+  if (c === "close") { state.char = null; return; }
+  if (state.target) {
+    LOG.push(`&gt; Balzaali: ${state.target} → ${CREW[c].name}.`);
+    state.target = null;
+    state.right = false;
+    return;
+  }
+  const wasClosed = state.layout === "compact" && !state.right;
+  openRight();
+  state.char = wasClosed && !(state.left && state.mode === "bag") ? null : Number(c);
+}
+
+/* ---------- input ---------- */
 const inStage = (node) => {
   const s = stage.getBoundingClientRect(), r = node.getBoundingClientRect(), k = s.width / stage.offsetWidth;
   return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
@@ -278,16 +469,29 @@ stage.addEventListener("pointerover", (e) => {
   const box = stage.querySelector(".tip");
   const x = r.x + r.w + 10 + box.offsetWidth > stage.offsetWidth ? r.x - box.offsetWidth - 10 : r.x + r.w + 10;
   box.style.left = `${x}px`;
-  box.style.top = `${Math.min(r.y, 1080 - box.offsetHeight - 6)}px`;
+  box.style.top = `${Math.max(4, Math.min(r.y, 1080 - box.offsetHeight - 6))}px`;
 });
 
 document.addEventListener("click", (e) => {
   const q = (sel) => e.target.closest(sel);
+  const data = (key) => q(`[data-${key}]`)?.dataset[key];
   if (q("[data-close]")) { state.sheet = null; stage.querySelector(".sheet")?.remove(); return; }
-  if (q("[data-mode]")?.dataset.mode) { state.mode = q("[data-mode]").dataset.mode; state.sheet = null; }
-  else if (q("[data-level]")) state.level = Number(q("[data-level]").dataset.level);
-  else if (q("[data-category]")) state.category = Number(q("[data-category]").dataset.category);
+  if (q("[data-close-overlay]")) state.overlay = null;
+  else if (q("[data-open]")) { state.overlay = q("[data-open]").dataset.open; state.sheet = null; }
+  else if (q("[data-tab]")) state.tab = Number(data("tab"));
+  else if (q("[data-reset]")) state.dummy = {};
+  else if (q("[data-unaim]")) { state.target = null; state.right = false; }
+  else if (q("[data-aim]")) { state.target = data("aim"); state.char = null; state.sheet = null; if (state.layout === "compact") state.right = true; }
+  else if (q("[data-char]")) { pickChar(data("char")); state.sheet = null; }
+  else if (q("[data-mode]")) { openLeft(data("mode")); state.sheet = null; state.entry = null; }
+  else if (q("[data-level]")) state.level = Number(data("level"));
+  else if (q("[data-category]")) state.category = Number(data("category"));
+  else if (q("[data-journal]")) { state.journal = Number(data("journal")); state.entry = null; }
+  else if (q("[data-entry]")) { const v = q("[data-entry]").dataset.entry; state.entry = v === "back" ? null : Number(v); }
+  else if (state.layout === "compact" && q(".view")) { state.left = state.right = false; state.char = state.sheet = state.target = null; }
   else if (q("#arrowsToggle")) state.arrows = !state.arrows;
+  else if (q("#mobileToggle")) state.mobile = !state.mobile;
+  else if (q("#openSettings")) state.overlay = "settings";
   else if (q("#hideControls")) document.getElementById("controls").hidden = true;
   else if (q("[data-tip]") && tips.get(Number(q("[data-tip]").dataset.tip))?.detail) {
     const node = q("[data-tip]"), id = Number(node.dataset.tip);
@@ -300,15 +504,42 @@ document.addEventListener("click", (e) => {
   } else return;
   render();
 });
-document.getElementById("ratio").addEventListener("change", (e) => { state.ratio = e.target.value; render(); });
+
+document.addEventListener("input", (e) => {
+  const d = e.target.dataset.dummy;
+  if (!d) return;
+  state.dummy[d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+  if (e.target.type === "range") e.target.nextElementSibling.textContent = `${e.target.value}%`;
+});
+document.addEventListener("change", (e) => {
+  const id = e.target.id === "ratio" || e.target.id === "layout" ? e.target.id : e.target.dataset.wire;
+  if (!id) return;
+  const t = e.target;
+  if (id === "fullscreen") {
+    const done = t.checked ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.();
+    if (!done) t.checked = false; // not offered by this browser (e.g. iPhone Safari)
+    return;
+  }
+  if (id === "controls") document.getElementById("controls").hidden = t.checked;
+  else state[id] = t.type === "checkbox" ? t.checked : t.value;
+  render();
+});
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { state.sheet = null; render(); }
+  if (e.key === "Escape") {
+    if (state.overlay) state.overlay = null;
+    else if (state.sheet) state.sheet = null;
+    else if (state.target) state.target = null;
+    else if (state.char !== null) state.char = null;
+    else state.left = state.right = false;
+    render();
+  }
   if (e.key.toLowerCase() === "h") { const c = document.getElementById("controls"); c.hidden = !c.hidden; render(); }
 });
 addEventListener("resize", render);
-document.getElementById("ratio").value = state.ratio;
+document.addEventListener("fullscreenchange", render);
 if (params.get("controls") === "off") document.getElementById("controls").hidden = true;
 function start() {
+  state.sheet = null;
   render();
   if (params.has("sheet")) stage.querySelector(".tile[data-tip]")?.click();
 }
