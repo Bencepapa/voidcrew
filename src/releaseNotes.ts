@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 30,
+    date: "2026-12-04",
+    items: [
+      { title: "Gyorsabb fénypászmák", text: "A fény- és napnyalábok jóval kevesebb erőforrást kérnek, különösen közelről nézve." },
+    ],
+  },
+  {
     version: 29,
     date: "2026-12-04",
     items: [
