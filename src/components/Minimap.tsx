@@ -460,6 +460,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
                     stroke={clip.mask ? "#ffc400" : undefined} strokeWidth={0.06} />;
                 }),
               )}
+              {paste.doomed.map((c) => <rect key={`d${c.x},${c.y}`} x={c.x + 0.08} y={c.y + 0.08} width={0.84} height={0.84} fill="rgba(239, 68, 68, 0.45)" stroke="#ef4444" strokeWidth={0.14} />)}
               {!paste.clip.mask && <rect x={paste.at.x} y={paste.at.y} width={paste.clip.w} height={paste.clip.h} fill="none" stroke="#ffc400" strokeWidth={0.14} strokeDasharray="0.4 0.25" />}
             </g>
           )}

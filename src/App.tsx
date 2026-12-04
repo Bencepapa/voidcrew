@@ -1702,6 +1702,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     editMode,
     mapId: map.id,
     selection: multiSelection.cells,
+    entities: multiSelection.selected,
     getFile: () => mapFile(map.id),
     edit: (change) => applyEdit(map.id, change),
     applied: (next) => {
@@ -3486,7 +3487,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               ) : (
                 <>
                   <span className="text-neutral-400">{t(`area.gestures.${multiSelection.mode}`)}</span>
-                  <AreaClipButtons area={areaClip} canCopy={false} className="border border-neutral-600 rounded-sm px-2 py-0.5 hover:bg-neutral-800" />
+                  <AreaClipButtons area={areaClip} canCopy={multiSelection.count > 0} className="border border-neutral-600 rounded-sm px-2 py-0.5 hover:bg-neutral-800" />
                 </>
               )}
             </div>
