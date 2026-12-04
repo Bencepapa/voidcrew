@@ -22,3 +22,6 @@ concept/editor-ui/out/
 *handover*.md
 
 scripts/.smoke-out/
+
+# Local caches, among them the dev server's pre-bundled dependencies (see vite.config.ts)
+.cache/
