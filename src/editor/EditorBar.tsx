@@ -1,3 +1,4 @@
+import type { ForceSpec } from "../game/forces";
 import type { ParticleTuning } from "../game/particleTuning";
 import type { BeamSpec } from "../game/beams";
 import type { SmokeHarm, SmokeSpec, Weather } from "../game/types";
@@ -172,6 +173,7 @@ export interface EditorBarProps {
   onSmokeChange: (
     patch: {
       beam?: Partial<BeamSpec>;
+      force?: Partial<ForceSpec>;
       ownLight?: number;
       flySpeed?: number;
       flyBlink?: number;
@@ -319,6 +321,7 @@ export interface DecalInfo extends SurfaceAlpha {
 
 // the selected smoke emitter as the panel shows it
 export interface SmokeInfo extends ParticleTuning {
+  force?: ForceSpec;
   effect?: SmokeSpec["effect"];
   // a placed shaft of light, all of it (see beams.ts)
   beam?: BeamSpec;

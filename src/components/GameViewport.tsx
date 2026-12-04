@@ -1250,6 +1250,7 @@ export function GameViewport({
     // only when the set of shown emitters really changed
     const offEmitters = emitterView.subscribe(() => {
       const m = latestMapRef.current;
+      smokeFire.readForces(m);
       if (!smokeFire.shownChanged(m)) return;
       smokeFire.applySmoke(m);
       if (m.smokes?.some((s) => s.effect === "beam" && beamOf(s.beam).light > 0)) {

@@ -44,6 +44,7 @@ export const ASSET_TREE_TARGETS: readonly SearchTarget[] = [
   a("tool.smoke.fire", "effects.fire", ["tűz", "fire", "flame"]),
   a("tool.smoke.mist", "effects.mist", ["pára", "mist"]),
   a("tool.smoke.groundfog", "effects.groundfog", ["talajköd", "ground fog"]),
+  a("tool.smoke.force", "effects.force", ["erőtér", "vonzás", "örvény", "gravity", "attractor", "vacuum"]),
   a("tool.smoke.beam", "effects.beam", ["fénypászma", "nyaláb", "beam", "flashlight"]),
   a("tool.smoke.motes", "effects.motes", ["por", "motes", "dust"]),
   a("tool.smoke.petals", "effects.petals", ["szirmok", "petals"]),

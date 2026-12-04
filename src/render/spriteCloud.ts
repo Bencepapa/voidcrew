@@ -1,3 +1,4 @@
+import { forceAt, type Force } from "../game/forces";
 import * as THREE from "three";
 import type { LightGridUniforms } from "./lightGrid";
 import type { PetalEmitter } from "./motes";
@@ -12,7 +13,8 @@ export function softTexture() {
   const texture=new THREE.DataTexture(data,32,32); texture.needsUpdate=true; return texture;
 }
 // One instanced draw per sprite family, with no per-frame object allocation.
-export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "petals"|"fireflies"|"mist", texture?: THREE.Texture, light?: LightGridUniforms) {
+export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "petals"|"fireflies"|"mist", texture?: THREE.Texture, light?: LightGridUniforms, forces: readonly Force[] = []) {
+  const pushed: [number, number, number] = [0, 0, 0];
   const mesh=new THREE.Group();
   const batches=emitters.map(e=>{
     const n=Math.min(120,Math.max(0,Math.round((kind==="mist"?(e.ground?3:12):kind==="fireflies"?10:32)*e.density*quality)));
@@ -22,12 +24,14 @@ export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "p
     const mat=light && (e.ownLight??1)<1 ? litParticleMaterial(light,look) : new THREE.MeshBasicMaterial({...look,color:e.color});
     const inst=new THREE.InstancedMesh(geo,mat,n);inst.frustumCulled=false;mesh.add(inst);
     const phases=Array.from({length:n},()=>Math.random()*Math.PI*2);
-    return {e,n,geo,mat,map,inst,phases};
+    // how far the force fields have carried each off its way
+    const off=new Float32Array(n*3);
+    return {e,n,geo,mat,map,inst,phases,off};
   });
   const dummy=new THREE.Object3D(); const tint=new THREE.Color(); let elapsed=0;
   return {mesh, update(dt:number,time:number,camera?:THREE.Camera){
     elapsed+=dt;
-    for(const {e,n,inst,phases} of batches) for(let i=0;i<n;i++) {
+    for(const {e,n,inst,phases,off} of batches) for(let i=0;i<n;i++) {
       const p=phases[i]; const t=elapsed*(e.speed??1); const height=Math.max(0.1,e.flyHeight??e.y-e.floor);
       const x=e.x+Math.sin(p*13+t*(kind==="fireflies"?0.6:0.08))*e.spread*0.5;
       const z=e.z+Math.cos(p*7+t*(kind==="fireflies"?0.47:0.06))*e.spread*0.5;
@@ -37,6 +41,13 @@ export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "p
       if(kind==="mist") y=e.ground?e.floor+0.05+i*0.035:e.y+Math.sin(p*9+t*0.05)*0.08;
       const wrap=(v:number)=>((v+e.spread/2)%e.spread+e.spread)%e.spread-e.spread/2;
       dummy.position.set(e.x+wrap(x-e.x+t*e.wind[0]),y,e.z+wrap(z-e.z+t*e.wind[1]));
+      const o=i*3; dummy.position.x+=off[o];dummy.position.y+=off[o+1];dummy.position.z+=off[o+2];
+      if(forces.length&&forceAt(forces,dummy.position.x,dummy.position.y,dummy.position.z,time,pushed)) off.fill(0,o,o+3);
+      else {
+        // (out of every field it finds its way back)
+        const felt=forces.length>0&&(pushed[0]!==0||pushed[1]!==0||pushed[2]!==0);
+        for(let a=0;a<3;a++) off[o+a]=felt?off[o+a]+pushed[a]*dt:off[o+a]*Math.exp(-dt*0.8);
+      }
       if(camera) dummy.quaternion.copy(camera.quaternion);
       if(kind==="petals") dummy.rotateZ(t*0.6+p);
       const size=e.size*(kind==="mist"?1.6:kind==="fireflies"?0.065:0.11);

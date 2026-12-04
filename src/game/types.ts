@@ -1,3 +1,4 @@
+import type { ForceSpec } from "./forces";
 import type { ParticleTuning } from "./particleTuning";
 import type { BeamSpec } from "./beams";
 import type { Lock, Terminal, Trigger } from "./story";
@@ -287,13 +288,15 @@ export interface PropSpec extends Linked, SurfaceAlpha {
 
 // A smoke emitter (see render/smoke.ts): a leaking pipe, a smouldering
 // console - puffs rising from a point, lit by the light around them.
-export const AMBIENT_EFFECTS = ["smoke", "fire", "mist", "groundfog", "motes", "petals", "fireflies", "beam"] as const;
+export const AMBIENT_EFFECTS = ["smoke", "fire", "mist", "groundfog", "motes", "petals", "fireflies", "beam", "force"] as const;
 export type AmbientEffect = typeof AMBIENT_EFFECTS[number];
 export interface Weather { wetness?: number; snowCover?: number; type: "rain" | "snow"; intensity?: number; wind?: [number, number]; indoors?: boolean }
 export interface SmokeSpec extends Linked, ParticleTuning {
   effect?: AmbientEffect;
   // a placed light shaft ("beam"; see beams.ts)
   beam?: Partial<BeamSpec>;
+  // a force field ("force"; see forces.ts)
+  force?: Partial<ForceSpec>;
   mistStyle?: "standing" | "ground";
   spread?: number;
   height?: number;
