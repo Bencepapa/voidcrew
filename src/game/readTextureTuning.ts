@@ -10,6 +10,7 @@ export function readTextureTuning(raw: unknown): TextureTuning | undefined {
   const zero = readReliefZero(value.reliefZero);
   if (zero !== undefined) out.reliefZero = zero;
   if (typeof value.roomReflection === "boolean") out.roomReflection = value.roomReflection;
+  if (value.skyBehind === true) out.skyBehind = true;
   if (isSharedSampleId(value.footstepSound)) out.footstepSound = value.footstepSound;
   for (const key of ["normal", "relief", "rough", "metal"] as const) {
     const n = value[key];
