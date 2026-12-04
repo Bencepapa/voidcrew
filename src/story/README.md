@@ -140,7 +140,7 @@ In a scene a line written `NAME: text` is said by `name`.
 Both last as long as the scene: when it closes, the camera and the props are as before.
 
 The draft of the opening scene is `tesztsztori-nyito.twee`, played on the `tesztsztori-sir` map (a coffin in a night grave):
-`?map=tesztsztori-sir&world=fantasy`.
+`?map=tesztsztori-sir&world=fantasy`. It has no `@once` on purpose: every load of the page plays it from the start.
 
 ## Saving
 
