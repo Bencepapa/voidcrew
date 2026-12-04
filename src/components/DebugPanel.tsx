@@ -74,6 +74,7 @@ interface SliderConfig {
 
 const VIEW_SLIDERS: SliderConfig[] = [
   { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("debug.camera.fov") },
+  { key: "fisheye", label: "debug.fisheye", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
   { key: "moveDurationMs", label: "debug.stepDurationMs", min: 60, max: 600, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
 ];
 

@@ -15,6 +15,7 @@ import { STROKE_TOOLS } from "./editor";
 import type { createInteractionRaycasts } from "./interactionRaycasts";
 import type { createMapLightState } from "./lightFixtures";
 import { raycastDrawn } from "./raycastObjects";
+import { pickPoint } from "../lens";
 
 interface PointerInputContext {
   canvas: HTMLCanvasElement;
@@ -400,7 +401,8 @@ export function createPointerInput(ctx: PointerInputContext) {
   const viewNdc = (clientX: number, clientY: number) => {
     if (document.pointerLockElement) return new THREE.Vector2(0, 0);
     const rect = canvas.getBoundingClientRect();
-    return new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    // (through the fisheye lens: the camera's point shown there, see lens.ts)
+    return pickPoint(camera, new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1));
   };
   const onRelease = (e: PointerEvent) => {
     const p = press;

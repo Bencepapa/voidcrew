@@ -5,6 +5,7 @@ export const debugEn = {
   "debug.beveledConvexBulgesOut": "Beveled - convex (bulges out)",
   "debug.beveledConcaveRecedesIn": "Beveled - concave (recedes in)",
   "debug.fov": "FOV",
+  "debug.fisheye": "Fisheye lens (0: off)",
   "debug.stepDurationMs": "Step duration (ms)",
   "debug.mapLights": "Map lights",
   "debug.headlamp": "Headlamp",

@@ -8,6 +8,8 @@ import type { GameMap } from "../../game/types";
 import { WORLDS } from "../../game/worlds";
 import { createColorLookPass, type ColorLookPass } from "../colorLookPass";
 import { DarkFantasyShader, updateDarkFantasyUniforms } from "../darkFantasyShader";
+import { cameraLens } from "../lens";
+import { LensPass } from "../lensPass";
 import { geometryViewMaterial } from "./materials";
 import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
 import type { GeometryViewId, ViewportSettings } from "./settings";
@@ -59,11 +61,11 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     }
     return faces;
   }
-  // The optional post-processes: the scene into a half-float target (MSAA when antialiasing is on), the
+  // The optional post-processes: the scene (through the fisheye lens when that is on, see lensPass.ts) into a half-float target (MSAA when antialiasing is on), the
   // output pass (tone mapping, sRGB), then the map's colour look (a LUT, see colorLookPass.ts), then the
   // dark fantasy colour pass last, to the screen; a pass that isn't on is skipped. Textured view only, and
-  // only when one of the two is on: otherwise the scene is drawn straight to the screen as ever.
-  let post: { composer: EffectComposer; pass: ShaderPass; look: ColorLookPass; ratio: number; w: number; h: number } | null = null;
+  // only when one of them is on: otherwise the scene is drawn straight to the screen as ever.
+  let post: { composer: EffectComposer; scene: RenderPass; lens: LensPass; pass: ShaderPass; look: ColorLookPass; ratio: number; w: number; h: number } | null = null;
   const resolveLook = createLookResolver();
   // the colour look to draw now: the map's own, else its world's default (null: none, or switched off)
   function currentLook(s: ViewportSettings): ResolvedLook | null {
@@ -79,13 +81,16 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       const composer = new EffectComposer(renderer, target);
       composer.setPixelRatio(ratio);
       composer.setSize(size.x, size.y);
-      composer.addPass(new RenderPass(scene, camera));
+      const scenePass = new RenderPass(scene, camera);
+      composer.addPass(scenePass);
+      const lens = new LensPass(scene, camera, s.antialias ? 4 : 0);
+      composer.addPass(lens);
       composer.addPass(new OutputPass());
       const lookPass = createColorLookPass();
       composer.addPass(lookPass.pass);
       const pass = new ShaderPass(DarkFantasyShader);
       composer.addPass(pass);
-      post = { composer, pass, look: lookPass, ratio, w: size.x, h: size.y };
+      post = { composer, scene: scenePass, lens, pass, look: lookPass, ratio, w: size.x, h: size.y };
     } else if (post.ratio !== ratio || post.w !== size.x || post.h !== size.y) {
       post.composer.setPixelRatio(ratio);
       post.composer.setSize(size.x, size.y);
@@ -93,6 +98,11 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       post.w = size.x;
       post.h = size.y;
     }
+    const k = cameraLens(camera);
+    post.lens.k = k;
+    post.lens.enabled = k > 0;
+    post.scene.enabled = !k;
+    if (!k) post.lens.release();
     const u = post.pass.uniforms;
     updateDarkFantasyUniforms(u, s);
     post.pass.enabled = s.postDark;
@@ -103,7 +113,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     scene.overrideMaterial = geometryViewMaterial(view);
     if (view === "textured") {
       const look = currentLook(settingsRef.current);
-      if (settingsRef.current.postDark || look) {
+      if (settingsRef.current.postDark || look || cameraLens(camera)) {
         renderPost(settingsRef.current, look);
         return;
       }
@@ -136,6 +146,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   function dispose() {
     post?.composer.dispose();
     post?.look.dispose();
+    post?.lens.dispose();
     post = null;
   }
 
