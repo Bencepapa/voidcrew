@@ -12,6 +12,7 @@ export function EffectFields({value,onChange,onCommit}:{value:Pick<SmokeSpec,"ef
       <NumberField label={t("effects.spread")} value={value.spread??3} min={.25} max={12} step={.25} defaultValue={3} slider onChange={spread=>onChange({spread})} onCommit={onCommit}/>
       <NumberField label={t("effects.height")} value={value.height??.6} min={.05} max={2} step={.05} defaultValue={.6} onChange={height=>onChange({height})} onCommit={onCommit}/>
     </>}
+    {value.effect==="petals"&&<NumberField label={t("effects.petalArea")} value={value.spread??.9} min={.25} max={12} step={.05} defaultValue={.9} slider onChange={spread=>onChange({spread})} onCommit={onCommit}/>}
     {value.effect==="petals"&&<label>{t("effects.sprite")} <select value={value.sprite??"petal1.png"} onChange={e=>onChange({sprite:e.target.value})}>{sprites.map(s=><option key={s}>{s}</option>)}</select></label>}
   </>;
 }

@@ -177,6 +177,7 @@ export interface EditorBarProps {
       force?: Partial<ForceSpec>;
       haze?: Partial<HazeSpec>;
       ownLight?: number;
+      petalRest?: number;
       flySpeed?: number;
       flyBlink?: number;
       flyBrightness?: number;
