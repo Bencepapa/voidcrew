@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 22,
+    date: "2026-12-04",
+    items: [
+      { title: "Napnyaláb csillanó porral", text: "Az égboltos ablakokon és tetőnyílásokon besütő nap látható nyalábot vet, amelyben lassan gomolygó, meg-megcsillanó por száll." },
+    ],
+  },
+  {
     version: 21,
     date: "2026-12-04",
     items: [

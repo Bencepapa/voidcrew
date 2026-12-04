@@ -15,6 +15,9 @@ import { bakeCache } from "./sceneCache";
 import type { ViewportSettings } from "./settings";
 import type { SkyWall } from "./skyBakeInputs";
 import { skyHolesOf } from "./skyHoleInputs";
+import { occludersOf } from "../bakeOccluders";
+import type { SunBeams } from "../sunBeams";
+import { sunBeamsOf } from "../sunBeamSpecs";
 import { wallVariantRoll } from "./walls";
 
 function skyWallOf(map: GameMap, settings: ViewportSettings): SkyWall {
@@ -42,6 +45,7 @@ interface BakeRuntimeContext {
   getLiveMap(): GameMap;
   getMapLights(): LightSpec[];
   lightGrid: LightGridUniforms;
+  sunBeams: SunBeams;
   wallHeight: number;
   max3DTextureSize: number;
   isDisposed(): boolean;
@@ -50,7 +54,7 @@ interface BakeRuntimeContext {
 }
 
 export function createBakeRuntime({
-  scene, map, settingsRef, latestMapRef, rebakeRef, getLiveMap, getMapLights, lightGrid, wallHeight, max3DTextureSize, isDisposed, tick, track,
+  scene, map, settingsRef, latestMapRef, rebakeRef, getLiveMap, getMapLights, lightGrid, sunBeams, wallHeight, max3DTextureSize, isDisposed, tick, track,
 }: BakeRuntimeContext) {
   const probeDebug = createProbeDebug(scene);
   let currentGrid: LightBakeResult["data"] | undefined;
@@ -70,6 +74,13 @@ export function createBakeRuntime({
     const finishTiming = timeEditorBake(quick ? "quick-bake" : "full-bake", options.perCell);
     const { width, height, cells, floorHeights, ceilingHeights, props, bridges } = m;
     const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces, skyOpenings, skyHoles };
+    // the sun's shafts: made anew only when the openings, the sun or the geometry changed
+    const sun = skyHoles && options.sky;
+    sunBeams.set(
+      sun ? JSON.stringify([skyHoles, sun.color, sun.intensity, sun.azimuth, sun.elevation, cells, floorHeights, ceilingHeights, props, bridges]) : "",
+      () => (sun ? sunBeamsOf(bakeMap, occludersOf(bakeMap, true), wallHeight, sun) : []),
+      sun?.color ?? 0, (sun?.intensity ?? 0) / 3,
+    );
     const request: LightBakeRequest = { map: bakeMap, lights, wallHeight, options, ambientDensity, reflectionDensity };
     const applyBake = ({ data, ambient, reflection, timing }: LightBakeResult) => {
       bakeCache.set(cacheKey, { data, ambient, reflection });
