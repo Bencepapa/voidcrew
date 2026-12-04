@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 29,
+    date: "2026-12-04",
+    items: [
+      { title: "Erőtér", text: "A Részecskék között lerakható erőtér vonzza, taszítja, örvényli, kavarja vagy lehúzza a környező részecskéket és füstöt, és karral is kapcsolható." },
+      { title: "Hőremegés", text: "Lerakható hőremegés, amely mögött hullámzik a kép: állítható a szélessége, magassága, erőssége és a felszállás sebessége; gyenge részecskeminőségnél kimarad." },
+      { title: "Kisebb szirmok", text: "A hulló szirmok kisebbek lettek, és a méretük 0,1-ig csökkenthető." },
+    ],
+  },
+  {
     version: 28,
     date: "2026-12-04",
     items: [
