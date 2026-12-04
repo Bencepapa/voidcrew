@@ -21,6 +21,8 @@ export interface TextureTuning extends ReliefSeamSettings {
   rough?: number;
   metal?: number;
   roomReflection?: boolean;
+  // a wall, window or ceiling texture: the sky is seen through its transparent parts
+  skyBehind?: boolean;
   // a floor texture's own footstep sound (over the world's default); a shared footstep sound id
   footstepSound?: string;
 }
@@ -55,6 +57,7 @@ export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   const zero = readReliefZero(value?.reliefZero);
   if (zero !== undefined) clean.reliefZero = zero;
   if (typeof value?.roomReflection === "boolean") clean.roomReflection = value.roomReflection;
+  if (value?.skyBehind === true) clean.skyBehind = true;
   if (isSharedSampleId(value?.footstepSound)) clean.footstepSound = value.footstepSound;
   for (const key of ["normal", "relief", "rough", "metal"] as const) {
     const v = value?.[key];

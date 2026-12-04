@@ -10,6 +10,8 @@ export interface BakeKeyInput {
   floorHeights?: unknown;
   ceilingHeights?: unknown;
   skySurfaces?: Uint8Array;
+  skyOpenings?: unknown;
+  skyHoles?: { masks: Uint8Array[]; faces: unknown; ceilings: unknown };
   props?: unknown;
   bridges?: unknown;
   sharedPropTypes?: unknown;
@@ -22,8 +24,8 @@ export interface BakeKeyInput {
 
 /** What the bake is a function of, as a string (equal strings: the same grid). */
 export function bakeCacheKey(input: BakeKeyInput): string {
-  const { width, height, cells, floorHeights, ceilingHeights, skySurfaces, props, bridges, sharedPropTypes, lights, wallHeight, options, ambientDensity, reflectionDensity } = input;
-  return JSON.stringify([width, height, cells, floorHeights, ceilingHeights, skySurfaces?.join(","), props, bridges, sharedPropTypes, lights, wallHeight, options, ambientDensity ?? null, reflectionDensity ?? null]);
+  const { width, height, cells, floorHeights, ceilingHeights, skySurfaces, skyOpenings, skyHoles, props, bridges, sharedPropTypes, lights, wallHeight, options, ambientDensity, reflectionDensity } = input;
+  return JSON.stringify([width, height, cells, floorHeights, ceilingHeights, skySurfaces?.join(","), skyOpenings ?? null, skyHoles ? [skyHoles.masks.map((m) => m.join("")), skyHoles.faces, skyHoles.ceilings] : null, props, bridges, sharedPropTypes, lights, wallHeight, options, ambientDensity ?? null, reflectionDensity ?? null]);
 }
 
 /** A least-recently-used cache of at most `max` entries. */

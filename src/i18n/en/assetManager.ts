@@ -114,6 +114,8 @@ export const assetManagerEn = {
   "assetManager.reliefDepth": "Relief depth",
   "assetManager.roughness": "Roughness",
   "assetManager.metalness": "Metalness",
+  "assetManager.skyBehind": "Sky behind holes",
+  "assetManager.skyBehindHint": "The sky shows through the transparent parts of a wall, window or ceiling texture. The map is rebuilt once saved.",
   "assetManager.roomReflection": "Room reflection",
   "assetManager.roomReflectionPreview": "Preview room reflections",
   "assetManager.roomReflectionPreviewHint": "Available in the textured 3×3 and 5×5 preview rooms.",

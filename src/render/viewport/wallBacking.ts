@@ -58,7 +58,7 @@ export function createWallBacking(context: WallBackingContext) {
       holes.set(kit, await gridPromise.then((grid) => !!grid.solid, () => false));
     }
     if (context.disposed) return;
-    const panels = backingPanels.filter((p) => !holes.get(p.kit));
+    const panels = backingPanels.filter((p) => !holes.get(p.kit) && !textureTuning(p.kit.id)?.skyBehind && !(p.windowKit && textureTuning(p.windowKit.id)?.skyBehind));
     // Both sides of a backing mitre must use the same inset. Keep that
     // plane behind even the deepest tuned wall or window in this deck.
     const back = panels.reduce((depth, panel) => Math.max(

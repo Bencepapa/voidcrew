@@ -264,8 +264,22 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
     if (!kitIds.has(kit)) kitIds.set(kit, kitIds.size);
     return kitIds.get(kit)!;
   };
+  // A texture set to have the sky behind its holes: a sky pane behind the panel, deeper than its relief goes. It
+  // is only seen where the texture is transparent.
+  const skyBehindPane = (kit: WallKit, width: number, height: number, x: number, y: number, z: number) => {
+    if (!textureTuning(kit.id)?.skyBehind) return null;
+    const geo = new THREE.PlaneGeometry(width, height);
+    geometries.push(geo);
+    const pane = new THREE.Mesh(geo, sky.skySurface());
+    pane.position.set(x, y, z);
+    group.add(pane);
+    return pane;
+  };
+  const skyDepth = (kit: WallKit) => context.reliefDepth * (textureTuning(kit.id)?.relief ?? 1) + 0.03;
   function placeCeilings(geo: THREE.BufferGeometry, far: FarLevel[], kit: WallKit, relief: boolean) {
     for (const slot of kit.slots) {
+      const above = skyBehindPane(kit, 1, 1, slot.x, slot.y + skyDepth(kit), slot.z);
+      if (above) above.rotation.x = Math.PI / 2;
       const color = context.litColors.get(`${slot.x},${slot.z}`);
       const cell = `${slot.x},${slot.z}`;
       const obj = placeSurface(slot, geo, far, ceilingMaterial(kit, relief, !!slot.lit, color, cell), (o) => (o.rotation.x = Math.PI / 2));
@@ -396,7 +410,14 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
               group.add(pane);
               continue;
             }
-            (windowSet ? windowKitFor(windowSet) : set === faceSet ? kit : wallKitFor(set as TextureSetId)).slots.push({ ...face, y, variant: panel.variant, part: span.part });
+            const panelKit = windowSet ? windowKitFor(windowSet) : set === faceSet ? kit : wallKitFor(set as TextureSetId);
+            // (not behind a riser: the raised block is there)
+            if (span.part !== "riser" && !windowSet) {
+              const back = skyDepth(panelKit);
+              const behind = skyBehindPane(panelKit, 1, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back);
+              if (behind) behind.rotation.y = face.rotY;
+            }
+            panelKit.slots.push({ ...face, y, variant: panel.variant, part: span.part });
           }
         }
       });

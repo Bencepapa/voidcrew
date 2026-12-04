@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 21,
+    date: "2026-12-04",
+    items: [
+      { title: "Égbolt az ablakok mögött", text: "Egy fal-, ablak- vagy mennyezettextúránál bekapcsolható, hogy az átlátszó részein az égbolt látsszon." },
+      { title: "Napfény az ablakokon át", text: "Az égboltosra jelölt textúra átlátszó részein a nap és az ég fénye is bejut, a keret árnyékot vet." },
+      { title: "Napfény a nyitott emeleten át", text: "A Shift+kattintással égboltra festett emeleten a nap és az ég fénye is bejut." },
+    ],
+  },
+  {
     version: 20,
     date: "2026-12-04",
     items: [

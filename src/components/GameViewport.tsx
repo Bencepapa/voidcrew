@@ -1200,7 +1200,7 @@ export function GameViewport({
     const { wiredGlass, spaceMat, sheenMat } = createStructuralTiles({
       group, track, isRelief, wallHeight, floorKits, ceilingKits, floorDepth, windowSet, windowKits, decals,
       geometries, floorGeo, markSurface, placeFloors, placeCeilings, floorStrips, buildRelief,
-      farReliefLevels,
+      farReliefLevels, sky,
     });
 
     const { hybrid, buildPropRelief } = createStructuralDoors({
