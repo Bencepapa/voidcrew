@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 26,
+    date: "2026-12-04",
+    items: [
+      { title: "Erősebb halszemoptika", text: "A halszemoptika csúszkája 8-ig húzható; erős fokozaton a kép közepe lágyabb." },
+    ],
+  },
+  {
     version: 25,
     date: "2026-12-04",
     items: [

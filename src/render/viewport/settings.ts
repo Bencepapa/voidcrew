@@ -93,7 +93,7 @@ export interface ViewportSettings extends PostProcessSettings {
   cameraPullback: number;
   moveDurationMs: number;
   fov: number;
-  // the fisheye lens's strength (0..1, 0: off; the player's, kept in the browser - see render/lens.ts)
+  // the fisheye lens's strength (0..8, 0: off; the player's, kept in the browser - see render/lens.ts)
   fisheye: number;
   pointLightIntensity: number;
   ambientIntensity: number;

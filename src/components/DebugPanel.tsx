@@ -5,6 +5,7 @@ import type { ShipMood } from "../game/variation";
 import type { ViewportSettings, ViewportStats } from "./GameViewport";
 import { downloadMap } from "../editor/mapStore";
 import { TEXTURE_SETS, textureSetsOfKind } from "../render/textureSets";
+import { LENS_MAX_STRENGTH } from "../render/lens";
 import { defaultPostSettings, hueOfHex, hueToHex } from "../render/postSettings";
 import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../render/postSettings";
 import { LOCKED_WORLD, WORLDS, switchWorld } from "../game/worlds";
@@ -74,7 +75,7 @@ interface SliderConfig {
 
 const VIEW_SLIDERS: SliderConfig[] = [
   { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("debug.camera.fov") },
-  { key: "fisheye", label: "debug.fisheye", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
+  { key: "fisheye", label: "debug.fisheye", min: 0, max: LENS_MAX_STRENGTH, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
   { key: "moveDurationMs", label: "debug.stepDurationMs", min: 60, max: 600, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
 ];
 

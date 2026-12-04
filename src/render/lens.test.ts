@@ -6,14 +6,15 @@ const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < e
 assert.equal(lensK(0), 0);
 assert.equal(lensK(-1), 0);
 assert.equal(lensK(Number.NaN), 0);
-assert.equal(lensK(2), lensK(1));
+assert.equal(lensK(20), lensK(8));
+assert.ok(lensK(8) > lensK(1));
 
 // off: untouched
 assert.deepEqual(screenToCamera({ x: 0.7, y: -0.4 }, 1.6, 0), { x: 0.7, y: -0.4 });
 assert.deepEqual(cameraToScreen({ x: 0.7, y: -0.4 }, 1.6, 0), { x: 0.7, y: -0.4 });
 
 for (const aspect of [16 / 9, 1, 9 / 19.5]) {
-  for (const k of [lensK(0.25), lensK(1)]) {
+  for (const k of [lensK(0.25), lensK(1), lensK(4), lensK(8)]) {
     // the corners meet the corners, and no point of the screen looks outside the rendered picture
     for (const [x, y] of [[1, 1], [-1, 1], [1, -1]]) {
       const p = screenToCamera({ x, y }, aspect, k);
