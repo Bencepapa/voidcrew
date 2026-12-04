@@ -16,6 +16,8 @@ export const effectsEn = {
   "effects.beamStrength": "Beam strength",
   "effects.beamLight": "Light on surfaces",
   "effects.beamDust": "Dust",
+  "effects.beamDustSize": "Dust size",
+  "effects.beamDustOpacity": "Dust opacity",
   "effects.beamSwirl": "Swirl",
   "effects.motes": "Motes",
   "effects.petals": "Petals",

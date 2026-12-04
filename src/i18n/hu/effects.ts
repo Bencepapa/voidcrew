@@ -16,6 +16,8 @@ export const effectsHu = {
   "effects.beamStrength": "Pászma erőssége",
   "effects.beamLight": "Megvilágítás",
   "effects.beamDust": "Por",
+  "effects.beamDustSize": "Porszemcse mérete",
+  "effects.beamDustOpacity": "Porszemcse átlátszatlansága",
   "effects.beamSwirl": "Gomolygás",
   "effects.motes": "Fénypor",
   "effects.petals": "Szirmok",

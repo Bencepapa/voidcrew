@@ -33,6 +33,8 @@ export interface SunBeam {
   strength?: number;
   flare?: number;
   dust?: number;
+  dustSize?: number;
+  dustOpacity?: number;
   swirl?: number;
   // holes of the mask within the rectangle, as 0..1 across and down it
   holes: [number, number][];
@@ -103,7 +105,7 @@ export function placedBeam(map: ReachMap, wallHeight: number, start: Vec, spec: 
     color, strength: spec.strength,
     // (it widens by its own length: cut short, it has widened less)
     flare: spec.flare * (stop / spec.length),
-    dust: spec.dust, swirl: spec.swirl,
+    dust: spec.dust, dustSize: spec.dustSize, dustOpacity: spec.dustOpacity, swirl: spec.swirl,
   };
 }
 

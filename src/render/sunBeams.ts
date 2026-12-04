@@ -140,7 +140,7 @@ void main() {
 const DUST_VERTEX = `${COMMON}
 attribute vec3 aSpot;
 attribute vec4 aSeed;
-uniform float uSize;
+uniform float uSize, uOwnSize;
 uniform mat3 uToBeam;
 varying vec2 vLocal;
 varying float vShine;
@@ -166,19 +166,19 @@ void main() {
   vLocal = position.xy * 2.0;
   vec4 mvPosition = viewMatrix * vec4(p, 1.0);
   vShine *= smoothstep(0.08, 0.3, -mvPosition.z);
-  mvPosition.xy += position.xy * (0.004 + 0.006 * aSeed.x) * uSize * (1.0 + 0.5 * glint);
+  mvPosition.xy += position.xy * (0.004 + 0.006 * aSeed.x) * uSize * uOwnSize * (1.0 + 0.5 * glint);
   gl_Position = lit > 0.0 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
   #include <fog_vertex>
 }`;
 
 const DUST_FRAGMENT = `
 uniform vec3 uColor;
-uniform float uDust, uOpacity;
+uniform float uDust, uOpacity, uOwnOpacity;
 varying vec2 vLocal;
 varying float vShine;
 #include <fog_pars_fragment>
 void main() {
-  float alpha = max(0.0, 1.0 - dot(vLocal, vLocal)) * vShine * uDust * uOpacity;
+  float alpha = max(0.0, 1.0 - dot(vLocal, vLocal)) * vShine * uDust * uOpacity * uOwnOpacity;
   #ifdef USE_FOG
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
@@ -253,6 +253,8 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uSwirlLook: swirlLook,
         uSize: size,
         uOpacity: opacity,
+        uOwnSize: { value: beam.dustSize ?? 1 },
+        uOwnOpacity: { value: beam.dustOpacity ?? 1 },
         uFloor: { value: beam.floor },
         uSlices: { value: slices },
         uCenter: { value: new THREE.Vector3(...middle) },

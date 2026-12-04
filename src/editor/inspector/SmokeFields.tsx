@@ -24,6 +24,8 @@ function BeamFields({ beam, onChange }: { beam: BeamSpec; onChange: (beam: BeamS
     {field("strength", t("effects.beamStrength"), 0.05)}
     {field("light", t("effects.beamLight"), 0.05)}
     {field("dust", t("effects.beamDust"), 0.1)}
+    {field("dustSize", t("effects.beamDustSize"), 0.05)}
+    {field("dustOpacity", t("effects.beamDustOpacity"), 0.05)}
     {field("swirl", t("effects.beamSwirl"), 0.05)}
   </>;
 }
