@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 31,
+    date: "2026-12-04",
+    items: [
+      { title: "Ragyogás és fénysugarak", text: "A pályák beállításai között bekapcsolható a fényes részek körüli ragyogás és a nap felől kiinduló fénysugarak, állítható erősséggel és küszöbbel." },
+    ],
+  },
+  {
     version: 30,
     date: "2026-12-04",
     items: [
