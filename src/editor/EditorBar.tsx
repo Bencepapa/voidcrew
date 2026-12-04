@@ -1,3 +1,4 @@
+import type { BeamSpec } from "../game/beams";
 import type { SmokeHarm, SmokeSpec, Weather } from "../game/types";
 import type { NoiseColor, SoundKind, SoundPulse, SoundSpec, SoundWave } from "../game/sounds";
 import type { MapFile } from "../game/mapFormat";
@@ -169,6 +170,7 @@ export interface EditorBarProps {
   smoke: SmokeInfo | null;
   onSmokeChange: (
     patch: {
+      beam?: Partial<BeamSpec>;
       effect?: SmokeSpec["effect"];
       mistStyle?: SmokeSpec["mistStyle"];
       sprite?: string;
@@ -311,6 +313,8 @@ export interface DecalInfo extends SurfaceAlpha {
 // the selected smoke emitter as the panel shows it
 export interface SmokeInfo {
   effect?: SmokeSpec["effect"];
+  // a placed shaft of light, all of it (see beams.ts)
+  beam?: BeamSpec;
   mistStyle?: SmokeSpec["mistStyle"];
   sprite?: string;
   spread?: number;

@@ -51,6 +51,7 @@ export const debugEn = {
   "debug.skyLightFromCompass0North": "Sun direction (compass, 0 = north)",
   "debug.skyLightHeightDegrees": "Sun elevation (degrees)",
   "debug.sunBeams": "Sun shafts through openings",
+  "debug.sunBeamSwirl": "Sun shaft swirl",
   "debug.sunBeamStrength": "Sun shaft strength",
   "debug.sunDustDensity": "Dust density",
   "debug.sunDustSize": "Dust size",

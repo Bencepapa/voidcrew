@@ -36,6 +36,7 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
 
   m("setting.sky.beams", "debug.sunBeams", ["napnyaláb", "fénynyaláb", "sun shafts", "god rays"]),
   m("setting.sky.beamStrength", "debug.sunBeamStrength", ["napnyaláb erőssége", "sun shaft strength"]),
+  m("setting.sky.beamSwirl", "debug.sunBeamSwirl", ["gomolygás", "swirl"]),
   m("setting.sky.dustDensity", "debug.sunDustDensity", ["csillanó por", "dust density"]),
   m("setting.sky.dustSize", "debug.sunDustSize", ["porszem méret", "dust size"]),
   m("setting.sky.dustOpacity", "debug.sunDustOpacity", ["porszem áttetszőség", "dust opacity"]),

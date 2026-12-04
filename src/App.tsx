@@ -1,3 +1,4 @@
+import { BEAM_COLOR, beamOf } from "./game/beams";
 import { ChevronDown, ChevronRight, Map as MapIcon, Settings } from "lucide-react";
 import { toned } from "./editor/groupTones";
 import { isTextEntry } from "./keyboardFocus";
@@ -163,6 +164,8 @@ const MINIMAP_COLLAPSE_KEY = "voidcrew-editor-minimap-collapsed";
 
 // an item's links (see Linked), as the editor's panels show them
 const linksOf = (item: Linked): Linked => ({ id: item.id, with: item.with, without: item.without });
+
+const BEAM_HEX = `#${BEAM_COLOR.toString(16).padStart(6, "0")}`;
 
 export default function App({ initialMap }: { initialMap: GameMap }) {
   const [seed, setSeed] = useState(() => Number(new URLSearchParams(location.search).get("seed")) || newSeed());
@@ -743,7 +746,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const templates = useRef<Record<"smoke" | "sound" | "light" | "prop" | "item" | "actor", Record<string, unknown>>>({ smoke: {}, sound: { kind: "sample", sample: DEFAULT_SAMPLE }, light: {}, prop: {}, item: {}, actor: {} });
   const TEMPLATE_KEYS = {
     sound: ["kind", "wave", "pitch", "noise", "sample", "rate", "interval", "volume", "pulse", "range", "rolloff", "active"],
-    smoke: ["effect", "mistStyle", "sprite", "spread", "height", "density", "size", "color", "blow", "chance", "decorative", "opacity", "opacityDark", "lightColor", "lightIntensity", "lightReach", "active", "harm"],
+    smoke: ["effect", "mistStyle", "sprite", "spread", "height", "density", "size", "color", "blow", "chance", "decorative", "opacity", "opacityDark", "lightColor", "lightIntensity", "lightReach", "active", "harm", "beam"],
     light: ["color", "intensity", "range", "effect", "bulb", "chance"],
     prop: ["texture", "scale", "chance"],
     item: ["count", "chance"],
@@ -1490,7 +1493,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         if (alt || !target.spot) return;
         const { cell: at, pos } = target.spot;
         const count = map.smokes?.length ?? 0;
-        result = applyEdit(map.id, (file) => addSmoke(file, { ...(templates.current.smoke as object), x: at.x, y: at.y, pos }));
+        // (a shaft of light starts under the ceiling, wherever the click was)
+        const room = ceilingHeight(map, at.x, at.y) - floorHeight(map, at.x, at.y);
+        const start: typeof pos = (templates.current.smoke as { effect?: string }).effect === "beam" ? [pos[0], Math.max(0, room - 0.05), pos[2]] : pos;
+        result = applyEdit(map.id, (file) => addSmoke(file, { ...(templates.current.smoke as object), x: at.x, y: at.y, pos: start }));
         setSelectedSmoke(count);
       }
     } else if (editTool === "sound") {
@@ -2050,13 +2056,14 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const selectedSmokeInfo: SmokeInfo | null = selectedSmokeSpec
     ? {
         effect: selectedSmokeSpec.effect,
+        beam: selectedSmokeSpec.effect === "beam" ? beamOf(selectedSmokeSpec.beam) : undefined,
         mistStyle: selectedSmokeSpec.mistStyle,
         sprite: selectedSmokeSpec.sprite,
         spread: selectedSmokeSpec.spread,
         effectHeight: selectedSmokeSpec.height,
         density: selectedSmokeSpec.density ?? 1,
         size: selectedSmokeSpec.size ?? 1,
-        color: selectedSmokeSpec.color ?? "#b4b8bc",
+        color: selectedSmokeSpec.color ?? (selectedSmokeSpec.effect === "beam" ? BEAM_HEX : "#b4b8bc"),
         height: selectedSmokeSpec.pos[1],
         roomHeight:
           ceilingHeight(map, selectedSmokeSpec.cell.x, selectedSmokeSpec.cell.y) - floorHeight(map, selectedSmokeSpec.cell.x, selectedSmokeSpec.cell.y),
@@ -2784,13 +2791,14 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const smokeTemplate = templates.current.smoke as Partial<NonNullable<GameMap["smokes"]>[number]>;
   const smokeTemplateInfo: SmokeInfo = {
     effect: smokeTemplate.effect,
+    beam: smokeTemplate.effect === "beam" ? beamOf(smokeTemplate.beam) : undefined,
     mistStyle: smokeTemplate.mistStyle,
     sprite: smokeTemplate.sprite,
     spread: smokeTemplate.spread,
     effectHeight: smokeTemplate.height,
     density: smokeTemplate.density ?? 1,
     size: smokeTemplate.size ?? 1,
-    color: smokeTemplate.color ?? "#b4b8bc",
+    color: smokeTemplate.color ?? (smokeTemplate.effect === "beam" ? BEAM_HEX : "#b4b8bc"),
     height: 0.5,
     roomHeight: 1,
     blow: { speed: smokeTemplate.blow?.speed ?? 0, yaw: smokeTemplate.blow?.yaw ?? 0, pitch: smokeTemplate.blow?.pitch ?? 0 },

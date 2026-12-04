@@ -32,6 +32,7 @@ export const RENDER_NUMBER_KEYS = [
   "sunDustDensity",
   "sunDustSize",
   "sunDustOpacity",
+  "sunBeamSwirl",
   "reliefLevels",
   "reliefMinIsland",
   "displacementScale",

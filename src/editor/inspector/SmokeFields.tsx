@@ -5,7 +5,29 @@ import type { EditorBarProps } from "../EditorBar";
 import { CommitContext, Section, slider, chanceSlider, linkFields, BUTTON, idle, smokeBlow } from "./parts";
 
 import { EffectFields } from "../EffectFields";
+import { BEAM_DEFAULTS, BEAM_LIMITS, type BeamSpec } from "../../game/beams";
 import { SmokeTrapFields } from "./SmokeTrapFields";
+// a shaft of light put down by hand: which way it points, how big it is and what it does
+function BeamFields({ beam, onChange }: { beam: BeamSpec; onChange: (beam: BeamSpec) => void }) {
+  const field = (key: Exclude<keyof BeamSpec, "round">, label: string, step: number) =>
+    slider(label, beam[key], BEAM_LIMITS[key][0], BEAM_LIMITS[key][1], step, (v) => onChange({ ...beam, [key]: v }), BEAM_DEFAULTS[key]);
+  return <>
+    {field("yaw", t("editorBar.heading"), 5)}
+    {field("pitch", t("editorBar.tilt"), 5)}
+    {field("length", t("effects.beamLength"), 0.25)}
+    <label className="flex items-center gap-1">
+      <input type="checkbox" checked={beam.round} onChange={(e) => onChange({ ...beam, round: e.target.checked })} />
+      {t("effects.beamRound")}</label>
+    {field("width", t("effects.beamWidth"), 0.05)}
+    {field("height", t("effects.beamHeight"), 0.05)}
+    {field("flare", t("effects.beamFlare"), 0.1)}
+    {field("strength", t("effects.beamStrength"), 0.05)}
+    {field("light", t("effects.beamLight"), 0.05)}
+    {field("dust", t("effects.beamDust"), 0.1)}
+    {field("swirl", t("effects.beamSwirl"), 0.05)}
+  </>;
+}
+
 export function SmokeFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);
 if (!p.smoke) return null;
@@ -21,11 +43,14 @@ return <>
                 <input type="checkbox" checked={p.smoke.decorative} onChange={(e) => p.onSmokeChange({ decorative: e.target.checked || undefined })} />
                 {t("editorBar.decoration")}</label>
             )}
+{p.smoke.effect === "beam" && p.smoke.beam && <BeamFields beam={p.smoke.beam} onChange={(beam) => p.onSmokeChange({ beam })}/>}
+{p.smoke.effect !== "beam" && <>
 {slider(t("editorBar.amount"), p.smoke.density, 0.25, 3, 0.25, (v) => p.onSmokeChange({ density: v === 1 ? undefined : v }))}
 {slider(t("editorBar.puffSize"), p.smoke.size, 0.4, 2.5, 0.1, (v) => p.onSmokeChange({ size: v === 1 ? undefined : v }))}
 {p.smoke.effect !== "groundfog" && <>
 {slider(t("editorBar.opacityLit"), p.smoke.opacity, 0.05, 1.5, 0.05, (v) => p.onSmokeChange({ opacity: v === 1 ? undefined : v }))}
 {slider(t("editorBar.opacityDark"), p.smoke.opacityDark, 0, 1, 0.05, (v) => p.onSmokeChange({ opacityDark: Math.abs(v - 0.3) < 0.001 ? undefined : v }))}
+</>}
 </>}
 <label className="flex items-center gap-1">
               {t("editorBar.color")}<ColorField value={p.smoke.color} onChange={color => p.onSmokeChange({color})}/>
@@ -43,7 +68,7 @@ return <>
 {chanceSlider(p.smoke.chance, (chance) => p.onSmokeChange({ chance }))}
 {linkFields(p.smoke.links, p.linkIds, p.onSmokeChange)}
 </Section>
-<Section kind="smoke" section="advanced">
+{p.smoke.effect !== "beam" && <Section kind="smoke" section="advanced">
 {slider(t("editorBar.blow"), p.smoke.blow.speed, 0, 4, 0.25, (v) => p.onSmokeChange({ blow: smokeBlow({ ...p.smoke!.blow, speed: v }) }))}
 {p.smoke.blow.speed > 0 && (
               <>
@@ -51,7 +76,7 @@ return <>
                 {slider(t("editorBar.tilt"), p.smoke.blow.pitch, -90, 90, 15, (v) => p.onSmokeChange({ blow: smokeBlow({ ...p.smoke!.blow, pitch: v }) }))}
               </>
             )}
-</Section>
+</Section>}
 <footer className="flex flex-wrap gap-2 border-t border-neutral-700 p-2"><button type="button" className={`${BUTTON} ${idle}`} onClick={p.onSmokeDelete} title={t("editorBar.delete")}>{t("editorBar.remove")}</button>
 <button type="button" className={`${BUTTON} ${idle}`} onClick={p.onSmokeDeselect}>{t("editorBar.done")}</button></footer>
 </>;

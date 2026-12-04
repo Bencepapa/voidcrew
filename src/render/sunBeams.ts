@@ -18,6 +18,23 @@ export interface SunBeamLook {
   sunDustDensity: number;
   sunDustSize: number;
   sunDustOpacity: number;
+  sunBeamSwirl: number;
+}
+
+// what the placed shafts get: as each is set up
+export const PLAIN_LOOK: SunBeamLook = { sunBeams: true, sunBeamStrength: 1, sunDustDensity: 1, sunDustSize: 1, sunDustOpacity: 1, sunBeamSwirl: 1 };
+
+// a small tiling noise for the haze: random values, smoothed by the texture's own filtering
+function hazeNoise(size = 24) {
+  let seed = 12345;
+  const data = Uint8Array.from({ length: size ** 3 }, () => (seed = (seed * 1664525 + 1013904223) >>> 0) >>> 24);
+  const texture = new THREE.Data3DTexture(data, size, size, size);
+  texture.format = THREE.RedFormat;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 // what both shaders share: a spot of the beam traced back to the opening, and the mask there
@@ -26,7 +43,17 @@ uniform sampler2D uMask;
 uniform vec3 uOrigin, uU, uV, uDir;
 uniform vec4 uRect;
 uniform float uLength, uTime;
+// how much wider the shaft gets by its end; 0: its shape is the mask's holes, 1: round, 2: a rectangle
+uniform float uFlare, uShape;
+// where a spot of the opening's plane is at, 'at' along: the shaft widens about its middle
+vec2 narrowed(vec2 st, float at) {
+  return (st - 0.5) / (1.0 + uFlare * at) + 0.5;
+}
 float openAt(vec2 st) {
+  if (uShape > 0.5) {
+    vec2 c = abs(st - 0.5) * 2.0;
+    return 1.0 - smoothstep(0.55, 1.0, uShape < 1.5 ? length(c) : max(c.x, c.y));
+  }
   if (st.x < 0.0 || st.x > 1.0 || st.y < 0.0 || st.y > 1.0) return 0.0;
   return 1.0 - texture2D(uMask, uRect.xy + st * uRect.zw).r;
 }`;
@@ -38,13 +65,25 @@ const SLICE_VERTEX = `
 attribute float aAt;
 varying vec3 vWorld;
 uniform vec3 uOrigin, uU, uV, uDir;
-uniform float uLength;
+uniform float uLength, uFlare;
+// (VOLUME) the sphere round a placed shaft
+uniform vec3 uCenter;
+uniform float uRadius;
 #include <fog_pars_vertex>
 void main() {
+#ifdef VOLUME
+  // A placed shaft points anywhere and is seen from anywhere: its slices face the viewer, so it is as full from
+  // the side as along it.
+  vec4 mvPosition = viewMatrix * vec4(uCenter, 1.0);
+  mvPosition.xyz += vec3(position.xy * 2.0 - 1.0, aAt * 2.0 - 1.0) * uRadius;
+  vWorld = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;
+#else
   vec2 pad = ${MARGIN.toFixed(2)} / vec2(length(uU), length(uV));
   vec2 st = position.xy * (1.0 + 2.0 * pad) - pad;
+  st = (st - 0.5) * (1.0 + uFlare * aAt) + 0.5;
   vWorld = uOrigin + uU * st.x + uV * st.y + uDir * (aAt * uLength);
   vec4 mvPosition = viewMatrix * vec4(vWorld, 1.0);
+#endif
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
@@ -52,32 +91,45 @@ void main() {
 const SLICE_FRAGMENT = `${COMMON}
 uniform vec3 uColor;
 uniform float uAlpha, uStrength;
-uniform float uFloor, uSlices;
+uniform float uFloor, uSlices, uRadius;
 // from world offsets to (across, down, along) the beam, each 0..1
 uniform mat3 uToBeam;
 varying vec3 vWorld;
+// the haze drifting in the shaft (a small tiling noise)
+uniform highp sampler3D uNoise;
+uniform float uSwirl, uSwirlLook;
 #include <fog_pars_fragment>
 void main() {
   // The slices would show as stripes, worst seen edge on: each pixel takes its sample somewhere between this
   // slice and the next along its own line of sight, so together they cover the space evenly (a fine grain).
   vec3 ray = normalize(vWorld - cameraPosition);
-  vec3 n = normalize(cross(uU, uV));
-  float apart = uLength / uSlices * abs(dot(uDir, n));
-  float step = apart / max(abs(dot(ray, n)), apart / ${MARGIN.toFixed(2)});
+  #ifdef VOLUME
+    float step = 2.0 * uRadius / uSlices / max(0.3, abs(dot(ray, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))));
+  #else
+    vec3 n = normalize(cross(uU, uV));
+    float apart = uLength / uSlices * abs(dot(uDir, n));
+    float step = apart / max(abs(dot(ray, n)), apart / ${MARGIN.toFixed(2)});
+  #endif
   float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
   vec3 p = vWorld + ray * jitter * step;
   vec3 local = uToBeam * (p - uOrigin);
-  vec2 st = local.xy;
   float at = local.z;
   if (at < 0.0 || at > 1.0) discard;
+  vec2 st = narrowed(local.xy, at);
   // (softened: a little of the mask around the spot)
   vec2 d = vec2(0.02 + 0.08 * at) / max(vec2(length(uU), length(uV)), vec2(0.1)) * 0.5;
   float open = (openAt(st) * 2.0 + openAt(st + vec2(d.x, 0.0)) + openAt(st - vec2(d.x, 0.0))
     + openAt(st + vec2(0.0, d.y)) + openAt(st - vec2(0.0, d.y))) / 6.0;
   float swirl = 0.85 + 0.15 * sin(p.x * 7.0 + uTime * 0.3) * sin(p.y * 9.0 - uTime * 0.23) * sin(p.z * 8.0 + uTime * 0.17);
+  #ifdef SWIRL
+    // two drifts through the noise, one bending the other: slow curls
+    float bend = texture(uNoise, p * 0.55 + vec3(uTime * 0.011, -uTime * 0.017, uTime * 0.008)).r;
+    float curl = texture(uNoise, p * 1.15 + vec3(bend * 0.45) - vec3(uTime * 0.019, uTime * 0.006, -uTime * 0.013)).r;
+    swirl = mix(swirl, 2.1 * smoothstep(0.25, 0.8, curl), min(1.0, uSwirl * uSwirlLook));
+  #endif
   float fade = (1.0 - at * at) * smoothstep(0.0, 0.06, at) * smoothstep(0.05, 0.35, distance(cameraPosition, p))
     * smoothstep(0.0, 0.12, p.y - uFloor);
-  float alpha = uAlpha * uStrength * open * swirl * fade;
+  float alpha = uAlpha * uStrength * open * swirl * fade / (1.0 + uFlare * at);
   #ifdef USE_FOG
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
@@ -89,23 +141,24 @@ const DUST_VERTEX = `${COMMON}
 attribute vec3 aSpot;
 attribute vec4 aSeed;
 uniform float uSize;
+uniform mat3 uToBeam;
 varying vec2 vLocal;
 varying float vShine;
 #include <fog_pars_vertex>
 void main() {
   // each mote circles slowly about its spot, creeping along the beam
   float t = fract(aSpot.z + uTime * (aSeed.x - 0.5) * 0.012);
-  vec3 p = uOrigin + uU * aSpot.x + uV * aSpot.y + uDir * (t * uLength);
+  vec2 spot = (aSpot.xy - 0.5) * (1.0 + uFlare * t) + 0.5;
+  vec3 p = uOrigin + uU * spot.x + uV * spot.y + uDir * (t * uLength);
   p += vec3(
     sin(uTime * (0.11 + aSeed.y * 0.17) + aSeed.x * 40.0) + 0.5 * sin(uTime * 0.37 + aSeed.z * 30.0),
     sin(uTime * (0.09 + aSeed.z * 0.13) + aSeed.y * 50.0) + 0.5 * sin(uTime * 0.29 + aSeed.w * 20.0),
     sin(uTime * (0.10 + aSeed.w * 0.15) + aSeed.z * 60.0) + 0.5 * sin(uTime * 0.33 + aSeed.x * 10.0)
   ) * 0.045;
   // back along the light to the opening's plane: lit if that meets a hole
-  vec3 n = cross(uU, uV);
-  float s = dot(p - uOrigin, n) / dot(uDir, n);
-  vec3 q = p - uDir * s - uOrigin;
-  float lit = openAt(vec2(dot(q, uU) / dot(uU, uU), dot(q, uV) / dot(uV, uV)))
+  vec3 local = uToBeam * (p - uOrigin);
+  float s = local.z * uLength;
+  float lit = openAt(narrowed(local.xy, local.z))
     * step(0.0, s) * (1.0 - smoothstep(0.7 * uLength, uLength, s)) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.92, 1.0, t));
   // a flake turning in the light: dim mostly, now and then a flash
   float glint = pow(0.5 + 0.5 * sin(uTime * (0.5 + aSeed.y * 1.6) + aSeed.w * 80.0), 24.0);
@@ -134,6 +187,9 @@ void main() {
 }`;
 
 export function createSunBeams(scene: THREE.Scene, quality: number) {
+  // (the haze swirls only on the fuller settings: it reads the noise at every pixel of every slice)
+  const swirling = quality >= 0.5;
+  const noise = hazeNoise(), swirlLook = { value: 1 };
   const group = new THREE.Group();
   group.name = "sun-beams";
   scene.add(group);
@@ -164,6 +220,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
     const textures = new Map<Uint8Array, THREE.DataTexture>();
     const bright = Math.min(2, Math.sqrt(Math.max(0, strength)));
     beams.forEach((beam, index) => {
+      const own = beam.strength === undefined ? bright : Math.min(2, Math.sqrt(beam.strength));
       let mask = textures.get(beam.mask);
       if (!mask) {
         mask = new THREE.DataTexture(beam.mask.map((solid) => solid * 255), SKY_MASK, SKY_MASK, THREE.RedFormat);
@@ -172,7 +229,12 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         textures.set(beam.mask, mask);
         owned.push(mask);
       }
-      const slices = Math.max(6, Math.round(Math.min(MAX_SLICES, beam.length / SLICE_STEP) * Math.max(0.5, quality)));
+      // (a placed shaft: see VOLUME in the shader)
+      const volume = beam.shape !== undefined;
+      const middle = beam.origin.map((v, i) => v + (beam.u[i] + beam.v[i] + beam.direction[i] * beam.length) / 2);
+      const radius = Math.hypot(beam.length / 2, (Math.hypot(...beam.u) + Math.hypot(...beam.v)) / 2 * (1 + (beam.flare ?? 0)));
+      const deep = volume ? 2 * radius : beam.length;
+      const slices = Math.max(volume ? 16 : 6, Math.round(Math.min(MAX_SLICES, deep / SLICE_STEP) * Math.max(0.5, quality)));
       const uniforms = {
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         uMask: { value: mask },
@@ -184,24 +246,32 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uLength: { value: beam.length },
         uTime: time,
         uStrength: strengthFactor,
+        uFlare: { value: beam.flare ?? 0 },
+        uShape: { value: beam.shape === "round" ? 1 : beam.shape === "rect" ? 2 : 0 },
+        uNoise: { value: noise },
+        uSwirl: { value: beam.swirl ?? 1 },
+        uSwirlLook: swirlLook,
         uSize: size,
         uOpacity: opacity,
         uFloor: { value: beam.floor },
         uSlices: { value: slices },
+        uCenter: { value: new THREE.Vector3(...middle) },
+        uRadius: { value: radius },
         uToBeam: { value: new THREE.Matrix3().set(
           beam.u[0], beam.v[0], beam.direction[0] * beam.length,
           beam.u[1], beam.v[1], beam.direction[1] * beam.length,
           beam.u[2], beam.v[2], beam.direction[2] * beam.length,
         ).invert() },
-        uColor: { value: new THREE.Color(color) },
+        uColor: { value: new THREE.Color(beam.color ?? color) },
         // (the same glow however many slices make it up)
-        uAlpha: { value: 0.16 * bright * beam.clear * Math.min(1.5, beam.length) / slices },
-        uDust: { value: 0.55 * bright * beam.clear },
+        uAlpha: { value: (volume ? 0.6 * own * deep : 0.16 * own * beam.clear * Math.min(1.5, beam.length)) / slices },
+        uDust: { value: 0.55 * (beam.strength === undefined ? bright : 1) * beam.clear },
       };
       const material = (vertexShader: string, fragmentShader: string) => {
         const made = new THREE.ShaderMaterial({
           uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, fog: true,
           blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          defines: { ...(swirling ? { SWIRL: "" } : {}), ...(volume ? { VOLUME: "" } : {}) },
         });
         owned.push(made);
         return made;
@@ -224,7 +294,8 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
 
       const across = Math.hypot(...beam.u), down = Math.hypot(...beam.v);
       const openArea = beam.holes.length / (SKY_MASK * SKY_MASK * beam.rect[2] * beam.rect[3]) * across * down;
-      const count = Math.max(1, Math.round(Math.min(MAX_DUST, openArea * beam.length * DUST) * quality));
+      const wanted = Math.min(MAX_DUST, openArea * beam.length * (1 + (beam.flare ?? 0)) * DUST * (beam.dust ?? 1));
+      const count = wanted > 0 ? Math.max(1, Math.round(wanted * quality)) : 0;
       let seed = 7919 * (index + 1);
       const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
       const most = count * DENSITY_LIMIT;
@@ -255,6 +326,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
     // (each frame)
     setLook(look: SunBeamLook) {
       strengthFactor.value = look.sunBeamStrength;
+      swirlLook.value = look.sunBeamSwirl;
       size.value = look.sunDustSize;
       opacity.value = look.sunDustOpacity;
       if (enabled === look.sunBeams && density === look.sunDustDensity) return;
@@ -262,7 +334,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       density = Math.min(DENSITY_LIMIT, Math.max(0, look.sunDustDensity));
       apply();
     },
-    dispose() { clear(); scene.remove(group); },
+    dispose() { clear(); noise.dispose(); scene.remove(group); },
   };
 }
 

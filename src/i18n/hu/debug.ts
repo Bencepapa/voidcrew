@@ -51,6 +51,7 @@ export const debugHu = {
   "debug.skyLightFromCompass0North": "Nap iránya (0 = észak)",
   "debug.skyLightHeightDegrees": "Nap magassága (fok)",
   "debug.sunBeams": "Napnyaláb a nyílásokon át",
+  "debug.sunBeamSwirl": "Napnyaláb gomolygása",
   "debug.sunBeamStrength": "Napnyaláb erőssége",
   "debug.sunDustDensity": "Por sűrűsége",
   "debug.sunDustSize": "Porszemek mérete",

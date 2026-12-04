@@ -68,7 +68,7 @@ export function createLiveEdits(deps: LiveEditsDeps) {
   // what differs in it is redone in place. Its robots need nothing here -
   // the scene draws them from the game's state.
   let applied = map;
-  const lightsOf = (m: GameMap) => JSON.stringify([m.lights, m.lightGridDensity, m.lightGridAmbient]);
+  const lightsOf = (m: GameMap) => JSON.stringify([m.lights, m.lightGridDensity, m.lightGridAmbient, m.smokes?.filter((s) => s.effect === "beam")]);
   // A structural edit (cells dug, filled, raised, repainted) while editing: the
   // scene isn't rebuilt at once (the walls' relief, the lights' bake...), it
   // shows a quick flat preview of what changed (see editPreview.ts) - the old
