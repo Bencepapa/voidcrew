@@ -34,6 +34,12 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.light.fogStart", "debug.fogStart", ["köd kezdete", "fog start"]),
   m("setting.light.fogEnd", "debug.fogEnd", ["köd vége", "fog end"]),
 
+  m("setting.sky.beams", "debug.sunBeams", ["napnyaláb", "fénynyaláb", "sun shafts", "god rays"]),
+  m("setting.sky.beamStrength", "debug.sunBeamStrength", ["napnyaláb erőssége", "sun shaft strength"]),
+  m("setting.sky.dustDensity", "debug.sunDustDensity", ["csillanó por", "dust density"]),
+  m("setting.sky.dustSize", "debug.sunDustSize", ["porszem méret", "dust size"]),
+  m("setting.sky.dustOpacity", "debug.sunDustOpacity", ["porszem áttetszőség", "dust opacity"]),
+
   m("setting.gameplay.headlamp", "debug.headlampOnLSavedWithTheMap", ["fejlámpa be", "headlamp on"]),
   m("setting.gameplay.headlampColor", "debug.headlampColour", ["fejlámpa szín", "headlamp color"]),
   m("setting.gameplay.bob", "debug.idleHeadBobSavedWithTheMap", ["fej mozgás", "idle head bob"]),

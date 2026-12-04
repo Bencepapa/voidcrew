@@ -299,6 +299,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     const smokePhysics = { walls: s.smokeWalls, props: s.smokeProps, actors: s.smokeActors ? smokeBodies : null };
     // (with a lighter setting the particles are moved every 2nd or 3rd frame, by that many frames' time)
     particleFrame++;
+    ctx.sunBeams.setLook(s);
     weather.update(gameDt, t, camera, weatherMap.weather, (x, z) => {
       const cell = cellAt(weatherMap,x,z);
       const open = (weatherMap.ceilingTextureAt?.(x,z) ?? weatherMap.textures?.ceiling) === "sky";

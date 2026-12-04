@@ -95,6 +95,11 @@ export interface ViewportSettings extends PostProcessSettings {
   pointLightIntensity: number;
   ambientIntensity: number;
   bobEnabled: boolean;
+  sunBeams: boolean;
+  sunBeamStrength: number;
+  sunDustDensity: number;
+  sunDustSize: number;
+  sunDustOpacity: number;
   bevelFraction: number;
   bevelAngleDeg: number;
   displacementScale: number;
@@ -201,6 +206,11 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   pointLightIntensity: 1.6,
   ambientIntensity: 0.35,
   bobEnabled: true,
+  sunBeams: true,
+  sunBeamStrength: 1,
+  sunDustDensity: 1,
+  sunDustSize: 1,
+  sunDustOpacity: 1,
   ...defaultPostSettings(),
   // (the dark fantasy look the browser kept, see render/postSettingsStore.ts)
   ...loadPostSaved(),

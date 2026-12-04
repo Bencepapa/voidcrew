@@ -5,6 +5,7 @@ import { REFLECTION_PROBE_GLSL, type PackedReflectionProbe } from "./reflectionP
 import { cellAt, ceilingHeight, floorHeight } from "../game/mapGeometry";
 import { clearLine, SKY_CEILING, type LightBakeMap } from "./bakeOcclusion";
 import { occludersOf } from "./bakeOccluders";
+import { gridPerCell, samplesPerHeight } from "./lightGridDensity";
 import { AMBIENT_SHARE, createSkyBake, type SkyLight } from "./skyBake";
 import type { LightSpec } from "../game/lights";
 
@@ -29,7 +30,6 @@ export { propCastsBakedShadow } from "./bakeOccluders";
 // samples per cell across (default), and per wall height up (per sample
 // across: the same spacing up as across, at least 4 per wall height)
 export const GRID_PER_CELL = 3;
-
 // How a sample keeps its light:
 // - cube: from six directions (an ambient cube) - smooth, but light from
 //   one lamp spreads over the directions around it
@@ -87,7 +87,6 @@ export function bakeLightGrid(
   // 0: none - a room no light sees stays dark)
   options: { perCell?: number; mode?: LightGridMode; bounce?: number; sky?: SkyLight } = {},
 ): LightGridData {
-  const perCell = Math.max(1, Math.round(options.perCell ?? GRID_PER_CELL));
   const mode = options.mode ?? "cube";
   let lo = Infinity;
   let hi = -Infinity;
@@ -99,6 +98,10 @@ export function bakeLightGrid(
     }
   }
   if (!Number.isFinite(lo)) [lo, hi] = [0, 1];
+  const wanted = options.perCell ?? GRID_PER_CELL;
+  const perCell = gridPerCell(wanted, map.width, map.height, hi - lo);
+  if (perCell < Math.round(wanted)) console.info(`Light grid: ${perCell} samples per cell instead of ${wanted} (the map is too big for more)`);
+  const perHeight = samplesPerHeight(perCell);
   const { sky, bounce = 0 } = options;
   const hasSky = !!sky && (sky.intensity > 0 || sky.domeIntensity > 0) &&
     (!!map.skySurfaces?.some((mask) => mask & SKY_CEILING) || !!map.skyHoles || !!map.skyOpenings?.length);
@@ -113,10 +116,10 @@ export function bakeLightGrid(
   }
   const nx = map.width * perCell;
   const nz = map.height * perCell;
-  const roomLayers = Math.max(2, Math.round((hi - lo) * Math.max(4, perCell)) + 1);
+  const roomLayers = Math.max(2, Math.round((hi - lo) * perHeight) + 1);
   const step = 1 / perCell;
   // Add roof layers above the rooms without shifting the room probes.
-  const stepY = (hi - lo) / (roomLayers - 1) || (roofTop > hi ? 1 / Math.max(4, perCell) : 0);
+  const stepY = (hi - lo) / (roomLayers - 1) || (roofTop > hi ? 1 / perHeight : 0);
   const ny = stepY ? Math.max(roomLayers, Math.ceil((roofTop - hi) / stepY) + roomLayers) : roomLayers;
   hi = lo + (ny - 1) * stepY;
   // sample centers: x, z in cells; y in wall heights
