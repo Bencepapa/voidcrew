@@ -102,6 +102,7 @@ import { createPostPipeline } from "../render/viewport/postPipeline";
 import { createBakeRuntime } from "../render/viewport/bakeRuntime";
 import { createSkySurface } from "../render/viewport/skySurface";
 import { createSmokeFire } from "../render/viewport/smokeFire";
+import { createSunBeams } from "../render/sunBeams";
 import { createItemsLoot } from "../render/viewport/itemsLoot";
 import { createEditorMarkers } from "../render/viewport/editorMarkers";
 import { createEventMarkers } from "../render/viewport/eventMarkers";
@@ -863,8 +864,9 @@ export function GameViewport({
     // the map as edited since the scene was built (see applyStructure): what the quick preview of an edit shows
     let liveMap = map;
     const gl = renderer.getContext();
+    const sunBeams = createSunBeams(scene, settings.particleQuality);
     const bakeRuntime = createBakeRuntime({
-      scene, map, settingsRef, latestMapRef, rebakeRef, lightGrid, wallHeight, track, tick,
+      scene, map, settingsRef, latestMapRef, rebakeRef, lightGrid, sunBeams, wallHeight, track, tick,
       max3DTextureSize: gl instanceof WebGL2RenderingContext ? gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) : 0,
       getLiveMap: () => liveMap,
       getMapLights: () => mapLightState.mapLights,
@@ -1241,7 +1243,7 @@ export function GameViewport({
     const smokeBodies: SmokeBody[] = [];
     const smokeFire = createSmokeFire({
       scene, group, camera, map, getLatestMap: () => latestMapRef.current, settings, lightGrid,
-      wallHeight, floorY, ceilingY, geometries, editModeRef, hiddenLayersRef, selectedSmokeRef,
+      wallHeight, floorY, ceilingY, geometries, editModeRef, hiddenLayersRef, selectedSmokeRef, sunBeams,
     });
     // a lever, button or plate switched emitters on or off (see emitterStore.ts): the particle systems are made anew -
     // only when the set of shown emitters really changed
@@ -1456,6 +1458,7 @@ export function GameViewport({
       puddles.dispose();
       postPipeline.dispose();
       bakeRuntime.dispose();
+      sunBeams.dispose();
       stopRaycastPrep?.();
       liveEdits.dispose();
       frameDebug.dispose();

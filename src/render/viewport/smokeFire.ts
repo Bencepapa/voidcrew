@@ -10,6 +10,7 @@ import { createGroundFog } from "../groundFog";
 import type { LightGridUniforms } from "../lightGrid";
 import { createMotes } from "../motes";
 import { createPetals, type PetalEmitter } from "../petals";
+import type { SunBeams } from "../sunBeams";
 import { createSmoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from "../smoke";
 import type { SpriteEmitter } from "../spriteCloud";
 import { createWeather } from "../weather";
@@ -33,6 +34,8 @@ interface SmokeFireContext {
   editModeRef: { readonly current: boolean };
   hiddenLayersRef: { readonly current: ReadonlySet<string> };
   selectedSmokeRef: { readonly current: number | null };
+  // (made with the light bake; hidden with the smoke layer)
+  sunBeams: SunBeams;
 }
 
 export function createSmokeFire(ctx: SmokeFireContext) {
@@ -321,6 +324,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   }
 
   function setVisible(smokeShown: boolean) {
+    ctx.sunBeams.setVisible(smokeShown);
     smoke.mesh.visible = smokeShown;
     fire.mesh.visible = smokeShown;
     petals.mesh.visible = smokeShown;
