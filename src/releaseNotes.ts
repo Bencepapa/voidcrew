@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 24,
+    date: "2026-12-04",
+    items: [
+      { title: "Napnyaláb és por beállításai", text: "A pálya megjelenítési beállításainál a napnyaláb ki- és bekapcsolható, és állítható az erőssége, valamint a por sűrűsége, mérete és áttetszősége." },
+      { title: "Finomabb fényminták", text: "A mezőnkénti fényminták száma 32-ig emelhető; nagy pályán 12 fölött a játék a memóriakorláthoz igazítja." },
+    ],
+  },
+  {
     version: 23,
     date: "2026-12-04",
     items: [
