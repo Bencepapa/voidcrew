@@ -4,8 +4,10 @@ import * as THREE from "three";
 import { SKY_MASK } from "./skyHoles";
 import type { SunBeam } from "./sunBeamSpecs";
 
-const SLICE_STEP = 0.035;
-const MAX_SLICES = 96;
+const SLICE_STEP = 0.05;
+const MAX_SLICES = 64;
+// (a placed shaft's slices are cut to its own box, so fewer do)
+const MAX_VOLUME_SLICES = 40;
 // motes per square world unit of open window and per unit of beam
 const DUST = 260;
 const MAX_DUST = 600;
@@ -66,16 +68,25 @@ attribute float aAt;
 varying vec3 vWorld;
 uniform vec3 uOrigin, uU, uV, uDir;
 uniform float uLength, uFlare;
-// (VOLUME) the sphere round a placed shaft
-uniform vec3 uCenter;
-uniform float uRadius;
+// (VOLUME) the corners of a placed shaft's box, and how far apart (world units) its slices come out
+uniform vec3 uCorners[8];
+uniform float uSlices;
+varying float vStep;
 #include <fog_pars_vertex>
 void main() {
 #ifdef VOLUME
   // A placed shaft points anywhere and is seen from anywhere: its slices face the viewer, so it is as full from
   // the side as along it.
-  vec4 mvPosition = viewMatrix * vec4(uCenter, 1.0);
-  mvPosition.xyz += vec3(position.xy * 2.0 - 1.0, aAt * 2.0 - 1.0) * uRadius;
+  // (each slice no larger than the box looks from here, and only through its depth ahead of the viewer)
+  vec3 lo = vec3(1e9), hi = vec3(-1e9);
+  for (int i = 0; i < 8; i++) {
+    vec3 corner = (viewMatrix * vec4(uCorners[i], 1.0)).xyz;
+    lo = min(lo, corner);
+    hi = max(hi, corner);
+  }
+  float ahead = max(lo.z, min(hi.z, -0.05));
+  vStep = (ahead - lo.z) / uSlices;
+  vec4 mvPosition = vec4(mix(lo.xy, hi.xy, position.xy), mix(lo.z, ahead, aAt), 1.0);
   vWorld = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;
 #else
   vec2 pad = ${MARGIN.toFixed(2)} / vec2(length(uU), length(uV));
@@ -91,7 +102,8 @@ void main() {
 const SLICE_FRAGMENT = `${COMMON}
 uniform vec3 uColor;
 uniform float uAlpha, uStrength;
-uniform float uFloor, uSlices, uRadius;
+uniform float uFloor, uSlices;
+varying float vStep;
 // from world offsets to (across, down, along) the beam, each 0..1
 uniform mat3 uToBeam;
 varying vec3 vWorld;
@@ -104,7 +116,7 @@ void main() {
   // slice and the next along its own line of sight, so together they cover the space evenly (a fine grain).
   vec3 ray = normalize(vWorld - cameraPosition);
   #ifdef VOLUME
-    float step = 2.0 * uRadius / uSlices / max(0.3, abs(dot(ray, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))));
+    float step = vStep / max(0.3, abs(dot(ray, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))));
   #else
     vec3 n = normalize(cross(uU, uV));
     float apart = uLength / uSlices * abs(dot(uDir, n));
@@ -116,10 +128,16 @@ void main() {
   float at = local.z;
   if (at < 0.0 || at > 1.0) discard;
   vec2 st = narrowed(local.xy, at);
-  // (softened: a little of the mask around the spot)
-  vec2 d = vec2(0.02 + 0.08 * at) / max(vec2(length(uU), length(uV)), vec2(0.1)) * 0.5;
-  float open = (openAt(st) * 2.0 + openAt(st + vec2(d.x, 0.0)) + openAt(st - vec2(d.x, 0.0))
-    + openAt(st + vec2(0.0, d.y)) + openAt(st - vec2(0.0, d.y))) / 6.0;
+  #ifdef VOLUME
+    // (its shape is soft in itself)
+    float open = openAt(st);
+  #else
+    // (softened: a little of the mask around the spot)
+    vec2 d = vec2(0.02 + 0.08 * at) / max(vec2(length(uU), length(uV)), vec2(0.1)) * 0.5;
+    float open = (openAt(st + d) + openAt(st - d) + openAt(st + vec2(d.x, -d.y)) + openAt(st + vec2(-d.x, d.y))) / 4.0;
+  #endif
+  // (most of a slice is beside the shaft: done with before the dearer rest and the blending)
+  if (open < 0.004) discard;
   float swirl = 0.85 + 0.15 * sin(p.x * 7.0 + uTime * 0.3) * sin(p.y * 9.0 - uTime * 0.23) * sin(p.z * 8.0 + uTime * 0.17);
   #ifdef SWIRL
     // two drifts through the noise, one bending the other: slow curls
@@ -130,6 +148,9 @@ void main() {
   float fade = (1.0 - at * at) * smoothstep(0.0, 0.06, at) * smoothstep(0.05, 0.35, distance(cameraPosition, p))
     * smoothstep(0.0, 0.12, p.y - uFloor);
   float alpha = uAlpha * uStrength * open * swirl * fade / (1.0 + uFlare * at);
+  #ifdef VOLUME
+    alpha *= vStep;
+  #endif
   #ifdef USE_FOG
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
@@ -231,10 +252,15 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       }
       // (a placed shaft: see VOLUME in the shader)
       const volume = beam.shape !== undefined;
-      const middle = beam.origin.map((v, i) => v + (beam.u[i] + beam.v[i] + beam.direction[i] * beam.length) / 2);
-      const radius = Math.hypot(beam.length / 2, (Math.hypot(...beam.u) + Math.hypot(...beam.v)) / 2 * (1 + (beam.flare ?? 0)));
-      const deep = volume ? 2 * radius : beam.length;
-      const slices = Math.max(volume ? 16 : 6, Math.round(Math.min(MAX_SLICES, deep / SLICE_STEP) * Math.max(0.5, quality)));
+      const flare = beam.flare ?? 0;
+      const corners = [0, 1].flatMap((end) => {
+        const half = 0.5 * (1 + flare * end);
+        return [-half, half].flatMap((s) => [-half, half].map((t) => new THREE.Vector3(...beam.origin.map((v, i) =>
+          v + beam.u[i] * (0.5 + s) + beam.v[i] * (0.5 + t) + beam.direction[i] * beam.length * end) as [number, number, number])));
+      });
+      const deep = volume ? Math.max(beam.length, Math.hypot(...beam.u) * (1 + flare)) : beam.length;
+      const cap = volume ? MAX_VOLUME_SLICES : MAX_SLICES;
+      const slices = Math.max(volume ? 14 : 6, Math.round(Math.min(cap, deep / SLICE_STEP) * Math.max(0.5, quality)));
       const uniforms = {
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         uMask: { value: mask },
@@ -257,8 +283,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uOwnOpacity: { value: beam.dustOpacity ?? 1 },
         uFloor: { value: beam.floor },
         uSlices: { value: slices },
-        uCenter: { value: new THREE.Vector3(...middle) },
-        uRadius: { value: radius },
+        uCorners: { value: corners },
         uToBeam: { value: new THREE.Matrix3().set(
           beam.u[0], beam.v[0], beam.direction[0] * beam.length,
           beam.u[1], beam.v[1], beam.direction[1] * beam.length,
@@ -266,7 +291,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         ).invert() },
         uColor: { value: new THREE.Color(beam.color ?? color) },
         // (the same glow however many slices make it up)
-        uAlpha: { value: (volume ? 0.6 * own * deep : 0.16 * own * beam.clear * Math.min(1.5, beam.length)) / slices },
+        uAlpha: { value: volume ? 0.6 * own : 0.16 * own * beam.clear * Math.min(1.5, beam.length) / slices },
         uDust: { value: 0.55 * (beam.strength === undefined ? bright : 1) * beam.clear },
       };
       const material = (vertexShader: string, fragmentShader: string) => {
