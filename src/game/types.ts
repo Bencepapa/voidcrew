@@ -1,3 +1,4 @@
+import type { ParticleTuning } from "./particleTuning";
 import type { BeamSpec } from "./beams";
 import type { Lock, Terminal, Trigger } from "./story";
 import type { RenderLook } from "./renderLook";
@@ -289,7 +290,7 @@ export interface PropSpec extends Linked, SurfaceAlpha {
 export const AMBIENT_EFFECTS = ["smoke", "fire", "mist", "groundfog", "motes", "petals", "fireflies", "beam"] as const;
 export type AmbientEffect = typeof AMBIENT_EFFECTS[number];
 export interface Weather { wetness?: number; snowCover?: number; type: "rain" | "snow"; intensity?: number; wind?: [number, number]; indoors?: boolean }
-export interface SmokeSpec extends Linked {
+export interface SmokeSpec extends Linked, ParticleTuning {
   effect?: AmbientEffect;
   // a placed light shaft ("beam"; see beams.ts)
   beam?: Partial<BeamSpec>;

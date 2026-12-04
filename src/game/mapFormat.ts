@@ -1,3 +1,4 @@
+import { particleTuningOf, type ParticleTuning } from "./particleTuning";
 import { DIR_VECTOR, rightOf } from "./movement";
 import { ITEM_TYPES, isSharedPickupId } from "./items";
 import { readInteraction, type Interaction } from "./interactions";
@@ -150,7 +151,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   restricted?: [number, number][];
   // smoke emitters (see SmokeSpec)
   weather?: GameMap["weather"];
-  smokes?: {
+  smokes?: (ParticleTuning & {
     effect?: import("./types").AmbientEffect;
     beam?: Partial<import("./beams").BeamSpec>;
     mistStyle?: "standing" | "ground";
@@ -179,7 +180,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     id?: string;
     with?: string;
     without?: string;
-  }[];
+  })[];
   // loot lying about (see MapItem)
   items?: {
     interaction?: Interaction;
@@ -564,6 +565,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
         color: s.color,
         blow: s.blow,
         beam: s.effect === "beam" ? beamOf(s.beam) : undefined,
+        ...particleTuningOf(s),
         effect: s.effect === "mist" && s.mistStyle === "ground" ? "groundfog" : s.effect ?? (s.petals ? "motes" : s.fire ? "fire" : "smoke"),
         spread: s.spread === undefined ? undefined : Math.max(.25, Math.min(12, s.spread)),
         height: s.height === undefined ? undefined : Math.max(.05, Math.min(2, s.height)),

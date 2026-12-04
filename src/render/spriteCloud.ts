@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import type { LightGridUniforms } from "./lightGrid";
 import type { PetalEmitter } from "./motes";
-export type SpriteEmitter = PetalEmitter & { sprite?: string; ground?: boolean; ceiling?: number; height?: number };
+import { litParticleMaterial, tintParticle } from "./particleMaterial";
+export type SpriteEmitter = PetalEmitter & { sprite?: string; ground?: boolean; ceiling?: number; height?: number; speed?: number; blink?: number; brightness?: number; flyHeight?: number };
 export function softTexture() {
   const data = new Uint8Array(32 * 32 * 4);
   for (let y=0;y<32;y++) for(let x=0;x<32;x++) {
@@ -10,13 +12,14 @@ export function softTexture() {
   const texture=new THREE.DataTexture(data,32,32); texture.needsUpdate=true; return texture;
 }
 // One instanced draw per sprite family, with no per-frame object allocation.
-export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "petals"|"fireflies"|"mist", texture?: THREE.Texture) {
+export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "petals"|"fireflies"|"mist", texture?: THREE.Texture, light?: LightGridUniforms) {
   const mesh=new THREE.Group();
   const batches=emitters.map(e=>{
     const n=Math.min(120,Math.max(0,Math.round((kind==="mist"?(e.ground?3:12):kind==="fireflies"?10:32)*e.density*quality)));
     const geo=new THREE.PlaneGeometry(1,1);
     const map=texture ?? (kind==="petals" ? new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}particles/${e.sprite ?? "petal1.png"}`) : softTexture());
-    const mat=new THREE.MeshBasicMaterial({map,color:e.color,transparent:true,opacity:kind==="mist"?0.15:0.9,depthWrite:false,side:THREE.DoubleSide,fog:true,blending:kind==="fireflies"?THREE.AdditiveBlending:THREE.NormalBlending});
+    const look={map,transparent:true,opacity:kind==="mist"?0.15:0.9,depthWrite:false,side:THREE.DoubleSide,fog:true,blending:kind==="fireflies"?THREE.AdditiveBlending:THREE.NormalBlending};
+    const mat=light && (e.ownLight??1)<1 ? litParticleMaterial(light,look) : new THREE.MeshBasicMaterial({...look,color:e.color});
     const inst=new THREE.InstancedMesh(geo,mat,n);inst.frustumCulled=false;mesh.add(inst);
     const phases=Array.from({length:n},()=>Math.random()*Math.PI*2);
     return {e,n,geo,mat,map,inst,phases};
@@ -25,7 +28,7 @@ export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "p
   return {mesh, update(dt:number,time:number,camera?:THREE.Camera){
     elapsed+=dt;
     for(const {e,n,inst,phases} of batches) for(let i=0;i<n;i++) {
-      const p=phases[i]; const t=elapsed; const height=Math.max(0.1,e.y-e.floor);
+      const p=phases[i]; const t=elapsed*(e.speed??1); const height=Math.max(0.1,e.flyHeight??e.y-e.floor);
       const x=e.x+Math.sin(p*13+t*(kind==="fireflies"?0.6:0.08))*e.spread*0.5;
       const z=e.z+Math.cos(p*7+t*(kind==="fireflies"?0.47:0.06))*e.spread*0.5;
       let y=e.y;
@@ -39,8 +42,8 @@ export function spriteCloud(emitters: SpriteEmitter[], quality: number, kind: "p
       const size=e.size*(kind==="mist"?1.6:kind==="fireflies"?0.065:0.11);
       dummy.scale.set(size*(kind==="petals"?0.4+0.6*Math.abs(Math.sin(t+p)):1),size*(kind==="mist"?0.35:1),1);
       dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
-      if(kind==="fireflies") {tint.setScalar(Math.pow(Math.max(0,Math.sin(time*(0.8+p*0.12)+p)),3));inst.setColorAt(i,tint);}
+      if(kind==="fireflies") {const blink=e.blink??1;tint.setScalar(blink>0?Math.pow(Math.max(0,Math.sin(time*blink*(0.8+p*0.12)+p)),3):0.8);inst.setColorAt(i,tint);}
     }
-    for(const b of batches){b.mat.color.copy(b.e.color);b.inst.instanceMatrix.needsUpdate=true;if(b.inst.instanceColor)b.inst.instanceColor.needsUpdate=true;}
+    for(const b of batches){if(b.mat instanceof THREE.MeshStandardMaterial)tintParticle(b.mat,b.e.color,b.e.ownLight??1);else b.mat.color.copy(b.e.color).multiplyScalar(b.e.brightness??1);b.inst.instanceMatrix.needsUpdate=true;if(b.inst.instanceColor)b.inst.instanceColor.needsUpdate=true;}
   },dispose(){for(const b of batches){b.geo.dispose();b.mat.dispose();if(!texture)b.map.dispose();}}};
 }
