@@ -1,3 +1,5 @@
+import { hazeOf } from "./haze";
+import { forceOf } from "./forces";
 import { particleTuningOf, type ParticleTuning } from "./particleTuning";
 import { DIR_VECTOR, rightOf } from "./movement";
 import { ITEM_TYPES, isSharedPickupId } from "./items";
@@ -154,6 +156,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   smokes?: (ParticleTuning & {
     effect?: import("./types").AmbientEffect;
     beam?: Partial<import("./beams").BeamSpec>;
+    force?: Partial<import("./forces").ForceSpec>;
+    haze?: Partial<import("./haze").HazeSpec>;
     mistStyle?: "standing" | "ground";
     spread?: number;
     height?: number;
@@ -565,6 +569,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
         color: s.color,
         blow: s.blow,
         beam: s.effect === "beam" ? beamOf(s.beam) : undefined,
+        force: s.effect === "force" ? forceOf(s.force) : undefined,
+        haze: s.effect === "haze" ? hazeOf(s.haze) : undefined,
         ...particleTuningOf(s),
         effect: s.effect === "mist" && s.mistStyle === "ground" ? "groundfog" : s.effect ?? (s.petals ? "motes" : s.fire ? "fire" : "smoke"),
         spread: s.spread === undefined ? undefined : Math.max(.25, Math.min(12, s.spread)),

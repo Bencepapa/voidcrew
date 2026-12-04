@@ -1,3 +1,4 @@
+import { forceAt, type Force } from "../game/forces";
 import * as THREE from "three";
 import type { LightGridUniforms } from "./lightGrid";
 import { litParticleMaterial, tintParticle } from "./particleMaterial";
@@ -26,10 +27,10 @@ export interface PetalEmitter {
 
 const PER_EMITTER = 40;
 
-export function createMotes(emitters: PetalEmitter[], quality: number, light: LightGridUniforms) {
-  const glowing = pointMotes(emitters.filter((e) => (e.ownLight ?? 1) >= 1), quality);
+export function createMotes(emitters: PetalEmitter[], quality: number, light: LightGridUniforms, forces: readonly Force[] = []) {
+  const glowing = pointMotes(emitters.filter((e) => (e.ownLight ?? 1) >= 1), quality, forces);
   const lit = emitters.filter((e) => (e.ownLight ?? 1) < 1).map((e) => {
-    const drift = pointMotes([e], quality);
+    const drift = pointMotes([e], quality, forces);
     const at = drift.mesh.geometry.getAttribute("position");
     const plane = new THREE.PlaneGeometry(0.035 * e.size, 0.035 * e.size);
     const material = litParticleMaterial(light, {});
@@ -63,7 +64,8 @@ export function createMotes(emitters: PetalEmitter[], quality: number, light: Li
   };
 }
 
-function pointMotes(emitters: PetalEmitter[], quality: number) {
+function pointMotes(emitters: PetalEmitter[], quality: number, forces: readonly Force[]) {
+  const pushed: [number, number, number] = [0, 0, 0];
   const items: { e: PetalEmitter; i0: number; n: number }[] = [];
   let total = 0;
   for (const e of emitters) {
@@ -115,7 +117,13 @@ function pointMotes(emitters: PetalEmitter[], quality: number) {
           positions[i * 3] += (e.wind[0] + Math.sin(time * 1.3 + p) * 0.12) * dt;
           positions[i * 3 + 2] += (e.wind[1] + Math.cos(time * 1.1 + p * 1.7) * 0.12) * dt;
           positions[i * 3 + 1] -= fall[i] * dt;
-          if (positions[i * 3 + 1] < e.floor + 0.005) {
+          let swallowed = false;
+          if (forces.length) {
+            swallowed = forceAt(forces, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], time, pushed);
+            for (let a = 0; a < 3; a++) positions[i * 3 + a] += pushed[a] * dt;
+            if (positions[i * 3 + 1] > e.y) positions[i * 3 + 1] = Math.min(positions[i * 3 + 1], e.y + 2);
+          }
+          if (swallowed || positions[i * 3 + 1] < e.floor + 0.005) {
             // landed: back to the top of the cloud
             positions[i * 3] = e.x + (random() - 0.5) * e.spread;
             positions[i * 3 + 1] = e.y;

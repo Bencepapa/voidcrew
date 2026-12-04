@@ -1,3 +1,5 @@
+import { hazeOf } from "./game/haze";
+import { forceOf } from "./game/forces";
 import { particleTuningOf } from "./game/particleTuning";
 import { BEAM_COLOR, beamOf } from "./game/beams";
 import { ChevronDown, ChevronRight, Map as MapIcon, Settings } from "lucide-react";
@@ -747,7 +749,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const templates = useRef<Record<"smoke" | "sound" | "light" | "prop" | "item" | "actor", Record<string, unknown>>>({ smoke: {}, sound: { kind: "sample", sample: DEFAULT_SAMPLE }, light: {}, prop: {}, item: {}, actor: {} });
   const TEMPLATE_KEYS = {
     sound: ["kind", "wave", "pitch", "noise", "sample", "rate", "interval", "volume", "pulse", "range", "rolloff", "active"],
-    smoke: ["effect", "mistStyle", "sprite", "spread", "height", "density", "size", "color", "blow", "chance", "decorative", "opacity", "opacityDark", "lightColor", "lightIntensity", "lightReach", "active", "harm", "beam", "ownLight", "flySpeed", "flyBlink", "flyBrightness", "flyArea", "flyHeight"],
+    smoke: ["effect", "mistStyle", "sprite", "spread", "height", "density", "size", "color", "blow", "chance", "decorative", "opacity", "opacityDark", "lightColor", "lightIntensity", "lightReach", "active", "harm", "beam", "force", "haze", "ownLight", "flySpeed", "flyBlink", "flyBrightness", "flyArea", "flyHeight"],
     light: ["color", "intensity", "range", "effect", "bulb", "chance"],
     prop: ["texture", "scale", "chance"],
     item: ["count", "chance"],
@@ -2057,6 +2059,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const selectedSmokeInfo: SmokeInfo | null = selectedSmokeSpec
     ? {
         effect: selectedSmokeSpec.effect,
+        haze: selectedSmokeSpec.effect === "haze" ? hazeOf(selectedSmokeSpec.haze) : undefined,
+        force: selectedSmokeSpec.effect === "force" ? forceOf(selectedSmokeSpec.force) : undefined,
         ...particleTuningOf(selectedSmokeSpec),
         beam: selectedSmokeSpec.effect === "beam" ? beamOf(selectedSmokeSpec.beam) : undefined,
         mistStyle: selectedSmokeSpec.mistStyle,
@@ -2793,6 +2797,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const smokeTemplate = templates.current.smoke as Partial<NonNullable<GameMap["smokes"]>[number]>;
   const smokeTemplateInfo: SmokeInfo = {
     effect: smokeTemplate.effect,
+    haze: smokeTemplate.effect === "haze" ? hazeOf(smokeTemplate.haze) : undefined,
+    force: smokeTemplate.effect === "force" ? forceOf(smokeTemplate.force) : undefined,
     ...particleTuningOf(smokeTemplate),
     beam: smokeTemplate.effect === "beam" ? beamOf(smokeTemplate.beam) : undefined,
     mistStyle: smokeTemplate.mistStyle,
