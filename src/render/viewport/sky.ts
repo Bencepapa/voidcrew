@@ -89,10 +89,13 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
           // the canvas colour is sRGB: undo the GPU's decode so the ramp shows its colours
           color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
         }
+        // (the colours so far are as the screen shows them: a post-process's target takes them linear)
+        color = sRGBTransferEOTF(vec4(color, 1.0)).rgb;
         // a disc with a narrow halo about it
         float near = max(dot(dir, sunDirection), 0.0);
         color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));
         gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
       }`,
   });
 }

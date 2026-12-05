@@ -1,7 +1,8 @@
 // The shafts' slices drawn at half the size: many faint see-through layers over each other are what they cost, so a
 // quarter of the pixels is most of it saved. It all happens inside the scene's own drawing, at the one mesh standing
 // for them there: the depth of what is drawn so far is copied off, the slices are drawn into a small picture held
-// against it, and that is added onto the scene - to the screen or a post-process's target alike.
+// against it, and that is added onto the scene. The slices add up as the screen's encoded colours do; a post-process's target holds linear
+// ones, so there the scene is copied off too and put back with the shafts added in the same way: they look alike.
 import * as THREE from "three";
 
 const VERTEX = `
@@ -11,7 +12,8 @@ void main() {
 
 // each pixel takes the four small ones about it, those of a like depth: a shaft does not bleed over a nearer edge
 const FRAGMENT = `
-uniform sampler2D tShafts;
+uniform sampler2D tShafts, tScene;
+uniform float uOnto;
 uniform highp sampler2D tDepth;
 uniform vec2 uSize, uOrigin;
 uniform float uNear, uFar;
@@ -35,14 +37,22 @@ void main() {
     sum += texture2D(tShafts, spot / smallSize).rgb * weight;
     weights += weight;
   }
-  gl_FragColor = vec4(sum / weights, 1.0);
+  sum /= weights;
+  if (uOnto < 0.5) {
+    gl_FragColor = vec4(sum, 1.0);
+    return;
+  }
+  if (max(sum.r, max(sum.g, sum.b)) <= 0.0) discard;
+  vec4 scene = texture2D(tScene, pixel / uSize);
+  vec3 encoded = sRGBTransferOETF(vec4(max(scene.rgb, 0.0), 1.0)).rgb;
+  // (no brighter than the screen would show it, unless the scene was already; the alpha is the heat haze's)
+  gl_FragColor = vec4(sRGBTransferEOTF(vec4(min(encoded + sum, max(encoded, vec3(1.0))), 1.0)).rgb, scene.a);
 }`;
 
 // what each slice material needs on top of its own: see the end of its fragment shader
 export interface HalfUniforms {
   uSceneDepth: THREE.IUniform<THREE.Texture | null>;
   uHalfSize: THREE.IUniform<THREE.Vector2>;
-  uEncode: THREE.IUniform<number>;
 }
 
 export function createHalfShafts() {
@@ -55,11 +65,11 @@ export function createHalfShafts() {
     target.depthTexture?.dispose();
     target.dispose();
   };
-  const uniforms: HalfUniforms = { uSceneDepth: { value: null }, uHalfSize: { value: new THREE.Vector2(1, 1) }, uEncode: { value: 0 } };
+  const uniforms: HalfUniforms = { uSceneDepth: { value: null }, uHalfSize: { value: new THREE.Vector2(1, 1) } };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: FRAGMENT, depthTest: false, depthWrite: false,
     transparent: true, blending: THREE.AdditiveBlending,
-    uniforms: { tShafts: { value: small.texture }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() },
+    uniforms: { tShafts: { value: small.texture }, tDepth: { value: null }, tScene: { value: null }, uOnto: { value: 0 }, uSize: { value: new THREE.Vector2() },
       uOrigin: { value: new THREE.Vector2() }, uNear: { value: 0.1 }, uFar: { value: 100 } },
   });
   const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -83,12 +93,13 @@ export function createHalfShafts() {
       renderer.setRenderTarget(into);
       const to = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer;
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
-      gl.blitFramebuffer(viewport.x, viewport.y, viewport.x + width, viewport.y + height, 0, 0, width, height, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      gl.blitFramebuffer(viewport.x, viewport.y, viewport.x + width, viewport.y + height, 0, 0, width, height, from ? gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT : gl.DEPTH_BUFFER_BIT, gl.NEAREST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, to);
     };
     // The copy must be of the very same kind of depth as what it is taken from, which the screen does not tell
     // truly: tried, once for each size and sort of target.
-    const kind = `${width}x${height} ${from ? "target" : "screen"}`;
+    const type = target?.texture.type ?? THREE.UnsignedByteType;
+    const kind = `${width}x${height} ${from ? type : "screen"}`;
     let held = depths.get(kind);
     if (held) copy(held);
     else {
@@ -97,7 +108,7 @@ export function createHalfShafts() {
       for (const stencil of kinds) {
         const texture = new THREE.DepthTexture(width, height, stencil ? THREE.UnsignedInt248Type : THREE.UnsignedIntType);
         if (stencil) texture.format = THREE.DepthStencilFormat;
-        held = new THREE.WebGLRenderTarget(width, height, { depthTexture: texture, stencilBuffer: stencil });
+        held = new THREE.WebGLRenderTarget(width, height, { depthTexture: texture, stencilBuffer: stencil, type });
         renderer.initRenderTarget(held);
         gl.getError();
         copy(held);
@@ -110,8 +121,6 @@ export function createHalfShafts() {
     if (small.width !== width >> 1 || small.height !== height >> 1) small.setSize(width >> 1, height >> 1);
     uniforms.uSceneDepth.value = depth.depthTexture;
     uniforms.uHalfSize.value.set(small.width, small.height);
-    // (on the screen the slices add up as encoded colours, in a target as linear ones)
-    uniforms.uEncode.value = target ? 0 : 1;
     scene.fog = (main as THREE.Scene).fog;
     renderer.autoClear = false;
     renderer.setRenderTarget(small);
@@ -123,6 +132,9 @@ export function createHalfShafts() {
     renderer.autoClear = autoClear;
     const u = material.uniforms;
     u.tDepth.value = depth.depthTexture;
+    u.tScene.value = depth.texture;
+    u.uOnto.value = target ? 1 : 0;
+    material.blending = target ? THREE.NoBlending : THREE.AdditiveBlending;
     u.uSize.value.set(width, height);
     u.uOrigin.value.set(viewport.x, viewport.y);
     u.uNear.value = (camera as THREE.PerspectiveCamera).near;

@@ -102,10 +102,9 @@ void main() {
 }`;
 
 const SLICE_FRAGMENT = `${COMMON}
-// (drawn small, see halfShafts.ts: the scene's depth to hide behind, and whether the colours are to be encoded)
+// (drawn small, see halfShafts.ts: the scene's depth to hide behind)
 uniform highp sampler2D uSceneDepth;
 uniform vec2 uHalfSize;
-uniform float uEncode;
 uniform vec3 uColor;
 uniform float uAlpha, uStrength;
 uniform float uFloor, uSlices;
@@ -162,7 +161,8 @@ void main() {
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
   gl_FragColor = vec4(uColor * alpha, 1.0);
-  if (uEncode > 0.5) gl_FragColor = sRGBTransferOETF(gl_FragColor);
+  // (the slices add up as encoded colours, wherever they end up: see halfShafts.ts)
+  gl_FragColor = sRGBTransferOETF(gl_FragColor);
 }`;
 
 const DUST_VERTEX = `${COMMON}
