@@ -118,6 +118,12 @@ assert.deepEqual(new StoryEngine(nested.bundle, { has: () => 0, party: () => fal
 const again = new StoryEngine(harlowe.bundle, { has: () => 0, party: () => false }, timed.snapshot());
 assert.ok(again.dispatch("map_entered", "tesztsztori-sir").some((e) => e.kind === "window"));
 
+// the second opening's light commands become beats
+const lit = buildBundle([{ id: "l", twee: [":: FileData", "@kind global", "", ":: a", "@npc a", "@scene", "@glow rays=2 source=lantern time=1", "@blur 0.5 2", "szia", ""].join("\n") }]);
+assert.deepEqual(lit.problems, []);
+assert.deepEqual(new StoryEngine(lit.bundle, { has: () => 0, party: () => false }).talk("a").view!.scene!.filter((b) => b.k === "glow" || b.k === "blur"),
+  [{ k: "glow", glow: { rays: 2, source: "lantern" }, ms: 1000 }, { k: "blur", amount: 0.5, ms: 2000 }]);
+
 // camera and prop moves reach the stage and blend; clearing gives the game's camera back
 stageMoves(first.moves, 0);
 assert.equal(stageCamera(0)!.to!.pitch, 85);

@@ -175,6 +175,11 @@
     "changedAt": "2026-12-04T21:57:11.361Z",
     "storeOnly": false
   },
+  "common:src/story/tesztsztori-nyito2.twee": {
+    "hash": "2e7fa6944106b21f565c7e5280fe033371bed9a03db77f1cc1521790ac4f1bc8",
+    "changedAt": "2026-12-05T10:27:09.124Z",
+    "storeOnly": false
+  },
   "common:src/story/tesztsztori-party-banter.twee": {
     "hash": "f0ba9e47af1c1328af9538c4cff7fe305a426732baec15af679fc833c5cc657e",
     "changedAt": "2026-11-23T23:37:50+01:00",
@@ -715,6 +720,26 @@
   "prop:fantasy_coffin_side": {
     "hash": "7add31c41791a75cd1e48f6448693b8c38b9ec5bc4bd9a3a153c5a482b75b709",
     "changedAt": "2026-12-04T21:46:14.324Z"
+  },
+  "prop:fantasy_grave_branch": {
+    "hash": "b042a2d58078672d7968edb8d48a7dc3e3ae3b17f6965eda19f04a7610f8de90",
+    "changedAt": "2026-12-05T10:27:09.124Z"
+  },
+  "prop:fantasy_grave_clod": {
+    "hash": "7ac78ca196aaa1b6e2bbe9b3717fcda7c5fb550b6b7af13dda2550b28d5a6311",
+    "changedAt": "2026-12-05T10:27:09.124Z"
+  },
+  "prop:fantasy_grave_digger": {
+    "hash": "3fda7756b90e0d17a0b45d6b035a0fe786b4661729949a4c64c1f75140726f9d",
+    "changedAt": "2026-12-05T10:27:09.124Z"
+  },
+  "prop:fantasy_grave_heap": {
+    "hash": "c65d4d45ed700e0edf6bb7e0551ae6df71aeb521d2b5c9003d31654681eec339",
+    "changedAt": "2026-12-05T10:27:09.124Z"
+  },
+  "prop:fantasy_grave_lantern": {
+    "hash": "c7f90cc54fd66465a31dda225510ce8bada72a32de1e683186aab4187fe6b5a7",
+    "changedAt": "2026-12-05T10:27:09.124Z"
   },
   "prop:fence1": {
     "hash": "1d91be7adb12e610942ed6977210cad5f90c8486af0d93f0ffa99330dcace97c",

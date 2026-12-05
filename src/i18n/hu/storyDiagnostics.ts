@@ -60,6 +60,8 @@ export const storyDiagnosticsHu = {
   "story.diagnostic.nameSyntax": "Hibás @name (helyesen: `@name ki Új név`)",
   "story.diagnostic.cameraSyntax": "Hibás @camera (helyesen: `@camera állás|game [másodperc]`)",
   "story.diagnostic.objectSyntax": "Hibás @object (helyesen: `@object prop move forward= side= h= tilt= turn= time=`)",
+  "story.diagnostic.glowSyntax": "Hibás @glow (helyesen: `@glow strength= rays= threshold= source= time=` vagy `@glow off [másodperc]`)",
+  "story.diagnostic.blurSyntax": "Hibás @blur (helyesen: `@blur 0..1 [másodperc]`)",
   "story.diagnostic.camposeSyntax": "Hibás @campose: {0}",
   "story.diagnostic.unknownPose": "Ismeretlen kameraállás: \"{0}\"",
   "story.diagnostic.gotoSyntax": "Hibás @goto. A várt alak `@goto file/Passage`. {line}",

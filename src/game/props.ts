@@ -35,6 +35,14 @@ export type PropType = {
   elevation?: number;
   // Floor contact shadow strength (0–1).
   shadow?: number;
+  // a billboard that shines by itself (a lantern: lit by its own picture this many times over, for the bloom), or
+  // one darkened (a figure against the light: its colours times this)
+  glow?: number;
+  shade?: number;
+  // a panel laid over, degrees about its length (a branch seen from below)
+  lean?: number;
+  // seen only while a story scene is on (what a scene takes off the sleeper)
+  sceneOnly?: true;
   // extent (cells; height in wall heights): x length, y height, z depth
   size: [number, number, number];
   blocks?: boolean;
@@ -63,6 +71,8 @@ export type PropType = {
       top: string;
       // textured underneath too (one that is seen from below: a coffin lid); the others stand on something
       bottom?: true;
+      // an uneven mound instead of a box, of the `top` texture (a heap of earth, a clod; `side` unused)
+      heap?: true;
     }
   | {
       // box parts projection-textured from orthographic views: texture
@@ -205,6 +215,14 @@ export const PROP_TYPES: Record<string, PropType> = {
   fantasy_coffin_side: { kind: "box", size: [1, 0.4, 0.05], side: "bridgewall1", top: "bridgewall1" },
   fantasy_coffin_end: { kind: "box", size: [0.05, 0.4, 0.42], side: "bridgewall1", top: "bridgewall1" },
   fantasy_coffin_lid: { kind: "box", size: [1.04, 0.04, 0.52], side: "bridgewall1", top: "bridgewall1", bottom: true },
+  // tesztsztori: remove together - the second opening's grave: heaps of earth, the clods that cover the sleeper,
+  // a lantern and a digger (placeholder pictures) and a branch laid out over the grave
+  fantasy_grave_heap: { kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0 },
+  fantasy_grave_clod: { kind: "box", size: [0.34, 0.05, 0.3], side: "fantasyearth1", top: "fantasyearth1", heap: true, bottom: true, shadow: 0, shade: 0.35, sceneOnly: true },
+  fantasy_grave_lantern: { kind: "billboard", texture: "fantasygravelantern", size: [0.16, 0.24, 0.1], glow: 4, shadow: 0 },
+  fantasy_grave_digger: { kind: "billboard", texture: "fantasygravedigger", size: [0.8, 0.73, 0.2], shade: 0.4 },
+  fantasy_grave_branch: { kind: "panel", texture: "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f", size: [1.5, 0.4, 0.15], lean: 62, shadow: 0 },
+  // (end of tesztsztori)
 
   // a hospital bed, headboard at -x; parts measured off its front view
   medbed1: {

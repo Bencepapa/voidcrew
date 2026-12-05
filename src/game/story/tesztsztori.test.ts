@@ -12,7 +12,7 @@ const dir = "src/story";
 const files = Object.fromEntries(
   readdirSync(dir).filter(n => /^tesztsztori-.*\.twee$/.test(n)).map(n => [`./${n}`, readFileSync(`${dir}/${n}`, "utf8")]),
 );
-assert.equal(Object.keys(files).length, 8);
+assert.equal(Object.keys(files).length, 9);
 const { bundle, problems } = buildStoryFromSources(storySources(files));
 
 // the checker: no errors; the only warning is the chapter-3 skeleton (it can never end)

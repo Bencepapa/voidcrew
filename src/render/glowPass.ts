@@ -59,10 +59,24 @@ void main() {
 
 const JOIN = `
 uniform sampler2D tSource, tGlow, tRays;
-uniform float uGlow, uRays;
+uniform float uGlow, uRays, uBlur, uAspect;
 varying vec2 vUv;
-void main() {
+// a story scene's blurred sight: a disk of samples, a second picture a little aside, the edges dim
+vec4 seen() {
   vec4 here = texture2D(tSource, vUv);
+  if (uBlur <= 0.0) return here;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 24; i++) {
+    float r = sqrt((float(i) + 0.5) / 24.0) * 0.035 * uBlur;
+    float a = float(i) * 2.39996;
+    vec2 off = vec2(cos(a) / uAspect, sin(a)) * r;
+    sum += texture2D(tSource, vUv + off + vec2(i < 12 ? 0.02 : -0.02, 0.0) * uBlur).rgb;
+  }
+  float edge = 1.0 - uBlur * smoothstep(0.2, 0.75, distance(vUv, vec2(0.5)));
+  return vec4(sum / 24.0 * edge, here.a);
+}
+void main() {
+  vec4 here = seen();
   gl_FragColor = vec4(here.rgb + texture2D(tGlow, vUv).rgb * uGlow / ${LEVELS.toFixed(1)} + texture2D(tRays, vUv).rgb * uRays, here.a);
 }`;
 
@@ -75,6 +89,7 @@ export class GlowPass extends Pass {
   glow = 0;
   threshold = 1;
   rays = 0;
+  blur = 0;
   // where the sun stands on the screen (0..1 across and up; may be outside it)
   readonly sun = new THREE.Vector2(0.5, 0.5);
   private readonly levels = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
@@ -83,7 +98,7 @@ export class GlowPass extends Pass {
   private readonly halve = shader(HALVE, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() } });
   private readonly grow = shader(HALVE, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() } }, true);
   private readonly smear = shader(RAYS, { tSource: { value: null }, uSun: { value: this.sun } });
-  private readonly join = shader(JOIN, { tSource: { value: null }, tGlow: { value: null }, tRays: { value: null }, uGlow: { value: 0 }, uRays: { value: 0 } });
+  private readonly join = shader(JOIN, { tSource: { value: null }, tGlow: { value: null }, tRays: { value: null }, uGlow: { value: 0 }, uRays: { value: 0 }, uBlur: { value: 0 }, uAspect: { value: 1 } });
   private readonly quad = new FullScreenQuad();
 
   override setSize(width: number, height: number) {
@@ -128,6 +143,8 @@ export class GlowPass extends Pass {
     u.tRays.value = this.streaks.texture;
     u.uGlow.value = this.glow;
     u.uRays.value = this.rays;
+    u.uBlur.value = this.blur;
+    u.uAspect.value = read.width / read.height;
     draw(this.join, this.renderToScreen ? null : write);
   }
 

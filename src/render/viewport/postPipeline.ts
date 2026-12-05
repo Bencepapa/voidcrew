@@ -11,7 +11,8 @@ import { DarkFantasyShader, updateDarkFantasyUniforms } from "../darkFantasyShad
 import { cameraLens } from "../lens";
 import { GlowPass } from "../glowPass";
 import { HeatHazeShader } from "../heatHaze";
-import { sunOnScreen } from "../sunOnScreen";
+import { pointOnScreen, sunOnScreen } from "../sunOnScreen";
+import { mixGlow, type SceneLight } from "./sceneLight";
 import { LensPass } from "../lensPass";
 import { geometryViewMaterial } from "./materials";
 import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
@@ -114,10 +115,15 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     updateDarkFantasyUniforms(u, s);
     post.pass.enabled = s.postDark;
     post.look.apply(look);
-    post.glow.glow = s.glowStrength;
-    post.glow.threshold = s.glowThreshold;
-    post.glow.rays = s.godRays > 0 && s.skyLightIntensity > 0 ? s.godRays * sunOnScreen(camera, s.skyLightAzimuth, s.skyLightElevation, post.glow.sun) : 0;
-    post.glow.enabled = post.glow.glow > 0 || post.glow.rays > 0;
+    const staged = camera.userData.sceneLight as SceneLight | undefined;
+    const light = mixGlow({ glow: s.glowStrength, threshold: s.glowThreshold, rays: s.godRays }, staged);
+    post.glow.glow = light.glow;
+    post.glow.threshold = light.threshold;
+    post.glow.rays = !(light.rays > 0) ? 0
+      : light.at ? light.rays * pointOnScreen(camera, light.at, post.glow.sun)
+      : s.skyLightIntensity > 0 ? light.rays * sunOnScreen(camera, s.skyLightAzimuth, s.skyLightElevation, post.glow.sun) : 0;
+    post.glow.blur = staged?.blur ?? 0;
+    post.glow.enabled = post.glow.glow > 0 || post.glow.rays > 0 || post.glow.blur > 0;
     const sheets = hazeSheets(s);
     post.haze.enabled = !!sheets;
     if (sheets) {
@@ -130,7 +136,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       if (sheets) sheets.visible = false;
     }
   }
-  const glowing = (s: ViewportSettings) => s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
+  const glowing = (s: ViewportSettings) => !!camera.userData.sceneLight || s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
   // the heat haze to draw now (see heatHaze.ts); left out on the lighter particle settings
   function hazeSheets(s: ViewportSettings): THREE.Object3D | undefined {
     const group = scene.userData.heatHaze as THREE.Object3D | undefined;

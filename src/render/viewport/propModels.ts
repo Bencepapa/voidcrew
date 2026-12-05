@@ -23,6 +23,40 @@ import type { ViewportSettings } from "./settings";
 import type { createStructuralDoors } from "./structuralDoors";
 import type { WallKit } from "./walls";
 
+// a mound over a length x depth oval: a ragged rim, a lumpy top (the same every time), flat underneath if asked
+function heapGeometry(length: number, height: number, depth: number, closed: boolean): THREE.BufferGeometry {
+  const AROUND = 18, RINGS = 5;
+  const wave = (i: number, r: number) => Math.sin(i * 12.9898 + r * 78.233) * 43758.5453 % 1;
+  const points: number[] = [0, height, 0], uvs: number[] = [0.5, 0.5], index: number[] = [];
+  for (let r = 1; r <= RINGS; r++) {
+    const t = r / RINGS;
+    for (let i = 0; i < AROUND; i++) {
+      const a = (i / AROUND) * Math.PI * 2;
+      const ragged = 1 + wave(i, r) * 0.16 * t;
+      const x = Math.cos(a) * (length / 2) * t * ragged, z = Math.sin(a) * (depth / 2) * t * ragged;
+      points.push(x, r === RINGS ? 0 : height * (1 - t * t) * (1 + wave(i + 7, r) * 0.3), z);
+      uvs.push(0.5 + x, 0.5 + z);
+    }
+  }
+  const at = (r: number, i: number) => 1 + (r - 1) * AROUND + (i % AROUND);
+  for (let i = 0; i < AROUND; i++) {
+    index.push(0, at(1, i + 1), at(1, i));
+    for (let r = 1; r < RINGS; r++) index.push(at(r, i), at(r, i + 1), at(r + 1, i + 1), at(r, i), at(r + 1, i + 1), at(r + 1, i));
+  }
+  if (closed) {
+    const middle = points.length / 3;
+    points.push(0, 0, 0);
+    uvs.push(0.5, 0.5);
+    for (let i = 0; i < AROUND; i++) index.push(middle, at(RINGS, i), at(RINGS, i + 1));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function createPropModels(deps: {
   primarySet: TextureSetId;
   sharedPropKitFor: (id: string, normal?: number) => WallKit;
@@ -155,6 +189,20 @@ export function createPropModels(deps: {
       return template;
     };
 
+    if (type.kind === "box" && type.heap) {
+      const paths = isTextureSetId(type.top) ? TEXTURE_SETS[type.top] : textureFolder(type.top);
+      const map = kitTexture(busted(paths.diffuse));
+      map.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+      mat.color.setScalar(type.shade ?? 1);
+      useLightGrid(mat, lightGrid);
+      ownMaterials.push(mat);
+      const geo = heapGeometry(length, height * wallHeight, depth, !!type.bottom);
+      geometries.push(geo);
+      template.add(new THREE.Mesh(geo, mat));
+      return finishRaisedBox();
+    }
+
     if (type.kind === "box") {
       const sideKit = propKitFor(type.side);
       const topKit = propKitFor(type.top);
@@ -190,6 +238,11 @@ export function createPropModels(deps: {
       });
       const normal = settingsRef.current.normalStrength * (type.normal ?? 1) * (tune?.normal ?? 1);
       mat.normalScale.set(normal, normal);
+      if (type.shade !== undefined) mat.color.setScalar(type.shade);
+      if (type.glow) {
+        mat.emissive.setScalar(type.glow);
+        mat.emissiveMap = diffuse;
+      }
       markSprite(mat, normal, normalMap);
       billboardMaterials.push(mat);
       const h = height * wallHeight;
@@ -259,6 +312,14 @@ export function createPropModels(deps: {
       for (const turn of type.kind === "cross" ? [0, Math.PI / 2] : [0]) {
         face(panel.geometry, kit, [0, y, 0], [0, turn]);
         face(panel.geometry, kit, [0, y, 0], [0, turn + Math.PI], true);
+      }
+      if (type.lean) {
+        const axis = new THREE.Vector3(1, 0, 0), middle = new THREE.Vector3(0, y, 0), angle = THREE.MathUtils.degToRad(type.lean);
+        const turned = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+        for (const child of template.children) {
+          child.position.sub(middle).applyAxisAngle(axis, angle).add(middle);
+          child.quaternion.premultiply(turned);
+        }
       }
       shadows.add(template, type);
       return template;
