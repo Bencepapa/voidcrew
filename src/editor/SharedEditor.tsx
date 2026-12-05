@@ -8,7 +8,8 @@ import { loadSharedTextures } from "./sharedTextures";
 import { loadSharedImages } from "./sharedImages";
 import { loadOnce } from "./loadGate";
 import { autoLoadShared } from "./autoSharedPrefs";
-import { refreshSharedMapHeads, type SharedMapHead } from "./sharedMapHeads";
+import { refreshSharedMapHeads, useSharedMapHeads, type SharedMapHead } from "./sharedMapHeads";
+import { newerMapRevision } from "./sharedMapRevisions";
 import { loadSharedMap, publishSharedMap, rememberSharedOrigin, sharedOrigin, splitSharedTitle } from "./sharedMaps";
 import { openAssetManager } from "./AssetManager";
 import { registerMap } from "./textureLibrary";
@@ -17,6 +18,8 @@ import { ConfirmDialog } from "./Dialog";
 import { MapList } from "./MapList";
 
 const SEP = " – ";
+// the newer versions already offered since the page loaded: each is asked about once
+const offered = new Set<string>();
 
 export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m: GameMap) => void; changed: () => void}) {
   const auth = useSharedAuth();
@@ -33,6 +36,20 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
   } | null>(null);
   const origin = (id: string) => sharedOrigin(map.world, id);
   const remember = (id: string, head: SharedMapHead) => rememberSharedOrigin(map.world, id, head);
+  // a signed-in editor on a map the store has a newer version of (the built-in copy the game starts on, say): offered
+  // before it is edited, since saving the older one would leave the newer one's changes out
+  const listed = useSharedMapHeads(map.world);
+  useEffect(() => {
+    if (!auth.token) return;
+    const from = sharedOrigin(map.world, map.id);
+    const id = from?.id ?? map.id;
+    const head = listed.find((h) => h.id === id);
+    if (!head || newerMapRevision(from?.revision ?? bundledMaps[map.world]?.[id] ?? 0, head.revision) === undefined) return;
+    const key = `${map.world}/${id}/${head.revision}`;
+    if (offered.has(key)) return;
+    offered.add(key);
+    setAsk(head);
+  }, [auth.token, listed, map.world, map.id]);
   async function run(fn: () => Promise<unknown>) {
     setBusy(true); setMessage("");
     try { await fn(); } catch (error) { setMessage(String(error)); } finally { setBusy(false); }
@@ -108,7 +125,7 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
           {auth.token && <button className={button} onClick={()=>{auth.signOut();void run(refresh);}}>{t("editorShell.shared.signOut")}</button>}
         <output aria-live="polite">{busy ? t("editorShell.shared.working") : message}</output>
       </fieldset></section></div>}
-    {ask && <ConfirmDialog title={t("editorShell.shared.title", { world: map.world })} message={t("editorShell.shared.confirmOpenLatest")} yes={t("dialog.yes")} no={t("dialog.no")}
+    {ask && <ConfirmDialog title={t("editorShell.shared.title", { world: map.world })} message={t("editorShell.shared.confirmOpenLatest", { n: ask.revision })} yes={t("dialog.yes")} no={t("dialog.no")}
       onYes={() => { const h = ask; setAsk(null); void run(() => load(h)); }}
       onNo={() => { setAsk(null); setMessage(t("editorShell.shared.localEditsKept")); }} />}
     {publishConflict && <ConfirmDialog title={t("editorShell.shared.title", { world: map.world })}

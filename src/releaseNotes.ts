@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 33,
+    date: "2026-12-05",
+    items: [
+      { title: "Frissebb megosztott pálya felajánlása", text: "Bejelentkezve a szerkesztő megkérdezi, megnyissa-e a pálya frissebb megosztott változatát, mielőtt a régebbit szerkesztenéd; a beépített tartalom pedig a közös tár legfrissebb állapotát kapta." },
+    ],
+  },
+  {
     version: 32,
     date: "2026-12-04",
     items: [

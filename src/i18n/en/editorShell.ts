@@ -155,7 +155,7 @@ export const editorShellEn = {
   "editorShell.shared.mapVersionUnavailable": "Map version unavailable",
   "editorShell.shared.accessRequired": "Editor access required",
   "editorShell.shared.savedVersion": "Saved version {n}",
-  "editorShell.shared.confirmOpenLatest": "Open the latest shared revision? Your edited map will remain in the local map list.",
+  "editorShell.shared.confirmOpenLatest": "There is a newer shared revision (r{n}). Open it? Your current map will remain in the local map list.",
   "editorShell.shared.localEditsKept": "Local edits kept. Open the latest shared revision below or save your edits as a new map.",
   "editorShell.shared.working": "Working…",
   "editorShell.shared.email": "Email",

@@ -156,7 +156,7 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.shared.mapVersionUnavailable": "A pálya verziója nem érhető el",
   "editorShell.shared.accessRequired": "Szerkesztői hozzáférés szükséges",
   "editorShell.shared.savedVersion": "Mentve: {n}. verzió",
-  "editorShell.shared.confirmOpenLatest": "Megnyitod a legújabb megosztott változatot? A szerkesztett pályád a helyi pályalistában marad.",
+  "editorShell.shared.confirmOpenLatest": "Van frissebb megosztott változat (r{n}). Megnyitod? A mostani pályád a helyi pályalistában marad.",
   "editorShell.shared.localEditsKept": "A helyi módosítások megmaradtak. Nyisd meg lent a legújabb megosztott változatot, vagy mentsd a módosításaidat új pályaként.",
   "editorShell.shared.working": "Folyamatban…",
   "editorShell.shared.email": "E-mail",
