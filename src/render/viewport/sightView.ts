@@ -239,7 +239,8 @@ export function createSightView(deps: SightViewDeps) {
       const seen = off || (key === null ? bigPropSeen(obj) : sight.cells.has(key));
       if (obj.userData.prop) {
         obj.userData.editHidden = hideProps;
-        obj.visible = seen && !hideProps;
+        // (offStage: a scene-only prop with no scene on, see sceneStageView.ts)
+        obj.visible = seen && !hideProps && !obj.userData.offStage;
         if (obj.visible) visibleProps.set(obj.userData.propIndex as number, obj);
         continue;
       }

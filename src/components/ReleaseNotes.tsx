@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { CURRENT_RELEASE, RELEASES, pendingReleases, type Release } from "../releaseNotes";
 import { t } from "../i18n";
 
-// "Újdonságok": shown once after an update, to a user whose last seen version is lower than the current one (see
+// "Újdonságok": shown once after an update, when the editor is first opened, to a user whose last seen version is lower than the current one (see
 // src/releaseNotes.ts). Closing it (button, Escape, click outside) stores the current version.
 
 const SEEN_KEY = "voidcrew-release-seen";
 const META_KEY = "voidcrew-meta-v1";
+
+const NONE: Release[] = [];
 
 function read(): Release[] {
   try {
@@ -22,8 +24,11 @@ function read(): Release[] {
   }
 }
 
-export function useReleaseNotes() {
+export function useReleaseNotes(editing: boolean) {
   const [pending, setPending] = useState(read);
+  // the news wait for the editor: playing is not interrupted by them
+  const [edited, setEdited] = useState(false);
+  if (editing && !edited) setEdited(true);
   const [archive, setArchive] = useState(false);
   const openArchive = useCallback(() => setArchive(true), []);
   const close = useCallback(() => {
@@ -35,7 +40,7 @@ export function useReleaseNotes() {
   }, [pending]);
   return {
     archive,
-    releases: archive ? RELEASES : pending,
+    releases: archive ? RELEASES : edited ? pending : NONE,
     openArchive,
     close,
   };

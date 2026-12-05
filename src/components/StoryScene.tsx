@@ -9,12 +9,20 @@ import { useSharedImages } from "../render/sharedImages";
 
 const button = "rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800";
 
+// drawn only once its picture has loaded: a speaker without one never gets an empty frame, and the last speaker's
+// picture does not stay on while the next one's loads
 function Portrait({ id }: { id: string }) {
-  const [missing, setMissing] = useState<string>();
+  const [loaded, setLoaded] = useState<string>();
   const url = useSharedImages().find((image) => image.id === id && image.type === "portrait")?.url
     ?? `${import.meta.env.BASE_URL}portraits/${id}.webp`;
-  if (missing === url) return null;
-  return <img src={url} alt="" onError={() => setMissing(url)} className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32"/>;
+  useEffect(() => {
+    const picture = new Image();
+    picture.onload = () => setLoaded(url);
+    picture.src = url;
+    return () => { picture.onload = null; };
+  }, [url]);
+  if (loaded !== url) return null;
+  return <img src={url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32"/>;
 }
 
 // A story scene (`@scene`): the screen is the story's. The HUD is hidden (see [data-hud] in index.css), no key or

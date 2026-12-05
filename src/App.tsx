@@ -409,7 +409,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : settings;
   const [stats, setStats] = useState<ViewportStats | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const releaseNotes = useReleaseNotes();
+  const releaseNotes = useReleaseNotes(editMode);
   const aimFrameRef = useRef<AimFrame | null>(null);
   const aimFocusRef = useRef<AimFocus | null>(null);
   useEffect(() => setImmortalCrew(settings.immortalCrew), [settings.immortalCrew, setImmortalCrew]);

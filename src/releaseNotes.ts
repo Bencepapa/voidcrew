@@ -15,10 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: 35,
+    version: 36,
     date: "2026-12-05",
     items: [
       { title: "Gyorsabb talajköd", text: "A talajköd rajzolása nagyjából feleannyi időt kér a videokártyától, változatlan kinézet mellett." },
+    ],
+  },
+  {
+    version: 35,
+    date: "2026-12-05",
+    items: [
+      { title: "Újdonságok a szerkesztőben", text: "A kiadási jegyzék nem a játék betöltésekor ugrik fel, hanem a szerkesztő első megnyitásakor, a nyilvános oldalon pedig a fájlba mentés érthető üzenettel utasít a közös tárhoz vagy a letöltéshez." },
     ],
   },
   {

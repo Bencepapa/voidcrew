@@ -182,6 +182,7 @@ export const editorShellEn = {
   "editorShell.error.edgeNotWall": "the {edge} edge isn't all wall (cell {x},{y})",
   "editorShell.error.placedOnEdge": "something is placed on the {edge} edge (at {x},{y})",
   "editorShell.error.noMap": "no map \"{id}\"",
+  "editorShell.error.noDiskSave": "this page cannot save to a file (only the local dev server can). Use Shared maps or Download.",
   "editorShell.error.badMapId": "\"{id}\" isn't a usable map id (letters, digits, - and _)",
   "editorShell.error.mapExists": "there's a map \"{id}\" already",
   "editorShell.error.invalidImage": "Invalid image file",

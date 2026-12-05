@@ -176,8 +176,8 @@
     "storeOnly": false
   },
   "common:src/story/tesztsztori-nyito2.twee": {
-    "hash": "2e7fa6944106b21f565c7e5280fe033371bed9a03db77f1cc1521790ac4f1bc8",
-    "changedAt": "2026-12-05T10:27:09.124Z",
+    "hash": "14b6008d3d0ad79e6b956708c82b14f63d194eac63b48a49276e2af2e49e84c6",
+    "changedAt": "2026-12-05T18:48:03.044Z",
     "storeOnly": false
   },
   "common:src/story/tesztsztori-party-banter.twee": {
@@ -726,8 +726,8 @@
     "changedAt": "2026-12-05T10:27:09.124Z"
   },
   "prop:fantasy_grave_clod": {
-    "hash": "7ac78ca196aaa1b6e2bbe9b3717fcda7c5fb550b6b7af13dda2550b28d5a6311",
-    "changedAt": "2026-12-05T10:27:09.124Z"
+    "hash": "d4881b555f58fe4dc5177660f52c7b4553e520dcf54917473ac462a5302c2dd4",
+    "changedAt": "2026-12-05T15:58:03.164Z"
   },
   "prop:fantasy_grave_digger": {
     "hash": "3fda7756b90e0d17a0b45d6b035a0fe786b4661729949a4c64c1f75140726f9d",
