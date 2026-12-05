@@ -9,14 +9,16 @@ export const initialCrew: Crewmate[] = [
   { id: "kell", name: "KELL", role: "MEDIC", hp: 28, maxHp: 28, en: 46, maxEn: 48 },
 ];
 
-// Void Fantasy's party: a warrior, a dwarf, a mage and an elf (their portraits are
-// public/portraits/<id>.webp)
+// Void Fantasy's crew: the great necromancer, who has forgotten every spell but one, and the undead skeleton warrior
+// he raises in the opening (the story's @name calls him Simon or Hugo). The stats are placeholders. Portraits are
+// public/portraits/<id>.webp
 export const fantasyCrew: Crewmate[] = [
-  { id: "aldra", name: "ALDRA", role: "WARRIOR", hp: 46, maxHp: 46, en: 30, maxEn: 32 },
-  { id: "borin", name: "BORIN", role: "DWARF", hp: 52, maxHp: 52, en: 26, maxEn: 28 },
-  { id: "merlen", name: "MERLEN", role: "MAGE", hp: 28, maxHp: 28, en: 50, maxEn: 52 },
-  { id: "elara", name: "ELARA", role: "ELF", hp: 34, maxHp: 34, en: 44, maxEn: 46 },
+  { id: "balzaali", name: "BALZAALI", role: "NECROMANCER", hp: 28, maxHp: 28, en: 50, maxEn: 52 },
+  { id: "skeleton", name: "SKELETON", role: "WARRIOR", hp: 46, maxHp: 46, en: 30, maxEn: 32 },
 ];
+
+// who is in a new party, when not the whole crew: the others join through the story
+export const startingCrew: Partial<Record<WorldId, string[]>> = { fantasy: ["balzaali"] };
 
 // the party a world starts with
 export function crewOf(world: WorldId): Crewmate[] {

@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 37,
+    date: "2026-12-06",
+    items: [
+      { title: "Balzaali és a csontvázharcos", text: "A fantasy csapat egyedül Balzaalival, a nekromantával indul, a nyitójelenetben pedig csatlakozik hozzá Simon (vagy Hugo) saját portréval; a korábbi próbaszereplők kikerültek." },
+    ],
+  },
+  {
     version: 36,
     date: "2026-12-05",
     items: [

@@ -58,10 +58,8 @@ const STARTING: [string, string, string?][] = [
   ["orion", "shock_emitter"],
   ["kell", "stim_injector"],
   // Void Fantasy's party
-  ["aldra", "spear"],
-  ["borin", "crossbow"],
-  ["merlen", "arcane_staff", "healing_staff"],
-  ["elara", "longbow"],
+  ["balzaali", "arcane_staff"],
+  ["skeleton", "spear"],
 ];
 
 function fresh(): Meta {

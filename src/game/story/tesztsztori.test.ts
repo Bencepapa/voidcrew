@@ -34,7 +34,7 @@ for (const m of sourceText.matchAll(/\b(?:has\("|@give |@take |@on item_picked |
 class Game {
   inv: Record<string, number> = {};
   credits = 0;
-  party = new Set(["aldra", "borin"]);
+  party = new Set(["balzaali", "skeleton"]);
   e: StoryEngine;
   log: Effect[] = [];
   constructor() {
@@ -99,7 +99,7 @@ const CH2 = "tesztsztori-chapter-2-labirintus";
   assert.equal(g.s.campaign.tyrant_fate, "killed");
   assert.equal(g.s.campaign.heroism, 2);
   assert.equal(g.s.chapter, CH2);
-  assert.ok(fx.some(f => f.kind === "banter" && f.speaker === "aldra" && f.reply?.speaker === "borin"));
+  assert.ok(fx.some(f => f.kind === "banter" && f.speaker === "balzaali" && f.reply?.speaker === "skeleton"));
 }
 
 // the tyrant judged (the friendly, kneeling placement): spare

@@ -39,6 +39,7 @@ const ROLE_TINT: Record<string, string> = {
   WARRIOR: "#6b2a1c",
   DWARF: "#6a4a1a",
   MAGE: "#47245f",
+  NECROMANCER: "#47245f",
   ELF: "#2a5a2a",
 };
 

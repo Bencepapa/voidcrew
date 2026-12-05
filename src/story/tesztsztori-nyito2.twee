@@ -87,6 +87,7 @@
 
 :: Vege
 @scene
+@party join skeleton
 @name skeleton $nev
 @camera game 1
 @glow off 2

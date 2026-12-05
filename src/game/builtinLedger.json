@@ -176,13 +176,13 @@
     "storeOnly": false
   },
   "common:src/story/tesztsztori-nyito2.twee": {
-    "hash": "14b6008d3d0ad79e6b956708c82b14f63d194eac63b48a49276e2af2e49e84c6",
-    "changedAt": "2026-12-05T18:48:03.044Z",
+    "hash": "c1e3a8fcdc0d372237ddd23716e68b9105ce79da1e08625f7e544ed4252c497b",
+    "changedAt": "2026-12-05T23:17:07.088Z",
     "storeOnly": false
   },
   "common:src/story/tesztsztori-party-banter.twee": {
-    "hash": "f0ba9e47af1c1328af9538c4cff7fe305a426732baec15af679fc833c5cc657e",
-    "changedAt": "2026-11-23T23:37:50+01:00",
+    "hash": "df308449397f71a9458a7447062ee335c0a779bc4ce86bb499cea2c7d375893f",
+    "changedAt": "2026-12-05T23:17:07.088Z",
     "storeOnly": false
   },
   "crate1": {
@@ -269,10 +269,6 @@
     "hash": "dfd59c6c834a7b01ba54fe644c6722ac5221feb9cf2a2bb870b563ffe1599063",
     "changedAt": "2026-12-03T00:00:00Z"
   },
-  "image:aldra": {
-    "hash": "7fac79417bfe94c401f6766c6e2ada80981161d3266ba29ae247692fa08d7149",
-    "changedAt": "2026-12-03T11:45:09.480Z"
-  },
   "image:ammo": {
     "hash": "ec8dd5256337129a64f2d1d8890b364431ba3b32da3d6ff14d040a6df368f7ef",
     "changedAt": "2026-12-03T11:45:09.480Z"
@@ -285,9 +281,9 @@
     "hash": "2ad8f73b72bba452e214681b18724700b8cf0f6844ade452977a339da9cc8906",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
-  "image:borin": {
-    "hash": "024991a5dfabc9fe49bfbd4b1540a80c8ffb7c7a2a3b6a7d7923c096644bc615",
-    "changedAt": "2026-12-03T11:45:09.480Z"
+  "image:balzaali": {
+    "hash": "5b4b6e0856c978ca693b3d7f025327971b58c209d7c0d87f6c1e713f18e7f73f",
+    "changedAt": "2026-12-05T23:17:07.088Z"
   },
   "image:bullet_hole": {
     "hash": "73c420af2ab7999221feab83af573497b0117a08bb0cc3bbee656b1204c717b3",
@@ -335,10 +331,6 @@
   },
   "image:ejszaka": {
     "hash": "ce9d45af7a43f7ddbe1b829161d7d4fb461679a7c4b126f88c826e42a6950ff0",
-    "changedAt": "2026-12-03T11:45:09.480Z"
-  },
-  "image:elara": {
-    "hash": "4d0b88c1f27637022fe20f4f6c99e3a42177c851bf9705c3cc433ccd4171bad3",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
   "image:fern_big": {
@@ -423,10 +415,6 @@
   },
   "image:medkit": {
     "hash": "e0795630d288e2a75b8f922b726799a30390330c947e632a0b3315611387ad6f",
-    "changedAt": "2026-12-03T11:45:09.480Z"
-  },
-  "image:merlen": {
-    "hash": "5d8c3141570a5831a43f94613df90ab004d00ff825c1ca06afe8d031f9c12855",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
   "image:mushrooms": {
@@ -524,6 +512,10 @@
   "image:servo": {
     "hash": "f12cb431bbec0a7c671854a9c9e6ce15c9e67e5586e4dcc96d8030c17082831f",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:skeleton": {
+    "hash": "75cf9ab7758a356b65ffb1e459b6d00f58764a04c7f30a32f8eab7b11efa48aa",
+    "changedAt": "2026-12-05T23:17:07.088Z"
   },
   "image:skull": {
     "hash": "c1e74e3c8bb7551ee624b8cfa0717628abe52cdb08b8bc5d33218375079eca09",

@@ -1,7 +1,7 @@
 // Party membership: which of a world's crew are with the party (at most four), persisted in the meta.
 // Leaving benches a member (the game keeps its stats and equipment); joining brings it back into a free slot.
 // The party is never empty. Pure: the caller stores the result (saveParty in meta.ts).
-import { crewOf } from "./crew";
+import { crewOf, startingCrew } from "./crew";
 import type { WorldId } from "./worlds";
 
 export const MAX_PARTY = 4;
@@ -12,12 +12,12 @@ export const knownCrew = (world: WorldId): string[] => crewOf(world).map((c) => 
 /** The union of both worlds' crew, for checkers that do not know the world. */
 export const allKnownCrew = (): string[] => [...knownCrew("scifi"), ...knownCrew("fantasy")];
 
-/** A saved party cleaned against the roster: known ids only, no duplicates, at most four. Empty: the whole crew. */
+/** A saved party cleaned against the roster: known ids only, no duplicates, at most four. Empty: the world's starting party. */
 export function normalizeParty(world: WorldId, ids: readonly string[] | undefined): string[] {
   const roster = knownCrew(world);
   const out: string[] = [];
   for (const id of ids ?? []) if (roster.includes(id) && !out.includes(id)) out.push(id);
-  return out.length ? out.slice(0, MAX_PARTY) : roster.slice(0, MAX_PARTY);
+  return out.length ? out.slice(0, MAX_PARTY) : (startingCrew[world] ?? roster).slice(0, MAX_PARTY);
 }
 
 /** Add a member to a party of `roster`; null when the id is unknown, already present, or the party is full. */

@@ -197,7 +197,7 @@ is exactly as before (no intro line in the log, no Story section in the debug pa
 - *Actors.* `tesztsztori_kovacs/lana/kapitany/zarandok` are `smith1`'s stats (friendly, harmless) on the mage1, thief1, goblin2, mage1 sheets; `tesztsztori_zsarnok` is `ogre1`'s sheet and stats, tougher.
   They carry a fallback dialogue (`src/dialogues/tesztsztori.twee`, the smith: the normal `void-fantasy` smith) because an NPC must have a dialogue or shop to be talkable; the
   story wins whenever it has an entry.
-- *Banter.* The party remarks are by `aldra` and `borin` (the fantasy crew) instead of the example's `mira` / `rook`.
+- *Banter.* The party remarks are by `balzaali` and `skeleton` (the fantasy crew) instead of the example's `mira` / `rook`.
 
 **What you will notice on other maps:** nothing, as long as the switch is off. With `?story=on` on any map: the chapter-1 intro line in the log, the Story section in the
 debug panel, and `item_picked` / `map_entered` / `level_exit` / `enemy_dead` events reaching the story (which only reacts to the prefixed ones).

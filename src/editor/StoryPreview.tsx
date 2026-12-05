@@ -118,7 +118,7 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
         <input className={field} value={inventory} onChange={e => setInventory(e.target.value)} placeholder="ore=3, medkit"/>
       </label>
       <label className="flex flex-col gap-1">{t("story.party")}
-        <input className={field} value={party} onChange={e => setParty(e.target.value)} placeholder="aldra, borin"/>
+        <input className={field} value={party} onChange={e => setParty(e.target.value)} placeholder="balzaali, skeleton"/>
       </label>
     </div>
     {partyIds.length > 0 && <div className="flex flex-col gap-1">

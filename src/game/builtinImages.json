@@ -71,12 +71,10 @@
   "tesztsztori_runakard": {"type":"item","world":"fantasy","name":"Runic sword","pickup":{"category":"salvage","height":0.2,"glow":0.1},"width":96,"height":100,"files":{"diffuse":"textures/item_tesztsztori_runakard/diffuse.png","normal":"textures/item_tesztsztori_runakard/normal.png","depth":"textures/item_tesztsztori_runakard/depth.png"}},
   "ejszaka": {"type":"sky","world":"fantasy","name":"ejszaka","width":1536,"height":768,"files":{"diffuse":"skies/ejszaka.png"}},
   "nappal": {"type":"sky","world":"fantasy","name":"nappal","width":1536,"height":768,"files":{"diffuse":"skies/nappal.png"}},
-  "aldra": {"type":"portrait","world":"fantasy","name":"ALDRA","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/aldra.webp"}},
-  "borin": {"type":"portrait","world":"fantasy","name":"BORIN","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/borin.webp"}},
-  "elara": {"type":"portrait","world":"fantasy","name":"ELARA","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/elara.webp"}},
+  "balzaali": {"type":"portrait","world":"fantasy","name":"BALZAALI","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/balzaali.webp"}},
   "kell": {"type":"portrait","world":"scifi","name":"KELL","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/kell.webp"}},
   "lyn": {"type":"portrait","world":"scifi","name":"LYN","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/lyn.webp"}},
-  "merlen": {"type":"portrait","world":"fantasy","name":"MERLEN","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/merlen.webp"}},
   "orion": {"type":"portrait","world":"scifi","name":"ORION","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/orion.webp"}},
-  "reese": {"type":"portrait","world":"scifi","name":"REESE","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/reese.webp"}}
+  "reese": {"type":"portrait","world":"scifi","name":"REESE","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/reese.webp"}},
+  "skeleton": {"type":"portrait","world":"fantasy","name":"SKELETON","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/skeleton.webp"}}
 }
