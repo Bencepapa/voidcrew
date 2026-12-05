@@ -38,23 +38,26 @@ void main() {
   gl_FragColor = vec4(c / 8.0, 1.0);
 }`;
 
+// Smeared in two passes of 16 samples, first along a sixteenth of the way and then in sixteenths of it: as fine as 256
+// samples, so a small bright sun leaves smooth rays, with no steps or grain.
 const RAYS = `
 uniform sampler2D tSource;
 uniform vec2 uSun;
+uniform float uSpan, uGain;
 varying vec2 vUv;
 void main() {
-  const int STEPS = 32;
-  vec2 way = (uSun - vUv) * (0.9 / float(STEPS));
-  // (each pixel starts a little elsewhere along the way: fine grain instead of rings)
-  vec2 at = vUv + way * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 way = (uSun - vUv) * (0.9 * uSpan / 16.0);
+  vec2 at = vUv;
   vec3 sum = vec3(0.0);
-  float weight = 1.0;
-  for (int i = 0; i < STEPS; i++) {
+  float weights = 0.0;
+  for (int i = 0; i < 16; i++) {
+    // (fainter the farther along the way)
+    float weight = exp(-1.64 * uSpan * float(i) / 16.0);
     if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) sum += texture2D(tSource, at).rgb * weight;
-    weight *= 0.95;
+    weights += weight;
     at += way;
   }
-  gl_FragColor = vec4(sum / 12.0, 1.0);
+  gl_FragColor = vec4(sum * (uGain / weights), 1.0);
 }`;
 
 const JOIN = `
@@ -78,17 +81,18 @@ export class GlowPass extends Pass {
   // where the sun stands on the screen (0..1 across and up; may be outside it)
   readonly sun = new THREE.Vector2(0.5, 0.5);
   private readonly levels = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
+  private readonly shortStreaks = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   private readonly streaks = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   private readonly bright = shader(BRIGHT, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 1 } });
   private readonly halve = shader(HALVE, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() } });
   private readonly grow = shader(HALVE, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() } }, true);
-  private readonly smear = shader(RAYS, { tSource: { value: null }, uSun: { value: this.sun } });
+  private readonly smear = shader(RAYS, { tSource: { value: null }, uSun: { value: this.sun }, uSpan: { value: 1 }, uGain: { value: 1 } });
   private readonly join = shader(JOIN, { tSource: { value: null }, tGlow: { value: null }, tRays: { value: null }, uGlow: { value: 0 }, uRays: { value: 0 } });
   private readonly quad = new FullScreenQuad();
 
   override setSize(width: number, height: number) {
     this.levels.forEach((target, i) => target.setSize(Math.max(1, width >> (i + 1)), Math.max(1, height >> (i + 1))));
-    this.streaks.setSize(Math.max(1, width >> 2), Math.max(1, height >> 2));
+    for (const target of [this.shortStreaks, this.streaks]) target.setSize(Math.max(1, width >> 2), Math.max(1, height >> 2));
   }
 
   override render(renderer: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget) {
@@ -111,8 +115,15 @@ export class GlowPass extends Pass {
     }
     // (the rays before the smaller levels are added back: of the sharp bright picture)
     if (this.rays > 0) {
-      this.smear.uniforms.tSource.value = this.levels[1].texture;
-      draw(this.smear, this.streaks);
+      const u = this.smear.uniforms;
+      const smear = (source: THREE.WebGLRenderTarget, into: THREE.WebGLRenderTarget, span: number, gain: number) => {
+        u.tSource.value = source.texture;
+        u.uSpan.value = span;
+        u.uGain.value = gain;
+        draw(this.smear, into);
+      };
+      smear(this.levels[1], this.shortStreaks, 1 / 16, 1);
+      smear(this.shortStreaks, this.streaks, 1, 1.35);
     }
     if (this.glow > 0) {
       renderer.autoClear = false;
@@ -132,7 +143,7 @@ export class GlowPass extends Pass {
   }
 
   override dispose() {
-    for (const target of [...this.levels, this.streaks]) target.dispose();
+    for (const target of [...this.levels, this.shortStreaks, this.streaks]) target.dispose();
     for (const material of [this.bright, this.halve, this.grow, this.smear, this.join]) material.dispose();
     this.quad.dispose();
   }

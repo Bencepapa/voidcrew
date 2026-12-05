@@ -12,6 +12,8 @@ import { cameraLens } from "../lens";
 import { GlowPass } from "../glowPass";
 import { HeatHazeShader } from "../heatHaze";
 import { sunOnScreen } from "../sunOnScreen";
+import { sunDirection } from "../skySampling";
+import { skySun } from "./sky";
 import { LensPass } from "../lensPass";
 import { geometryViewMaterial } from "./materials";
 import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
@@ -130,6 +132,14 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       if (sheets) sheets.visible = false;
     }
   }
+  // how bright the sun's disc is against the glow's threshold
+  const SUN_DISC = 4;
+  function showSun(s: ViewportSettings) {
+    if (s.godRays > 0 && s.skyLightIntensity > 0) {
+      skySun.direction.value.set(...sunDirection(s.skyLightAzimuth, s.skyLightElevation));
+      skySun.color.value.set(s.skyLightColor).multiplyScalar(SUN_DISC);
+    } else skySun.color.value.setScalar(0);
+  }
   const glowing = (s: ViewportSettings) => s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
   // the heat haze to draw now (see heatHaze.ts); left out on the lighter particle settings
   function hazeSheets(s: ViewportSettings): THREE.Object3D | undefined {
@@ -138,6 +148,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   }
   function renderGeometryView(view: GeometryViewId) {
     scene.overrideMaterial = geometryViewMaterial(view);
+    showSun(settingsRef.current);
     if (view === "textured") {
       const look = currentLook(settingsRef.current);
       if (settingsRef.current.postDark || look || cameraLens(camera) || hazeSheets(settingsRef.current) || glowing(settingsRef.current)) {

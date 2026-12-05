@@ -1,6 +1,10 @@
 import { skyGradientStops, type SkyGradient } from "../../game/skyGradient";
 import * as THREE from "three";
 
+// The sun in the sky, for the god rays to come from (see glowPass.ts): which way it stands and how brightly it is
+// drawn (black: not at all). One for all sky panes; the post pipeline sets it every frame.
+export const skySun = { direction: { value: new THREE.Vector3(0, 1, 0) }, color: { value: new THREE.Color(0) } };
+
 // The starry sky behind open walls and ceilings (a map's "sky" texture set): a
 // night gradient with a few hundred stars, drawn once as the scene's
 // background (an equirectangular image, so it turns with the view and
@@ -59,7 +63,7 @@ export function makeSkyGradientTexture(spec: SkyGradient): THREE.CanvasTexture {
 // whatever the pane's distance. Not lit, not fogged.
 export function makeSkyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 } },
+    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color },
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec3 vWorld;
@@ -71,6 +75,7 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
     fragmentShader: `
       uniform sampler2D map;
       uniform float gradientMode;
+      uniform vec3 sunDirection, sunColor;
       varying vec3 vWorld;
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
@@ -84,6 +89,9 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
           // the canvas colour is sRGB: undo the GPU's decode so the ramp shows its colours
           color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
         }
+        // a disc with a narrow halo about it
+        float near = max(dot(dir, sunDirection), 0.0);
+        color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));
         gl_FragColor = vec4(color, 1.0);
       }`,
   });
