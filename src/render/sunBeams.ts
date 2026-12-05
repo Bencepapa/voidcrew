@@ -1,6 +1,7 @@
 // The sun's shafts through window and roof openings (see sunBeamSpecs.ts): faint additive slices of the opening's
 // picture along the light's way, and dust that drifts about inside and glints. All of it moves on the GPU.
 import * as THREE from "three";
+import { createHalfShafts } from "./halfShafts";
 import { SKY_MASK } from "./skyHoles";
 import type { SmokeBody } from "./smoke";
 import type { SunBeam } from "./sunBeamSpecs";
@@ -101,6 +102,10 @@ void main() {
 }`;
 
 const SLICE_FRAGMENT = `${COMMON}
+// (drawn small, see halfShafts.ts: the scene's depth to hide behind, and whether the colours are to be encoded)
+uniform highp sampler2D uSceneDepth;
+uniform vec2 uHalfSize;
+uniform float uEncode;
 uniform vec3 uColor;
 uniform float uAlpha, uStrength;
 uniform float uFloor, uSlices;
@@ -113,6 +118,7 @@ uniform highp sampler3D uNoise;
 uniform float uSwirl, uSwirlLook;
 #include <fog_pars_fragment>
 void main() {
+  if (gl_FragCoord.z > texture2D(uSceneDepth, gl_FragCoord.xy / uHalfSize).r) discard;
   // The slices would show as stripes, worst seen edge on: each pixel takes its sample somewhere between this
   // slice and the next along its own line of sight, so together they cover the space evenly (a fine grain).
   vec3 ray = normalize(vWorld - cameraPosition);
@@ -156,7 +162,7 @@ void main() {
     alpha *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
   gl_FragColor = vec4(uColor * alpha, 1.0);
-  #include <colorspace_fragment>
+  if (uEncode > 0.5) gl_FragColor = sRGBTransferOETF(gl_FragColor);
 }`;
 
 const DUST_VERTEX = `${COMMON}
@@ -249,6 +255,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
   const group = new THREE.Group();
   group.name = "sun-beams";
   scene.add(group);
+  const half = createHalfShafts();
   const time = { value: 0 };
   // the map's factors, shared by every beam: changed without making them anew
   const strengthFactor = { value: 1 }, size = { value: 1 }, opacity = { value: 1 };
@@ -269,6 +276,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
   let shownKey = "";
   const clear = () => {
     group.clear();
+    half.scene.clear();
     for (const thing of owned) thing.dispose();
     owned = [];
     dusts = [];
@@ -335,6 +343,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
           beam.u[1], beam.v[1], beam.direction[1] * beam.length,
           beam.u[2], beam.v[2], beam.direction[2] * beam.length,
         ).invert() },
+        ...half.uniforms,
         uColor: { value: new THREE.Color(beam.color ?? color) },
         // (the same glow however many slices make it up)
         uAlpha: { value: volume ? 0.6 * own : 0.16 * own * beam.clear * Math.min(1.5, beam.length) / slices },
@@ -343,7 +352,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       const material = (vertexShader: string, fragmentShader: string) => {
         const made = new THREE.ShaderMaterial({
           uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, fog: true,
-          blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: vertexShader !== SLICE_VERTEX,
           defines: { ...(swirling ? { SWIRL: "" } : {}), ...(volume ? { VOLUME: "" } : {}) },
         });
         owned.push(made);
@@ -391,10 +400,13 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
       for (const mesh of [shaft, dust]) {
         mesh.frustumCulled = false;
         mesh.raycast = () => {};
-        group.add(mesh);
       }
+      half.scene.add(shaft);
+      group.add(dust);
       shaft.onBeforeRender = () => { time.value = (performance.now() / 1000) % 10000; };
     });
+    // (the shafts' stand-in among the scene's own things)
+    if (beams.length) group.add(half.mesh);
     apply();
   }
 
@@ -434,7 +446,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         if ((was > 0) !== (d.stir.value > 0)) count(d);
       }
     },
-    dispose() { clear(); noise.dispose(); scene.remove(group); },
+    dispose() { clear(); half.dispose(); noise.dispose(); scene.remove(group); },
   };
 }
 
