@@ -183,6 +183,7 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.error.edgeNotWall": "a(z) {edge} szél nem végig fal (cella: {x},{y})",
   "editorShell.error.placedOnEdge": "valami a(z) {edge} szélen áll (itt: {x},{y})",
   "editorShell.error.noMap": "nincs „{id}” pálya",
+  "editorShell.error.noDiskSave": "ezen az oldalon nem lehet fájlba menteni (csak a helyi fejlesztői szerveren). Használd a „Megosztott pályák” mentését vagy a Letöltést.",
   "editorShell.error.badMapId": "A(z) „{id}” nem használható pályaazonosító (betűk, számok, - és _)",
   "editorShell.error.mapExists": "már van „{id}” pálya",
   "editorShell.error.invalidImage": "Érvénytelen képfájl",

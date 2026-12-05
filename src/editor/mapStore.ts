@@ -201,6 +201,8 @@ export async function saveMap(id: string): Promise<string> {
   const e = entry(id);
   const text = mapText(id);
   if (!e || text === null) throw new Error(t("editorShell.error.noMap", { id }));
+  // (a published page has no one to write the repo's files)
+  if (!import.meta.env.DEV) throw new Error(t("editorShell.error.noDiskSave"));
   const res = await fetch(`${import.meta.env.BASE_URL}__voidcrew/map?id=${encodeURIComponent(id)}&world=${worldOfMap(id)}`, {
     method: "POST",
     body: text,

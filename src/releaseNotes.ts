@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 35,
+    date: "2026-12-05",
+    items: [
+      { title: "Újdonságok a szerkesztőben", text: "A kiadási jegyzék nem a játék betöltésekor ugrik fel, hanem a szerkesztő első megnyitásakor, a nyilvános oldalon pedig a fájlba mentés érthető üzenettel utasít a közös tárhoz vagy a letöltéshez." },
+    ],
+  },
+  {
     version: 34,
     date: "2026-12-05",
     items: [

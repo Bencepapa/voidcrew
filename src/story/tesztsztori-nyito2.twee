@@ -15,7 +15,7 @@
 :: FileData
 @kind global
 @campose fekve h=-0.34 forward=-0.25 pitch=39 fov=70
-@campose ulve h=-0.02 pitch=24
+@campose ulve h=-0.02 pitch=45
 @campose elore h=0.12 pitch=8
 
 
@@ -61,11 +61,11 @@
 (after: 7s)[BALZAALI: Engem fogsz szolgálni, mert nekem köszönheted a létezésed.]
 (after: 9s)[
 @camera ulve 2.5
-@glow strength=2.2 rays=2.4 threshold=0.8 source=lantern time=2
+@glow strength=1.6 rays=7 threshold=0.8 time=2
 ]
 (after: 12s)[
 @camera elore 1.5
-@glow strength=0.65 rays=0.8 threshold=1 source=lantern time=3
+@glow strength=0.65 rays=0.8 threshold=1 time=3
 ]
 (after: 11s)[BALZAALI: Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
 (after: 15s)[SKELETON: Akkor is, ha Hugónak hívtak… míg éltem?]

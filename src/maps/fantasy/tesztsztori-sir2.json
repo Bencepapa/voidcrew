@@ -14,15 +14,16 @@
     "normalStrength": 0.2,
     "skyLightIntensity": 0.9,
     "skyLightColor": "#a8bcff",
+    "headlamp": false,
     "skyLightAzimuth": 180,
     "skyLightElevation": 68,
     "ambientIntensity": 0.95,
-    "headlamp": false,
     "bobEnabled": false,
     "reliefMode": "smooth",
-    "glowStrength": 0.6,
-    "glowThreshold": 0.9,
-    "godRays": 0.8
+    "glowStrength": 1,
+    "glowThreshold": 0.5,
+    "godRays": 1,
+    "sunDustOpacity": 1.1
   },
   "start": {
     "x": 5,
@@ -47,13 +48,13 @@
       "x": 5,
       "y": 6,
       "color": "#ffb45a",
-      "intensity": 1.4,
+      "intensity": 2,
       "pos": [
-        -0.22,
-        0.8,
-        0.55
+        -0.07,
+        0.7,
+        0.4
       ],
-      "range": 3.5
+      "range": 3
     },
     {
       "x": 5,
@@ -90,21 +91,23 @@
       "x": 5,
       "y": 6,
       "offset": [
-        -0.22,
+        -0.11,
         0.4
       ],
-      "id": "stone"
+      "id": "stone",
+      "at": "center"
     },
     {
       "prop": "fantasy_grave_lantern",
       "x": 5,
       "y": 6,
       "offset": [
-        -0.22,
-        0.38
+        -0.14,
+        0.4
       ],
       "elevation": 0.6,
-      "id": "lantern"
+      "id": "lantern",
+      "at": "center"
     },
     {
       "prop": "fantasy_grave_digger",
@@ -125,7 +128,8 @@
         -0.38,
         0.45
       ],
-      "id": "tree"
+      "id": "tree",
+      "scale": 1.95
     },
     {
       "prop": "fantasy_grave_branch",
@@ -135,8 +139,8 @@
         -0.02,
         0.45
       ],
-      "elevation": 1.35,
-      "rotation": 180,
+      "elevation": 1.7,
+      "rotation": 183,
       "id": "branch1"
     },
     {
@@ -147,7 +151,7 @@
         0.01,
         0.02
       ],
-      "elevation": 2.0,
+      "elevation": 2,
       "rotation": 215,
       "id": "branch2"
     },
@@ -280,21 +284,52 @@
     },
     "ceiling": {
       "legend": {
-        "t": 3
+        "t": 3,
+        "a": 3.25,
+        "b": 3.5,
+        "c": 3.75,
+        "d": 4,
+        "e": 4.25,
+        "f": 4.5,
+        "g": 4.75,
+        "h": 5,
+        "i": 5.25,
+        "j": 5.5,
+        "k": 5.75,
+        "l": 6
       },
       "rows": [
         "...........",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
-        ".ttttttttt.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
+        ".lllllllll.",
         "..........."
       ]
     }
-  }
+  },
+  "faceTextures": [
+    { "x": 5, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 4, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 3, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 2, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 1, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 1, "y": 8, "face": "W", "texture": "sky" },
+    { "x": 1, "y": 9, "face": "W", "texture": "sky" },
+    { "x": 6, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 7, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 8, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 9, "y": 9, "face": "S", "texture": "sky" },
+    { "x": 9, "y": 9, "face": "E", "texture": "sky" },
+    { "x": 9, "y": 8, "face": "E", "texture": "sky" },
+    { "x": 9, "y": 7, "face": "E", "texture": "sky" },
+    { "x": 9, "y": 6, "face": "E", "texture": "sky" },
+    { "x": 9, "y": 5, "face": "E", "texture": "sky" },
+    { "x": 9, "y": 4, "face": "E", "texture": "sky" }
+  ]
 }
