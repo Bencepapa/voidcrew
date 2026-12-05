@@ -85,6 +85,8 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       if (!obj) return;
       // (hidden one by one: it leaves its instanced batch)
       markedProps.add(index);
+      // (the culling pass runs later in the frame and must not show it again)
+      obj.userData.offStage = !staged;
       obj.visible = staged;
     });
     const live = new Set<THREE.Object3D>();
