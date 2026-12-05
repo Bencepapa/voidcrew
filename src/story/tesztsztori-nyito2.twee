@@ -42,19 +42,19 @@
 (after: 1s)[BALZAALI: Morten szakállára, elegem van ebből! Most már mássz ki onnan!]
 (after: 2s)[
 @black off 1.5
-@object clod1 move side=0.55 forward=-0.1 h=-0.3 tilt=-35 time=0.9
+@object clod3 move side=0.55 forward=-0.1 h=-0.3 tilt=-35 time=0.9
 @object digger move h=0.05 tilt=0 forward=-0.08 time=0.4
 ]
 (after: 3s)[($sfx: "shovel")
-@object clod2 move side=-0.55 h=-0.3 tilt=35 time=0.9
+@object clod4 move side=-0.55 h=-0.3 tilt=35 time=0.9
 @object digger move time=0.5
 ]
 (after: 4s)[($sfx: "shovel")
-@object clod3 move side=0.6 forward=0.1 h=-0.35 tilt=-40 time=0.9
+@object clod2 move side=0.6 forward=0.1 h=-0.35 tilt=-40 time=0.9
 @object digger move h=0.05 forward=-0.08 time=0.4
 ]
 (after: 5s)[($sfx: "shovel")
-@object clod4 move side=-0.6 forward=0.1 h=-0.35 tilt=40 time=0.9
+@object clod1 move side=-0.6 forward=0.1 h=-0.35 tilt=40 time=0.9
 @object digger move time=0.5
 @blur 0 4
 ]
@@ -65,7 +65,7 @@
 ]
 (after: 12s)[
 @camera elore 1.5
-@glow strength=0.65 rays=0.8 threshold=1 time=3
+@glow strength=5 rays=5 threshold=1 source=lantern time=0.5
 ]
 (after: 11s)[BALZAALI: Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
 (after: 15s)[SKELETON: Akkor is, ha Hugónak hívtak… míg éltem?]

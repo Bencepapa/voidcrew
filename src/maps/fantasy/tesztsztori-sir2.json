@@ -12,18 +12,17 @@
     "roughness": 1,
     "metalness": 0,
     "normalStrength": 0.2,
-    "skyLightIntensity": 0.9,
-    "skyLightColor": "#a8bcff",
-    "headlamp": false,
+    "skyLightIntensity": 0.1,
     "skyLightAzimuth": 180,
-    "skyLightElevation": 68,
+    "skyLightElevation": 62,
     "ambientIntensity": 0.95,
     "bobEnabled": false,
     "reliefMode": "smooth",
     "glowStrength": 1,
     "glowThreshold": 0.5,
     "godRays": 1,
-    "sunDustOpacity": 1.1
+    "sunDustOpacity": 1.1,
+    "skyDomeIntensity": 0.05
   },
   "start": {
     "x": 5,
