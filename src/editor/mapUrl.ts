@@ -4,10 +4,11 @@ import { isWorldId, LOCKED_WORLD, startWorld, type WorldId } from "../game/world
 import { latestMapHead, mapUrlTarget } from "./mapUrlResolution";
 import { refreshSharedMapHeads } from "./sharedMapHeads";
 import { loadSharedMap, sharedOrigin } from "./sharedMaps";
+import { withNewerShared } from "./startupShared";
 
 export async function resolveStartupMap(query: URLSearchParams): Promise<GameMap | undefined> {
   const id = query.get("map");
-  if (id === null) return START_MAP;
+  if (id === null) return withNewerShared(START_MAP);
   if (!id) return undefined;
   const local = Object.hasOwn(MAPS, id) ? MAPS[id] : undefined;
   const requestedWorld = query.get("world");
@@ -18,7 +19,7 @@ export async function resolveStartupMap(query: URLSearchParams): Promise<GameMap
   const known = local ? undefined : worlds.map(world => ({ world, origin: sharedOrigin(world, id) }))
     .find(({ origin }) => origin);
   const target = mapUrlTarget(id, local, known?.origin?.id);
-  if (target.kind === "local") return target.map;
+  if (target.kind === "local") return withNewerShared(target.map);
 
   const signal = AbortSignal.timeout(15000);
   for (const world of known ? [known.world] : worlds) {

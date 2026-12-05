@@ -51,6 +51,15 @@ function entry(id: string): Entry | null {
   return e;
 }
 
+// another revision of a map taken in as it stands (see startupShared.ts): loaded, not edited. Throws if it can't be read.
+export function adoptMapFile(id: string, file: MapFile): GameMap {
+  const map = parseMap(id, file);
+  const e = entry(id);
+  entries.set(id, { file, layout: e?.layout ?? new Map(), undo: [], redo: [], saved: file, eol: e?.eol ?? "\n" });
+  MAPS[id] = map;
+  return map;
+}
+
 export function mapFile(id: string): MapFile | null {
   return entry(id)?.file ?? null;
 }

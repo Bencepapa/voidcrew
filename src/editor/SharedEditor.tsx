@@ -76,7 +76,7 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
     // (the title is "Place – Name": the place travels with it in the head list, the body has it too)
     const id = previous?.id ?? (copy ? "copy-" + crypto.randomUUID() : map.id);
     const title = map.hasPlace ? `${map.place}${SEP}${map.name}` : map.name;
-    const head = await publishSharedMap(map.world, id, title, body, previous?.revision ?? 0,
+    const head = await publishSharedMap(map.world, id, title, body, previous?.revision ?? (copy ? 0 : bundledMaps[map.world]?.[id] ?? 0),
       copy ? undefined : (mine, theirs) => new Promise(resolve => setPublishConflict({ mine, theirs, resolve })));
     remember(map.id, head);
     if (!copy) markSaved(map.id);

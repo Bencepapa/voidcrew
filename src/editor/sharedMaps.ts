@@ -71,6 +71,16 @@ export function rememberSharedOrigin(world: WorldId, id: string, head: SharedMap
   }
 }
 
+export function forgetSharedOrigin(world: WorldId, id: string) {
+  const key = originKey(world, id);
+  origins.delete(key);
+  try {
+    localStorage.removeItem("voidcrew:shared:" + key);
+  } catch {
+    /* nothing was kept */
+  }
+}
+
 // Fetches the revision's body and creates a new local map from it.
 export async function loadSharedMap(world: WorldId, head: SharedMapHead, init?: RequestInit): Promise<GameMap> {
   const rows = await sharedRequest<{ body: MapFile }[]>(

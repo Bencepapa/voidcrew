@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
     version: 33,
     date: "2026-12-05",
     items: [
-      { title: "Frissebb megosztott pálya felajánlása", text: "Bejelentkezve a szerkesztő megkérdezi, megnyissa-e a pálya frissebb megosztott változatát, mielőtt a régebbit szerkesztenéd; a beépített tartalom pedig a közös tár legfrissebb állapotát kapta." },
+      { title: "Mindig a legfrissebb pálya", text: "Az induló pályának a közös tárban lévő újabb változata magától betöltődik, a szerkesztő pedig felajánlja a többi pálya frissebb változatát; a beépített tartalom a közös tár legfrissebb állapotát kapta." },
     ],
   },
   {
