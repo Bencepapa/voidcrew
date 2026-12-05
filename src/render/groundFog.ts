@@ -2,20 +2,48 @@ import * as THREE from "three";
 import { useLightGrid, type LightGridUniforms } from "./lightGrid";
 import { softTexture, type SpriteEmitter } from "./spriteCloud";
 
+// Fog has no face to shine: the lamps' and the grid's light only scattered, none of the highlights worked out - they
+// were most of what a covered pixel cost, and the puffs cover each other many times over.
+const PLAIN = `#include <lights_physical_pars_fragment>
+void fogDirect(const in IncidentLight directLight, const in vec3 p, const in vec3 geometryNormal, const in vec3 v, const in vec3 c, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  reflectedLight.directDiffuse += saturate(dot(geometryNormal, directLight.direction)) * directLight.color * BRDF_Lambert(material.diffuseContribution);
+}
+void fogIndirect(const in vec3 irradiance, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert(material.diffuseContribution);
+}
+void fogSpecular(const in vec3 radiance, const in vec3 irradiance, const in vec3 clearcoat, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {}
+#undef RE_Direct
+#define RE_Direct fogDirect
+#undef RE_IndirectDiffuse
+#define RE_IndirectDiffuse fogIndirect
+#undef RE_IndirectSpecular
+#define RE_IndirectSpecular fogSpecular`;
+
+function plainlyLit(material: THREE.MeshStandardMaterial) {
+  const lit = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => `${key}|fog`;
+  material.onBeforeCompile = (shader, renderer) => {
+    lit.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <lights_physical_pars_fragment>", PLAIN);
+  };
+}
+
 // The fog lies at the height of the floor its emitter stands on (e.floor) over its whole area, whatever
 // the floor does under it (steps, pits): it is a layer, not a skin.
 export function createGroundFog(emitters: SpriteEmitter[], quality: number, light: LightGridUniforms,
   openAt:(x:number,z:number)=>boolean) {
   const mesh = new THREE.Group();
   const texture = softTexture();
-  const geometry = new THREE.PlaneGeometry(1, 1);
+  // (an eight-sided piece: the picture is empty in the square's corners, and every covered pixel is lit and blended)
+  const geometry = new THREE.CircleGeometry(.5, 8, Math.PI / 8);
   const batches = emitters.map(e => {
     const wanted = Math.min(48, Math.max(1, Math.round(24 * e.density * quality)));
     const material = new THREE.MeshStandardMaterial({
       map:texture, color:e.color, transparent:true, opacity:.35, roughness:1,
-      depthWrite:false, side:THREE.DoubleSide,
+      depthWrite:false, side:THREE.DoubleSide, forceSinglePass:true,
     });
     useLightGrid(material, light);
+    plainlyLit(material);
     const cloud = new THREE.InstancedMesh(geometry, material, wanted);
     cloud.frustumCulled = false;
     mesh.add(cloud);

@@ -4,6 +4,7 @@
 // A run measures three views. In each, every step (an effect layer alone, or everything with a post-process on) is
 // measured once a round, forth and back; what is reported is the median over the rounds, and each round's
 // difference to its own baseline. Chrome runs without vsync, so the graphics card stays busy and at its full clock.
+// --only=fog,all keeps to the named steps (with the baselines they are held against).
 // Starts its own Vite server (no dev server needed) and a visible Chrome; run it with nothing else busy.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +19,7 @@ const ROUNDS = Number(process.argv.find(arg => arg.startsWith("--rounds="))?.sli
 assert(chosen.every(name => VARIANTS.includes(name)), `Expected variants out of: ${VARIANTS.join(", ")}`);
 const variants = chosen.length ? chosen : VARIANTS;
 const SAMPLES = 150;
+const only = process.argv.find(arg => arg.startsWith("--only="))?.slice(7).split(",");
 
 const read = path => JSON.parse(readFileSync(path, "utf8"));
 const SKY = { skyLightIntensity: 3, skyLightAzimuth: 0, skyLightElevation: 25, skyLightColor: "#ffe6b0" };
@@ -115,9 +117,9 @@ function instrumentPost(source) {
   let code = source;
   const swap = (from, to) => { assert(code.includes(from), `Moved: ${from}`); code = code.replace(from, to); };
   swap("const glowing = (s: ViewportSettings) => ", `const glowing = (s: ViewportSettings) => !!${fx}?.pipe || `);
-  swap("post.glow.glow = s.glowStrength;", `post.glow.glow = ${fx}?.glow ? 1 : 0;`);
-  swap("post.glow.threshold = s.glowThreshold;", "post.glow.threshold = 0.8;");
-  swap("post.glow.rays = s.godRays > 0 && s.skyLightIntensity > 0 ? s.godRays * ", `post.glow.rays = ${fx}?.rays ? 1.5 * `);
+  swap("post.glow.glow = light.glow;", `post.glow.glow = ${fx}?.glow ? 1 : 0;`);
+  swap("post.glow.threshold = light.threshold;", "post.glow.threshold = 0.8;");
+  swap("post.glow.rays = !(light.rays > 0) ? 0", `post.glow.rays = ${fx}?.rays ? 1.5 * sunOnScreen(camera, s.skyLightAzimuth, s.skyLightElevation, post.glow.sun) : !!${fx} || !(light.rays > 0) ? 0`);
   swap("return s.particleQuality >= 0.5 && ", `return ${fx}?.haze && s.particleQuality >= 0.5 && `);
   return code;
 }
@@ -157,8 +159,9 @@ async function sample(page, shown, post) {
 async function measure(origin, variant) {
   const scene = variant === "sun" ? SUN : COURT;
   const level = variant === "sun" ? sunFixture() : courtFixture();
-  const steps = variant === "sun" ? ["none", "sunShafts"]
+  const every = variant === "sun" ? ["none", "sunShafts"]
     : ["none", ...LAYERS.filter(name => name !== "sunShafts"), "all", ...Object.keys(POST)];
+  const steps = only ? every.filter(step => step === "none" || only.includes(step)) : every;
   const browser = await chromium.launch({ channel: "chrome", headless: false, args: ["--disable-gpu-vsync", "--disable-frame-rate-limit"] });
   try {
     const context = await browser.newContext({ viewport: large ? { width: 2560, height: 1440 } : { width: 1280, height: 800 }, serviceWorkers: "block" });

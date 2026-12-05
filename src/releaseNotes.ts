@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 35,
+    date: "2026-12-05",
+    items: [
+      { title: "Gyorsabb talajköd", text: "A talajköd rajzolása nagyjából feleannyi időt kér a videokártyától, változatlan kinézet mellett." },
+    ],
+  },
+  {
     version: 34,
     date: "2026-12-05",
     items: [
