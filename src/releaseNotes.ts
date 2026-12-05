@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 32,
+    date: "2026-12-04",
+    items: [
+      { title: "Padlóra hulló szirmok", text: "A szirmok a földön is megpihennek egy állítható ideig, megadható, mekkora területen hulljanak, és a füsthöz hasonlóan megállnak a falaknál, tárgyaknál és robotoknál." },
+      { title: "Élő fénypor", text: "A fénypászmák pora felkavarodik, ha a csapat, egy ellenfél vagy repülő tárgy halad át rajta, a lerakott pászmáknál pedig állandó sodrási irány és sebesség is beállítható." },
+    ],
+  },
+  {
     version: 31,
     date: "2026-12-04",
     items: [
