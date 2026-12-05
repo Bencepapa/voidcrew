@@ -38,34 +38,53 @@ void main() {
   gl_FragColor = vec4(c / 8.0, 1.0);
 }`;
 
-// Smeared in two passes of 16 samples, first along a sixteenth of the way and then in sixteenths of it: as fine as 256
-// samples, so a small bright sun leaves smooth rays, with no steps or grain.
+// Smeared in two passes of 16 samples, as fine as 256 of them, so a small bright sun leaves smooth rays, with no steps
+// or grain. Each step comes nearer the sun by a like share of what is left: so the two passes' steps fit together
+// exactly (even ones would leave gaps near the sun, showing as a boxy rim about a source with edges).
 const RAYS = `
 uniform sampler2D tSource;
 uniform vec2 uSun;
-uniform float uSpan, uGain;
+// what is left of the way after one step
+uniform float uKeep, uGain;
 varying vec2 vUv;
 void main() {
-  vec2 way = (uSun - vUv) * (0.9 * uSpan / 16.0);
-  vec2 at = vUv;
+  float left = 1.0;
   vec3 sum = vec3(0.0);
   float weights = 0.0;
   for (int i = 0; i < 16; i++) {
+    vec2 at = uSun + (vUv - uSun) * left;
     // (fainter the farther along the way)
-    float weight = exp(-1.64 * uSpan * float(i) / 16.0);
+    float weight = pow(left, 1.7);
     if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) sum += texture2D(tSource, at).rgb * weight;
     weights += weight;
-    at += way;
+    left *= uKeep;
   }
   gl_FragColor = vec4(sum * (uGain / weights), 1.0);
 }`;
 
+// the share of the way to the sun that is left past the last of the samples
+const REACH = 0.06;
+
 const JOIN = `
 uniform sampler2D tSource, tGlow, tRays;
-uniform float uGlow, uRays;
+uniform float uGlow, uRays, uBlur, uAspect;
 varying vec2 vUv;
-void main() {
+// a story scene's blurred sight: a disk of samples, a second picture a little aside, the edges dim
+vec4 seen() {
   vec4 here = texture2D(tSource, vUv);
+  if (uBlur <= 0.0) return here;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 24; i++) {
+    float r = sqrt((float(i) + 0.5) / 24.0) * 0.035 * uBlur;
+    float a = float(i) * 2.39996;
+    vec2 off = vec2(cos(a) / uAspect, sin(a)) * r;
+    sum += texture2D(tSource, vUv + off + vec2(i < 12 ? 0.02 : -0.02, 0.0) * uBlur).rgb;
+  }
+  float edge = 1.0 - uBlur * smoothstep(0.2, 0.75, distance(vUv, vec2(0.5)));
+  return vec4(sum / 24.0 * edge, here.a);
+}
+void main() {
+  vec4 here = seen();
   gl_FragColor = vec4(here.rgb + texture2D(tGlow, vUv).rgb * uGlow / ${LEVELS.toFixed(1)} + texture2D(tRays, vUv).rgb * uRays, here.a);
 }`;
 
@@ -78,6 +97,7 @@ export class GlowPass extends Pass {
   glow = 0;
   threshold = 1;
   rays = 0;
+  blur = 0;
   // where the sun stands on the screen (0..1 across and up; may be outside it)
   readonly sun = new THREE.Vector2(0.5, 0.5);
   private readonly levels = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
@@ -86,8 +106,8 @@ export class GlowPass extends Pass {
   private readonly bright = shader(BRIGHT, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 1 } });
   private readonly halve = shader(HALVE, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() } });
   private readonly grow = shader(HALVE, { tSource: { value: null }, uTexel: { value: new THREE.Vector2() } }, true);
-  private readonly smear = shader(RAYS, { tSource: { value: null }, uSun: { value: this.sun }, uSpan: { value: 1 }, uGain: { value: 1 } });
-  private readonly join = shader(JOIN, { tSource: { value: null }, tGlow: { value: null }, tRays: { value: null }, uGlow: { value: 0 }, uRays: { value: 0 } });
+  private readonly smear = shader(RAYS, { tSource: { value: null }, uSun: { value: this.sun }, uKeep: { value: 1 }, uGain: { value: 1 } });
+  private readonly join = shader(JOIN, { tSource: { value: null }, tGlow: { value: null }, tRays: { value: null }, uGlow: { value: 0 }, uRays: { value: 0 }, uBlur: { value: 0 }, uAspect: { value: 1 } });
   private readonly quad = new FullScreenQuad();
 
   override setSize(width: number, height: number) {
@@ -116,14 +136,15 @@ export class GlowPass extends Pass {
     // (the rays before the smaller levels are added back: of the sharp bright picture)
     if (this.rays > 0) {
       const u = this.smear.uniforms;
-      const smear = (source: THREE.WebGLRenderTarget, into: THREE.WebGLRenderTarget, span: number, gain: number) => {
+      const smear = (source: THREE.WebGLRenderTarget, into: THREE.WebGLRenderTarget, samples: number, gain: number) => {
         u.tSource.value = source.texture;
-        u.uSpan.value = span;
+        u.uKeep.value = REACH ** (samples / 256);
         u.uGain.value = gain;
         draw(this.smear, into);
       };
-      smear(this.levels[1], this.shortStreaks, 1 / 16, 1);
-      smear(this.shortStreaks, this.streaks, 1, 1.35);
+      // (first the fine steps, then steps of sixteen of those)
+      smear(this.levels[1], this.shortStreaks, 1, 1);
+      smear(this.shortStreaks, this.streaks, 16, 1.35);
     }
     if (this.glow > 0) {
       renderer.autoClear = false;
@@ -139,6 +160,8 @@ export class GlowPass extends Pass {
     u.tRays.value = this.streaks.texture;
     u.uGlow.value = this.glow;
     u.uRays.value = this.rays;
+    u.uBlur.value = this.blur;
+    u.uAspect.value = read.width / read.height;
     draw(this.join, this.renderToScreen ? null : write);
   }
 

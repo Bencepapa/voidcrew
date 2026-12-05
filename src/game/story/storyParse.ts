@@ -4,7 +4,7 @@ import { diagnostic, withCommandLine, type StoryDiagnostic } from "./storyDiagno
 import { parseLink } from "../dialogue";
 import { EMPTY_CONTEXT, evalExpr, parseExpr, type Expr, type ExprError, type Value, type VarRef } from "./expr";
 import type { FileKind } from "./state";
-import { CAMERA_KEYS, MOVE_KEYS, type CameraPose, type ObjectMove } from "./storyScene";
+import { CAMERA_KEYS, MOVE_KEYS, GLOW_KEYS, type SceneGlow, type CameraPose, type ObjectMove } from "./storyScene";
 import { convertHarlowe, type LocatedStoryLine } from "./storyHarlowe";
 import { readTweeSource, tweeDialect } from "./storyTweeSource";
 
@@ -36,6 +36,9 @@ export type StoryCommand =
   | { kind: "ambient"; id?: string }
   /** `@camera pose [seconds]`; no pose: `@camera game` */
   | { kind: "camera"; pose?: string; ms: number }
+  /** `@glow [strength= rays= threshold= source=prop time=]`, `@glow off [seconds]` */
+  | { kind: "glow"; glow?: SceneGlow; ms: number }
+  | { kind: "blur"; amount: number; ms: number }
   | { kind: "object"; target: string; move: ObjectMove; ms: number }
   /** who says the following lines of a scene; none: the narrator */
   | { kind: "as"; who?: string }
@@ -214,6 +217,23 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
       return parts.length >= 1 && parts.length <= 2 && ms !== undefined
         ? { kind: "camera", ...(parts[0] !== "game" && { pose: parts[0] }), ms }
         : bad(diagnostic("cameraSyntax")`Malformed @camera (want \`@camera pose|game [seconds]\`)`);
+    }
+    case "glow": {
+      if (parts[0] === "off") {
+        const ms = parts[1] === undefined ? 0 : parseDelay(parts[1]);
+        return parts.length <= 2 && ms !== undefined ? { kind: "glow", ms } : bad(diagnostic("glowSyntax")`Malformed @glow (want \`@glow strength= rays= threshold= source= time=\` or \`@glow off [seconds]\`)`);
+      }
+      const source = parts.find(p => p.startsWith("source="))?.slice(7);
+      const values = parseKeys(parts.filter(p => !p.startsWith("source=")), [...GLOW_KEYS, "time"]);
+      if (!values || !parts.length) return bad(diagnostic("glowSyntax")`Malformed @glow (want \`@glow strength= rays= threshold= source= time=\` or \`@glow off [seconds]\`)`);
+      const { time = 0, ...glow } = values;
+      return { kind: "glow", glow: { ...glow, ...(source && { source }) }, ms: Math.round(time * 1000) };
+    }
+    case "blur": {
+      const amount = Number(parts[0]);
+      const ms = parts[1] === undefined ? 0 : parseDelay(parts[1]);
+      return parts.length >= 1 && parts.length <= 2 && amount >= 0 && amount <= 1 && ms !== undefined
+        ? { kind: "blur", amount, ms } : bad(diagnostic("blurSyntax")`Malformed @blur (want \`@blur 0..1 [seconds]\`)`);
     }
     case "object": {
       const values = parts[1] === "move" ? parseKeys(parts.slice(2), [...MOVE_KEYS, "time"]) : undefined;

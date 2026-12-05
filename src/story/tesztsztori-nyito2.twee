@@ -1,0 +1,94 @@
+:: StoryData
+{ "format": "Harlowe", "format-version": "3.3.8", "start": "Kezdet" }
+
+
+:: Twine hang [startup twine-only]
+(set: $hangok to "http://localhost:3000/sounds/")
+(set: $sfx to (macro: str-type _id, [(output-data: "<audio autoplay src='" + $hangok + _id + ".mp3'></audio>")]))
+(set: $ambient to (macro: str-type _id, [(output-data: "<audio autoplay loop src='" + $hangok + _id + ".mp3'></audio>")]))
+
+
+:: Kezdet [twine-only]
+[[Koppints a kezdéshez->Sotet]]
+
+
+:: FileData
+@kind global
+@campose fekve h=-0.34 forward=-0.25 pitch=39 fov=70
+@campose ulve h=-0.02 pitch=24
+@campose elore h=0.12 pitch=8
+
+
+:: Sotet [on]
+@on map_entered tesztsztori-sir2
+@scene
+@camera fekve
+@black on
+@glow strength=0.9 rays=1.2 threshold=0.8
+@blur 0.9
+($ambient: "grasshopper")
+(after: 2s)[BALZAALI: Ezt nem hiszem el!]
+(after: 4s)[($sfx: "shovel")]
+(after: 6s)[BALZAALI: Pont velem történik ilyen!]
+(after: 8s)[($sfx: "shovel")]
+(after: 10s)[BALZAALI: Pont velem, a nagy Balzaalival!]
+(after: 13s)[(go-to: "Sir")]
+
+
+:: Sir
+@scene
+($ambient: "grasshopper")
+($sfx: "shovel")
+(after: 1s)[BALZAALI: Morten szakállára, elegem van ebből! Most már mássz ki onnan!]
+(after: 2s)[
+@black off 1.5
+@object clod1 move side=0.55 forward=-0.1 h=-0.3 tilt=-35 time=0.9
+@object digger move h=0.05 tilt=0 forward=-0.08 time=0.4
+]
+(after: 3s)[($sfx: "shovel")
+@object clod2 move side=-0.55 h=-0.3 tilt=35 time=0.9
+@object digger move time=0.5
+]
+(after: 4s)[($sfx: "shovel")
+@object clod3 move side=0.6 forward=0.1 h=-0.35 tilt=-40 time=0.9
+@object digger move h=0.05 forward=-0.08 time=0.4
+]
+(after: 5s)[($sfx: "shovel")
+@object clod4 move side=-0.6 forward=0.1 h=-0.35 tilt=40 time=0.9
+@object digger move time=0.5
+@blur 0 4
+]
+(after: 7s)[BALZAALI: Engem fogsz szolgálni, mert nekem köszönheted a létezésed.]
+(after: 9s)[
+@camera ulve 2.5
+@glow strength=2.2 rays=2.4 threshold=0.8 source=lantern time=2
+]
+(after: 12s)[
+@camera elore 1.5
+@glow strength=0.65 rays=0.8 threshold=1 source=lantern time=3
+]
+(after: 11s)[BALZAALI: Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
+(after: 15s)[SKELETON: Akkor is, ha Hugónak hívtak… míg éltem?]
+(after: 18s)[
+[[Igen, akkor is! Most már Simon vagy.->Simon]]
+[[Mit bánom én! Akkor legyél Hugo!->Hugo]]
+]
+
+
+:: Simon
+@scene
+(set: $nev to "Simon")(go-to: "Vege")
+
+
+:: Hugo
+@scene
+(set: $nev to "Hugo")(go-to: "Vege")
+
+
+:: Vege
+@scene
+@name skeleton $nev
+@camera game 1
+@glow off 2
+SKELETON: Legyen, óhajod szerint, Mester!
+(after: 3s)[BALZAALI: Úgy is lesz, $nev! És most ne a szád járjon, hanem a kezed!]

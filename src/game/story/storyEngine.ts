@@ -633,6 +633,8 @@ export class StoryEngine {
         break;
       }
       case "object": this.beat(run, { k: "object", target: cmd.target, move: cmd.move, ms: cmd.ms }); break;
+      case "glow": this.beat(run, { k: "glow", ...(cmd.glow && { glow: cmd.glow }), ms: cmd.ms }); break;
+      case "blur": this.beat(run, { k: "blur", amount: cmd.amount, ms: cmd.ms }); break;
       case "name": {
         // `@name who $variable` takes the variable's value
         const variable = /^\$(\w+)$/.exec(cmd.name)?.[1];

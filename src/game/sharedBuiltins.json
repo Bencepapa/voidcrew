@@ -1042,13 +1042,1783 @@
         "normal": "normal.webp",
         "depth": "depth.webp"
       }
+    },
+    "fantasy_shared_0235d0e0-f992-4a35-a884-7fc769edb8fc": {
+      "rev": 1,
+      "label": "bush fall 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": false,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_02790669-18b2-4fb6-ad60-6ffb741dc94f": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Window 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_0312db41-f891-4b13-8ef0-c9789b85bbc7": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Full-04",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_0396c5e2-dbdb-43d3-883f-1f014ac8b46c": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Door-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_0549b229-b3f9-47d0-9819-37b6e997bafb": {
+      "rev": 2,
+      "label": "Wooden Fence 06",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_07fd5499-2341-4c94-bcb7-6e0cecd20ba6": {
+      "rev": 1,
+      "label": "Forest Tree Green 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.25,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_10eeaf87-828b-4275-b86f-d1af7d39165f": {
+      "rev": 1,
+      "label": "Forest Tree Green 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0.2,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_114c92dc-3188-4381-8e43-d4cab0921a78": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Window-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_13dd7934-8123-4634-ae1b-5ee308f34d48": {
+      "rev": 1,
+      "label": "autumn forest 05",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_191d6c3c-7ae8-4022-b1e7-512d10142b74": {
+      "rev": 2,
+      "label": "Tall tree",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.5,
+        "relief": 2,
+        "rough": 0.8,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_210817ff-66a2-414a-86b3-49948d7bfc16": {
+      "rev": 2,
+      "label": "Wispy-Hanging-Cobweb-Sheet-04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_21f3fd3e-7883-42c7-a73f-d2a3ade3df21": {
+      "rev": 2,
+      "label": "Iron Fence 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 0.3,
+        "rough": 0.65,
+        "metal": 0.6
+      }
+    },
+    "fantasy_shared_2261f225-3de8-4cfc-b1d6-880b39b4da4f": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Door 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_23edcb9e-ab89-411d-87b1-16c8118ec35e": {
+      "rev": 7,
+      "label": "Dungeon-Wall-Type-01-Ceiling-01",
+      "kinds": [
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "metal": 0,
+        "rough": 1.35
+      }
+    },
+    "fantasy_shared_25644360-2abe-47e3-98f3-4825cc630901": {
+      "rev": 9,
+      "label": "Dungeon-Wall-Type-01-Hole-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_2745561e-c609-4b4c-8d8a-457b9a52cbd5": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Door 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_2dbe3037-115a-494d-8b4c-bfec11b35de3": {
+      "rev": 8,
+      "label": "Dungeon-Wall-Type-01-Hole-04",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_331b04ce-2a32-44c1-a27b-882f2e0423f7": {
+      "rev": 1,
+      "label": "Bush Dead 06",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_34024690-e1c9-46ac-91bf-219efd862143": {
+      "rev": 1,
+      "label": "Stars Night",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_37c03fd7-c6ac-4002-82bc-ae4d7fad15c6": {
+      "rev": 1,
+      "label": "Wispy-Hanging-Cobweb-Sheet 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_37cb1246-ab54-4475-bf68-ac2cdfa14383": {
+      "rev": 1,
+      "label": "vase-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_3fb1369a-509b-4c2a-a0fa-b13a9848039c": {
+      "rev": 1,
+      "label": "autumn forest 06",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_42638b94-226e-4cd3-b305-b9537ba9274c": {
+      "rev": 1,
+      "label": "statue-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_44552760-19d0-416e-9295-b6b41699438b": {
+      "rev": 1,
+      "label": "Ivy Decal 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0.25,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_445b085f-95e9-4348-a22c-bf2433cb48cf": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Window 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_46737ba3-6542-473d-9bc8-b9c5cd26e1d4": {
+      "rev": 2,
+      "label": "Iron Fence Rusty 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.2,
+        "relief": 0.1,
+        "rough": 0.95,
+        "metal": 0.6
+      }
+    },
+    "fantasy_shared_4d77098d-f34e-40d5-8058-cf2e777b2c6c": {
+      "rev": 8,
+      "label": "Dungeon-Wall-Type-01-Hole-05",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_4fbf61bf-b84b-41e4-905e-3c9c7fce9688": {
+      "rev": 10,
+      "label": "Dungeon-Wall-Type-01-Hole-03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_5025139e-f130-41b7-8c99-e60712ebb662": {
+      "rev": 6,
+      "label": "Iron Fence 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0.1,
+        "rough": 0.85,
+        "metal": 0.4
+      }
+    },
+    "fantasy_shared_51feca4e-6fb9-4804-9afb-c4f302df6e89": {
+      "rev": 3,
+      "label": "autumn forest 04",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_523d475f-4304-40cd-a079-caa2eaf70198": {
+      "rev": 1,
+      "label": "Bush Dead 04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_54165747-8c95-4e6f-b5ba-a36e141f3c2a": {
+      "rev": 1,
+      "label": "Bush Dead 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_553edb36-43e8-4ad9-a0c2-5b0215e569ac": {
+      "rev": 1,
+      "label": "Pine Tree 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_57a2fa53-f1ef-406a-a89c-498707bc7fa2": {
+      "rev": 1,
+      "label": "Forest Tree Green 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.2,
+        "relief": 0.45,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_58b6ffe3-42b1-41f7-b639-e356094449d5": {
+      "rev": 2,
+      "label": "Wooden Fence 02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_59505dfb-fe7c-45bb-90c2-11770e477faa": {
+      "rev": 4,
+      "label": "forest_vegetation_1",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "rough": 0.3,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_62f33f81-7b87-411f-89f7-6c0c8e7ec1b8": {
+      "rev": 1,
+      "label": "Bush Dead 05",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_644292df-df8a-4189-b09b-e974eecf94aa": {
+      "rev": 10,
+      "label": "Dungeon-Wall-Type-01-Hole-06",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_651854da-d4d2-42f2-848c-f687465cc448": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Full-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_6550a6ec-9d6c-4b0a-8ec2-472da159e11f": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Ruins-01",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "relief": 0.15,
+        "normal": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_678a22e0-fe9b-463d-9010-3509c5fd8eb6": {
+      "rev": 2,
+      "label": "Iron Fence Rusty 02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0.3,
+        "rough": 0.8,
+        "metal": 0.45
+      }
+    },
+    "fantasy_shared_6940f7ec-b7b3-43c5-837a-9b4df39b0baf": {
+      "rev": 3,
+      "label": "Wispy-Hanging-Cobweb-Sheet 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_69f8e65a-33cf-447d-a3bd-38c43bc798c9": {
+      "rev": 2,
+      "label": "Wooden Fence 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_6f0da83b-e997-426a-8b00-ad03d9fa0ece": {
+      "rev": 5,
+      "label": "forest ground autumn 01",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7",
+        "normal": 0.3,
+        "relief": 0.25,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_6fcd1114-985f-4b28-aba5-aa0538a57346": {
+      "rev": 1,
+      "label": "Wooden Fence 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_72debb4f-1dd4-45da-82b5-0bfef31fe8ad": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Door-Grid-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_7c532ba6-64e9-471d-bf44-11f7fb252e0d": {
+      "rev": 20,
+      "label": "Dungeon-Wall-Type-01-Full-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "reliefSeamWidth": 0.12,
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_83e99b45-1bdb-457c-932d-bd834c972035": {
+      "rev": 18,
+      "label": "Dungeon-Wall-Type-01-Full-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "reliefSeamWidth": 0.12,
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_859cf778-2358-4639-943d-2ed52a575dca": {
+      "rev": 1,
+      "label": "Muddy wet path",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 2.5,
+        "rough": 0.6,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_8705f628-1ef4-4524-9ea6-44128040d0c0": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Full 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_881b55d0-785a-4160-a042-9c8c71dc6deb": {
+      "rev": 3,
+      "label": "EMPTY",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_88901d8b-6187-46da-ae27-5f42fad7997b": {
+      "rev": 1,
+      "label": "Mound-with-Grass-Leaves",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_90b9067e-1ab4-40e2-b16d-e4875388e33a": {
+      "rev": 2,
+      "label": "Village-Wall-Type-06-Full-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 3
+      }
+    },
+    "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f": {
+      "rev": 1,
+      "label": "Branch small 1",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 2,
+        "rough": 0.8,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_9fcc936a-6254-480c-ae39-89448eb9ed1a": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Window 02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_a32ff5b9-d130-4d3a-a339-f8756d6f1b0a": {
+      "rev": 2,
+      "label": "Tree Big Green leaves 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0.1,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_a773a578-a626-40f0-96fb-515eb49503bd": {
+      "rev": 1,
+      "label": "Pine Tree 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_a7f4673c-58bc-4fc4-9f4d-3cacff6bc9db": {
+      "rev": 1,
+      "label": "Ivy Decal 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0.7,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_aae47618-c14c-4347-bf8f-6134a1cf8e4f": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Full-03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_ad79256e-9100-441b-99e5-068428f8b392": {
+      "rev": 1,
+      "label": "Tomstone Succubus",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 2.5,
+        "rough": 1.7,
+        "metal": 0.1
+      }
+    },
+    "fantasy_shared_ae830d39-4988-4a7a-a624-e5380b6b707f": {
+      "rev": 1,
+      "label": "Bush Dead 07",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_b2be2113-a110-41a9-b882-39e33fbaba7e": {
+      "rev": 1,
+      "label": "Bush Dead 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_b444541a-bee5-4832-a35a-b607e44072fa": {
+      "rev": 1,
+      "label": "Dungeon Type 01 Door Skull 02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": false,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_b6ba124b-9c55-4bc1-8e4d-e477dd3488d0": {
+      "rev": 1,
+      "label": "Pine Tree 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_b811662b-df69-4499-8683-5cb146b59728": {
+      "rev": 4,
+      "label": "Iron Fence 02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 0.1,
+        "rough": 0.6,
+        "metal": 0.7
+      }
+    },
+    "fantasy_shared_b8a4022d-2e68-4cc6-841b-85a74bc542eb": {
+      "rev": 1,
+      "label": "Iron Fence Rusty 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0.15,
+        "rough": 1.8
+      }
+    },
+    "fantasy_shared_b950d59d-dc26-4791-adb5-b071d2e400a4": {
+      "rev": 2,
+      "label": "Muddy wet ground",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 2.5,
+        "rough": 0.6,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_ba2304f1-c1c0-4cdc-a80f-58a68a951059": {
+      "rev": 1,
+      "label": "Wispy-Hanging-Cobweb-Sheet-05",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_bdaeb8b8-7e76-489b-9217-843efdf258c2": {
+      "rev": 1,
+      "label": "bush fall 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_c25639bf-1539-485a-8a28-74a1c3de6779": {
+      "rev": 2,
+      "label": "Village Wall Ttype 05 Door 02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_c6d5de0e-0c1f-458b-9321-e385cccdd179": {
+      "rev": 4,
+      "label": "Dungeon-Wall-Type-01-Door-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_c72c4919-7ee8-4e89-9960-b10f988d52cd": {
+      "rev": 9,
+      "label": "Dungeon-Wall-Type-01-Floor-01",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "footstepSound": "fantasy_sound_5a37ce0d-94e4-4882-8867-a1e77ab486c0",
+        "normal": 0.1,
+        "relief": 0.6,
+        "rough": 0.9,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_ca6dbbfb-55c2-49dc-9a96-e1b5d7702336": {
+      "rev": 2,
+      "label": "Wooden Fence 04",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_cc0002dd-06ba-4954-a470-87a819425dae": {
+      "rev": 3,
+      "label": "Village Wall Ttype 05 Full 01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_cd39e201-5f76-4317-a3a0-4b609e047dda": {
+      "rev": 3,
+      "label": "autumn forest 03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_ce263139-a856-4043-9f2c-a5f2535ec8f4": {
+      "rev": 4,
+      "label": "Village Roof 03",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 2.1,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_db29a4d3-4bbd-4c08-a3c3-2851dc1bfc4a": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Window-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_df5a412a-b14a-41d2-8062-c4609d25ccd4": {
+      "rev": 1,
+      "label": "bush fall 04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_e0a40387-c530-42e8-a45c-255ac4a6538a": {
+      "rev": 1,
+      "label": "Village-Wall-Type-06-Door-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_e125039d-92a9-44b1-b856-fc91a455d713": {
+      "rev": 2,
+      "label": "Tall tree - narrow",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.5,
+        "relief": 2,
+        "rough": 0.8,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_e15386f4-cae4-42b8-97c5-24d379c50216": {
+      "rev": 3,
+      "label": "Dungeon-Wall-Type-01-Door-Frame-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "normal": "normal.webp",
+        "depth": "depth.webp",
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_e51b0e4c-e0d8-4cd6-8dae-8f60a69c2611": {
+      "rev": 13,
+      "label": "Dungeon-Wall-Type-01-Full-03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "reliefSeamWidth": 0.1,
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_e7b1aef8-bc15-47c2-88cc-cae59c97c8b1": {
+      "rev": 1,
+      "label": "Branch big 1",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 2,
+        "rough": 0.8,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_eefe2344-ae1e-49d1-8789-98d3087d0c8b": {
+      "rev": 9,
+      "label": "Dungeon-Wall-Type-01-Hole-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_efa95b73-98a5-4dbe-8dbb-321b1fd24851": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Door-Frame-01",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_f6f4d9ea-877d-46ec-b7ff-e087ee6e5b51": {
+      "rev": 5,
+      "label": "Wispy-Hanging-Cobweb-Sheet",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": false,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "reliefZero": 0.24,
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_fa1ff649-968c-4706-ae6a-180f7dce4c1e": {
+      "rev": 6,
+      "label": "Dungeon-Wall-Type-01-Window-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "rough": 1.65,
+        "metal": 0.05,
+        "normal": 0.05,
+        "relief": 1.5
+      }
+    },
+    "fantasy_shared_fe893511-44a6-4b35-95ad-fe161b1344c2": {
+      "rev": 4,
+      "label": "Village Wall Ttype 05 Full 02",
+      "kinds": [
+        "wall",
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "scifi_shared_283b51f7-37a1-43a2-b922-c7b580c1f760": {
+      "rev": 1,
+      "label": "Sky Solid",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
     }
   },
   "maps": {
     "fantasy": {
+      "fantasy": 7,
       "copy-dbb48c52-d893-44d4-b292-6e0918871efd": 36,
-      "Forest": 81,
-      "megosztott-dungeon-of-robi": 21
+      "copy-995ecb69-1fa4-4a95-a4be-374273843ee9": 3,
+      "copy-aac11bf5-3ac3-44d6-bed5-f656913ec037": 5,
+      "copy-d3379587-aa50-40a2-8e2e-5a4d47ee83d5": 37,
+      "elso-falu-falu-01": 3,
+      "megosztott-bence-erdo": 7,
+      "megosztott-falu-2": 7,
+      "megosztott-first-fores": 3,
+      "megosztott-temeto-es-erdo": 44,
+      "Forest": 116,
+      "megosztott-dungeon-of-robi": 61
+    },
+    "scifi": {
+      "copy-6585033b-81ec-4e64-bee4-2c2deb946823": 2
     }
   },
   "images": {
@@ -1110,6 +2880,179 @@
         "category": "tech",
         "height": 0.15,
         "glow": 0
+      }
+    },
+    "fantasy_portrait_e554d29c-e18d-48aa-ba1e-4a60c97eb7b1": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "first forest",
+      "width": 1672,
+      "height": 941,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "purpose": "loading",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_decal_4401676d-3dcd-477e-b741-74ffcb1b8800": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Ivy Decal 03",
+      "width": 512,
+      "height": 512,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png"
+      },
+      "surface": "wall",
+      "hasNormal": true
+    },
+    "fantasy_decal_483fb115-207c-4a4d-9dcc-10275632bfde": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Dungeon-Wall-Type-01-Ruins-02",
+      "width": 512,
+      "height": 512,
+      "rev": 4,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "aiDepth": true,
+      "surface": "floor",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_decal_49e478f3-a461-442b-b861-9b1d4e1c0c45": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Green-Grass-Decal-01",
+      "width": 512,
+      "height": 512,
+      "rev": 2,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "surface": "wall"
+    },
+    "fantasy_decal_6f7838f5-7cb1-4c31-82b7-944902a22152": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "forest-ground-02-path-line",
+      "width": 512,
+      "height": 512,
+      "rev": 6,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "surface": "floor"
+    },
+    "fantasy_decal_76834ccb-aa17-4b74-ba91-c2b6276a66e9": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Ivy Decal 02",
+      "width": 512,
+      "height": 512,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png"
+      },
+      "surface": "wall",
+      "hasNormal": true
+    },
+    "fantasy_decal_7c771839-c100-4d66-a494-e6a9a3c9fa23": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "forest-ground-02-path-end",
+      "width": 512,
+      "height": 512,
+      "rev": 6,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "surface": "floor"
+    },
+    "fantasy_decal_8d445a9a-9ab5-4e6c-a68e-d1cfdae15ab1": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "forest-ground-02-path-curve",
+      "width": 512,
+      "height": 512,
+      "rev": 3,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "surface": "floor"
+    },
+    "fantasy_decal_cb375c3f-18c5-4aea-bad3-d390ad9bdfd9": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Metal Plate 01",
+      "width": 256,
+      "height": 85,
+      "rev": 3,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "surface": "wall",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Dungeon-Wall-Type-01-Ruins-01",
+      "width": 512,
+      "height": 512,
+      "rev": 3,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "surface": "floor",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_decal_d835de69-ebba-4410-bfd3-ec858cb23ddc": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Ivy Decal 01",
+      "width": 512,
+      "height": 512,
+      "rev": 2,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.png"
+      },
+      "surface": "wall",
+      "hasNormal": true
+    },
+    "fantasy_sky_5231a34a-ed06-4fce-8452-27611e942239": {
+      "world": "fantasy",
+      "type": "sky",
+      "name": "Sky Daylight 01",
+      "width": 2048,
+      "height": 1024,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp"
       }
     }
   },
@@ -1522,13 +3465,1217 @@
           "blocks": false,
           "wall": false
         }
+      },
+      "fantasy_prop_005723e2-4f95-4f8d-abea-bc1f53d37c47": {
+        "rev": 1,
+        "definition": {
+          "kind": "prism",
+          "name": "Autumn forest - starshape",
+          "texture": "fantasy_shared_cd39e201-5f76-4317-a3a0-4b609e047dda",
+          "size": [
+            0.6,
+            0.6,
+            0.6
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": true,
+          "wall": false,
+          "sides": 4,
+          "inset": 25,
+          "wrap": 2
+        }
+      },
+      "fantasy_prop_0235d0e0-f992-4a35-a884-7fc769edb8fc": {
+        "rev": 4,
+        "definition": {
+          "kind": "prism",
+          "name": "bush fall 03",
+          "texture": "fantasy_shared_0235d0e0-f992-4a35-a884-7fc769edb8fc",
+          "size": [
+            1,
+            0.44,
+            1
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false,
+          "sides": 4,
+          "inset": 35
+        }
+      },
+      "fantasy_prop_07fd5499-2341-4c94-bcb7-6e0cecd20ba6": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Forest Tree Green 02",
+          "texture": "fantasy_shared_07fd5499-2341-4c94-bcb7-6e0cecd20ba6",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_10eeaf87-828b-4275-b86f-d1af7d39165f": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Forest Tree Green 03",
+          "texture": "fantasy_shared_10eeaf87-828b-4275-b86f-d1af7d39165f",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_191d6c3c-7ae8-4022-b1e7-512d10142b74": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Tall tree",
+          "texture": "fantasy_shared_191d6c3c-7ae8-4022-b1e7-512d10142b74",
+          "size": [
+            0.6,
+            2,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": true,
+          "wall": false
+        }
+      },
+      "fantasy_prop_210817ff-66a2-414a-86b3-49948d7bfc16": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Wispy-Hanging-Cobweb-Sheet-04",
+          "texture": "fantasy_shared_210817ff-66a2-414a-86b3-49948d7bfc16",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_331b04ce-2a32-44c1-a27b-882f2e0423f7": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Dead 06",
+          "texture": "fantasy_shared_331b04ce-2a32-44c1-a27b-882f2e0423f7",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_37c03fd7-c6ac-4002-82bc-ae4d7fad15c6": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Wispy-Hanging-Cobweb-Sheet 03",
+          "texture": "fantasy_shared_37c03fd7-c6ac-4002-82bc-ae4d7fad15c6",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_37cb1246-ab54-4475-bf68-ac2cdfa14383": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "vase-01",
+          "texture": "fantasy_shared_37cb1246-ab54-4475-bf68-ac2cdfa14383",
+          "size": [
+            1,
+            1,
+            0.01
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_42638b94-226e-4cd3-b305-b9537ba9274c": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "statue-01",
+          "texture": "fantasy_shared_42638b94-226e-4cd3-b305-b9537ba9274c",
+          "size": [
+            0.6,
+            1,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_523d475f-4304-40cd-a079-caa2eaf70198": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Dead 04",
+          "texture": "fantasy_shared_523d475f-4304-40cd-a079-caa2eaf70198",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_54165747-8c95-4e6f-b5ba-a36e141f3c2a": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Dead 03",
+          "texture": "fantasy_shared_54165747-8c95-4e6f-b5ba-a36e141f3c2a",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_553edb36-43e8-4ad9-a0c2-5b0215e569ac": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Pine Tree 01",
+          "texture": "fantasy_shared_553edb36-43e8-4ad9-a0c2-5b0215e569ac",
+          "size": [
+            0.6,
+            1.59,
+            0.01
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_57a2fa53-f1ef-406a-a89c-498707bc7fa2": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Forest Tree Green 01",
+          "texture": "fantasy_shared_57a2fa53-f1ef-406a-a89c-498707bc7fa2",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_59505dfb-fe7c-45bb-90c2-11770e477faa": {
+        "rev": 4,
+        "definition": {
+          "kind": "billboard",
+          "name": "forest_vegetation_1",
+          "texture": "fantasy_shared_59505dfb-fe7c-45bb-90c2-11770e477faa",
+          "size": [
+            0.9,
+            0.8,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_62f33f81-7b87-411f-89f7-6c0c8e7ec1b8": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Dead 05",
+          "texture": "fantasy_shared_62f33f81-7b87-411f-89f7-6c0c8e7ec1b8",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_6940f7ec-b7b3-43c5-837a-9b4df39b0baf": {
+        "rev": 3,
+        "definition": {
+          "kind": "billboard",
+          "name": "Wispy-Hanging-Cobweb-Sheet 02",
+          "texture": "fantasy_shared_6940f7ec-b7b3-43c5-837a-9b4df39b0baf",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_72debb4f-1dd4-45da-82b5-0bfef31fe8ad": {
+        "rev": 1,
+        "definition": {
+          "kind": "panel",
+          "name": "Dungeon-Wall-Type-01-Door-Grid-01",
+          "texture": "fantasy_shared_72debb4f-1dd4-45da-82b5-0bfef31fe8ad",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_75e1c65e-7cd3-4f5d-a236-50e9fa810d0e": {
+        "rev": 1,
+        "definition": {
+          "kind": "prism",
+          "name": "Autumn vines - starshaped",
+          "texture": "fantasy_shared_19142896-2134-46cc-9971-e83a0debd8ae",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false,
+          "sides": 12,
+          "inset": 5,
+          "wrap": 6
+        }
+      },
+      "fantasy_prop_88901d8b-6187-46da-ae27-5f42fad7997b": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Mound-with-Grass-Leaves",
+          "texture": "fantasy_shared_88901d8b-6187-46da-ae27-5f42fad7997b",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f": {
+        "rev": 1,
+        "definition": {
+          "kind": "panel",
+          "name": "Branch small 1",
+          "texture": "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f",
+          "size": [
+            1.5,
+            0.4,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a32ff5b9-d130-4d3a-a339-f8756d6f1b0a": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Tree Big Green leaves 01",
+          "texture": "fantasy_shared_a32ff5b9-d130-4d3a-a339-f8756d6f1b0a",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a773a578-a626-40f0-96fb-515eb49503bd": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Pine Tree 03",
+          "texture": "fantasy_shared_a773a578-a626-40f0-96fb-515eb49503bd",
+          "size": [
+            0.6,
+            1.54,
+            0.01
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a7f4673c-58bc-4fc4-9f4d-3cacff6bc9db": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Ivy Decal 01",
+          "texture": "fantasy_shared_a7f4673c-58bc-4fc4-9f4d-3cacff6bc9db",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": true
+        }
+      },
+      "fantasy_prop_ad79256e-9100-441b-99e5-068428f8b392": {
+        "rev": 1,
+        "definition": {
+          "kind": "panel",
+          "name": "Tomstone Succubus",
+          "texture": "fantasy_shared_ad79256e-9100-441b-99e5-068428f8b392",
+          "size": [
+            0.6,
+            0.6,
+            0.16
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_ae830d39-4988-4a7a-a624-e5380b6b707f": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Dead 07",
+          "texture": "fantasy_shared_ae830d39-4988-4a7a-a624-e5380b6b707f",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_b2be2113-a110-41a9-b882-39e33fbaba7e": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Dead 02",
+          "texture": "fantasy_shared_b2be2113-a110-41a9-b882-39e33fbaba7e",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_b6ba124b-9c55-4bc1-8e4d-e477dd3488d0": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Pine Tree 02",
+          "texture": "fantasy_shared_b6ba124b-9c55-4bc1-8e4d-e477dd3488d0",
+          "size": [
+            0.6,
+            1.58,
+            0.01
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_ba2304f1-c1c0-4cdc-a80f-58a68a951059": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Wispy-Hanging-Cobweb-Sheet-05",
+          "texture": "fantasy_shared_ba2304f1-c1c0-4cdc-a80f-58a68a951059",
+          "size": [
+            1,
+            1,
+            0.01
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_bc494a4e-53d4-4f9b-80e6-15de5e7507bc": {
+        "rev": 1,
+        "definition": {
+          "kind": "prism",
+          "name": "Autumn Forest 3 - starshape",
+          "texture": "fantasy_shared_51feca4e-6fb9-4804-9afb-c4f302df6e89",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": true,
+          "wall": false,
+          "sides": 4,
+          "inset": 50,
+          "wrap": 1
+        }
+      },
+      "fantasy_prop_bdaeb8b8-7e76-489b-9217-843efdf258c2": {
+        "rev": 3,
+        "definition": {
+          "kind": "billboard",
+          "name": "bush fall 01",
+          "texture": "fantasy_shared_bdaeb8b8-7e76-489b-9217-843efdf258c2",
+          "size": [
+            1,
+            0.91,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_df5a412a-b14a-41d2-8062-c4609d25ccd4": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "bush fall 04",
+          "texture": "fantasy_shared_df5a412a-b14a-41d2-8062-c4609d25ccd4",
+          "size": [
+            1,
+            1,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_e125039d-92a9-44b1-b856-fc91a455d713": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Tall tree - narrow",
+          "texture": "fantasy_shared_e125039d-92a9-44b1-b856-fc91a455d713",
+          "size": [
+            0.5,
+            3,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": true,
+          "wall": false
+        }
+      },
+      "fantasy_prop_e15386f4-cae4-42b8-97c5-24d379c50216": {
+        "rev": 4,
+        "definition": {
+          "kind": "panel",
+          "name": "Dungeon-Wall-Type-01-Door-Frame-01",
+          "texture": "fantasy_shared_e15386f4-cae4-42b8-97c5-24d379c50216",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_e7b1aef8-bc15-47c2-88cc-cae59c97c8b1": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Branch big 1",
+          "texture": "fantasy_shared_e7b1aef8-bc15-47c2-88cc-cae59c97c8b1",
+          "size": [
+            1.5,
+            0.4,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_f54aba11-9ed2-4177-879b-a3143bec083d": {
+        "rev": 1,
+        "definition": {
+          "kind": "prism",
+          "name": "Autumn Forest 2 - starshape",
+          "texture": "fantasy_shared_cd39e201-5f76-4317-a3a0-4b609e047dda",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false,
+          "sides": 4,
+          "inset": 50,
+          "wrap": 2
+        }
+      },
+      "fantasy_prop_f6f4d9ea-877d-46ec-b7ff-e087ee6e5b51": {
+        "rev": 5,
+        "definition": {
+          "kind": "billboard",
+          "name": "Wispy-Hanging-Cobweb-Sheet",
+          "texture": "fantasy_shared_f6f4d9ea-877d-46ec-b7ff-e087ee6e5b51",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
       }
     },
-    "door": {},
-    "actor": {}
+    "door": {
+      "fantasy_door_6d667109-f959-4e76-bb3d-a958192263f6": {
+        "rev": 1,
+        "definition": {
+          "name": "Dungeon Type 01 Skull",
+          "leaf": "fantasy_shared_c6d5de0e-0c1f-458b-9321-e385cccdd179",
+          "frame": "fantasy_shared_efa95b73-98a5-4dbe-8dbb-321b1fd24851",
+          "motion": "slide",
+          "hinge": "left",
+          "swingTo": "front",
+          "angle": 90
+        }
+      },
+      "fantasy_door_e3d2d3c2-380e-4d52-905a-6b98aa908c1e": {
+        "rev": 1,
+        "definition": {
+          "name": "Dungeon type 01 Skull 02",
+          "leaf": "fantasy_shared_b444541a-bee5-4832-a35a-b607e44072fa",
+          "frame": "fantasy_shared_efa95b73-98a5-4dbe-8dbb-321b1fd24851",
+          "motion": "rise",
+          "hinge": "left",
+          "swingTo": "front",
+          "angle": 90
+        }
+      }
+    },
+    "actor": {
+      "fantasy_actor_15e79d19-b533-4a65-9fa6-586af9340769": {
+        "rev": 9,
+        "definition": {
+          "name": "Spider Giant 01",
+          "width": 1060,
+          "height": 1484,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              -3,
+              17
+            ],
+            [
+              6,
+              16
+            ],
+            [
+              8,
+              19
+            ],
+            [
+              8,
+              18
+            ],
+            [
+              11,
+              19
+            ],
+            [
+              -1,
+              26
+            ],
+            [
+              4,
+              33
+            ],
+            [
+              6,
+              34
+            ],
+            [
+              9,
+              36
+            ],
+            [
+              10,
+              27
+            ],
+            [
+              -3,
+              42
+            ],
+            [
+              -6,
+              46
+            ],
+            [
+              8,
+              48
+            ],
+            [
+              8,
+              47
+            ],
+            [
+              10,
+              44
+            ],
+            [
+              -3,
+              56
+            ],
+            [
+              -4,
+              54
+            ],
+            [
+              0,
+              55
+            ],
+            [
+              7,
+              0
+            ],
+            [
+              10,
+              57
+            ],
+            [
+              2,
+              55
+            ],
+            [
+              0,
+              58
+            ],
+            [
+              4,
+              55
+            ],
+            [
+              3,
+              58
+            ],
+            [
+              8,
+              54
+            ],
+            [
+              -3,
+              74
+            ],
+            [
+              6,
+              73
+            ],
+            [
+              7,
+              75
+            ],
+            [
+              7,
+              73
+            ],
+            [
+              9,
+              73
+            ],
+            [
+              -3,
+              46
+            ],
+            [
+              0,
+              45
+            ],
+            [
+              0,
+              46
+            ],
+            [
+              0,
+              48
+            ],
+            [
+              8,
+              46
+            ]
+          ],
+          "worldHeight": 0.2,
+          "hasNormal": true,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_f71aec57-2a74-49c6-8cd0-6b915b3e3e01": {
+        "rev": 1,
+        "definition": {
+          "name": "Dark Mage",
+          "width": 1060,
+          "height": 1484,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.8,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      }
+    }
   },
   "dialogues": {
     "voidfantasy": 1
   },
-  "shops": {}
+  "shops": {},
+  "retiredAssets": [
+    "fantasy--actor--fantasy_actor_c4840919-053a-4973-acc7-9c3b89d46112.json"
+  ],
+  "stories": {
+    "fantasy": {},
+    "scifi": {}
+  },
+  "builtinTextures": {
+    "indexRev": 6,
+    "textures": {},
+    "props": {
+      "torch1": {
+        "rev": 6,
+        "publishedAt": "2026-12-04T08:06:36.146Z",
+        "appearance": {
+          "texture": "fantasytorch1",
+          "elevation": 0.6,
+          "relief": 0,
+          "wall": true,
+          "size": [
+            0.1,
+            0.3,
+            0.08
+          ]
+        },
+        "files": {},
+        "baseHash": "bb5f583d40ef49f291bc3e0005aa720b395eea0c080068ac457c3853ba91a32d"
+      }
+    },
+    "actors": {
+      "thief1": {
+        "rev": 1,
+        "publishedAt": "2026-12-04T07:20:47.512Z",
+        "appearance": {
+          "name": "A thief",
+          "height": 1.9,
+          "cellAspect": 1,
+          "layout": {
+            "cols": 5,
+            "rows": 7,
+            "idleRow": 0,
+            "walkRows": [
+              1,
+              0,
+              2,
+              0
+            ],
+            "shootRow": 3,
+            "hitRow": 4,
+            "wreckRow": 6,
+            "dieRows": [
+              5
+            ]
+          }
+        },
+        "files": {
+          "diffuse": "builtin/actor/thief1/r1/diffuse-8fc9b37c44cf90803b9e106dbc755c88c58988d6b2c567ace9a8de865b4b7d4d.png",
+          "normal": "builtin/actor/thief1/r1/normal-dcee10b5f12975f106b9f43cf2870c2c2baefdc6ff452e9344954c10619d26b1.png"
+        },
+        "baseHash": "3985af4caa025e32c682b05a8e751d322c8deb01702f0b68a15d8e184be92bb4"
+      }
+    }
+  },
+  "sounds": {
+    "fantasy_sound_1c54e69b-d157-4e57-93a3-c76e6088ddde": {
+      "rev": 1,
+      "definition": {
+        "name": "Scarry",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 3469164,
+        "duration": 86.667778,
+        "volume": 1,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_5a37ce0d-94e4-4882-8867-a1e77ab486c0": {
+      "rev": 5,
+      "definition": {
+        "name": "footstep on stone",
+        "category": "footstep",
+        "format": "wav",
+        "bytes": 37020,
+        "duration": 0.417959,
+        "volume": 0.6,
+        "rate": 1,
+        "use": "floor",
+        "order": 1796294753705
+      }
+    },
+    "fantasy_sound_5f43c483-7123-46c4-bb22-eb135d44930a": {
+      "rev": 1,
+      "definition": {
+        "name": "Dungeon Robi Test Misic",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4309770,
+        "duration": 179.252167,
+        "volume": 0.6,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_79d2a289-6127-47e9-8234-9ff950982760": {
+      "rev": 1,
+      "definition": {
+        "name": "Zene Dark Forest",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4275916,
+        "duration": 177.841583,
+        "volume": 0.4,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_b48e6c87-9da2-442c-a043-87eb12758531": {
+      "rev": 1,
+      "definition": {
+        "name": "Ghost in the Wind",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 3550124,
+        "duration": 221.831708,
+        "volume": 0.85,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7": {
+      "rev": 1,
+      "definition": {
+        "name": "footstep forest 01",
+        "category": "footstep",
+        "format": "wav",
+        "bytes": 156896,
+        "duration": 0.888435,
+        "volume": 0.6,
+        "rate": 1,
+        "use": "floor",
+        "order": 1796295838185
+      }
+    }
+  }
 }

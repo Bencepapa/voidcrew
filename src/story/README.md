@@ -142,6 +142,15 @@ Both last as long as the scene: when it closes, the camera and the props are as 
 The draft of the opening scene is `tesztsztori-nyito.twee`, played on the `tesztsztori-sir` map (a coffin in a night grave):
 `?map=tesztsztori-sir&world=fantasy`. It has no `@once` on purpose: every load of the page plays it from the start.
 
+The second draft is `tesztsztori-nyito2.twee` on `tesztsztori-sir2` (`?map=tesztsztori-sir2&world=fantasy`): the sleeper
+under clods of earth, a lantern and a digger by the grave. It uses two more scene commands:
+
+- `@glow strength= rays= threshold= source=prop time=`: bloom and rays over the map's own while the scene is on; with
+  `source` the rays come from that prop instead of the sun. `@glow off [seconds]` gives the map's back.
+- `@blur 0..1 [seconds]`: blurred, doubled sight, cleared with `@blur 0 4`.
+
+A prop type with `sceneOnly` (the clods) is seen only while a scene has moved the camera.
+
 ## Saving
 
 The story state is saved per world in the game's save (`Meta.storyStates`) whenever it changes, and restored at start. Existing fantasy

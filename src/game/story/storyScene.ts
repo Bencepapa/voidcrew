@@ -8,7 +8,16 @@ export interface ObjectMove { forward: number; side: number; h: number; tilt: nu
 export const CAMERA_KEYS = ["forward", "side", "h", "pitch", "yaw", "fov"] as const;
 export const MOVE_KEYS = ["forward", "side", "h", "tilt", "turn"] as const;
 
+/** A scene's light, over the map's own: glow and rays as the map settings have them; the rays come from `source`
+ * (a prop on the map) instead of the sun. None given: the map's. */
+export interface SceneGlow { strength?: number; rays?: number; threshold?: number; source?: string }
+export const GLOW_KEYS = ["strength", "rays", "threshold"] as const;
+
 export type SceneBeat =
+  /** no glow: back to the map's */
+  | { k: "glow"; glow?: SceneGlow; ms: number }
+  /** blurred, doubled sight: 0 clear .. 1 */
+  | { k: "blur"; amount: number; ms: number }
   /** no pose: back to the game's camera */
   | { k: "camera"; pose?: CameraPose; ms: number }
   /** `target`: a prop's id on the map, else the first prop of that type */
@@ -22,6 +31,9 @@ export type SceneBeat =
   | { k: "sfx"; id: string }
   | { k: "wait"; ms: number };
 
+export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "blur" }>;
+const isMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur";
+
 export interface SceneCursor {
   /** the beat the player stopped at (a line or a wait); beats.length at the end */
   index: number;
@@ -30,7 +42,7 @@ export interface SceneCursor {
   /** sounds passed on the way here, to be started now */
   sounds: string[];
   /** camera and prop moves passed on the way here */
-  moves: Extract<SceneBeat, { k: "camera" | "object" }>[];
+  moves: SceneMove[];
   /** the loop that should be sounding */
   ambient?: string;
 }
@@ -43,7 +55,7 @@ export function runScene(beats: readonly SceneBeat[], from: number, black: boole
     if ((beat.k === "line" && !beat.auto) || beat.k === "wait") break;
     if (beat.k === "line") continue;
     if (beat.k === "ambient") { if (beat.id) cursor.ambient = beat.id; else delete cursor.ambient; }
-    else if (beat.k === "camera" || beat.k === "object") cursor.moves.push(beat);
+    else if (isMove(beat)) cursor.moves.push(beat);
     else if (beat.k === "sfx") cursor.sounds.push(beat.id);
     else { cursor.black = beat.on; cursor.fadeMs = beat.ms; }
   }
@@ -55,7 +67,7 @@ export function skipScene(beats: readonly SceneBeat[], from: number, black: bool
   const moves: SceneCursor["moves"] = [];
   for (const beat of beats.slice(from)) {
     if (beat.k === "black") black = beat.on;
-    else if (beat.k === "camera" || beat.k === "object") moves.push({ ...beat, ms: 0 });
+    else if (isMove(beat)) moves.push({ ...beat, ms: 0 });
   }
   return { index: beats.length, black, fadeMs: 0, sounds: [], moves };
 }

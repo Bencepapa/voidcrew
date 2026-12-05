@@ -1,10 +1,12 @@
 // A story scene's camera and prop moves (see game/story/sceneStage.ts) laid over the frame's view.
 import * as THREE from "three";
-import { stageCamera, stageObjects } from "../../game/story/sceneStage";
-import type { CameraPose } from "../../game/story/storyScene";
+import { stageBlur, stageCamera, stageGlow, stageObjects } from "../../game/story/sceneStage";
+import type { CameraPose, SceneGlow } from "../../game/story/storyScene";
 import type { GameMap } from "../../game/types";
+import { PROP_TYPES } from "../../game/props";
 import { verticalFov } from "./camera";
 import { updateStaticPropTransforms } from "./staticPropTransforms";
+import type { SceneLight } from "./sceneLight";
 
 /** the party's cell center and facing (unit), and its standing eye's height */
 export interface StageBase { x: number; z: number; fx: number; fz: number; eye: number }
@@ -41,6 +43,26 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
     return byId >= 0 ? byId : props.findIndex((p) => p.prop === target);
   }
 
+  /** the middle of a prop on the map, where it is now */
+  function spot(target: string | undefined): THREE.Vector3 | undefined {
+    if (target === undefined) return undefined;
+    const obj = propObjects.get(indexOf(target));
+    if (!obj) {
+      if (!missing.has(target)) console.warn(`[story] @glow source=${target}: no such prop on this map`);
+      missing.add(target);
+      return undefined;
+    }
+    obj.updateWorldMatrix(true, true);
+    return new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
+  }
+  function light(now: number): SceneLight | undefined {
+    const blend = stageGlow(now);
+    const blur = stageBlur(now);
+    if (!blend && !blur) return undefined;
+    const side = (glow: SceneGlow | undefined) => glow && { ...glow, at: spot(glow.source) };
+    return { from: side(blend?.from), to: side(blend?.to), k: blend?.k ?? 1, blur };
+  }
+
   return function apply(base: StageBase) {
     const now = performance.now();
     const blend = stageCamera(now);
@@ -56,6 +78,15 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
         camera.updateProjectionMatrix();
       }
     }
+    camera.userData.sceneLight = light(now);
+    const staged = !!stageCamera(now);
+    (getLiveMap().props ?? []).forEach((spec, index) => {
+      const obj = PROP_TYPES[spec.prop]?.sceneOnly ? propObjects.get(index) : undefined;
+      if (!obj) return;
+      // (hidden one by one: it leaves its instanced batch)
+      markedProps.add(index);
+      obj.visible = staged;
+    });
     const live = new Set<THREE.Object3D>();
     for (const [target, move] of stageObjects(now)) {
       const index = indexOf(target);

@@ -15,6 +15,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 34,
+    date: "2026-12-05",
+    items: [
+      { title: "Sugarak az égből", text: "A god rays bekapcsolásakor a napkorong is látszik az égen, a sugarak abból indulnak, és szemcsézet nélkül, simán futnak." },
+      { title: "Gyorsabb, egységes fénypászmák", text: "A fénypászmák fél felbontáson rajzolódnak, így közelről nagyjából feleannyiba kerülnek, és az utófeldolgozó effektekkel együtt sem halványodnak el, ahogy az éjszakai ég sem világosodik ki." },
+    ],
+  },
+  {
+    version: 33,
+    date: "2026-12-05",
+    items: [
+      { title: "Mindig a legfrissebb pálya", text: "Az induló pályának a közös tárban lévő újabb változata magától betöltődik, a szerkesztő pedig felajánlja a többi pálya frissebb változatát; a beépített tartalom a közös tár legfrissebb állapotát kapta." },
+    ],
+  },
+  {
     version: 32,
     date: "2026-12-04",
     items: [

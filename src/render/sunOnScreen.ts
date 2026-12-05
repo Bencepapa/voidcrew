@@ -15,3 +15,15 @@ export function sunOnScreen(camera: THREE.Camera, azimuth: number, elevation: nu
   const off = Math.hypot(Math.max(0, -out.x, out.x - 1), Math.max(0, -out.y, out.y - 1));
   return Math.max(0, 1 - off / 1.2) * Math.min(1, (facing - 0.1) / 0.3);
 }
+
+const point = new THREE.Vector3();
+/** The same for a spot in the room (a scene's lamp the rays come from). */
+export function pointOnScreen(camera: THREE.Camera, at: THREE.Vector3, out: THREE.Vector2): number {
+  camera.getWorldDirection(forward);
+  const facing = point.copy(at).sub(camera.getWorldPosition(way)).normalize().dot(forward);
+  if (facing <= 0.1) return 0;
+  point.copy(at).project(camera);
+  out.set((point.x + 1) / 2, (point.y + 1) / 2);
+  const off = Math.hypot(Math.max(0, -out.x, out.x - 1), Math.max(0, -out.y, out.y - 1));
+  return Math.max(0, 1 - off / 0.6) * Math.min(1, (facing - 0.1) / 0.3);
+}

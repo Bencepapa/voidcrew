@@ -16,7 +16,7 @@ interface BundledTexture {
 }
 
 export const bundledTextures = catalog.textures as Record<string, BundledTexture>;
-export const bundledBuiltinTextures = (catalog as { builtinTextures?: BuiltinSnapshot }).builtinTextures
+export const bundledBuiltinTextures = (catalog as unknown as { builtinTextures?: BuiltinSnapshot }).builtinTextures
   ?? { indexRev: 0, textures: {} };
 
 export const bundledMaps: Record<string, Record<string, number>> = catalog.maps;

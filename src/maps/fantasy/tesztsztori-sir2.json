@@ -1,0 +1,300 @@
+{
+  "name": "tesztsztori-sir2",
+  "showTitle": false,
+  "deck": 2,
+  "textures": {
+    "wall": "fantasyforest1",
+    "floor": "fantasyearth1",
+    "ceiling": "sky",
+    "sky": "ejszaka"
+  },
+  "render": {
+    "roughness": 1,
+    "metalness": 0,
+    "normalStrength": 0.2,
+    "skyLightIntensity": 0.9,
+    "skyLightColor": "#a8bcff",
+    "skyLightAzimuth": 180,
+    "skyLightElevation": 68,
+    "ambientIntensity": 0.95,
+    "headlamp": false,
+    "bobEnabled": false,
+    "reliefMode": "smooth",
+    "glowStrength": 0.6,
+    "glowThreshold": 0.9,
+    "godRays": 0.8
+  },
+  "start": {
+    "x": 5,
+    "y": 5,
+    "facing": "S"
+  },
+  "layout": [
+    "WWWWWWWWWWW",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "W.........W",
+    "WWWWWWWWWWW"
+  ],
+  "lights": [
+    {
+      "x": 5,
+      "y": 6,
+      "color": "#ffb45a",
+      "intensity": 1.4,
+      "pos": [
+        -0.22,
+        0.8,
+        0.55
+      ],
+      "range": 3.5
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "color": "#5a6cb0",
+      "intensity": 0.7
+    }
+  ],
+  "props": [
+    {
+      "prop": "fantasy_grave_heap",
+      "x": 4,
+      "y": 5,
+      "offset": [
+        0.28,
+        0
+      ],
+      "rotation": 90,
+      "id": "heap_left"
+    },
+    {
+      "prop": "fantasy_grave_heap",
+      "x": 6,
+      "y": 5,
+      "offset": [
+        -0.28,
+        0
+      ],
+      "rotation": 90,
+      "id": "heap_right"
+    },
+    {
+      "prop": "fantasy_prop_0f6b714b-c605-4f75-872c-9e356d2e6a73",
+      "x": 5,
+      "y": 6,
+      "offset": [
+        -0.22,
+        0.4
+      ],
+      "id": "stone"
+    },
+    {
+      "prop": "fantasy_grave_lantern",
+      "x": 5,
+      "y": 6,
+      "offset": [
+        -0.22,
+        0.38
+      ],
+      "elevation": 0.6,
+      "id": "lantern"
+    },
+    {
+      "prop": "fantasy_grave_digger",
+      "x": 5,
+      "y": 6,
+      "offset": [
+        0.02,
+        -0.08
+      ],
+      "elevation": 0.06,
+      "id": "digger"
+    },
+    {
+      "prop": "fantasy_prop_e125039d-92a9-44b1-b856-fc91a455d713",
+      "x": 6,
+      "y": 6,
+      "offset": [
+        -0.38,
+        0.45
+      ],
+      "id": "tree"
+    },
+    {
+      "prop": "fantasy_grave_branch",
+      "x": 5,
+      "y": 6,
+      "offset": [
+        -0.02,
+        0.45
+      ],
+      "elevation": 1.35,
+      "rotation": 180,
+      "id": "branch1"
+    },
+    {
+      "prop": "fantasy_grave_branch",
+      "x": 5,
+      "y": 6,
+      "offset": [
+        0.01,
+        0.02
+      ],
+      "elevation": 2.0,
+      "rotation": 215,
+      "id": "branch2"
+    },
+    {
+      "prop": "fantasy_prop_e125039d-92a9-44b1-b856-fc91a455d713",
+      "x": 2,
+      "y": 8,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_prop_e125039d-92a9-44b1-b856-fc91a455d713",
+      "x": 8,
+      "y": 3,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_prop_e125039d-92a9-44b1-b856-fc91a455d713",
+      "x": 2,
+      "y": 2,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_prop_0f6b714b-c605-4f75-872c-9e356d2e6a73",
+      "x": 3,
+      "y": 7,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_prop_0f6b714b-c605-4f75-872c-9e356d2e6a73",
+      "x": 7,
+      "y": 8,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_prop_0f6b714b-c605-4f75-872c-9e356d2e6a73",
+      "x": 3,
+      "y": 3,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_prop_0f6b714b-c605-4f75-872c-9e356d2e6a73",
+      "x": 8,
+      "y": 6,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "prop": "fantasy_grave_clod",
+      "x": 5,
+      "y": 5,
+      "offset": [
+        -0.1,
+        0.02
+      ],
+      "elevation": 0.42,
+      "id": "clod1"
+    },
+    {
+      "prop": "fantasy_grave_clod",
+      "x": 5,
+      "y": 5,
+      "offset": [
+        0.11,
+        0.06
+      ],
+      "elevation": 0.46,
+      "id": "clod2"
+    },
+    {
+      "prop": "fantasy_grave_clod",
+      "x": 5,
+      "y": 5,
+      "offset": [
+        -0.06,
+        0.24
+      ],
+      "elevation": 0.54,
+      "id": "clod3"
+    },
+    {
+      "prop": "fantasy_grave_clod",
+      "x": 5,
+      "y": 5,
+      "offset": [
+        0.13,
+        0.27
+      ],
+      "elevation": 0.58,
+      "id": "clod4"
+    }
+  ],
+  "layers": {
+    "floor": {
+      "legend": {
+        "g": -0.25
+      },
+      "rows": [
+        "...........",
+        "...........",
+        "...........",
+        "...........",
+        "...........",
+        ".....g.....",
+        "...........",
+        "...........",
+        "...........",
+        "...........",
+        "..........."
+      ]
+    },
+    "ceiling": {
+      "legend": {
+        "t": 3
+      },
+      "rows": [
+        "...........",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        ".ttttttttt.",
+        "..........."
+      ]
+    }
+  }
+}
