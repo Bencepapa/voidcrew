@@ -8,23 +8,23 @@ const weapon = (icon, name, style) => {
 const armour = (icon, name, slot, def, text) => item(icon, name, "armour", { cat: 2, slot, def, kind: `Felszerelés · ${slot.toLowerCase()}`, stats: [["Védelem", `+${def}`]], text });
 const use = (icon, name, text, stats, extra) => item(icon, name, "use", { cat: 3, kind: "Fogyó", stats, text, ...extra });
 const DEFS = {
-  sword: weapon("s7-00", "Rövidkard", "slash"),
-  bow: weapon("s7-03", "Rövid íj", "arrow"),
-  dagger: weapon("s7-07", "Tőr", "slash"),
-  halberd: weapon("s7-01", "Alabárd", "slash"),
-  shield: item("s7-06", "Csillagpajzs", "shield", { cat: 2, dmg: [1, 3], cd: 2.5, style: "bash", effect: "STUNNED", chance: .25, kind: "Pajzs · bal kéz", stats: [["Védelem", "+3"]], text: "A csillag fénye már megfakult." }),
-  grimoire: item("s7-02", "Grimoár", "quest", { cat: 4, kind: "Balzaali könyve", stats: [], text: "Az emlékek egy része még benne van." }),
-  hpot: use("s10-13", "Gyógyital", "Keserű, de hat.", [["Gyógyít", "20 HP"]], { heal: 20 }),
-  mpot: use("s10-14", "Mana ital", "Hideg és enyhén szikrázik.", [["Visszaad", "25 mana"]], { mana: 25 }),
-  shroom: use("s10-08", "Galóca", "Nem ajánlott nyersen.", [["Sebez", "5 HP"]], { heal: -5 }),
-  berry: use("s10-04", "Ark gyümölcs", "Savanykás erdei bogyó.", [["Gyógyít", "4 HP"]], { heal: 4 }),
-  scroll: use("s9-15", "Tűzgolyó tekercs", "Egyszer olvasható fel.", [["Sebzés", "14–22"]], { cast: "Tűzgolyó" }),
-  skull: item("s7-04", "Rituális koponya", "quest", { cat: 4, kind: "Küldetéstárgy", stats: [], text: "Nem dobható el." }),
-  mail: armour("s7-06", "Sodronying", "Test", 4, "Foltozott, de tart."),
-  helm: armour("s7-06", "Vassisak", "Fej", 2, "Horpadt vassisak."),
-  amulet: armour("s7-04", "Csontamulett", "Nyak", 1, "Hideg a tapintása."),
-  boots: armour("s10-00", "Bőrcsizma", "Láb", 1, "Puha talp, halk lépés. (A kép helykitöltő.)"),
-  ring: armour("s7-02", "Pecsétgyűrű", "Gyűrű", 1, "Kopott címer. (A kép helykitöltő.)"),
+  sword: weapon("item-rovidkard", "Rövidkard", "slash"),
+  bow: weapon("item-rovidij", "Rövid íj", "arrow"),
+  dagger: weapon("item-tor", "Tőr", "slash"),
+  halberd: weapon("item-alabard", "Alabárd", "slash"),
+  shield: item("item-csillagpajzs", "Csillagpajzs", "shield", { cat: 2, dmg: [1, 3], cd: 2.5, style: "bash", effect: "STUNNED", chance: .25, kind: "Pajzs · bal kéz", stats: [["Védelem", "+3"]], text: "A csillag fénye már megfakult." }),
+  grimoire: item("item-grimoar", "Grimoár", "quest", { cat: 4, kind: "Balzaali könyve", stats: [], text: "Az emlékek egy része még benne van." }),
+  hpot: use("item-gyogyital", "Gyógyital", "Keserű, de hat.", [["Gyógyít", "20 HP"]], { heal: 20 }),
+  mpot: use("item-manaital", "Mana ital", "Hideg és enyhén szikrázik.", [["Visszaad", "25 mana"]], { mana: 25 }),
+  shroom: use("item-galoca", "Galóca", "Nem ajánlott nyersen.", [["Sebez", "5 HP"]], { heal: -5 }),
+  berry: use("item-arkgyumolcs", "Ark gyümölcs", "Savanykás erdei bogyó.", [["Gyógyít", "4 HP"]], { heal: 4 }),
+  scroll: use("item-tuzgolyotekercs", "Tűzgolyó tekercs", "Egyszer olvasható fel.", [["Sebzés", "14–22"]], { cast: "Tűzgolyó" }),
+  skull: item("item-rituliskoponya", "Rituális koponya", "quest", { cat: 4, kind: "Küldetéstárgy", stats: [], text: "Nem dobható el." }),
+  mail: armour("item-sodronying", "Sodronying", "Test", 4, "Foltozott, de tart."),
+  helm: armour("item-vassisak", "Vassisak", "Fej", 2, "Horpadt vassisak."),
+  amulet: armour("item-csontamulett", "Csontamulett", "Nyak", 1, "Hideg a tapintása."),
+  boots: armour("item-borcsizma", "Bőrcsizma", "Láb", 1, "Puha talp, halk lépés. (A kép helykitöltő.)"),
+  ring: armour("item-pecsetgyuru", "Pecsétgyűrű", "Gyűrű", 1, "Kopott címer. (A kép helykitöltő.)"),
 };
 let uid = 0;
 const make = (key, count = 1) => ({ ...DEFS[key], id: ++uid, count });
@@ -126,7 +126,7 @@ const HINTS = { hand: "Kattintás: támadás / használat", quick: "Kattintás: 
 function slotBox(path, x, y, w, h, label, cls = "slot") {
   const it = getItem(path), kind = path.split(":")[0];
   const attrs = `data-slot="${path}" ${it ? itemTip(it, HINTS[kind]) : tip(label, ["Üres"])}`;
-  const inner = it ? `<img src="${A(kind === "floor" ? `loot-${it.icon}` : it.icon)}" alt="${it.name}">${it.count > 1 ? `<span class="count">${it.count}</span>` : ""}${kind === "hand" ? cooldown(path) : ""}` : "";
+  const inner = it ? `<img src="${A(kind === "floor" ? it.icon : it.icon)}" alt="${it.name}">${it.count > 1 ? `<span class="count">${it.count}</span>` : ""}${kind === "hand" ? cooldown(path) : ""}` : "";
   const dim = kind === "bag" && it && state.category && state.category !== it.cat ? " dim" : "";
   const frame = it && it.cat ? ` fk-${it.cat}` : ""; // 1 weapon, 2 armour, 3 consumable, 4 quest
   return el(cls + dim + frame, x, y, w, h, inner, attrs);
@@ -363,7 +363,7 @@ document.addEventListener("pointermove", (e) => {
     }
     state.sheet = null;
     render();
-    spawn("ghost", 0, 0, `<img src="${A(drag.it.type === "spell" ? drag.it.icon : `loot-${drag.it.icon}`)}" alt="">`, 600000);
+    spawn("ghost", 0, 0, `<img src="${A(drag.it.type === "spell" ? drag.it.icon : drag.it.icon)}" alt="">`, 600000);
     drag.ghost = fx.lastElementChild;
   }
   const [x, y] = stagePoint(e);
@@ -484,7 +484,7 @@ function pickUpAll() {
     // fly into the slot when the backpack is open, otherwise into its button
     const target = ui.querySelector(`[data-slot="bag:${m.i}"]`) || ui.querySelector('[data-mode="bag"]') || ui.querySelector("img.portrait");
     const [x, y] = middle(target);
-    spawn("ghost", ...m.from, `<img src="${A(`loot-${m.it.icon}`)}" alt="">`, 750 + n * 120);
+    spawn("ghost", ...m.from, `<img src="${A(m.it.icon)}" alt="">`, 750 + n * 120);
     fx.lastElementChild.animate(
       [{ left: `${m.from[0]}px`, top: `${m.from[1]}px`, scale: 1 }, { left: `${(m.from[0] + x) / 2}px`, top: `${Math.min(m.from[1], y) - 140}px`, scale: 1.3, offset: .45 }, { left: `${x}px`, top: `${y}px`, scale: .5 }],
       { duration: 750, delay: n * 120, easing: "ease-in-out", fill: "both" });

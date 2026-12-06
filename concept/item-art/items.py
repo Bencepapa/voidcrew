@@ -1,0 +1,103 @@
+"""Catalogue of the frameless item icons: sheet -> [(file id, Hungarian name, English look)].
+Weapons come from the Drive sheet "Táblázatok" (Fegyverek); the rest are the items the UI uses today."""
+STYLE = ("A sheet of fantasy video game inventory item icons for a classic tabletop-style role-playing game (like a collectible prop catalogue): isolated props only, no characters, no hands, no people, no creatures, no blood, no combat, nothing being used. Hand-painted, the same style as the attached reference sheets: "
+         "weathered materials, aged gold/bronze trim, warm torchlight from the top left, rich detail, "
+         "slightly stylised proportions. Each item is drawn ALONE and large, centred in its own cell, with NO frame, "
+         "NO medallion, NO slot border, NO text and NO cast shadow. Straight-on orthographic view. "
+         "Background: solid flat pure magenta #FF00FF everywhere outside the items (nothing else, no gradient, "
+         "no magenta inside the items). Items must not touch or overlap each other or the image edge; leave a wide gap. "
+         "All items fill about the same share of their cell (about 80% of the cell's longer side).")
+POSE = "Long weapons lie diagonally with the tip pointing to the upper right (45 degrees); bows and crossbows stand upright."
+SHEETS = {
+ "s01-dagger-small-axe": [
+  ("csontkes", "Csontkés", "a crude knife carved from a single animal bone, yellowed, wrapped grip"),
+  ("kes", "Kés", "a plain kitchen-style knife with a wooden handle"),
+  ("vadaszkes", "Vadászkés", "a hunting knife with a broad single-edged blade and a stag-horn handle"),
+  ("tor", "Tőr", "a classic double-edged dagger with a small gold crossguard and a leather-wrapped grip (like the reference dagger)"),
+  ("dobotor", "Dobótőr", "a slim balanced throwing dagger without crossguard, a ring at the pommel"),
+  ("aldozotor", "Áldozótőr", "a ceremonial dagger with an ornate curved gold blade and a red gem in the hilt"),
+  ("hullamostor", "Hullámos tőr", "a wavy flame-shaped kris dagger blade"),
+  ("meregfog", "Méregfog", "a dagger made from a huge curved fang, a faint green glow"),
+  ("hentesbard", "Hentesbárd", "a rectangular kitchen cleaver with a wooden handle"),
+  ("sarlo", "Sarló", "a small farmer's sickle with a curved blade and a wooden handle"),
+  ("dobobalta", "Dobóbalta", "a small balanced throwing axe with a short haft"),
+  ("balta", "Balta", "a simple one-handed hatchet with a short wooden haft"),
+ ],
+ "s02-swords-axes": [
+  ("rovidkard", "Rövidkard", "a short broad steel sword with a gold crossguard and leather grip (like the reference sword)"),
+  ("hosszukard", "Hosszúkard", "a long straight steel longsword with a gold crossguard"),
+  ("szablya", "Szablya", "a curved cavalry sabre with a knuckle guard"),
+  ("katana", "Katana", "a slightly curved single-edged katana with a wrapped hilt and round guard"),
+  ("ketkezeskard", "Kétkezes kard", "a very long two-handed greatsword with a long grip"),
+  ("pallos", "Pallos", "a heavy wide broadsword"),
+  ("ezustkard", "Ezüstkard", "a bright silver-bladed sword with a faint blue glow, engraved holy symbols"),
+  ("tuzpenge", "Tűzpenge", "a sword whose blade glows and burns with orange flames"),
+  ("fejsze", "Fejsze", "a woodcutter's axe with a long haft and a broad steel head"),
+  ("csatabard", "Csatabárd", "a steel battle axe with one large crescent blade"),
+  ("ketfejucsatabard", "Kétfejű csatabárd", "a large double-bladed battle axe with a long haft"),
+  ("hohedbard", "Hóhérbárd", "a heavy dark axe with a wide flat blade"),
+ ],
+ "s03-polearms-clubs": [
+  ("alabard", "Alabárd", "a halberd: long haft with an axe blade, spike and hook (like the reference crossed axes, but one polearm)"),
+  ("kasza", "Kasza", "a war scythe: long haft with a long curved blade"),
+  ("karo", "Karó", "a sharpened wooden stake"),
+  ("landzsa", "Lándzsa", "a spear with a leaf-shaped steel head and a long haft"),
+  ("szigony", "Szigony", "a harpoon with a barbed head and a rope"),
+  ("szeklab", "Székláb", "a broken wooden chair leg used as a club"),
+  ("bot", "Bot", "a long plain wooden quarterstaff with iron-capped ends"),
+  ("husang", "Husáng", "a thick knobbed wooden cudgel"),
+  ("tuskesbunko", "Tüskés bunkó", "a large wooden club studded with iron spikes"),
+  ("kalapacs", "Kalapács", "a one-handed iron hammer with a wooden handle"),
+  ("csakany", "Csákány", "a pickaxe with a curved iron head"),
+  ("kozuzo", "Kőzúzó", "a massive two-handed sledgehammer with a stone-like head"),
+ ],
+ "s04-maces-ranged": [
+  ("buzogany", "Buzogány", "a flanged iron mace with a round head and a short haft"),
+  ("szogesbuzogany", "Szöges buzogány", "a mace whose round head has short nails"),
+  ("tuskesbuzogany", "Tüskés buzogány", "a mace with a ball head covered in long spikes"),
+  ("lancosbuzogany", "Láncos buzogány", "a flail: a spiked ball on a chain attached to a short handle"),
+  ("harcikalapacs", "Harci kalapács", "a two-handed war hammer with a pointed back spike"),
+  ("csuzli", "Csúzli", "a wooden Y-shaped slingshot with a rubber band"),
+  ("parittya", "Parittya", "a leather sling with a stone in the pouch and two cords"),
+  ("dobonyil", "Dobónyíl", "a short throwing dart with feather flights"),
+  ("kisij", "Kis íj", "a small hunting bow with a bowstring"),
+  ("rovidij", "Rövid íj", "a short wooden bow with a wrapped grip and an arrow laid across it (like the reference bow)"),
+  ("hosszuij", "Hosszú íj", "a tall yew longbow with a string"),
+  ("nyilpuska", "Nyílpuska", "a light hand crossbow with a small stock"),
+ ],
+ "s05-gear-misc": [
+  ("szamszerij", "Számszeríj", "a heavy crossbow with a steel prod and a wooden stock"),
+  ("csillagpajzs", "Csillagpajzs", "a heart-shaped gold-and-bronze shield with an eight-pointed star (like the reference shield)"),
+  ("sodronying", "Sodronying", "a chainmail shirt, slightly patched"),
+  ("vassisak", "Vassisak", "a dented iron helmet with a nose guard"),
+  ("csontamulett", "Csontamulett", "a bone amulet on a leather cord, with a small carved rune"),
+  ("borcsizma", "Bőrcsizma", "a pair of soft leather boots, worn"),
+  ("pecsetgyuru", "Pecsétgyűrű", "a worn gold signet ring with a crest"),
+  ("grimoar", "Grimoár", "a closed old leather spellbook with a red bookmark ribbon and a clasp"),
+  ("rituliskoponya", "Rituális koponya", "a human skull with a lit candle melted on top (like the reference)"),
+  ("tuzgolyotekercs", "Tűzgolyó tekercs", "a rolled parchment scroll tied with a red ribbon, a faint flame sigil"),
+  ("gyogyital", "Gyógyital", "a round glass flask with a cork, filled with red liquid"),
+  ("manaital", "Mana ital", "a round glass flask with a cork, filled with glowing blue liquid"),
+ ],
+ "s06-ingredients": [
+  ("denevszarny", "Denevérszárny", "a torn purple bat wing"),
+  ("goblinful", "Goblinfül", "a green goblin ear with a small gold ring"),
+  ("mocsarszirom", "Mocsárszirom", "a purple swamp flower with gold stamens"),
+  ("tozeggomba", "Tőzeggomba", "a brown-capped mushroom with a pale stem"),
+  ("arkgyumolcs", "Ark gyümölcs", "a twig with green leaves and four red berries"),
+  ("mezharmat", "Mézharmat", "a glowing amber honey droplet"),
+  ("szen", "Szén", "two chunks of black coal"),
+  ("szemgolyo", "Szemgolyó", "a bloodshot eyeball with red veins and optic nerve"),
+  ("galoca", "Galóca", "a red toadstool with white spots"),
+  ("taplogomba", "Taplógomba", "a layered bracket fungus growing on a piece of bark"),
+  ("uresuveg", "Üres üveg", "an empty round glass flask with a cork"),
+  ("zsak1", "Közönséges komponens", "a small grey-brown cloth pouch tied with a gold braided cord"),
+ ],
+ "s07-pouches-mortars": [
+  ("zsak2", "Nem gyakori komponens", "a small green cloth pouch tied with a gold braided cord"),
+  ("zsak3", "Ritka komponens", "a small purple velvet pouch tied with a gold braided cord"),
+  ("mozsar1", "Bronz mozsár", "a bronze mortar with a pestle"),
+  ("mozsar2", "Ezüst mozsár", "a polished silver mortar with a pestle"),
+  ("mozsar3", "Arany mozsár", "an ornate golden mortar with a pestle"),
+ ],
+}

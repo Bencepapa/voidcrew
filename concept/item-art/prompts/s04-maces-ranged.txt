@@ -1,0 +1,16 @@
+A sheet of fantasy video game inventory item icons for a classic tabletop-style role-playing game (like a collectible prop catalogue): isolated props only, no characters, no hands, no people, no creatures, no blood, no combat, nothing being used. Hand-painted, the same style as the attached reference sheets: weathered materials, aged gold/bronze trim, warm torchlight from the top left, rich detail, slightly stylised proportions. Each item is drawn ALONE and large, centred in its own cell, with NO frame, NO medallion, NO slot border, NO text and NO cast shadow. Straight-on orthographic view. Background: solid flat pure magenta #FF00FF everywhere outside the items (nothing else, no gradient, no magenta inside the items). Items must not touch or overlap each other or the image edge; leave a wide gap. All items fill about the same share of their cell (about 80% of the cell's longer side).
+Long weapons lie diagonally with the tip pointing to the upper right (45 degrees); bows and crossbows stand upright.
+Create ONE image, 1536x1024, a clean grid of 4 columns and 3 rows (read left to right, top to bottom), with these 12 items:
+1. a flanged iron mace with a round head and a short haft
+2. a mace whose round head has short nails
+3. a mace with a ball head covered in long spikes
+4. a flail: a spiked ball on a chain attached to a short handle
+5. a two-handed war hammer with a pointed back spike
+6. a wooden Y-shaped slingshot with a rubber band
+7. a leather sling with a stone in the pouch and two cords
+8. a short throwing dart with feather flights
+9. a small hunting bow with a bowstring
+10. a short wooden bow with a wrapped grip and an arrow laid across it (like the reference bow)
+11. a tall yew longbow with a string
+12. a light hand crossbow with a small stock
+No labels. Do not add any extra items.

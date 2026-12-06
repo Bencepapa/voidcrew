@@ -1,0 +1,16 @@
+A sheet of fantasy video game inventory item icons for a classic tabletop-style role-playing game (like a collectible prop catalogue): isolated props only, no characters, no hands, no people, no creatures, no blood, no combat, nothing being used. Hand-painted, the same style as the attached reference sheets: weathered materials, aged gold/bronze trim, warm torchlight from the top left, rich detail, slightly stylised proportions. Each item is drawn ALONE and large, centred in its own cell, with NO frame, NO medallion, NO slot border, NO text and NO cast shadow. Straight-on orthographic view. Background: solid flat pure magenta #FF00FF everywhere outside the items (nothing else, no gradient, no magenta inside the items). Items must not touch or overlap each other or the image edge; leave a wide gap. All items fill about the same share of their cell (about 80% of the cell's longer side).
+Long weapons lie diagonally with the tip pointing to the upper right (45 degrees); bows and crossbows stand upright.
+Create ONE image, 1536x1024, a clean grid of 4 columns and 3 rows (read left to right, top to bottom), with these 12 items:
+1. a halberd: long haft with an axe blade, spike and hook (like the reference crossed axes, but one polearm)
+2. a war scythe: long haft with a long curved blade
+3. a sharpened wooden stake
+4. a spear with a leaf-shaped steel head and a long haft
+5. a harpoon with a barbed head and a rope
+6. a broken wooden chair leg used as a club
+7. a long plain wooden quarterstaff with iron-capped ends
+8. a thick knobbed wooden cudgel
+9. a large wooden club studded with iron spikes
+10. a one-handed iron hammer with a wooden handle
+11. a pickaxe with a curved iron head
+12. a massive two-handed sledgehammer with a stone-like head
+No labels. Do not add any extra items.

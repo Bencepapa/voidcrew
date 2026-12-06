@@ -39,19 +39,19 @@ const state = {
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 const MARKS = ["s5-00", "s5-01", "s5-03", "s5-05", "s5-07", "s5-09"];
 const RARITY = ["", "közönséges", "nem gyakori", "ritka"];
-const POUCH = ["", "s10-10", "s10-11", "s10-12"];
+const POUCH = ["", "item-zsak1", "item-zsak2", "item-zsak3"];
 // [icon, name, mana, component tier 0-3, text, state, extra ingredient]
 const sp = (icon, name, mana, tier, text, cls = "", extra = null) => ({ icon, name, mana, tier, text, cls, extra });
 // element, range, target, damage, duration, save and effect come from the "Táblázatok" sheet (Varázslatok)
 const rules = (element, range, target, damage, duration, save, effect) => ({ element, info: [["Hatótáv", range], ["Célpont", target], ["Sebzés", damage], ["Hatás", effect], ["Időtartam", duration], ["Mentődobás", save]].filter((r) => r[1]) });
 const MISSILE = { ...sp("s9-00", "Mágikus lövedék", 10, 0, "Tiszta energia, mindig talál."), ...rules("Energia", "távolsági", "1 ellenfél", "1–4 + szint", "azonnali", "nincs") };
 const SHIELD = { ...sp("s9-05", "Páncélvarázs", 12, 1, "Egy társ köré védőburkot von.", "", [null, "1 arany"]), aimed: true, ...rules("Energia", "közeli", "1 szövetséges", "", "5 kör", "nincs", "+3 Védelem") };
-const TOUCH = { ...sp("s9-02", "Tüzes érintés", 8, 1, "Az izzó tenyér felgyújthatja az ellenfelet.", "", ["s10-06", "Szén"]), ...rules("Tűz", "közeli", "1 ellenfél", "2–8", "azonnali", "felező", "80% Égés") };
+const TOUCH = { ...sp("s9-02", "Tüzes érintés", 8, 1, "Az izzó tenyér felgyújthatja az ellenfelet.", "", ["item-szen", "Szén"]), ...rules("Tűz", "közeli", "1 ellenfél", "2–8", "azonnali", "felező", "80% Égés") };
 const FEAR = { ...sp("s9-12", "Félelem varázs", 12, 1, "Az ellenfél megrémül."), ...rules("Illúzió", "távolsági", "1 ellenfél", "", "3 kör", "van") };
 const ICE = sp("s9-03", "Jégszilánkok", 14, 1, "Lassítja az ellenfelet.");
 const HEAL = { ...sp("s9-06", "Gyógyítás", 14, 1, "Egy társ életerejét tölti vissza."), aimed: true };
 const BOLT = sp("s9-01", "Villámcsapás", 20, 2, "Egy ellenfelet sújt, és elkábítja.");
-const FIRE = sp("s9-02", "Tűzgolyó", 24, 2, "Robbanás: a szomszédos ellenfelek is sérülnek.", "cooling", ["s10-06", "Szén"]);
+const FIRE = sp("s9-02", "Tűzgolyó", 24, 2, "Robbanás: a szomszédos ellenfelek is sérülnek.", "cooling", ["item-szen", "Szén"]);
 const SPELLS = [
   [MISSILE, SHIELD, TOUCH, sp("s9-13", "Fény", 6, 1, "Fénygömb világítja be a folyosót.")],
   [ICE, HEAL, FEAR],
@@ -61,7 +61,7 @@ const SPELLS = [
     sp("s9-08", "Holtak támasztása", 30, 2, "Csontváz harcost emel a földből."),
     sp("s9-09", "Életszívás", 22, 2, "A sebzés egy részét visszakapod."),
     sp("s9-10", "Méregfelhő", 24, 2, "Mérgező köd egy mezőn."),
-    sp("s9-14", "Illúzió", 18, 2, "Megtéveszti az őrt.", "missing", ["s10-07", "Szemgolyó"]),
+    sp("s9-14", "Illúzió", 18, 2, "Megtéveszti az őrt.", "missing", ["item-szemgolyo", "Szemgolyó"]),
     sp("s9-11", "Rituális kör", 40, 3, "Ritka rituálé.", "missing"),
   ],
   [],
@@ -81,21 +81,21 @@ function weaponItem(icon, name) {
 }
 // icon, name, category (1 weapon, 2 armour, 3 consumable, 4 quest), count, type line, stats, text
 const ITEMS = [
-  weaponItem("s7-00", "Rövidkard"),
-  weaponItem("s7-03", "Rövid íj"),
-  ["s7-06", "Csillagpajzs", 2, 1, "Pajzs · bal kéz", [["Védelem", "+3"], ["Érték", "55 arany"]], "A csillag fénye már megfakult."],
-  ["s10-13", "Gyógyital", 3, 4, "Fogyó", [["Gyógyít", "20 HP"], ["Érték", "12 arany"]], "Keserű, de hat."],
-  ["s10-14", "Mana ital", 3, 2, "Fogyó", [["Visszaad", "25 mana"], ["Érték", "18 arany"]], "Hideg és enyhén szikrázik."],
-  weaponItem("s7-07", "Tőr"),
-  ["s9-15", "Tűzgolyó tekercs", 3, 1, "Tekercs · mana nélkül", [["Sebzés", "14–22"]], "Egyszer olvasható fel."],
-  ["s10-04", "Ark gyümölcs", 3, 7, "Összetevő", [["Egység", "2 db = 1"]], "Savanykás erdei bogyó."],
-  ["s7-04", "Rituális koponya", 4, 1, "Küldetéstárgy", [], "Nem dobható el."],
+  weaponItem("item-rovidkard", "Rövidkard"),
+  weaponItem("item-rovidij", "Rövid íj"),
+  ["item-csillagpajzs", "Csillagpajzs", 2, 1, "Pajzs · bal kéz", [["Védelem", "+3"], ["Érték", "55 arany"]], "A csillag fénye már megfakult."],
+  ["item-gyogyital", "Gyógyital", 3, 4, "Fogyó", [["Gyógyít", "20 HP"], ["Érték", "12 arany"]], "Keserű, de hat."],
+  ["item-manaital", "Mana ital", 3, 2, "Fogyó", [["Visszaad", "25 mana"], ["Érték", "18 arany"]], "Hideg és enyhén szikrázik."],
+  weaponItem("item-tor", "Tőr"),
+  ["item-tuzgolyotekercs", "Tűzgolyó tekercs", 3, 1, "Tekercs · mana nélkül", [["Sebzés", "14–22"]], "Egyszer olvasható fel."],
+  ["item-arkgyumolcs", "Ark gyümölcs", 3, 7, "Összetevő", [["Egység", "2 db = 1"]], "Savanykás erdei bogyó."],
+  ["item-rituliskoponya", "Rituális koponya", 4, 1, "Küldetéstárgy", [], "Nem dobható el."],
 ];
 // [icon, name, collected, rarity, pieces that make 1 unit, most that can be collected]
 const INGREDIENTS = [
-  ["s10-00", "Denevérszárny", 7, 1, 1, 10], ["s10-01", "Goblinfül", 10, 1, 1, 10], ["s10-02", "Mocsárszirom", 18, 1, 3, 20], ["s10-03", "Tőzeggomba", 4, 1, 1, 20],
-  ["s10-04", "Ark gyümölcs", 12, 1, 2, 20], ["s10-05", "Mézharmat", 3, 2, 1, 20], ["s10-06", "Szén", 5, 1, 1, 20], ["s10-07", "Szemgolyó", 2, 2, 1, 20],
-  ["s10-08", "Galóca", 6, 2, 1, 20], ["s10-09", "Taplógomba", 1, 3, 1, 20],
+  ["item-denevszarny", "Denevérszárny", 7, 1, 1, 10], ["item-goblinful", "Goblinfül", 10, 1, 1, 10], ["item-mocsarszirom", "Mocsárszirom", 18, 1, 3, 20], ["item-tozeggomba", "Tőzeggomba", 4, 1, 1, 20],
+  ["item-arkgyumolcs", "Ark gyümölcs", 12, 1, 2, 20], ["item-mezharmat", "Mézharmat", 3, 2, 1, 20], ["item-szen", "Szén", 5, 1, 1, 20], ["item-szemgolyo", "Szemgolyó", 2, 2, 1, 20],
+  ["item-galoca", "Galóca", 6, 2, 1, 20], ["item-taplogomba", "Taplógomba", 1, 3, 1, 20],
 ];
 const byName = (name, count) => { const e = [...INGREDIENTS.find((i) => i[1] === name)]; e[2] = count; return e; };
 // finished components by type (index = type 1-3) and the units of ingredient one portion takes
