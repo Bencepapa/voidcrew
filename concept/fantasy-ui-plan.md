@@ -111,21 +111,45 @@ Forrás: „A Balzaali DC VARÁZSLATRENDSZERE” (Drive, 2026-11-27-i állapot).
   balról jobbra világosodik vissza. Ez a fegyverek cooldownjának is a jelzése.
 - A könyvben a varázslat alatt: manaigény, komponens típusa és hány elsütésre
   elég. Hiány esetén szürke, az ok felugróban.
+- **Oldal alja:** minden varázslatoldal alján látszik, hány kész komponens van
+  a típusból, amit az oldal szintje használ: I–II. oldal közönséges, III–IV.
+  nem gyakori, V–VI. ritka. Csak akkor jelenik meg, ha az oldalon már ismerünk
+  legalább egy varázslatot. A varázslat felugrója ugyanebből számolja, hány
+  elsütésre elég.
 - Összetevő → komponens: 3 / 5 / 10 egység (közönséges / nem gyakori / ritka);
-  összetevőnként megadott egységérték és verem méret (pl. fül 10, gomba 20).
+  összetevőnként megadott egységérték (pl. 3 mocsárszirom = 1 egység) és
+  begyűjthető mennyiség (pl. fül 10, gomba 20).
 - Ritkaság jelölése a slot keretén: 1 / 2 / 3 átlós csík (nem csak szín).
 
-**Műhely nézet** (a teljes bal oszlop, 400×855, a minimap helyén is):
+**Műhely nézet** (a teljes bal oszlop, 400×855, a minimap helyén is) – a
+műhelyt a mozsár adja, két változat készült, a látványterven a Műhely
+vezérlősáv választja (A / B). A könyvjelzők a helyzetet jelzik:
 
-```
-[közönséges] [nem gyakori] [ritka]   kész komponensek + Craft (− n +)
-[ 4 × 6 összetevő rács, ~80 px ]
-[ Mindent a műhelybe ]  [ Elad ] [ Visszavesz ]
-[ 4 × 2 a tulajdonos kínálata ]
-```
+| Könyvjelző | Helyzet |
+|---|---|
+| Bolt | alkimistánál vagyunk: minden mozsár, adás-vétel, kínálat, műhelydíj |
+| I | bronz mozsár nálunk: csak közönséges komponens, bárhol, bolt nélkül |
+| II | ezüst mozsár: közönséges és nem gyakori |
+| III | arany mozsár: mindhárom |
 
-A játéktér és a karakterek látszanak. Úton (műhely nélkül) a komponens lap
- csak mutatja a készletet. A főzetkészítés ugyanez a nézet, külön
+**A változat (Miki ötlete): három mozsár.** Három oszlop (közönséges / nem
+gyakori / ritka): felül a kész komponensek száma és a Készít gomb, alatta a
+mozsár saját slotjai (2×2), ide kell gyűjteni az összetevőt. Alatta
+„3 / 5 egység”, és hogy mennyi hiányzik még. A hiányzó mozsár oszlopa szürke
+és „Nincs ilyen mozsarad”. Lent a tarisznya (6×4) és „Mindent a mozsárba”;
+bolt gombok és kínálat csak az alkimistánál.
+
+**B változat: egy mozsár** (bronz / ezüst / arany = 1 / 2 / 3 szint; az alkimistánál
+mindig arany). A kész komponensek és a Készít gombok felül, alattuk a mozsár
+egyetlen sora (6 slot), alatta egy sáv, ami az összetevők egységben mért
+összértékét mutatja, rajta az I. (3), II. (5) és III. (10 egység) jelzéssel.
+Ahogy a sáv telik, sorra aktiválódnak a Készít gombok; a mozsár szintje feletti
+gombok zároltak. A készítés a hozzá tartozó egységet vonja le a sávból.
+Praktikusabb: egy hely, egy folyamatjelző; az A változat a Miki-féle
+külön-gyűjtés.
+
+A játéktér és a karakterek látszanak. Úton (mozsár nélkül) a komponens lap
+csak mutatja a készletet. A főzetkészítés ugyanez a nézet, külön
 könyvjelzőn; a receptjei még nincsenek leírva.
 
 **Gyűjtés:** a leírás szerint egyes helyszínképekhez „termő rács” (A–E × 4)
@@ -140,12 +164,14 @@ Javaslat (egyeztetendő a számok):
 |---|---|---|
 | Hátizsák | 24 slot, közös | fegyver, páncél, fogyó, egyéb |
 | Küldetéstárgyak | külön, nincs korlát | nem dobhatók el |
-| Összetevő tarisznya | 24 verem | veremméret összetevőnként (fül 10, gomba 20) |
+| Összetevő tarisznya | 24 slot | összetevőnként begyűjthető mennyiség (fül 10, gomba 20) |
 | Kész komponensek | típusonként számláló, felső korláttal | pl. 50 / 30 / 10 |
 | Műhely tároló | nagyobb, helyhez kötött | |
 
 A könyv jobb szélén a könyvjelzők itt kategóriák (Mind, Fegyver, Páncél, Fogyó,
-Küldetés, Tarisznya). A hátizsák-kategória **szűrő**: a tárgyak a helyükön
+Küldetés, Tarisznya). A „Küldetés” könyvjelző a küldetéstárgyaké; a tesztelő
+szerint összekeveredik a küldetésekkel, tisztázandó, mire gondolt (maradhat,
+vagy „Kulcstárgy” / „Küldetéstárgy”). A hátizsák-kategória **szűrő**: a tárgyak a helyükön
 maradnak, a nem egyezők elhalványulnak (döntés). Súlyhatár nincs. A fejlécben foglaltság (17 / 24).
 Tele zsáknál a felvétel elutasítva, naplóüzenettel.
 
@@ -158,17 +184,28 @@ Tele zsáknál a felvétel elutasítva, naplóüzenettel.
 - A részletes lap a játéktér forráshoz közelebbi szélén, rögzített helyen
   nyílik; rögzíthető, két lap összevethető. Esc, támadás vagy sérülés zárja.
 - Közös komponens tárgyra, varázslatra, összetevőre.
+- Összetevő szövegei: rövid: „Begyűjtve 6/20”; részletes: Begyűjtve, Max.,
+  Egység (pl. „3 db = 1”). A „verem” szó kikerül, a „begyűjtve” egyelőre
+  munkaszó (lehet „összegyűjtve” / „összeszedve”), mert az összetevőt ágakról,
+  bokrokról, ellenségektől gyűjtjük.
 
-## 4d. Műhely (a Drive leírás szerint egyszerű)
+## 4d. Műhely (mozsár)
 
 - Három komponens (közönséges / nem gyakori / ritka), 3 / 5 / 10 egység.
-- Típusonként darabszám és Készít; az összetevők automatikusan fogynak.
-- 4×6 összetevő rács, „mindent a műhelybe”, maradék eladása / visszavétele,
-  a tulajdonos véletlen kínálata (6–8), műhelyhasználati díj (pl. 10 arany).
+- Az összetevőnként megadott egységérték dönt (3 mocsárszirom, 2 ark gyümölcs,
+  1 goblinfül = 1 egység).
+- Két változat a látványterven (A: három mozsár saját slotokkal, B: egy mozsár
+  egységsávval); a döntés nyitott, lásd a 4. fejezet műhely nézetét.
+- Alkimistánál arany mozsár / minden mozsár van, bolt, kínálat (6–8 szabad
+  hely a látványterven 6) és műhelyhasználati díj (pl. 10 arany). Úton csak a
+  nálunk lévő mozsár működik, bolt nélkül.
 - Egyedi komponens: nem itt készül (nincs leírva).
 - Elfér a bal oszlopban; nagy készítő lap nem kell.
 - Főzet / tekercs: a leírás nem tartalmaz készítést; ha lesz, ismert
   receptekkel, a műhely új lapjaként.
+- Nyitott: a három mozsár szintje (bronz / ezüst / arany) honnan szerezhető;
+  mennyi hely van egy mozsárban; mi történik a mozsárban lévő összetevővel, ha
+  a játékos elhagyja.
 
 ## 4e. Iránygombok nélkül
 

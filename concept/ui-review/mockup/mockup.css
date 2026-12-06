@@ -205,3 +205,17 @@ img { -webkit-user-drag: none; display: block; }
 @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
 @keyframes drain { from { background: #0000; backdrop-filter: grayscale(0) brightness(1); } to { background: #0007; backdrop-filter: grayscale(1) brightness(.6); } }
 @keyframes doom { from { opacity: 0; scale: .92 1; } 45% { opacity: 1; } to { opacity: 1; scale: 1.04 1; } }
+
+/* workshop: mortar bar, locked buttons, page foot */
+.btn.off { filter: grayscale(1) brightness(.55); pointer-events: none; }
+.label small { font-size: 14px; opacity: .8; }
+.track { border: 2px solid #7a5527; background: #1b120b; border-radius: 6px; overflow: hidden; box-sizing: border-box; }
+.track .fill { left: 0; top: 0; bottom: 0; background: linear-gradient(#f0bd5a, #a8671c); }
+.track .tickmark { top: 0; bottom: 0; width: 3px; background: #fff3c4; box-shadow: 0 0 3px #000; }
+.track .tickmark.locked { background: #6a5a48; }
+.track .trackText { left: 10px; top: 0; bottom: 0; display: flex; align-items: center; font: bold 16px system-ui; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.tickLabel { font-size: 15px; }
+.tickLabel.dim { opacity: .4; }
+.ink.foot { display: flex; align-items: center; white-space: nowrap; font-size: 18px; }
+.ink.foot b { margin-left: 8px; }
+.mobile .tickLabel { font-size: 19px; }

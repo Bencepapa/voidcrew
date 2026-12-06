@@ -18,6 +18,9 @@ const state = {
   hit: {},
   mobile: params.get("mobile") === "on",
   level: 2,
+  // workshop: variant "a" = three mortars, "b" = one mortar; mortar 0 = at an alchemist (shop), 1-3 = the carried bronze / silver / gold mortar
+  variant: params.get("variant") === "b" ? "b" : "a",
+  mortar: Math.max(0, Math.min(3, Number(params.get("mortar")) || 0)),
   category: 0,
   journal: 0,
   entry: null,
@@ -83,11 +86,19 @@ const ITEMS = [
   ["s10-04", "Ark gyümölcs", 3, 7, "Összetevő", [["Egység", "2 db = 1"]], "Savanykás erdei bogyó."],
   ["s7-04", "Rituális koponya", 4, 1, "Küldetéstárgy", [], "Nem dobható el."],
 ];
+// [icon, name, collected, rarity, pieces that make 1 unit, most that can be collected]
 const INGREDIENTS = [
-  ["s10-00", "Denevérszárny", 7, 1], ["s10-01", "Goblinfül", 10, 1], ["s10-02", "Mocsárszirom", 18, 1], ["s10-03", "Tőzeggomba", 4, 1],
-  ["s10-04", "Ark gyümölcs", 12, 1], ["s10-05", "Mézharmat", 3, 2], ["s10-06", "Szén", 5, 1], ["s10-07", "Szemgolyó", 2, 2],
-  ["s10-08", "Galóca", 6, 2], ["s10-09", "Taplógomba", 1, 3],
+  ["s10-00", "Denevérszárny", 7, 1, 1, 10], ["s10-01", "Goblinfül", 10, 1, 1, 10], ["s10-02", "Mocsárszirom", 18, 1, 3, 20], ["s10-03", "Tőzeggomba", 4, 1, 1, 20],
+  ["s10-04", "Ark gyümölcs", 12, 1, 2, 20], ["s10-05", "Mézharmat", 3, 2, 1, 20], ["s10-06", "Szén", 5, 1, 1, 20], ["s10-07", "Szemgolyó", 2, 2, 1, 20],
+  ["s10-08", "Galóca", 6, 2, 1, 20], ["s10-09", "Taplógomba", 1, 3, 1, 20],
 ];
+const byName = (name, count) => { const e = [...INGREDIENTS.find((i) => i[1] === name)]; e[2] = count; return e; };
+// finished components by type (index = type 1-3) and the units of ingredient one portion takes
+const COMPONENTS = [0, 12, 3, 0];
+const NEED = [0, 3, 5, 10];
+const MORTARS = ["", "Bronz mozsár", "Ezüst mozsár", "Arany mozsár"];
+const unitsOf = (entry) => Math.floor(entry[2] / entry[4]);
+
 const CREW = [
   { name: "Balzaali", role: "Nekromanta · 4. szint", face: "portrait-balzaali", icon: "s7-02", hp: [92, 92], mana: [110, 150], hands: ["s9-00", "s7-02"], quick: ["s10-13", "s10-14"], status: [["🛡", "Pajzs: 24 mp"]], stats: [8, 11, 18, 3], gear: { Nyak: "s7-04", Test: "s7-06" }, bio: "Egykor nagy hatalmú mágus. A rituáléra ráment minden pénze, a varázslatait pedig újra kell tanulnia." },
   { name: "Bolondos", role: "Élőholt harcos · 3. szint", face: "portrait-bolondos", icon: "s7-00", hp: [84, 118], mana: [20, 60], hands: ["s7-00", "s7-06"], held: ["Rövidkard"], quick: ["s10-13"], status: [], stats: [16, 9, 4, 8], gear: { Fej: "s7-06", Test: "s7-06" }, bio: "Vidám csontváz, aki nem emlékszik, miért ilyen vidám." },
@@ -151,10 +162,10 @@ const logBox = (x, y, w, h) => {
 };
 
 /* ---------- book ---------- */
-function marks(labels, selected, key, small = false) {
+function marks(labels, selected, key, small = false, titles = []) {
   const m = state.mobile;
   return labels.map((label, i) =>
-    `<div class="mark ${small ? "small" : ""} ${i === selected ? "on" : ""}" data-${key}="${i}" style="left:376px;top:${400 + i * (m ? 80 : 70)}px;background-image:url(${A(i === selected ? "s5-06" : MARKS[i])})">${label}</div>`).join("");
+    `<div class="mark ${small ? "small" : ""} ${i === selected ? "on" : ""}" data-${key}="${i}" ${titles[i] ? `title="${titles[i]}"` : ""} style="left:376px;top:${400 + i * (m ? 80 : 70)}px;background-image:url(${A(i === selected ? "s5-06" : MARKS[i])})">${label}</div>`).join("");
 }
 const tile = (icon, x, y, s, attrs, cls = "", extra = "") =>
   `<div class="tile ${cls}" style="${at(x, y, s, s)}" ${attrs}><img class="art" src="${A(icon)}" alt="">${extra}</div>`;
@@ -171,7 +182,7 @@ function badges(s) {
 function spellTile(s, x, y, size, level) {
   const need = s.tier ? `1 ${RARITY[s.tier]} komponens` : "csak mana";
   const all = s.extra ? `${need} + ${s.extra[1]}` : need;
-  const why = s.cls === "missing" ? "Nincs meg a hozzávaló!" : s.cls === "cooling" ? "Töltődik…" : s.tier ? "Még 3 elsütésre elég." : "Korlátlan, amíg van mana.";
+  const why = s.cls === "missing" ? "Nincs meg a hozzávaló!" : s.cls === "cooling" ? "Töltődik…" : s.tier ? (COMPONENTS[s.tier] ? `Még ${COMPONENTS[s.tier]} elsütésre elég.` : "Nincs ilyen komponensed.") : "Korlátlan, amíg van mana.";
   return tile(s.icon, x, y, size,
     tip(s.name, [`${s.mana} mana · ${all}`, (s.info || []).filter((r) => ["Sebzés", "Hatás", "Célpont"].includes(r[0])).map((r) => r[1]).join(" · "), why], { icon: s.icon, kind: `${ROMAN[level]}. szintű varázslat${s.element ? ` · ${s.element}` : ""}`, stats: [["Mana", s.mana], ["Hozzávaló", all], ...(s.info || [])], text: s.text, actions: ["Bezár"] }),
     s.cls === "missing" ? "missing" : "", badges(s) + cooldown(s.name)).replace('class="tile', `data-spell="${s.name}" data-slot="book:${s.name}" class="tile`);
@@ -180,6 +191,10 @@ function spellPage() {
   let out = book() + heading(`${ROMAN[state.level]}. szintű varázslatok`);
   SPELLS[state.level].forEach((s, i) => { out += spellTile(s, 78 + (i % 3) * 95, 462 + Math.floor(i / 3) * 122, 84, state.level); });
   if (!SPELLS[state.level].length) out += el("ink note", 90, 560, 250, 200, `<i>Nem emlékszem egy ${ROMAN[state.level]}. szintű varázslatra sem</i>`);
+  // the pages' foot: how many components of the type these levels use are in the pouch (I-II common, III-IV uncommon, V-VI rare)
+  const type = Math.floor(state.level / 2) + 1;
+  if (SPELLS[state.level].length)
+    out += img(POUCH[type], 78, 770, 44, 44) + el("ink foot", 126, 772, 230, 40, `${RARITY[type][0].toUpperCase() + RARITY[type].slice(1)} komponens: <b>${COMPONENTS[type]}</b>`);
   return out + marks(ROMAN, state.level, "level");
 }
 function bagPage() {
@@ -193,9 +208,9 @@ function bagPage() {
   }
   return out + marks(cats, state.category, "category", true);
 }
-function ingredient([icon, name, count, rarity], x, y, s) {
+function ingredient([icon, name, count, rarity, per, max], x, y, s) {
   const word = RARITY[rarity];
-  return tile(icon, x + 4, y + 4, s - 8, tip(name, [`${word} összetevő`, `${count} db a veremben`], { icon, kind: `${word} összetevő`, stats: [["Veremben", count], ["Max.", 20]], text: "Komponens készíthető belőle a műhelyben.", actions: ["Elad", "Visszavesz"] }),
+  return tile(icon, x + 4, y + 4, s - 8, tip(name, [`${word} összetevő`, `Begyűjtve ${count}/${max}`], { icon, kind: `${word} összetevő`, stats: [["Begyűjtve", count], ["Max.", max], ["Egység", per > 1 ? `${per} db = 1` : "1 db = 1"]], text: "Komponens készíthető belőle a mozsárban.", actions: ["Elad", "Visszavesz"] }),
     "", stripes(rarity) + `<span class="count">${count}</span>`);
 }
 function journalPage() {
@@ -211,31 +226,77 @@ function journalPage() {
   }
   return out + marks(JOURNAL.map((j) => j[0]), state.journal, "journal", true);
 }
-function workshop() {
-  let out = el("panel", 2, 64, 396, 874);
-  [["Közönséges", 12, 3], ["Nem gyakori", 3, 5], ["Ritka", 0, 10]].forEach(([name, have, units], i) => {
-    const x = 16 + i * 125;
-    out += el("label", x - 3, 74, 124, 24, name);
-    out += el("slot", x + 14, 100, 90, 90) + tile(POUCH[i + 1], x + 21, 107, 76, tip(`${name} komponens`, [`${units} egység alapanyagból`, `Készleten: ${have}`]), "", `<span class="count">${have}</span>`);
-    out += btn("small", x, 194, 118, 44, "−  2  +") + btn("small on", x, 240, 118, 46, "Készít");
-  });
-  out += el("label", 16, 291, 368, 26, "Összetevők");
-  for (let i = 0; i < 24; i++) {
-    const x = 68 + (i % 4) * 66, y = 318 + Math.floor(i / 4) * 66;
-    out += el("slot", x, y, 64, 64);
-    if (INGREDIENTS[i]) out += ingredient(INGREDIENTS[i], x, y, 64);
+/* ---------- workshop ---------- */
+// What lies in the mortars right now (a demo): [ingredient, pieces]
+const LOADS = { 1: [["Mocsárszirom", 6], ["Goblinfül", 1]], 2: [["Mézharmat", 2], ["Szemgolyó", 1]], 3: [["Taplógomba", 1]] };
+const ONE_LOAD = [["Mocsárszirom", 12], ["Tőzeggomba", 2], ["Mézharmat", 1]];
+const totalUnits = (load) => load.reduce((sum, [name, count]) => sum + unitsOf(byName(name, count)), 0);
+const missing = (have, need) => have >= need ? "elkészíthető" : `még ${need - have} hiányzik`;
+const COLS = [0, 1, 2].map((i) => 12 + i * 122);
+const finished = (type, x) => el("label", x - 2, 74, 120, 24, ["Közönséges", "Nem gyakori", "Ritka"][type - 1]) +
+  el("slot", x + 14, 100, 90, 90) + tile(POUCH[type], x + 21, 107, 76, tip(`${RARITY[type][0].toUpperCase() + RARITY[type].slice(1)} komponens`, [`${NEED[type]} egység alapanyagból`, `Kész: ${COMPONENTS[type]}`]), "", `<span class="count">${COMPONENTS[type]}</span>`);
+const loadSlots = (load, x, y, size, step, perRow, count, dim) => {
+  let out = "";
+  for (let i = 0; i < count; i++) {
+    const sx = x + (i % perRow) * step, sy = y + Math.floor(i / perRow) * step;
+    out += el(`slot${dim ? " dim" : ""}`, sx, sy, size, size) + (load[i] ? ingredient(byName(...load[i]), sx, sy, size) : "");
   }
-  out += btn("small", 20, 718, 360, 48, "Mindent a műhelybe") + btn("small", 20, 768, 178, 48, "Elad") + btn("small", 202, 768, 178, 48, "Visszavesz") +
-    el("label", 8, 820, 384, 26, "Kínálat · díj 10 arany");
+  return out;
+};
+// the pouch under the mortar(s), and the shop only at an alchemist
+function workshopFoot(y, shop) {
+  let out = el("label", 12, y, 360, 26, `Tarisznya ${INGREDIENTS.length} / 24`);
+  for (let i = 0; i < 24; i++) {
+    const x = 14 + (i % 6) * 60, yy = y + 28 + Math.floor(i / 6) * 60;
+    out += el("slot", x, yy, 58, 58) + (INGREDIENTS[i] ? ingredient(INGREDIENTS[i], x, yy, 58) : "");
+  }
+  const by = y + 28 + 4 * 60 + 6;
+  out += btn("small", 14, by, 358, 44, "Mindent a mozsárba");
+  if (!shop) return out + el("label", 12, by + 54, 360, 52, "Úton nincs bolt:<br><small>csak a nálad lévő mozsár dolgozik</small>");
+  out += btn("small", 14, by + 48, 176, 44, "Elad") + btn("small", 196, by + 48, 176, 44, "Visszavesz") + el("label", 12, by + 98, 360, 26, "Az alkimista kínálata · díj 10 arany");
   ["s10-06", "s10-07", "s10-00", "s10-03", "s10-05", "s10-09"].forEach((icon, i) => {
-    out += el("slot", 20 + i * 60, 852, 60, 60) + tile(icon, 24 + i * 60, 856, 52, tip("Megvehető", [`${4 + i * 2} arany`]));
+    out += el("slot", 14 + i * 60, by + 126, 58, 58) + tile(icon, 18 + i * 60, by + 130, 50, tip("Megvehető", [`${4 + i * 2} arany`]));
   });
   return out;
+}
+// variant a: three mortars, each with its own slots; only the mortars you have work
+function threeMortars(tier) {
+  let out = "";
+  for (let type = 1; type <= 3; type++) {
+    const x = COLS[type - 1], locked = type > tier, load = LOADS[type], have = totalUnits(load);
+    out += finished(type, x);
+    out += btn(`small ${!locked && have >= NEED[type] ? "on" : "off"}`, x + 2, 194, 114, 46, locked ? "Zárolva" : "Készít");
+    out += loadSlots(locked ? [] : load, x + 1, 246, 56, 58, 2, 4, locked);
+    out += el("label", x - 2, 366, 120, 44, locked ? "Nincs ilyen<br><small>mozsarad</small>" : `${have} / ${NEED[type]} egység<br><small>${missing(have, NEED[type])}</small>`);
+  }
+  return out;
+}
+// variant b: one mortar (the alchemist's is always the gold one); a bar of units with the three portions marked on it
+function oneMortar(tier) {
+  const have = totalUnits(ONE_LOAD), W = 358, at = (n) => 14 + W * n / NEED[3];
+  let out = "";
+  for (let type = 1; type <= 3; type++) {
+    const x = COLS[type - 1], locked = type > tier;
+    out += finished(type, x) + btn(`small ${!locked && have >= NEED[type] ? "on" : "off"}`, x + 2, 194, 114, 46, locked ? "Zárolva" : "Készít");
+  }
+  out += el("label", 12, 250, 360, 24, `${MORTARS[tier]}`) + loadSlots(ONE_LOAD, 14, 276, 58, 60, 6, 6, false);
+  out += el("track", 14, 346, W, 30, `<div class="abs fill" style="width:${Math.min(have, NEED[3]) / NEED[3] * 100}%"></div>` +
+    [3, 5, 10].map((n, i) => `<div class="abs tickmark ${i + 1 > tier ? "locked" : ""}" style="left:${W * n / NEED[3] - (n === 10 ? 4 : 2)}px"></div>`).join("") + `<div class="abs trackText">${have} egység</div>`);
+  [3, 5, 10].forEach((n, i) => { out += el(`label tickLabel ${i + 1 > tier ? "dim" : ""}`, Math.min(at(n) - 30, 330), 380, 60, 24, `${ROMAN[i]} · ${n}`); });
+  return out;
+}
+function workshop() {
+  const tier = state.mortar || 3, shop = state.mortar === 0;
+  let out = el("panel", 2, 64, 396, 874);
+  out += state.variant === "a" ? threeMortars(shop ? 3 : tier) : oneMortar(tier);
+  out += workshopFoot(state.variant === "a" ? 418 : 414, shop);
+  const labels = ["Bolt", "I", "II", "III"], titles = ["Alkimista műhelye: minden mozsár, bolttal", "Bronz mozsár: csak a közönséges komponens", "Ezüst mozsár: közönséges és nem gyakori", "Arany mozsár: mindhárom komponens"];
+  return out + marks(labels, state.mortar, "mortar", true, titles);
 }
 
 const gear = (x, y, s = 56) => btn("gear", x, y, s, s, `<img src="${A("s3-10")}" alt="Beállítások">`, `data-open="settings" ${tip("Beállítások", [])}`);
 function leftColumn() {
-  const head = gear(4, 4) + el("plaque", 64, 6, 330, 54, state.mode === "workshop" ? "Műhely" : placeName());
+  const head = gear(4, 4) + el("plaque", 64, 6, 330, 54, state.mode === "workshop" ? (state.mortar ? MORTARS[state.mortar] : "Alkimista műhelye") : placeName());
   const body = state.mode === "workshop" ? workshop()
     : mapPanel(6, 64, 388, 298, 52) + ({ spells: spellPage, journal: journalPage, bag: bagPage }[state.mode] || spellPage)();
   const buttons = MODE_BUTTONS.map((b, i) => modeButton(b, 4 + i * 99, 944, 96, 132, b[1] === state.mode)).join("");
@@ -430,6 +491,7 @@ function render() {
   document.getElementById("mobileToggle").textContent = state.mobile ? "be" : "ki";
   document.getElementById("ratio").value = state.ratio;
   document.getElementById("layout").value = state.layout;
+  document.getElementById("variant").value = state.variant;
 }
 
 /* ---------- panels ---------- */
@@ -503,6 +565,7 @@ document.addEventListener("click", (e) => {
   else if (q("[data-mode]")) { openLeft(data("mode")); state.sheet = null; state.entry = null; }
   else if (q("[data-level]")) state.level = Number(data("level"));
   else if (q("[data-category]")) state.category = Number(data("category"));
+  else if (q("[data-mortar]")) state.mortar = Number(data("mortar"));
   else if (q("[data-journal]")) { state.journal = Number(data("journal")); state.entry = null; }
   else if (q("[data-entry]")) { const v = q("[data-entry]").dataset.entry; state.entry = v === "back" ? null : Number(v); }
   else if (state.layout !== "full" && q(".view")) { if (state.target) endAim(); closeExtra(); state.sheet = null; }
