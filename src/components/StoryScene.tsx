@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSceneSound } from "../audio/sceneSound";
-import { speakerName, storyChoose } from "../game/story/storyRuntime";
+import { speakerName, storyChoose, storyNotice } from "../game/story/storyRuntime";
+import { getStoryGameBridge } from "../game/story/storyGameBridge";
 import type { DialogueView } from "../game/story/storyEngine";
 import { clearStage, stageMoves } from "../game/story/sceneStage";
 import { runScene, skipScene, type SceneCursor } from "../game/story/storyScene";
@@ -35,31 +36,46 @@ export function StoryScene({ view, close }: { view: DialogueView; close: () => v
   const [selected, setSelected] = useState(0);
   // the next passage's scene starts where the screen was left (adjusted while rendering: no stale frame)
   if (state.view !== view) {
-    setState({ view, cursor: runScene(beats, 0, state.cursor.black, state.cursor.ambient) });
+    setState({ view, cursor: runScene(beats, 0, state.cursor.black, state.cursor.ambient, state.cursor.image) });
     setSelected(0);
   }
   const { cursor } = state;
+  // still pictures: the one that should show, with the one it replaces kept under it while it fades in (or out)
+  const imageUrl = cursor.image && `${import.meta.env.BASE_URL}story/${cursor.image}.webp`;
+  const [images, setImages] = useState<{ now?: string; under?: string }>({});
+  if (images.now !== imageUrl) setImages({ now: imageUrl, under: images.now });
+  useEffect(() => {
+    // (every picture of the passage is fetched before its turn comes)
+    for (const b of beats) if (b.k === "image" && b.src) new Image().src = `${import.meta.env.BASE_URL}story/${b.src}.webp`;
+  }, [beats]);
+  const picture = "pointer-events-none absolute inset-0 h-full w-full object-cover";
   const beat = beats[cursor.index];
   const atEnd = !beat;
   const choices = atEnd && !view.ended ? view.choices : [];
   // a line waiting for the player; else the last one passed stays (through a timed passage's waits, under the choices)
-  const line = beat?.k === "line" ? beat : beats.slice(0, cursor.index).reverse().find((b) => b.k === "line" && (b.auto || atEnd));
+  // (an `@clear` after it takes it away)
+  const line = beat?.k === "line" ? beat : beats.slice(0, cursor.index).reverse().find((b) => b.k === "clear" || (b.k === "line" && (b.auto || atEnd)));
   const shown = line?.k === "line" ? line : undefined;
 
-  const advance = () => setState((s) => ({ ...s, cursor: runScene(beats, s.cursor.index + 1, s.cursor.black, s.cursor.ambient) }));
+  const advance = () => setState((s) => ({ ...s, cursor: runScene(beats, s.cursor.index + 1, s.cursor.black, s.cursor.ambient, s.cursor.image) }));
   const next = () => {
     if (!started) setStarted(true);
     // (a click also cuts a wait short)
     else if (beat) advance();
     else if (atEnd && !choices.length) close();
   };
-  const skip = () => setState((s) => ({ ...s, cursor: skipScene(beats, s.cursor.index, s.cursor.black) }));
+  const skip = () => setState((s) => ({ ...s, cursor: skipScene(beats, s.cursor.index, s.cursor.black, s.cursor.image, s.cursor.ambient) }));
   const pick = (i: number) => { if (started && i >= 0 && i < choices.length) storyChoose(i); };
 
   const stops = useRef<(() => void)[]>([]);
   useEffect(() => () => stops.current.forEach((stop) => stop()), []);
   useEffect(() => {
     if (started) stops.current.push(...cursor.sounds.map((id) => playSceneSound(id)));
+  }, [cursor, started]);
+  useEffect(() => {
+    if (!started) return;
+    cursor.notices?.forEach((n) => storyNotice(n.action, n.who));
+    if (cursor.walk) getStoryGameBridge()?.walk(cursor.walk);
   }, [cursor, started]);
   useEffect(() => {
     if (started) stageMoves(cursor.moves, performance.now());
@@ -111,6 +127,9 @@ export function StoryScene({ view, close }: { view: DialogueView; close: () => v
   return <div role="dialog" aria-modal="true" aria-label={t("story.windowTitle")} onClick={next}
     onPointerDown={swallow} onPointerUp={swallow} onPointerMove={swallow} onWheel={swallow}
     className="fixed inset-0 z-[120] flex touch-none select-none flex-col justify-end p-4">
+    {images.under && <img src={images.under} alt="" className={picture}
+      style={images.now ? undefined : { animation: `scene-image-out ${cursor.imageMs}ms linear forwards` }}/>}
+    {images.now && <img key={images.now} src={images.now} alt="" className={picture} style={{ animation: `scene-image-in ${cursor.imageMs}ms linear` }}/>}
     <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: cursor.black || !started ? 1 : 0, transition: `opacity ${cursor.fadeMs}ms linear` }}/>
     {!started
       ? <p className="relative m-auto text-lg text-neutral-300">{t("story.scene.start")}</p>

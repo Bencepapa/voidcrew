@@ -26,6 +26,8 @@ export const dialogueEn = {
   "story.publishDependencies": "This world’s story also needs local drafts. Publish the required drafts to complete the shared story.",
   "story.fileTooLarge": "The story file exceeds the shared store's size limit.",
   "story.rollCheck": "{stat} check: {roll} / {target} – {result}",
+  "story.partyLeft": "{name} left the party.",
+  "story.partyJoined": "{name} joined the party.",
   "story.rollSuccess": "success",
   "story.rollFailure": "failure",
   "story.rollDebug": "@roll {who} {stat}: {roll} + {modifier} vs {target} → {result}",

@@ -10,6 +10,8 @@ let camera: Tween<CameraPose | undefined> | undefined;
 const objects = new Map<string, Tween<ObjectMove>>();
 let glow: Tween<SceneGlow | undefined> | undefined;
 let blur: Tween<number> | undefined;
+// props kept out of sight (`@hide`): unlike the moves they outlast the scene, until `@show` (or a reload)
+const hidden = new Set<string>();
 
 const sample = <T>(t: Tween<T>, now: number): Blend<T> => {
   const p = t.ms > 0 ? Math.min(1, Math.max(0, (now - t.start) / t.ms)) : 1;
@@ -28,7 +30,8 @@ const poseNow = (now: number): CameraPose | undefined => {
 
 export function stageMoves(moves: SceneCursor["moves"], now: number) {
   for (const move of moves) {
-    if (move.k === "camera") camera = { from: poseNow(now), to: move.pose, start: now, ms: move.ms };
+    if (move.k === "hide") { if (move.on) hidden.add(move.target); else hidden.delete(move.target); }
+    else if (move.k === "camera") camera = { from: poseNow(now), to: move.pose, start: now, ms: move.ms };
     else if (move.k === "glow") {
       // (a running change is cut short: the next one starts from its nearer end)
       const b = glow && sample(glow, now);
@@ -42,6 +45,7 @@ export function stageMoves(moves: SceneCursor["moves"], now: number) {
 }
 export const stageCamera = (now: number): Blend<CameraPose | undefined> | undefined => camera && sample(camera, now);
 export const stageObjects = (now: number): [string, ObjectMove][] => [...objects].map(([target, t]) => [target, between(sample(t, now))]);
+export const stageHidden = (): ReadonlySet<string> => hidden;
 export const stageGlow = (now: number): Blend<SceneGlow | undefined> | undefined => glow && sample(glow, now);
 export function stageBlur(now: number): number {
   if (!blur) return 0;

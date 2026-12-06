@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 /* the "Place – Name" caption on entering a map (MapTitle) */
+@keyframes scene-image-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scene-image-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes map-title {
   0% { opacity: 0; }
   20%, 75% { opacity: 1; }

@@ -22,6 +22,11 @@
 :: Sotet [on]
 @on map_entered tesztsztori-sir2
 @scene
+@show digger
+@show clod1
+@show clod2
+@show clod3
+@show clod4
 @camera fekve
 @black on
 @glow strength=0.9 rays=1.2 threshold=0.8

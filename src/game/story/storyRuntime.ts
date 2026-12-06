@@ -26,7 +26,7 @@ export interface StoryUiHandlers {
   /** a story `@shop` (its id, or the NPC's own) - open the shop window */
   openShop?: (shop: string) => void;
   /** a line for the game's log (a story beat, a party remark) */
-  log?: (text: string) => void;
+  log?: (text: string, kind?: "success" | "warn") => void;
 }
 
 const LOG_SIZE = 50;
@@ -86,6 +86,24 @@ const gate = createSaveGate(canSave, () => { if (engine && engineWorld) saveStor
 /** The name the story gave a character (`@name`). Safe to call while rendering. */
 export const storyName = (id: string): string | undefined => engine?.state.names?.[id];
 
+let caption: { id: number; text: string } | null = null;
+let captionTimer: ReturnType<typeof setTimeout> | undefined;
+const showCaption = (text: string) => {
+  caption = { id: (caption?.id ?? 0) + 1, text };
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(() => { caption = null; notify(); }, 3600);
+  notify();
+};
+/** The caption to show over the game view for a few seconds (a party notice). */
+export const useStoryCaption = () => useSyncExternalStore(subscribeStory, () => caption, () => caption);
+
+/** the log's line about someone joining or leaving the party (`name`: as it was before it left) */
+export function storyNotice(action: "join" | "leave", who: string, name = speakerName(who)) {
+  const text = t(action === "join" ? "story.partyJoined" : "story.partyLeft", { name });
+  ui.log?.(text, action === "join" ? "success" : "warn");
+  showCaption(text);
+}
+
 export const speakerName = (id: string) => storyName(id) ?? crewOf(activeWorld()).find((c) => c.id === id)?.name ?? id.toUpperCase();
 
 function effectTarget(): StoryEffectTarget {
@@ -116,11 +134,14 @@ function effectTarget(): StoryEffectTarget {
     stat: (who, stat, delta, durationMs) => {
       getStoryGameBridge()?.changeStat(who, stat, delta, durationMs);
     },
-    partyJoin: (who) => {
-      if (!getStoryGameBridge()?.join(who)) console.warn(`[story] @party join ${who}: no free slot or unknown crew id`);
+    partyJoin: (who, quiet) => {
+      if (getStoryGameBridge()?.join(who)) { if (!quiet) storyNotice("join", who); }
+      else console.warn(`[story] @party join ${who}: no free slot or unknown crew id`);
     },
-    partyLeave: (who) => {
-      if (!getStoryGameBridge()?.leave(who)) console.warn(`[story] @party leave ${who}: not in the party or the last member`);
+    partyLeave: (who, quiet) => {
+      const name = speakerName(who);
+      if (getStoryGameBridge()?.leave(who)) { if (!quiet) storyNotice("leave", who, name); }
+      else console.warn(`[story] @party leave ${who}: not in the party or the last member`);
     },
     roll: (_who, stat, roll, _modifier, target, success) => {
       const result = success ? t("story.rollSuccess") : t("story.rollFailure");

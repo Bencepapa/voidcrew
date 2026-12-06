@@ -26,10 +26,18 @@ export type StoryCommand =
   | { kind: "goto"; target: string; replaceText?: true }
   /** `@stat who STAT +N [10m]`: who is a crew id, "active" or "all"; the duration is play minutes */
   | { kind: "stat"; who: string; stat: string; delta: number; durationMs?: number }
-  | { kind: "party"; action: "join" | "leave"; who: string }
+  | { kind: "party"; action: "join" | "leave"; who: string; quiet?: true }
   | { kind: "roll"; who: string; stat: string; target: number; success: string; fail: string }
   /** scene presentation (see storyScene.ts) */
   | { kind: "black"; on: boolean; ms: number }
+  /** `@image name [seconds]` / `@image off [seconds]` */
+  | { kind: "image"; src?: string; ms: number }
+  /** `@move [cells]`: the party steps that many cells forward (default 1) */
+  | { kind: "move"; cells: number }
+  /** `@clear`: the line on screen goes away */
+  | { kind: "clear" }
+  /** `@hide prop` / `@show prop` */
+  | { kind: "hide"; target: string; on: boolean }
   | { kind: "sfx"; id: string }
   | { kind: "wait"; ms: number }
   /** a looping background sound; none: silence (Harlowe `($ambient:)`) */
@@ -192,8 +200,8 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
       return { kind: "stat", who: s[1], stat: s[2], delta: Number(s[3]), durationMs };
     }
     case "party": {
-      const p = /^(join|leave)\s+(\S+)$/.exec(rest);
-      return p ? { kind: "party", action: p[1] as "join" | "leave", who: p[2] } : bad(diagnostic("partySyntax")`Malformed @party (want \`@party join|leave who\`)`);
+      const p = /^(join|leave)\s+(\S+?)(\s+quiet)?$/.exec(rest);
+      return p ? { kind: "party", action: p[1] as "join" | "leave", who: p[2], ...(p[3] && { quiet: true as const }) } : bad(diagnostic("partySyntax")`Malformed @party (want \`@party join|leave who [quiet]\`)`);
     }
     case "roll": {
       const r = /^(\S+)\s+(\S+)\s+(-?\d+)\s*->\s*(\S+)\s*\|\s*(\S+)$/.exec(rest);
@@ -206,6 +214,15 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
       const ms = b?.[2] === undefined ? (b?.[1] === "off" ? 800 : 0) : parseDelay(b[2]);
       return b && ms !== undefined ? { kind: "black", on: b[1] === "on", ms } : bad(diagnostic("blackSyntax")`Malformed @black (want \`@black on|off [seconds]\`)`);
     }
+    case "image": {
+      const ms = parts[1] === undefined ? 0 : parseDelay(parts[1]);
+      const ok = parts.length >= 1 && parts.length <= 2 && ms !== undefined && /^[\w-]+$/.test(parts[0]);
+      return ok ? { kind: "image", ...(parts[0] !== "off" && { src: parts[0] }), ms } : bad(diagnostic("imageSyntax")`Malformed @image (want \`@image name|off [seconds]\`)`);
+    }
+    case "move": return parts.length <= 1 && /^[1-9]\d?$/.test(parts[0] ?? "1") ? { kind: "move", cells: Number(parts[0] ?? 1) } : bad(diagnostic("moveSyntax")`Malformed @move (want \`@move [cells]\`)`);
+    case "clear": return parts.length === 0 ? { kind: "clear" } : bad(diagnostic("clearSyntax")`@clear takes no arguments`);
+    case "hide": case "show":
+      return parts.length === 1 ? { kind: "hide", target: parts[0], on: word === "hide" } : bad(diagnostic("hideSyntax")`Malformed @hide / @show (want \`@hide prop\`)`);
     case "wait": {
       const ms = parts.length === 1 ? parseDelay(parts[0]) : undefined;
       return ms !== undefined ? { kind: "wait", ms } : bad(diagnostic("waitSyntax")`Malformed @wait (want \`@wait seconds\`)`);

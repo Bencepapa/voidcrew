@@ -94,7 +94,7 @@ If a fight, a shop, another dialogue or a cutscene (lift, gate, stairs) is on, t
 | Command | Meaning |
 |---|---|
 | `@stat <who> <STAT> +N\|-N [10m]` | change HP or EN (MP/MANA/ENERGY are names for EN) of a crew id, `active` (the party) or `all` (the world's crew). `10m` = ten game minutes, then the change is reversed. |
-| `@party join <who>` / `@party leave <who>` | move a crew member into or out of the four party slots. Leaving benches the member (stats and equipment are kept); the party is never empty. The membership is saved with the game (`Meta.party`), and the HUD, combat and `party()` follow it. |
+| `@party join <who>` / `@party leave <who>` | move a crew member into or out of the four party slots. Leaving benches the member (stats and equipment are kept); the party is never empty. The log says who joined or left (in a scene: where the beat falls; add `quiet` to say nothing). The membership is saved with the game (`Meta.party`), and the HUD, combat and `party()` follow it. |
 | `@roll <who> <STAT> <target> -> SuccessPassage \| FailPassage` | a check against an existing crew stat: `d20 + floor(stat / 5) >= target` (the formula lives in `src/game/story/storyCrew.ts`). It branches like `@goto`. The log gets one short line (`HP check: 14 / 12 – success`); the Debug panel's Story section can switch to success/failure only. |
 | `stat(who, STAT)` | in a condition: the crew member's HP or EN. |
 | `party(who)` | in a condition: whether the member is in the active party (follows join/leave). |
@@ -116,6 +116,10 @@ the choices come after the last one. State commands take effect at once, so Skip
 |---|---|
 | `@black on\|off [seconds]` | black the screen out, or show the world again (fading) |
 | `@sfx <id>` | play a sound once: a sample id, or a file `public/sounds/<id>.mp3` |
+| `@move [cells]` | the party steps that many cells forward (default 1) where the beat falls; stops at a wall, a drop or a door |
+| `@clear` | the line on screen goes away until the next line (e.g. `(after: 5s)[` + newline + `@clear` + newline + `]`) |
+| `@image <name> [seconds]` / `@image off [seconds]` | a still picture (`public/story/<name>.webp`) over the world, fading in; `off` shows the world again |
+| `@hide <prop>` / `@show <prop>` | keep a map prop (its id, else the first of that type) out of sight, also after the scene, until `@show` or a reload |
 | `@wait <seconds>` | pause |
 | `@as [who]` | who says the following lines (portrait `portraits/<who>.webp`); without an id: the narrator. Reset by each passage |
 | `@name <who> <New name>` | name a character (saved); shown on the party card and as the speaker |
@@ -148,6 +152,11 @@ under clods of earth, a lantern and a digger by the grave. It uses two more scen
 - `@glow strength= rays= threshold= source=prop time=`: bloom and rays over the map's own while the scene is on; with
   `source` the rays come from that prop instead of the sun. `@glow off [seconds]` gives the map's back.
 - `@blur 0..1 [seconds]`: blurred, doubled sight, cleared with `@blur 0 4`.
+
+The third draft is `tesztsztori-nyito3.twee`: the same map and words, but stills (`public/story/nyito3-1..3.webp`, seen from the
+skeleton's grave) under the dialogue and the 3D view only at the end, without the digger (`@hide digger`). It opens with
+`?map=tesztsztori-sir2&world=fantasy&intro=3`: `?intro=3` makes the map's `map_entered` argument `tesztsztori-sir2#3` (`mapEntryArg`
+in `tesztsztori-switch.ts`), so the second draft stays quiet.
 
 A prop type with `sceneOnly` (the clods) is seen only while a scene has moved the camera.
 

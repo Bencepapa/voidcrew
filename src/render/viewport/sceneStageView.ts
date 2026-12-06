@@ -1,6 +1,6 @@
 // A story scene's camera and prop moves (see game/story/sceneStage.ts) laid over the frame's view.
 import * as THREE from "three";
-import { stageBlur, stageCamera, stageGlow, stageObjects } from "../../game/story/sceneStage";
+import { stageBlur, stageCamera, stageGlow, stageHidden, stageObjects } from "../../game/story/sceneStage";
 import type { CameraPose, SceneGlow } from "../../game/story/storyScene";
 import type { GameMap } from "../../game/types";
 import { PROP_TYPES } from "../../game/props";
@@ -19,6 +19,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
   wallHeight: number;
 }) {
   const moved = new Map<THREE.Object3D, { position: THREE.Vector3; quaternion: THREE.Quaternion; index: number; marked: boolean }>();
+  const kept = new Map<THREE.Object3D, { index: number; marked: boolean }>();
   const missing = new Set<string>();
   const probe = new THREE.PerspectiveCamera();
   const up = new THREE.Vector3(0, 1, 0);
@@ -89,6 +90,25 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       obj.userData.offStage = !staged;
       obj.visible = staged;
     });
+    // props the story keeps out of sight (the culling pass must not show them again either)
+    const away = new Set<THREE.Object3D>();
+    for (const target of stageHidden()) {
+      const index = indexOf(target);
+      const obj = propObjects.get(index);
+      if (!obj) continue;
+      if (!kept.has(obj)) kept.set(obj, { index, marked: markedProps.has(index) });
+      markedProps.add(index);
+      obj.userData.offStage = true;
+      obj.visible = false;
+      away.add(obj);
+    }
+    for (const [obj, home] of kept) {
+      if (away.has(obj)) continue;
+      obj.userData.offStage = false;
+      obj.visible = true;
+      if (!home.marked) markedProps.delete(home.index);
+      kept.delete(obj);
+    }
     const live = new Set<THREE.Object3D>();
     for (const [target, move] of stageObjects(now)) {
       const index = indexOf(target);

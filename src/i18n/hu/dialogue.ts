@@ -26,6 +26,8 @@ export const dialogueHu = {
   "story.publishDependencies": "A világ sztorija helyi piszkozatokat is igényel. A megosztott sztori a szükséges piszkozatok közzététele után lesz teljes.",
   "story.fileTooLarge": "A sztorifájl meghaladja a megosztott tárhely méretkorlátját.",
   "story.rollCheck": "{stat}-próba: {roll} / {target} – {result}",
+  "story.partyLeft": "{name} elhagyta a csapatot.",
+  "story.partyJoined": "{name} csatlakozott a csapathoz.",
   "story.rollSuccess": "siker",
   "story.rollFailure": "kudarc",
   "story.rollDebug": "@roll {who} {stat}: {roll} + {modifier} / {target} → {result}",

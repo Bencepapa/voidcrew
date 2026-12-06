@@ -13,6 +13,8 @@ export interface StoryGameBridge {
   changeStat(who: string, stat: StoryStat, delta: number, durationMs?: number): void;
   join(who: string): boolean;
   leave(who: string): boolean;
+  /** the party steps up to `cells` cells forward (stops at a wall, a drop, a door); how many it did */
+  walk(cells: number): number;
 }
 
 let bridge: StoryGameBridge | null = null;

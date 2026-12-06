@@ -16,6 +16,7 @@ const button = "rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-
 const sceneText = (beat: SceneBeat): string => beat.k === "line" ? `${beat.speaker ? `${beat.speaker}: ` : ""}${beat.text}`
   : beat.k === "black" ? `@black ${beat.on ? "on" : "off"} ${beat.ms / 1000}`
   : beat.k === "sfx" ? `@sfx ${beat.id}` : beat.k === "camera" ? `@camera ${beat.pose ? "…" : "game"} ${beat.ms / 1000}`
+  : beat.k === "notice" ? `@party ${beat.action} ${beat.who}` : beat.k === "walk" ? `@move ${beat.cells}` : beat.k === "clear" ? "@clear" : beat.k === "image" ? `@image ${beat.src ?? "off"} ${beat.ms / 1000}` : beat.k === "hide" ? `@${beat.on ? "hide" : "show"} ${beat.target}`
   : beat.k === "object" ? `@object ${beat.target} ${beat.ms / 1000}`
   : beat.k === "ambient" ? `@ambient ${beat.id ?? "off"}` : `@wait ${beat.ms / 1000}`;
 

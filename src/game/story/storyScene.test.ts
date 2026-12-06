@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildBundle } from "./storyParse";
 import { StoryEngine } from "./storyEngine";
-import { clearStage, stageCamera, stageMoves, stageObjects } from "./sceneStage";
+import { clearStage, stageCamera, stageHidden, stageMoves, stageObjects } from "./sceneStage";
+import { mapEntryArg } from "../../story/tesztsztori-switch";
 import { checkStory } from "./storyCheck";
 import { runScene, skipScene, type SceneBeat } from "./storyScene";
 import { deserializeState, serializeState } from "./state";
@@ -80,10 +81,10 @@ assert.equal(make().talk("smith").view!.scene, undefined);
 
 // the player stops at lines and waits; skipping keeps only the screen's last state
 const beats = window.scene as SceneBeat[];
-assert.deepEqual(runScene(beats, 0, false), { index: 1, black: true, fadeMs: 0, sounds: [], moves: [] });
-assert.deepEqual(runScene(beats, 2, true), { index: 3, black: true, fadeMs: 0, sounds: ["hammer"], moves: [] });
-assert.deepEqual(runScene(beats, 4, true), { index: 5, black: false, fadeMs: 2000, sounds: [], moves: [] });
-assert.deepEqual(skipScene(beats, 1, true), { index: beats.length, black: false, fadeMs: 0, sounds: [], moves: [] });
+assert.deepEqual(runScene(beats, 0, false), { index: 1, black: true, fadeMs: 0, imageMs: 0, sounds: [], moves: [] });
+assert.deepEqual(runScene(beats, 2, true), { index: 3, black: true, fadeMs: 0, imageMs: 0, sounds: ["hammer"], moves: [] });
+assert.deepEqual(runScene(beats, 4, true), { index: 5, black: false, fadeMs: 2000, imageMs: 0, sounds: [], moves: [] });
+assert.deepEqual(skipScene(beats, 1, true), { index: beats.length, black: false, fadeMs: 0, imageMs: 0, sounds: [], moves: [] });
 
 // bad syntax is reported
 const bad = buildBundle([{ id: "b", twee: ":: FileData\n@kind global\n\n:: A\n@black maybe\n@wait x\n@sfx\n@as a b\n@name x\n" }]);
@@ -127,10 +128,37 @@ assert.deepEqual(new StoryEngine(lit.bundle, { has: () => 0, party: () => false 
 // camera and prop moves reach the stage and blend; clearing gives the game's camera back
 stageMoves(first.moves, 0);
 assert.equal(stageCamera(0)!.to!.pitch, 85);
+// a skipped scene still leaves the loop it started (or stopped) in place
+assert.equal(skipScene([{ k: "ambient", id: "wind" }], 0, false).ambient, "wind");
+assert.equal(skipScene([{ k: "ambient" }], 0, false, undefined, "wind").ambient, undefined);
+// @clear takes no time and no cursor state
+assert.equal(runScene([{ k: "clear" }, { k: "wait", ms: 5 }], 0, false).index, 1);
 const lid = skipScene(opened.scene, 0, false).moves.filter((m) => m.k === "object");
 stageMoves([{ ...lid[0], ms: 1000 }], 0);
 assert.equal(stageObjects(500)[0][1].side, 0.31);
 clearStage();
 assert.equal(stageCamera(0), undefined);
+
+// still pictures and kept-away props: the cursor carries the picture, a skip lands on the last one, hiding outlasts clearStage
+const stills = buildBundle([{ id: "s", twee: [":: FileData", "@kind global", "", ":: a [on]", "@on map_entered", "@scene", "@hide digger", "@image one", "@image two 1.5", "szia", "@image off 2", "@show digger", ""].join("\n") }]);
+assert.deepEqual(checkStory(stills.bundle).filter((p) => p.severity === "error"), []);
+const stillOpened = new StoryEngine(stills.bundle, { has: () => 0, party: () => false }).dispatch("map_entered", "x").find((e) => e.kind === "window");
+const stillBeats = stillOpened!.scene!.filter((b) => !(b.k === "hide" && !b.on));
+assert.deepEqual(stillBeats.map((b) => b.k), ["hide", "image", "image", "line", "image"]);
+const firstStill = runScene(stillBeats, 0, false);
+assert.equal(firstStill.image, "two");
+assert.equal(firstStill.imageMs, 1500);
+assert.equal(runScene(stillBeats, 4, false, undefined, "two").image, undefined);
+assert.equal(skipScene(stillBeats, 0, false).image, undefined);
+assert.equal(skipScene(stillBeats.slice(0, 3), 0, false).image, "two");
+stageMoves(firstStill.moves, 0);
+assert.ok(stageHidden().has("digger"));
+clearStage();
+assert.ok(stageHidden().has("digger"));
+stageMoves([{ k: "hide", target: "digger", on: false, ms: 0 }], 0);
+assert.equal(stageHidden().size, 0);
+assert.equal(mapEntryArg("tesztsztori-sir2", "?intro=3&map=tesztsztori-sir2"), "tesztsztori-sir2#3");
+assert.equal(mapEntryArg("tesztsztori-sir2", "?map=tesztsztori-sir2"), "tesztsztori-sir2");
+assert.equal(mapEntryArg("deck1", "?intro=3"), "deck1");
 
 console.log("storyScene tests passed");

@@ -89,6 +89,7 @@ import {
   undo,
 } from "./editor/mapStore";
 import { MapTitle } from "./components/MapTitle";
+import { StoryCaption } from "./components/StoryCaption";
 import { GatePrompt } from "./components/GatePrompt";
 import { LoadingImagePreloader } from "./components/LoadingImagePreloader";
 import { ReleaseNotes, useReleaseNotes } from "./components/ReleaseNotes";
@@ -451,7 +452,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the story's side of the effects: its @shop opens the shop window, its lines go to the log (and it loads now,
   // not in the middle of a render)
   useEffect(() => {
-    configureStoryUi({ log: (text) => pushLog(text) });
+    configureStoryUi({ log: (text, kind) => pushLog(text, kind) });
     storyEnabled();
   }, [pushLog]);
   useLayoutEffect(() => {
@@ -3017,6 +3018,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         />
       )}
       {!editMode && phase === "run" && !runEnd && <MapTitle key={map.id} map={map} />}
+      {!editMode && phase === "run" && !runEnd && <StoryCaption />}
       {inventoryShown && <InventoryPanel partyDock={partyDock} onClose={() => setInventoryOpen(false)} />}
       <LoadingImagePreloader ids={loadingImageIds} />
       {linkPrompt && !editMode && !runEnd && !activeInteraction && !inventoryShown && <GatePrompt prompt={linkPrompt} onGo={confirmLink} onStay={declineLink} />}

@@ -31,3 +31,10 @@ export function testStoryOn(): boolean {
 
 /** Whether a story file id belongs to the test story. */
 export const isTestStoryFile = (id: string): boolean => id.startsWith(TESZTSZTORI);
+
+/** The `map_entered` argument: with `?intro=3` in the URL a test-story map's id gets "#3", so a story can open another
+ * intro on the same map (`@on map_entered tesztsztori-sir2#3`) and the usual one stays quiet. */
+export function mapEntryArg(mapId: string, search: string): string {
+  const intro = new URLSearchParams(search).get("intro");
+  return intro && /^\w+$/.test(intro) && mapId.startsWith(TESZTSZTORI) ? `${mapId}#${intro}` : mapId;
+}

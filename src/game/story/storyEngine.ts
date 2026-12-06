@@ -52,7 +52,8 @@ export type Effect =
   | { kind: "storyEnded" }
   /** a crewmate's stat change; `durationMs` (play time) makes it temporary */
   | { kind: "stat"; who: string; stat: StoryStat; delta: number; durationMs?: number }
-  | { kind: "partyJoin" | "partyLeave"; who: string }
+  /** `quiet`: no message in the log */
+  | { kind: "partyJoin" | "partyLeave"; who: string; quiet?: true }
   /** a stat check: the host logs the short line (or just success/fail, see storySettings.ts) */
   | { kind: "roll"; who: string; stat: StoryStat; roll: number; modifier: number; target: number; success: boolean }
   /** an `[on]` passage with `@window`: open a dialogue window with its text and choices */
@@ -615,10 +616,14 @@ export class StoryEngine {
         return true;
       }
       case "stat": this.execStat(cmd, fileId, passage, eff); break;
-      case "party": this.execParty(cmd, fileId, passage, eff); break;
+      case "party": this.execParty(cmd, fileId, passage, eff, run); break;
       case "roll": return this.execRoll(cmd, fileId, passage, run);
       case "set": this.execSet(cmd, fileId, passage, eff); break;
       case "black": this.beat(run, { k: "black", on: cmd.on, ms: cmd.ms }); break;
+      case "move": this.beat(run, { k: "walk", cells: cmd.cells }); break;
+      case "clear": this.beat(run, { k: "clear" }); break;
+      case "image": this.beat(run, { k: "image", ...(cmd.src && { src: cmd.src }), ms: cmd.ms }); break;
+      case "hide": this.beat(run, { k: "hide", target: cmd.target, on: cmd.on, ms: 0 }); break;
       case "sfx": this.beat(run, { k: "sfx", id: cmd.id }); break;
       case "wait": this.beat(run, { k: "wait", ms: cmd.ms }); break;
       case "ambient": this.beat(run, { k: "ambient", ...(cmd.id && { id: cmd.id }) }); break;
@@ -683,18 +688,23 @@ export class StoryEngine {
     for (const who of targets) eff.push({ kind: "stat", who, stat, delta: cmd.delta, ...(cmd.durationMs !== undefined ? { durationMs: cmd.durationMs } : {}) });
   }
 
-  private execParty(cmd: Extract<StoryCommand, { kind: "party" }>, fileId: string, passage: string, eff: Effect[]) {
+  private execParty(cmd: Extract<StoryCommand, { kind: "party" }>, fileId: string, passage: string, eff: Effect[], run: Run) {
+    // (in a scene the message comes where the beat falls, not when the passage starts)
+    const quiet = cmd.quiet || run.scene ? { quiet: true as const } : {};
+    const notice = () => { if (run.scene && !cmd.quiet) this.beat(run, { k: "notice", action: cmd.action, who: cmd.who }); };
     const active = [...(this.host.activeCrew?.() ?? [])];
     const member = this.host.party(cmd.who);
     if (cmd.action === "join") {
       if (member) { eff.push(this.err(diagnostic("partyAlready")`@party join ${cmd.who}: already in the party`, fileId, passage, "warning")); return; }
       if (active.length >= MAX_PARTY) { eff.push(this.err(diagnostic("partyFull")`@party join ${cmd.who}: the party is full`, fileId, passage)); return; }
-      eff.push({ kind: "partyJoin", who: cmd.who });
+      eff.push({ kind: "partyJoin", who: cmd.who, ...quiet });
+      notice();
       return;
     }
     if (!member) { eff.push(this.err(diagnostic("partyNotMember")`@party leave ${cmd.who}: not in the party`, fileId, passage, "warning")); return; }
     if (active.length <= 1) { eff.push(this.err(diagnostic("partyLast")`@party leave ${cmd.who}: the party must not be empty`, fileId, passage)); return; }
-    eff.push({ kind: "partyLeave", who: cmd.who });
+    eff.push({ kind: "partyLeave", who: cmd.who, ...quiet });
+    notice();
   }
 
   /** The check branches like @goto. A bad stat or crew member is an effect (the checker reports the syntax). */

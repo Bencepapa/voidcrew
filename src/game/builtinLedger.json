@@ -176,8 +176,13 @@
     "storeOnly": false
   },
   "common:src/story/tesztsztori-nyito2.twee": {
-    "hash": "c1e3a8fcdc0d372237ddd23716e68b9105ce79da1e08625f7e544ed4252c497b",
-    "changedAt": "2026-12-05T23:17:07.088Z",
+    "hash": "1d46a3cb703bff4f57b5a2aafba3e28d4d6bca9e9741350d48f9856994fc61e1",
+    "changedAt": "2026-12-06T20:08:56.512Z",
+    "storeOnly": false
+  },
+  "common:src/story/tesztsztori-nyito3.twee": {
+    "hash": "d28afa22e4e779cce330e6d7ae1fbe90cfca1cabf1ceb4fa6f038bbbaf971e28",
+    "changedAt": "2026-12-06T21:29:20.562Z",
     "storeOnly": false
   },
   "common:src/story/tesztsztori-party-banter.twee": {

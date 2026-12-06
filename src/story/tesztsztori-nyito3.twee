@@ -1,0 +1,118 @@
+:: StoryData
+{ "format": "Harlowe", "format-version": "3.3.8", "start": "Kezdet" }
+
+
+:: Twine hang [startup twine-only]
+(set: $hangok to "http://localhost:3000/sounds/")
+(set: $sfx to (macro: str-type _id, [(output-data: "<audio autoplay src='" + $hangok + _id + ".mp3'></audio>")]))
+(set: $ambient to (macro: str-type _id, [(output-data: "<audio autoplay loop src='" + $hangok + _id + ".mp3'></audio>")]))
+
+
+:: Kezdet [twine-only]
+[[Koppints a kezdéshez->Sotet]]
+
+
+:: FileData
+@kind global
+@campose fekve h=-0.34 forward=-0.25 pitch=39 fov=70
+@campose ki h=0.15 forward=0.3 pitch=20
+@campose magus h=0.1 forward=1.0 pitch=6
+
+
+:: Sotet [on]
+@on map_entered tesztsztori-sir2#3
+@scene
+@party leave skeleton quiet
+@hide digger
+@hide clod1
+@hide clod2
+@hide clod3
+@hide clod4
+@camera fekve
+@black on
+@image nyito3-1
+($ambient: "grasshopper")
+(after: 2s)[BALZAALI: Ezt nem hiszem el!]
+(after: 4s)[($sfx: "shovel")]
+(after: 5s)[
+@clear
+]
+(after: 6s)[BALZAALI: Pont velem történik ilyen!]
+(after: 8s)[($sfx: "shovel")]
+(after: 8.5s)[
+@clear
+@black off 1.5
+]
+(after: 10s)[BALZAALI: Pont velem, a nagy Balzaalival!]
+(after: 12.5s)[
+@clear
+]
+(after: 13s)[(go-to: "Sir")]
+
+
+:: Sir
+@scene
+($ambient: "grasshopper")
+@image nyito3-2 1.0
+($sfx: "shovel")
+(after: 1s)[BALZAALI: Morten szakállára, elegem van ebből! Most már mássz ki onnan!]
+(after: 3s)[($sfx: "shovel")]
+(after: 4s)[($sfx: "shovel")]
+(after: 5s)[($sfx: "shovel")
+@image nyito3-3 1.5
+]
+(after: 5.5s)[
+@clear
+]
+(after: 7s)[BALZAALI: Engem fogsz szolgálni, mert nekem köszönheted a létezésed.]
+(after: 10.5s)[
+@clear
+]
+(after: 11s)[
+BALZAALI: Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.
+]
+(after: 14.5s)[
+@clear
+]
+(after: 15s)[SKELETON: Akkor is, ha Hugónak hívtak… míg éltem?]
+(after: 18s)[
+[[Igen, akkor is! Most már Simon vagy.->Simon]]
+[[Mit bánom én! Akkor legyél Hugo!->Hugo]]
+]
+
+
+:: Simon
+@scene
+(set: $nev to "Simon")(go-to: "Vege")
+
+
+:: Hugo
+@scene
+(set: $nev to "Hugo")(go-to: "Vege")
+
+
+:: Vege
+@scene
+@name skeleton $nev
+SKELETON: Legyen, óhajod szerint, Mester!
+(after: 3s)[BALZAALI: Úgy is lesz, $nev! És most ne a szád járjon, hanem a kezed!]
+(after: 8s)[
+@clear
+]
+(after: 9s)[
+@show digger
+@image off 2
+@camera ki 2
+]
+(after: 11s)[
+@camera magus 3
+@glow strength=5 rays=5 threshold=1 source=lantern time=1
+]
+(after: 14.5s)[
+@clear
+@hide digger
+@glow off 2
+@party join skeleton
+@move 1
+@camera game 1
+]

@@ -28,34 +28,54 @@ export type SceneBeat =
   | { k: "ambient"; id?: string }
   /** the screen blacked out or shown again, fading over `ms` */
   | { k: "black"; on: boolean; ms: number }
+  /** a still picture (`public/story/<src>.webp`) over the world, fading in over `ms`; no `src`: gone again */
+  | { k: "image"; src?: string; ms: number }
+  /** a prop kept out of sight (`on`) or shown again; unlike moves it outlasts the scene */
+  | { k: "hide"; target: string; on: boolean; ms: number }
+  /** the log says who joined or left the party, where the beat falls */
+  | { k: "notice"; action: "join" | "leave"; who: string }
+  /** the party steps `cells` cells forward, where the beat falls */
+  | { k: "walk"; cells: number }
+  /** the line on screen goes away (until the next line) */
+  | { k: "clear" }
   | { k: "sfx"; id: string }
   | { k: "wait"; ms: number };
 
-export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "blur" }>;
-const isMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur";
+export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "blur" | "hide" }>;
+const isMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur" || beat.k === "hide";
 
 export interface SceneCursor {
   /** the beat the player stopped at (a line or a wait); beats.length at the end */
   index: number;
   black: boolean;
   fadeMs: number;
+  /** the still picture that should be showing, and how long it takes to come */
+  image?: string;
+  imageMs: number;
   /** sounds passed on the way here, to be started now */
   sounds: string[];
   /** camera and prop moves passed on the way here */
   moves: SceneMove[];
+  /** cells the party should step forward, passed on the way here */
+  walk?: number;
+  /** party changes to announce */
+  notices?: { action: "join" | "leave"; who: string }[];
   /** the loop that should be sounding */
   ambient?: string;
 }
 
 /** Play from `from` up to the next beat that takes time: a line (waits for the player) or a wait. */
-export function runScene(beats: readonly SceneBeat[], from: number, black: boolean, ambient?: string): SceneCursor {
-  const cursor: SceneCursor = { index: from, black, fadeMs: 0, sounds: [], moves: [], ...(ambient && { ambient }) };
+export function runScene(beats: readonly SceneBeat[], from: number, black: boolean, ambient?: string, image?: string): SceneCursor {
+  const cursor: SceneCursor = { index: from, black, fadeMs: 0, imageMs: 0, sounds: [], moves: [], ...(ambient && { ambient }), ...(image && { image }) };
   for (; cursor.index < beats.length; cursor.index++) {
     const beat = beats[cursor.index];
     if ((beat.k === "line" && !beat.auto) || beat.k === "wait") break;
-    if (beat.k === "line") continue;
+    if (beat.k === "line" || beat.k === "clear") continue;
     if (beat.k === "ambient") { if (beat.id) cursor.ambient = beat.id; else delete cursor.ambient; }
+    else if (beat.k === "image") { if (beat.src) cursor.image = beat.src; else delete cursor.image; cursor.imageMs = beat.ms; }
     else if (isMove(beat)) cursor.moves.push(beat);
+    else if (beat.k === "notice") (cursor.notices ??= []).push({ action: beat.action, who: beat.who });
+    else if (beat.k === "walk") cursor.walk = (cursor.walk ?? 0) + beat.cells;
     else if (beat.k === "sfx") cursor.sounds.push(beat.id);
     else { cursor.black = beat.on; cursor.fadeMs = beat.ms; }
   }
@@ -63,11 +83,17 @@ export function runScene(beats: readonly SceneBeat[], from: number, black: boole
 }
 
 /** Skip to the end: only the screen's final state remains, no sounds, no waiting. */
-export function skipScene(beats: readonly SceneBeat[], from: number, black: boolean): SceneCursor {
+export function skipScene(beats: readonly SceneBeat[], from: number, black: boolean, image?: string, ambient?: string): SceneCursor {
   const moves: SceneCursor["moves"] = [];
+  let walk = 0;
+  const notices: NonNullable<SceneCursor["notices"]> = [];
   for (const beat of beats.slice(from)) {
     if (beat.k === "black") black = beat.on;
+    else if (beat.k === "image") image = beat.src;
+    else if (beat.k === "notice") notices.push({ action: beat.action, who: beat.who });
+    else if (beat.k === "walk") walk += beat.cells;
+    else if (beat.k === "ambient") ambient = beat.id;
     else if (isMove(beat)) moves.push({ ...beat, ms: 0 });
   }
-  return { index: beats.length, black, fadeMs: 0, sounds: [], moves };
+  return { index: beats.length, black, fadeMs: 0, imageMs: 0, sounds: [], moves, ...(image && { image }), ...(ambient && { ambient }), ...(walk && { walk }), ...(notices.length && { notices }) };
 }

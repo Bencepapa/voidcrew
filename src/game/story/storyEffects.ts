@@ -24,8 +24,8 @@ export interface StoryEffectTarget {
   questChanged(id: string, state: QuestState): void;
   emit(event: string, arg?: string): void;
   stat(who: string, stat: StoryStat, delta: number, durationMs?: number): void;
-  partyJoin(who: string): void;
-  partyLeave(who: string): void;
+  partyJoin(who: string, quiet?: boolean): void;
+  partyLeave(who: string, quiet?: boolean): void;
   roll(who: string, stat: StoryStat, roll: number, modifier: number, target: number, success: boolean): void;
   window(file: string, passage: string, text: string, choices: { label: string }[], ended: boolean, scene?: SceneBeat[]): void;
   error(effect: Extract<Effect, { kind: "error" }>): void;
@@ -49,8 +49,8 @@ export function applyStoryEffects(effects: readonly Effect[], target: StoryEffec
       case "chapterBlocked": target.chapterBlocked(e.chapter); break;
       case "emit": target.emit(e.event, e.arg); break;
       case "stat": target.stat(e.who, e.stat, e.delta, e.durationMs); break;
-      case "partyJoin": target.partyJoin(e.who); break;
-      case "partyLeave": target.partyLeave(e.who); break;
+      case "partyJoin": target.partyJoin(e.who, e.quiet); break;
+      case "partyLeave": target.partyLeave(e.who, e.quiet); break;
       case "roll": target.roll(e.who, e.stat, e.roll, e.modifier, e.target, e.success); break;
       case "window": target.window(e.file, e.passage, e.text, e.choices, e.ended, e.scene); break;
       case "error": target.error(e); break;

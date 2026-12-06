@@ -24,6 +24,7 @@ import type { ActorState } from "./actors";
 import { gameClock } from "./clock";
 import { AIM_TIME_RATE, applyHit, rollAmount } from "./combat";
 import { getMeta, getParty, saveParty, setCredits, setStoryFlag } from "./meta";
+import { mapEntryArg } from "../story/tesztsztori-switch";
 import { storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
 import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
@@ -301,6 +302,20 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       },
       join: joinMember,
       leave: leaveMember,
+      walk: (cells) => {
+        let at = posRef.current;
+        let y = elevationRef.current;
+        let moved = 0;
+        for (; moved < cells; moved++) {
+          const next = stepForward(at, dirRef.current);
+          const way = passage(mapRef.current, at, y, next, dirRef.current);
+          if (way.kind === "blocked" || doorCrossed(mapRef.current, at, next)) break;
+          at = next;
+          y = way.y;
+        }
+        if (moved) { setPos(at); setElevation(y); }
+        return moved;
+      },
     });
     return () => setStoryGameBridge(null);
   }, [joinMember, leaveMember]);
@@ -404,6 +419,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // player - while they stand in the doorway it checks again shortly.
   const posRef = useRef(pos);
   posRef.current = pos;
+  const dirRef = useRef(dir);
+  dirRef.current = dir;
   const elevationRef = useRef(elevation);
   elevationRef.current = elevation;
   const openDoorsRef = useRef(openDoors);
@@ -1335,7 +1352,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       storyMapRef.current = map.id;
       storyZoneRef.current = null;
       fireEvent({ on: "start" });
-      storyEvent("map_entered", map.id);
+      storyEvent("map_entered", mapEntryArg(map.id, typeof location !== "undefined" ? location.search : ""));
     }
     const zone = storyZoneAt(map.acoustics, pos.x, pos.y);
     const zoneKey = zone ? `${map.id}:${zone}` : null;
