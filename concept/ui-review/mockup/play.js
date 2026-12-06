@@ -34,18 +34,28 @@ const spellItem = (name) => { const s = spellByName(name); return item(s.icon, s
 
 const bag = Array(24).fill(null);
 let floor = [];
+const KITS = {
+  Balzaali: () => ({ hands: [spellItem("Mágikus lövedék"), make("grimoire")], quick: [make("hpot"), make("mpot")], gear: { Nyak: make("amulet") } }),
+  Bolondos: () => ({ hands: [make("sword"), make("shield")], quick: [make("hpot"), null], gear: { Fej: make("helm"), Test: make("mail") } }),
+  Simon: () => ({ hands: [make("halberd"), null], quick: [make("hpot"), make("shroom")], gear: { Test: make("mail") } }),
+  Ilona: () => ({ hands: [make("bow"), null], quick: [null, null], gear: {} }),
+};
+const START = { Balzaali: [92, 110], Bolondos: [84, 20], Simon: [40, 30], Ilona: [98, 40] };
+let recruits = []; // who can be recruited next, in order
+const recruitHint = () => CREW.length >= 4 ? "nincs hely" : recruits[0] || "nincs jelölt";
+function equip(c) { // default equipment and starting values
+  Object.assign(c, KITS[c.name]());
+  [c.hp[0], c.mana[0]] = START[c.name];
+  c.status = [];
+}
 function reset() {
   bag.fill(null);
   [make("sword"), make("bow"), make("shield"), make("hpot", 4), make("mpot", 2), make("dagger"), make("scroll"), make("berry", 7), make("skull"), make("ring")].forEach((v, i) => { bag[i] = v; });
-  const kit = [
-    { hands: [spellItem("Mágikus lövedék"), make("grimoire")], quick: [make("hpot"), make("mpot")], gear: { Nyak: make("amulet") } },
-    { hands: [make("sword"), make("shield")], quick: [make("hpot"), null], gear: { Fej: make("helm"), Test: make("mail") } },
-    { hands: [make("halberd"), null], quick: [make("hpot"), make("shroom")], gear: { Test: make("mail") } },
-    { hands: [make("bow"), null], quick: [null, null], gear: {} },
-  ];
-  const START = [[92, 110], [84, 20], [40, 30], [98, 40]];
-  CREW.forEach((c, i) => { Object.assign(c, kit[i]); c.hp[0] = START[i][0]; c.mana[0] = START[i][1]; c.status = []; });
+  CREW.length = 0;
+  ["Balzaali", "Bolondos", "Simon"].forEach((name, pos) => { const c = ROSTER.find((r) => r.name === name); c.pos = pos; equip(c); CREW.push(c); });
+  recruits = ["Ilona"];
   CREW[2].status = [["☠", "Mérgezés", Date.now() + 12000, 2]];
+  state.char = null; state.hit = {}; state.kickAsk = null;
   floor = [{ it: make("mpot"), u: 590, v: 622 }, { it: make("boots"), u: 665, v: 590 }, { it: make("halberd"), u: 870, v: 610 }];
   Object.assign(ogre, { hp: ogre.max, status: [] });
 }
@@ -280,15 +290,11 @@ function useSlot(path) {
 }
 
 const OGRE_EFFECTS = [["☠", "POISONED", "Mérgezés", 2], ["💫", "STUNNED", "Kábulat", 0], ["🩸", "BLEEDING", "Vérzés", 1]];
-function ogreAttack() {
-  const alive = CREW.map((c, i) => i).filter((i) => CREW[i].hp[0]);
-  if (!alive.length || !ogre.hp) return;
-  if (ogre.status.some((s) => s[0] === "STUNNED")) return float(ogrePoint(), "STUNNED", "#ffd24a");
-  const i = alive[Math.floor(Math.random() * alive.length)], c = CREW[i], p = crewPoint(i);
-  spawn("lunge", ...ogrePoint(), "", 400);
+function ogreHit(i, range) {
+  const c = CREW[i], p = crewPoint(i);
   if (Math.random() < .2) { float(p, "MISSED", "#cfcfcf"); return say(`Az ogre elvétette: ${c.name}.`); }
   const defence = Object.values(c.gear).reduce((n, g) => n + (g?.def || 0), 0) + (c.status.some((s) => s[1] === "Páncélvarázs") ? 3 : 0);
-  const damage = Math.max(1, roll([6, 28]) - defence);
+  const damage = Math.max(1, roll(range) - defence);
   c.hp[0] = Math.max(0, c.hp[0] - damage);
   state.hit[i] = Date.now();
   float(p, `−${damage} HP`, "#ff4a3a");
@@ -300,6 +306,19 @@ function ogreAttack() {
   }
   if (!c.hp[0]) { c.status = []; say(`${c.name} elesett!`); float([p[0], p[1] + 46], "DOWN", "#bbb", 300); }
   setTimeout(render, 650);
+}
+// melee reaches only the front row (the back row once the front is down); the ground slam hits everyone
+function ogreAttack() {
+  const alive = CREW.map((c, i) => i).filter((i) => CREW[i].hp[0]);
+  if (!alive.length || !ogre.hp) return;
+  if (ogre.status.some((s) => s[0] === "STUNNED")) return float(ogrePoint(), "STUNNED", "#ffd24a");
+  spawn("lunge", ...ogrePoint(), "", 400);
+  if (Math.random() < .25) {
+    say("Az ogre a földbe csap: mindenkit eltalál!");
+    return alive.forEach((i) => ogreHit(i, [4, 16]));
+  }
+  const front = alive.filter((i) => CREW[i].pos < 2), pool = front.length ? front : alive;
+  ogreHit(pool[Math.floor(Math.random() * pool.length)], [6, 28]);
 }
 const heroClass = (i) => `${CREW[i].hp[0] ? "" : " dead"}${Date.now() - state.hit[i] < 600 ? " hit" : ""}`;
 
@@ -400,6 +419,10 @@ document.addEventListener("click", (e) => {
   if (swallowClick) { swallowClick = false; e.stopImmediatePropagation(); return; }
   if (e.target.closest("[data-restart]")) { reset(); state.cd = {}; return done(); }
   if (state.overlay || e.target.closest(".sheet")) return;
+  if (e.target.closest("[data-kick]")) {
+    if (CREW.length > 1) { if (state.kickAsk === state.char) kick(state.char); else state.kickAsk = state.char; }
+    return done();
+  }
   if (e.target.closest("[data-ogre]")) { e.stopImmediatePropagation(); ogreAttack(); return; }
   const spell = e.target.closest("[data-spell]");
   if (spell) { chooseSpell(spell.dataset.spell); return done(); }
@@ -497,8 +520,98 @@ function rest() {
   render();
   CREW.forEach((c, i) => float(crewPoint(i), "RESTED", "#6dff8a", i * 90));
 }
-const ACTIONS = { open: travel, search: () => { say("Átkutattad a környéket: nem találtatok semmit."); render(); }, take: pickUpAll, rest, jump };
+function recruit() {
+  if (CREW.length >= 4) return say("Nincs hely a csapatban."), render();
+  const name = recruits.shift();
+  if (!name) return say("Nincs senki, akit felvehetnél."), render();
+  const c = ROSTER.find((r) => r.name === name), pos = [0, 1, 2, 3].find((p) => !CREW.some((m) => m.pos === p));
+  c.pos = pos; equip(c); CREW.push(c);
+  say(`${c.name} csatlakozott a csapathoz.`);
+  render();
+  float(crewPoint(CREW.length - 1), "JOINED", "#6dff8a");
+}
+function kick(i) {
+  const c = CREW[i];
+  [...c.hands, ...c.quick, ...Object.values(c.gear)].filter((v) => v && v.type !== "spell").forEach((it) => {
+    const free = freeBag();
+    if (free >= 0) bag[free] = it; else floor.push({ it, ...scatter() });
+  });
+  CREW.splice(i, 1);
+  recruits.push(c.name);
+  for (const k of Object.keys(state.cd)) if (/^(hand|quick):/.test(k)) delete state.cd[k];
+  state.char = null; state.hit = {}; state.kickAsk = null;
+  say(`${c.name} elhagyta a csapatot, a felszerelése a hátizsákba került.`);
+}
+const ACTIONS = { open: travel, recruit, take: pickUpAll, rest, jump };
 document.addEventListener("click", (e) => {
   const action = e.target.closest("[data-action]")?.dataset.action;
   if (action && !busy) ACTIONS[action]();
+});
+
+/* ---------- dragging party members and workshop ingredients ---------- */
+const startGhost = (icon, size) => { spawn("ghost", 0, 0, `<img src="${A(icon)}" alt="">`, 600000); const g = fx.lastElementChild; if (size) Object.assign(g.style, { width: `${size}px`, height: `${size}px` }); return g; };
+const inside = (r, [x, y]) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+function dragger(pick, finish) { // pick(e) -> {icon, node, size} or null; finish(e, started)
+  let d = null;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.button || drag) return;
+    const got = pick(e);
+    if (!got) return;
+    e.preventDefault();
+    d = { ...got, x: e.clientX, y: e.clientY, on: false };
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!d) return;
+    if (!d.on) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      d.on = true; state.sheet = null; hideTip();
+      d.node.style.opacity = .35;
+      d.ghost = startGhost(d.icon, d.size);
+    }
+    const [x, y] = stagePoint(e);
+    Object.assign(d.ghost.style, { left: `${x}px`, top: `${y}px` });
+    hideTip();
+  });
+  const end = (e, cancelled) => {
+    if (!d) return;
+    const done = d; d = null;
+    if (!done.on) return;
+    swallowClick = true;
+    done.ghost.remove();
+    if (!cancelled) finish(e, done);
+    render();
+  };
+  document.addEventListener("pointerup", (e) => end(e, false));
+  document.addEventListener("pointercancel", (e) => end(e, true));
+}
+// party members: drop on another place to move there, or on a member to swap
+dragger((e) => {
+  const node = e.target.closest("#stage img[data-member]");
+  return node && { i: Number(node.dataset.char), icon: CREW[node.dataset.char].face, node, size: 100 };
+}, (e, d) => {
+  const cell = cells.find((c) => inside(c, stagePoint(e))), me = CREW[d.i];
+  if (!cell || cell.pos === me.pos) return;
+  const other = CREW.find((c) => c.pos === cell.pos), old = me.pos;
+  me.pos = cell.pos;
+  if (other) { other.pos = old; say(`${me.name} és ${other.name} helyet cserélt.`); }
+  else say(`${me.name} átállt: ${rowName(cell.pos).toLowerCase()}.`);
+});
+// workshop: pouch -> pouch (move, swap, merge), pouch -> mortar, mortar -> pouch
+dragger((e) => {
+  const node = e.target.closest("#stage [data-pslot], #stage [data-mslot]");
+  if (!node) return null;
+  if (node.dataset.pslot !== undefined) { const i = Number(node.dataset.pslot); return pouch[i] && { from: "p", i, icon: pouch[i][0], node, size: 70 }; }
+  const [k, i] = node.dataset.mslot.split(":").map(Number), l = LOADS[k][i];
+  return l && { from: "m", k, i, icon: byName(l[0], l[1])[0], node, size: 70 };
+}, (e, d) => {
+  const slot = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-pslot]"), zone = dropRects.find((r) => inside(r, stagePoint(e)));
+  if (d.from === "p") {
+    if (slot) movePouch(d.i, Number(slot.dataset.pslot));
+    else if (zone) {
+      const entry = pouch[d.i];
+      if (state.variant === "a" && zone.key !== entry[3]) say(`${entry[1]}: ez a másik mozsárba való.`);
+      else toMortar(d.i, true);
+    }
+  } else if (slot) fromMortarTo(d.k, d.i, Number(slot.dataset.pslot));
+  state.pick = null;
 });

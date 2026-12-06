@@ -193,6 +193,7 @@ img { -webkit-user-drag: none; display: block; }
 .ghost img { width: 100%; height: 100%; object-fit: contain; }
 
 .btn.context { font-size: 19px; padding: 2px; }
+.btn.context:hover { border-image-source: url(assets/s3-12.webp); color: #000; filter: none; }
 #fx > .curtain { left: 0; top: 0; right: 0; bottom: 0; transform: none; z-index: 100; pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Georgia, serif; }
 .curtain.black { background: #000; animation: fadein .4s ease-in both; }
 .curtain.loading { background: #0b0704; transition: opacity .5s; animation: fadein .35s both; }

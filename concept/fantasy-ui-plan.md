@@ -287,6 +287,16 @@ változatokat; a hátizsák tárgyain jól összevethetők.
 - Nyitott: a végleges keretgrafika (arany / ezüst / vörös / zöld kézzel rajzolt
   keret) a grafikus dolga; a CSS-tónus csak próba.
 
+## 4f. Csapat: sorrend, felvétel, kirúgás
+
+- **Hely**: 4 hely (2×2). Felső sor = első sor (0, 1), alsó = hátsó sor (2, 3). Induláskor 3 tag (Balzaali, Bolondos, Simon), a negyedik hely üres.
+- **Rendezés**: a csapattag portréját megfogva (8 px elmozdulás után indul a húzás) másik helyre húzni. Üres helyre: odaáll. Másik tagra: helyet cserélnek. Működik a nyitott kártyákon és a csukott panel kis portréin is.
+- **Ogre**: közelharci támadása csak az első sort éri. Ha az első sor elesett, a hátsó is célpont. Területi támadása (földbe csap, ~25%) mindenkit egyszerre ér.
+- **Felvesz** gomb (a régi Átkutat helyén): a sor elején álló jelöltet felveszi az alapfelszerelésével az első szabad helyre. Induláskor Ilona vár. Ha nincs hely vagy jelölt, naplóüzenet. A tárgyfelvétel gombja ezért **Összeszed** lett.
+- **Kirúgás**: a karakterlap alján, kétlépéses ("Kirúgás" → "Biztosan?"). Az utolsó tag nem küldhető el. A felszerelése a hátizsákba kerül (ha nincs hely, a földre), a tag a jelöltek sorának végére áll, és újra felvehető (új alapfelszereléssel).
+- **Műhely húzás**: tarisznya → tarisznya (áthelyez, cserél, azonos összetevőt összevon), tarisznya → mozsár (a teljes köteg; A változatban csak a saját ritkaságú mozsárba, különben üzenet), mozsár → tarisznya. A gombok és a kattintás megmaradnak (érintőképernyőre).
+- **Környezeti gombok**: egyformán barna alapúak, csak az egér fölött lesz sárga a háttér és fekete a szöveg.
+
 ## 4e. Iránygombok nélkül
 
 Az iránygombok opcionálisak, a designer szerint lehet, hogy elmaradnak.

@@ -114,11 +114,14 @@ const CREW = [
   { name: "Simon", role: "Élőholt őr · 3. szint", face: "portrait-simon", icon: "s7-01", hp: [40, 134], mana: [30, 30], hands: ["s7-01"], held: ["Alabárd"], quick: ["s10-13", "s10-08"], status: [["☠", "Mérgezés: −2 HP / 5 mp"], ["🔥", "Ég: 6 mp"]], stats: [17, 7, 6, 9], gear: { Test: "s7-06" }, bio: "Hallgatag alabárdos. A csuklya alól zöld fény pislog." },
   { name: "Ilona", role: "Íjász · 4. szint", face: "portrait-elara", icon: "s7-03", hp: [98, 98], mana: [40, 40], hands: ["s7-03", "s7-07"], held: ["Rövid íj", "Tőr"], quick: [], status: [], stats: [11, 18, 10, 4], gear: {}, bio: "Erdei nyomkereső, aki jobban bízik az íjában, mint a mágusban." },
 ];
+const ROSTER = [...CREW]; // everyone who can ever join; CREW (mutated in play.js) is the active party, c.pos 0-3: 0,1 front row, 2,3 back row
+let cells = [], dropRects = []; // hit areas recorded while rendering (party cells, mortars)
+const rowName = (pos) => pos < 2 ? "Első sor" : "Hátsó sor";
 const LOG = [
-  "Balzaali felébredt a rituálé után.", "A csapat elindult a kazamata felé.", "Ilona csapdát vett észre a folyosón.", "Találtál: 6 mocsárszirom.",
+  "Balzaali felébredt a rituálé után.", "A csapat elindult a kazamata felé.", "Simon csapdát vett észre a folyosón.", "Találtál: 6 mocsárszirom.",
   "Bolondos betörte a rozsdás rácsot.", "Találtál: 1 gyógyital.", "A fáklya sercegve kialudt.", "Simon valami mozgást hallott észak felől.",
   "Beléptél a kazamatába – 1. szint.", "Előtted egy ogre bukkant fel!", "Balzaali Mágikus lövedéket lőtt: 8 sebzés.", "Simon megmérgeződött.",
-  "Bolondos kardja még nem töltődött vissza.", "Találtál: 2 goblinfül.", "Az ajtó zárva van.", "Ilona nyila célba ért: 11 sebzés.",
+  "Bolondos kardja még nem töltődött vissza.", "Találtál: 2 goblinfül.", "Az ajtó zárva van.", "Bolondos kardja célba ért: 11 sebzés.",
 ].map((l) => `&gt; ${l}`);
 const JOURNAL = [
   ["Tudás", [["Hogyan működnek a varázslatok?", "A varázslathoz mana kell, és legtöbbször komponens. Az energiamágiának a mana is elég. Használat után a varázslat visszatöltődik."], ["Komponensek készítése", "3 egység alapanyagból közönséges, 5-ből nem gyakori, 10-ből ritka komponens készül. Műhely kell hozzá."]]],
@@ -246,6 +249,7 @@ const missing = (have, need) => have >= need ? "elkészíthető" : `még ${need 
 const COLS = [0, 1, 2].map((i) => 12 + i * 122);
 const finished = (type, x) => el("label", x - 2, 74, 120, 24, ["Közönséges", "Nem gyakori", "Ritka"][type - 1]) +
   el("slot", x + 14, 100, 90, 90) + tile(POUCH[type], x + 21, 107, 76, tip(`${RARITY[type][0].toUpperCase() + RARITY[type].slice(1)} komponens`, [`${NEED[type]} egység alapanyagból`, `Kész: ${COMPONENTS[type]}`]), "", `<span class="count">${COMPONENTS[type]}</span>`);
+const zone = (x, y, w, h, key) => { dropRects.push({ x, y, w, h, key }); return ""; };
 const loadSlots = (load, x, y, size, step, perRow, count, dim, key) => {
   let out = "";
   for (let i = 0; i < count; i++) {
@@ -340,18 +344,31 @@ function workshopAct(act) {
     state.gold -= PRICE; say(`Vettél: 1 ${name} (−${PRICE} arany).`);
   }
 }
+// rearrange: same ingredient merges (up to the stack limit), anything else swaps or moves
+function movePouch(i, j) {
+  if (i === j || !pouch[i]) return;
+  const a = pouch[i], b = pouch[j];
+  if (b && b[1] === a[1]) { const n = Math.min(b[5] - b[2], a[2]); b[2] += n; a[2] -= n; if (!a[2]) pouch[i] = null; }
+  else [pouch[i], pouch[j]] = [b, a];
+}
+function fromMortarTo(key, i, to) {
+  const [name, n] = LOADS[key][i];
+  if (pouch[to]) return fromMortar(key, i);
+  pouch[to] = byName(name, n);
+  LOADS[key].splice(i, 1);
+}
 function pickSlot(i) {
   state.shopPick = null;
   if (state.pick === null) { if (pouch[i]) state.pick = i; }
   else if (state.pick === i) state.pick = null;
-  else { [pouch[i], pouch[state.pick]] = [pouch[state.pick], pouch[i]]; state.pick = null; } // rearrange: swap or move
+  else { movePouch(state.pick, i); state.pick = null; }
 }
 // variant a: three mortars, each with its own slots; only the mortars you have work
 function threeMortars(tier) {
   let out = "";
   for (let type = 1; type <= 3; type++) {
     const x = COLS[type - 1], locked = type > tier, load = LOADS[type], have = totalUnits(load);
-    out += finished(type, x);
+    out += finished(type, x) + zone(x - 2, 244, 120, 170, type);
     const ok = !locked && have >= NEED[type];
     out += btn(`small ${ok ? "on" : "off"}`, x + 2, 194, 114, 46, locked ? "Zárolva" : "Készít", ok ? `data-craft="${type}"` : "");
     out += loadSlots(locked ? [] : load, x + 1, 246, 56, 58, 2, 4, locked, type);
@@ -367,7 +384,7 @@ function oneMortar(tier) {
     const x = COLS[type - 1], locked = type > tier, ok = !locked && have >= NEED[type];
     out += finished(type, x) + btn(`small ${ok ? "on" : "off"}`, x + 2, 194, 114, 46, locked ? "Zárolva" : "Készít", ok ? `data-craft="${type}"` : "");
   }
-  out += el("label", 12, 250, 360, 24, `${MORTARS[tier]}`) + loadSlots(LOADS[0], 14, 276, 58, 60, 6, 6, false, 0);
+  out += zone(8, 246, 372, 166, 0) + el("label", 12, 250, 360, 24, `${MORTARS[tier]}`) + loadSlots(LOADS[0], 14, 276, 58, 60, 6, 6, false, 0);
   out += el("track", 14, 346, W, 30, `<div class="abs fill" style="width:${Math.min(have, NEED[3]) / NEED[3] * 100}%"></div>` +
     [3, 5, 10].map((n, i) => `<div class="abs tickmark ${i + 1 > tier ? "locked" : ""}" style="left:${W * n / NEED[3] - (n === 10 ? 4 : 2)}px"></div>`).join("") + `<div class="abs trackText">${have} egység</div>`);
   [3, 5, 10].forEach((n, i) => { out += el(`label tickLabel ${i + 1 > tier ? "dim" : ""}`, Math.min(at(n) - 30, 330), 380, 60, 24, `${ROMAN[i]} · ${n}`); });
@@ -375,6 +392,7 @@ function oneMortar(tier) {
 }
 function workshop() {
   const tier = state.mortar || 3, shop = state.mortar === 0;
+  dropRects = [];
   let out = el("panel", 2, 64, 396, 874);
   out += state.variant === "a" ? threeMortars(shop ? 3 : tier) : oneMortar(tier);
   out += workshopFoot(state.variant === "a" ? 418 : 414, shop);
@@ -393,17 +411,26 @@ function leftColumn() {
 
 /* ---------- characters ---------- */
 const bars = (c) => [["HP", c.hp, "#c8261f"], ["MANA", c.mana, "#2f55e0"]];
-const shortSheet = (c) => tip(c.name, [c.role, `HP ${c.hp[0]}/${c.hp[1]} · Mana ${c.mana[0]}/${c.mana[1]}`, `Erő ${c.stats[0]} · Ügy. ${c.stats[1]} · Ész ${c.stats[2]} · Véd. ${c.stats[3]}`, ...c.status.map((s) => `${s[0]} ${s[1]}`), "<small>Kattintás: karakterlap</small>"]);
+const shortSheet = (c) => tip(c.name, [c.role, `${rowName(c.pos)} · HP ${c.hp[0]}/${c.hp[1]} · Mana ${c.mana[0]}/${c.mana[1]}`, `Erő ${c.stats[0]} · Ügy. ${c.stats[1]} · Ész ${c.stats[2]} · Véd. ${c.stats[3]}`, ...c.status.map((s) => `${s[0]} ${s[1]}`), "<small>Kattintás: karakterlap · húzd másik helyre</small>"]);
 const statusIcons = (c, x, y) => c.status.map(([sign, text], k) => `<div class="status" style="left:${x + k * 34}px;top:${y}px" ${tip("Állapot", [text])}>${sign}</div>`).join("");
-const portrait = (c, i, x, y, w, h) => `<img class="abs portrait clickable${heroClass(i)}" src="${A(c.face)}" alt="${c.name}" style="${at(x, y, w, h)}" data-char="${i}" ${shortSheet(c)}>`;
+const portrait = (c, i, x, y, w, h) => `<img class="abs portrait clickable${heroClass(i)}" src="${A(c.face)}" alt="${c.name}" style="${at(x, y, w, h)}" data-char="${i}" data-member ${shortSheet(c)}>`;
 function cards(x0) {
   const m = state.mobile;
-  return CREW.map((c, i) => {
-    const x = x0 + (i % 2) * 300, y = Math.floor(i / 2) * 350;
+  cells = [];
+  const spot = (pos) => ({ x: x0 + (pos % 2) * 300, y: Math.floor(pos / 2) * 350 });
+  let out = [0, 1, 2, 3].filter((p) => !CREW.some((c) => c.pos === p)).map((p) => {
+    const { x, y } = spot(p);
+    cells.push({ x, y, w: 296, h: 346, pos: p });
+    return el("panel", x + 2, y + 2, 296, 346) + el("label", x + 2, y + 140, 296, 70, `Üres hely<br><small>${rowName(p).toLowerCase()}</small>`);
+  }).join("");
+  return out + CREW.map((c, i) => {
+    const { x, y } = spot(c.pos);
+    cells.push({ x, y, w: 296, h: 346, pos: c.pos });
     const pw = m ? 108 : 128, tx = x + 18 + pw + 8, tw = 296 - pw - 38;
     let out = el("panel", x + 2, y + 2, 296, 346) + portrait(c, i, x + 18, y + 20, pw, 164) + statusIcons(c, x + 22, y + 150);
     if (!m) out += img(c.icon, tx - 2, y + 20, 38, 38);
     out += el("name", m ? tx : tx + 40, y + (m ? 20 : 28), m ? tw : tw - 40, 34, c.name);
+    if (!m) out += el("tiny", tx, y + 62, tw, 20, rowName(c.pos));
     bars(c).forEach(([label, [v, max], color], k) => {
       out += el("bar", tx, y + (m ? 62 : 84) + k * (m ? 62 : 46), tw, m ? 56 : 36, `${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b>`);
     });
@@ -420,7 +447,7 @@ function characterSheet(x) {
   CREW.forEach((m, i) => { out += `<img class="abs portrait clickable ${i === state.char ? "chosen" : ""}${heroClass(i)}" src="${A(m.face)}" alt="${m.name}" data-char="${i}" style="${at(x + 24 + i * 84, 22, 74, 84)}">`; });
   out += btn("", x + 494, 28, 80, 72, "✕", `data-char="close" title="Bezárás"`);
   out += `<img class="abs portrait${heroClass(state.char)}" src="${A(c.face)}" alt="" data-char="${state.char}" style="${at(x + 24, 120, 220, 270)}">` + statusIcons(c, x + 30, 352);
-  out += el("title", x + 262, 122, 310, 44, c.name) + el("label left", x + 262, 168, 310, 26, c.role);
+  out += el("title", x + 262, 122, 310, 44, c.name) + el("label left", x + 262, 168, 310, 26, `${c.role} · ${rowName(c.pos).toLowerCase()}`);
   bars(c).forEach(([label, [v, max], color], k) => { out += el("bar", x + 262, 204 + k * 52, 306, 46, `${label} ${v}/${max}<b><i style="width:${(v / max) * 100}%;background:${color}"></i></b>`); });
   out += el("stats", x + 262, 310, 310, 84, ["Erő", "Ügyesség", "Értelem", "Védelem"].map((s, i) => `<span>${s} <b>${c.stats[i]}</b></span>`).join(""));
   out += el("label", x + 20, 404, 560, 26, "Felszerelés");
@@ -433,13 +460,18 @@ function characterSheet(x) {
   out += el("label", x + 20, 652, 560, 26, "Hatások");
   out += el("text", x + 34, 684, 530, 100, c.status.length ? c.status.map((s) => `${s[0]} ${s[1]}`).join("<br>") : "Nincs aktív hatás.");
   out += el("label", x + 20, 794, 560, 26, "Leírás") + el("text", x + 34, 826, 530, 220, `<i>${c.bio}</i>`);
+  const ask = state.kickAsk === state.char;
+  out += btn(`small${CREW.length < 2 ? " off" : ""}`, x + 400, 990, 170, 62, ask ? "Biztosan?" : "Kirúgás", "data-kick");
   return out;
 }
 
 // right panel closed: small floating portraits with thin bars
 function miniCrew(W, column = false) {
+  cells = [];
+  const spot = (pos) => ({ x: column ? W - 164 : W - 276 + (pos % 2) * 136, y: column ? 6 + pos * 186 : 10 + Math.floor(pos / 2) * 184 });
+  [0, 1, 2, 3].forEach((p) => cells.push({ ...spot(p), w: 128, h: 165, pos: p }));
   return CREW.map((c, i) => {
-    const x = column ? W - 164 : W - 276 + (i % 2) * 136, y = column ? 6 + i * 186 : 10 + Math.floor(i / 2) * 184;
+    const { x, y } = spot(c.pos);
     return portrait(c, i, x, y, 128, 150) + statusIcons(c, x + 4, y + 114) +
       bars(c).map(([, [v, max], color], k) => el("strip", x, y + 153 + k * 11, 128, 9, `<i style="width:${(v / max) * 100}%;background:${color}"></i>`)).join("");
   }).join("");
@@ -452,9 +484,9 @@ const arrowGrid = (x, y, w, h, cls = "") => ARROWS.map((icon, i) =>
 const arrowPad = (x) => img("s4-03", x + 2, 704, 54, 370) + img("s4-03", x + 544, 704, 54, 370) + arrowGrid(x + 59, 736, 158, 154);
 const placeName = () => (state.place === "forest" ? "Erdő – északi rész" : "Kazamata – 1. szint");
 function contextBar(x, w) {
-  const list = [["Kinyit", "ajtó előtted", "open", true], ["Átkutat", "környék", "search"], ["Felvesz", `${floor.length} tárgy`, "take"], ["Pihenés", "HP, mana", "rest"], ["Leugrik", "a hídról", "jump"]];
+  const list = [["Kinyit", "ajtó előtted", "open"], ["Felvesz", recruitHint(), "recruit"], ["Összeszed", `${floor.length} tárgy`, "take"], ["Pihenés", "HP, mana", "rest"], ["Leugrik", "a hídról", "jump"]];
   const bw = Math.min(200, (w - 24) / list.length), start = x + (w - bw * list.length) / 2;
-  return list.map(([name, hint, action, on], i) => btn(on ? "context on" : "context", start + i * bw + 3, 890, bw - 6, 150, `<span>${name}<br><small>${hint}</small></span>`, `data-action="${action}"`)).join("");
+  return list.map(([name, hint, action], i) => btn("context", start + i * bw + 3, 890, bw - 6, 150, `<span>${name}<br><small>${hint}</small></span>`, `data-action="${action}"`)).join("");
 }
 
 /* ---------- overlays ---------- */
@@ -643,6 +675,7 @@ function closeExtra() {
   else if (state.left && state.right) { state[state.side === "right" ? "left" : "right"] = false; if (!state.right) state.char = null; }
 }
 function pickChar(c) {
+  state.kickAsk = null;
   if (c === "close") { state.char = null; return; }
   if (state.target) return aimAt(Number(c));
   const wasClosed = state.layout !== "full" && !state.right;
