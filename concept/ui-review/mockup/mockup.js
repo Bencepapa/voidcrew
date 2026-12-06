@@ -183,7 +183,7 @@ const tile = (icon, x, y, s, attrs, cls = "", extra = "") =>
   `<div class="tile ${cls}" style="${at(x, y, s, s)}" ${attrs}><img class="art" src="${A(icon)}" alt="">${extra}</div>`;
 const stripes = (n) => `<span class="stripes">${"<i></i>".repeat(n)}</span>`;
 const heading = (text) => el("ink heading", 70, 408, 290, 40, text);
-const book = () => el("book", 2, 364, 398, 574);
+const book = (kind = "journal") => el(`book ${kind}`, 2, 364, 398, 574);
 
 // the tag hanging off a spell: component pouch (1-3 stripes) and any extra ingredient
 function badges(s) {
@@ -200,7 +200,7 @@ function spellTile(s, x, y, size, level) {
     s.cls === "missing" ? "missing" : "", badges(s) + cooldown(s.name)).replace('class="tile', `data-spell="${s.name}" data-slot="book:${s.name}" class="tile`);
 }
 function spellPage() {
-  let out = book() + heading(`${ROMAN[state.level]}. szintű varázslatok`);
+  let out = book("grimoire") + heading(`${ROMAN[state.level]}. szintű varázslatok`);
   SPELLS[state.level].forEach((s, i) => { out += spellTile(s, 78 + (i % 3) * 95, 462 + Math.floor(i / 3) * 122, 84, state.level); });
   if (!SPELLS[state.level].length) out += el("ink note", 90, 560, 250, 200, `<i>Nem emlékszem egy ${ROMAN[state.level]}. szintű varázslatra sem</i>`);
   // the pages' foot: how many components of the type these levels use are in the pouch (I-II common, III-IV uncommon, V-VI rare)
@@ -209,15 +209,17 @@ function spellPage() {
     out += img(POUCH[type], 78, 770, 44, 44) + el("ink foot", 126, 772, 230, 40, `${RARITY[type][0].toUpperCase() + RARITY[type].slice(1)} komponens: <b>${COMPONENTS[type]}</b>`);
   return out + marks(ROMAN, state.level, "level");
 }
+// the backpack is a plain inventory panel (no book); the map stays above it
 function bagPage() {
   const cats = ["Mind", "Fegyver", "Páncél", "Fogyó", "Küldetés", "Tarisznya"];
   const inPouch = state.category === 5;
-  let out = book() + heading(inPouch ? `Tarisznya ${pouchCount()} / 24` : `Hátizsák ${bag.filter(Boolean).length} / 24`);
+  let out = el("panel", 2, 364, 396, 574) + el("label", 12, 372, 340, 30, `${inPouch ? pouchCount() : bag.filter(Boolean).length} / 24`);
   for (let i = 0; i < 24; i++) {
-    const x = 75 + (i % 4) * 71, y = 448 + Math.floor(i / 4) * 71;
-    if (!inPouch) out += slotBox(`bag:${i}`, x, y, 68, 68, "Üres hely", "slot bagcell");
-    else out += el(`slot${pouch[i] ? " fk-5" : ""}`, x, y, 68, 68) + (pouch[i] ? ingredient(pouch[i], x, y, 68) : "");
+    const x = 46 + (i % 4) * 72, y = 408 + Math.floor(i / 4) * 72;
+    if (!inPouch) out += slotBox(`bag:${i}`, x, y, 70, 70, "Üres hely", "slot bagcell");
+    else out += el(`slot${pouch[i] ? " fk-5" : ""}`, x, y, 70, 70) + (pouch[i] ? ingredient(pouch[i], x, y, 70) : "");
   }
+  out += btn("small", 106, 852, 180, 58, "Rendez", `data-act="bagsort"`);
   return out + marks(cats, state.category, "category", true);
 }
 // opts: attrs = extra data attributes, cls = extra class, note = replaces the "collected" line (for what lies in a mortar)
@@ -326,7 +328,11 @@ function craft(type) {
 function workshopAct(act) {
   if (act === "load") toMortar(state.pick, false);
   else if (act === "loadAll") { for (let i = 0; i < 24; i++) if (pouch[i]) toMortar(i, true); state.pick = null; }
-  else if (act === "sort") {
+  else if (act === "bagsort" && state.category !== 5) {
+    const items = bag.filter(Boolean).sort((a, b) => a.cat - b.cat || a.name.localeCompare(b.name, "hu"));
+    bag.fill(null); items.forEach((v, k) => { bag[k] = v; });
+    say("A hátizsák rendezve: típus és név szerint.");
+  } else if (act === "sort" || act === "bagsort") {
     const items = pouch.filter(Boolean).sort(SORTS[state.sortMode][1]);
     pouch.fill(null); items.forEach((e, i) => { pouch[i] = e; });
     say(`A tarisznya rendezve: ${SORTS[state.sortMode][0]}.`);

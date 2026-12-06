@@ -297,6 +297,13 @@ változatokat; a hátizsák tárgyain jól összevethetők.
 - **Műhely húzás**: tarisznya → tarisznya (áthelyez, cserél, azonos összetevőt összevon), tarisznya → mozsár (a teljes köteg; A változatban csak a saját ritkaságú mozsárba, különben üzenet), mozsár → tarisznya. A gombok és a kattintás megmaradnak (érintőképernyőre).
 - **Környezeti gombok**: egyformán barna alapúak, csak az egér fölött lesz sárga a háttér és fekete a szöveg.
 
+## 4g. Könyvek és hátizsák
+
+- **Napló**: fűzött könyv: a lapok bal oldalon 5 helyen madzaggal vannak a borítóhoz kötve, az alja egyenes lapszél (nincs alsó kötés vagy díszítés). A borító a régi, visszahajtott.
+- **Varázskönyv**: sötét grimoár (fekete kötés, sötét lapok, halvány lila pentagramma vízjel), világos írással. Ugyanaz a fűzés.
+- **Hátizsák**: nem könyv, hanem a műhelyhez hasonló panel (a térkép marad felette). Felirat nélkül, csak a mennyiség ("16 / 24"), alul Rendez gomb (típus, majd név szerint). A panel később nagyobb lehet.
+- Kép: `concept/book-art/` (Codex), kulcsolt WebP a `assets/book-*.webp`.
+
 ## 4e. Iránygombok nélkül
 
 Az iránygombok opcionálisak, a designer szerint lehet, hogy elmaradnak.
