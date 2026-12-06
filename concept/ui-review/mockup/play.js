@@ -128,7 +128,8 @@ function slotBox(path, x, y, w, h, label, cls = "slot") {
   const attrs = `data-slot="${path}" ${it ? itemTip(it, HINTS[kind]) : tip(label, ["Üres"])}`;
   const inner = it ? `<img src="${A(kind === "floor" ? `loot-${it.icon}` : it.icon)}" alt="${it.name}">${it.count > 1 ? `<span class="count">${it.count}</span>` : ""}${kind === "hand" ? cooldown(path) : ""}` : "";
   const dim = kind === "bag" && it && state.category && state.category !== it.cat ? " dim" : "";
-  return el(cls + dim, x, y, w, h, inner, attrs);
+  const frame = it && it.cat ? ` fk-${it.cat}` : ""; // 1 weapon, 2 armour, 3 consumable, 4 quest
+  return el(cls + dim + frame, x, y, w, h, inner, attrs);
 }
 
 /* ---------- floor and ogre ---------- */
