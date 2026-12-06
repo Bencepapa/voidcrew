@@ -4,11 +4,12 @@ import { speakerName, storyChoose, storyNotice } from "../game/story/storyRuntim
 import { getStoryGameBridge } from "../game/story/storyGameBridge";
 import type { DialogueView } from "../game/story/storyEngine";
 import { clearStage, stageMoves } from "../game/story/sceneStage";
-import { runScene, skipScene, type SceneCursor } from "../game/story/storyScene";
+import { resolveSceneImage, runScene, skipScene, type SceneCursor } from "../game/story/storyScene";
 import { t } from "../i18n";
-import { useSharedImages } from "../render/sharedImages";
+import { sharedImage, useSharedImages } from "../render/sharedImages";
 
 const button = "rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800";
+const sceneImageUrl = (id: string) => resolveSceneImage(id, sharedImage, import.meta.env.BASE_URL);
 
 // drawn only once its picture has loaded: a speaker without one never gets an empty frame, and the last speaker's
 // picture does not stay on while the next one's loads
@@ -41,13 +42,15 @@ export function StoryScene({ view, close }: { view: DialogueView; close: () => v
   }
   const { cursor } = state;
   // still pictures: the one that should show, with the one it replaces kept under it while it fades in (or out)
-  const imageUrl = cursor.image && `${import.meta.env.BASE_URL}story/${cursor.image}.webp`;
+  const sharedImages = useSharedImages();
+  const imageUrl = cursor.image && sceneImageUrl(cursor.image);
   const [images, setImages] = useState<{ now?: string; under?: string }>({});
   if (images.now !== imageUrl) setImages({ now: imageUrl, under: images.now });
   useEffect(() => {
     // (every picture of the passage is fetched before its turn comes)
-    for (const b of beats) if (b.k === "image" && b.src) new Image().src = `${import.meta.env.BASE_URL}story/${b.src}.webp`;
-  }, [beats]);
+    const urls = new Set(beats.flatMap(b => b.k === "image" && b.src ? [sceneImageUrl(b.src)] : []));
+    for (const url of urls) new Image().src = url;
+  }, [beats, sharedImages]);
   const picture = "pointer-events-none absolute inset-0 h-full w-full object-cover";
   const beat = beats[cursor.index];
   const atEnd = !beat;

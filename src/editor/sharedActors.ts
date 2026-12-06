@@ -52,7 +52,8 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener); };
 };
 const emitDrafts = () => { for (const listener of draftListeners) listener(); };
-export const useActorDrafts = () => useSyncExternalStore(subscribeDrafts, () => drafts);
+export const getActorDrafts = () => drafts;
+export const useActorDrafts = () => useSyncExternalStore(subscribeDrafts, getActorDrafts);
 export const useSharedActorVersion = () => useSyncExternalStore(subscribe, () => version);
 export function onSharedActorsChanged(listener: (ids: ReadonlySet<string>, revised: ReadonlySet<string>) => void) {
   changeListeners.add(listener);

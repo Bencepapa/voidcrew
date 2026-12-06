@@ -10,6 +10,14 @@ type Timed = { ms: number; body: LocatedStoryLine[] };
 export type LocatedStoryLine = { line: number } & ({ raw: string } | { node: StoryNode } | { branch: Branch } | { after: Timed });
 type ConvertedPassage = Omit<TweePassage, "body"> & { body: LocatedStoryLine[] };
 
+export interface HarloweTimerRange {
+  start: number;
+  bodyStart: number;
+  end: number;
+  depth: number;
+  ms: number;
+}
+
 const commandLine = /^[\t ]*@[^\n]*/;
 const assignment = /^\$([A-Za-z_][\w]*)\s+to\b\s*/i;
 const unsupportedMarkup = /^(?:\[|\{|\}|<!--|<\/?[a-z][\w-]*(?=[\s/>])|&(?:#\w+|[a-z]+);|<<|''|\/\/|\*\*|~~|\^\^|\x60|__(?!\w)|\|[\w-]+[>\)]|\?(?!\d)[\p{L}_][\p{L}\p{N}_]*|\\(?=\n|$))/iu;
@@ -20,7 +28,8 @@ const proseSyntax = (text: string) => unsupportedMarkup.exec(text)?.[0]
   ?? (/^_[\p{L}][\p{L}\p{N}_]*/u.exec(text)?.[0]);
 
 /** Lower Harlowe to the story dialect's nodes, retaining raw @ lines and original source locations. */
-export function convertHarlowe(id: string, passages: readonly TweePassage[], preamble: readonly string[] = []) {
+export function convertHarlowe(id: string, passages: readonly TweePassage[], preamble: readonly string[] = [],
+  onTimer?: (passage: TweePassage, range: HarloweTimerRange) => void) {
   const problems: StoryProblem[] = [];
   const assignments = new Map<string, Expr>();
   const variables = new Set<string>();
@@ -165,8 +174,10 @@ export function convertHarlowe(id: string, passages: readonly TweePassage[], pre
               // (a second argument, how fast a held key skips, has no meaning in the game)
               const time = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(args[0]?.text ?? "");
               if (!time || args.length > 2) report(at, name, true);
-              const nodes = hook(name, at, depth);
-              if (time) out.push({ after: { ms: Math.round(Number(time[1]) * (time[2] === "s" ? 1000 : 1)), body: nodes }, line: line(at) });
+              const ms = time && Math.round(Number(time[1]) * (time[2] === "s" ? 1000 : 1));
+              const nodes = hook(name, at, depth, onTimer && ms !== null
+                ? (bodyStart, end) => onTimer(passage, { start: at, bodyStart, end, depth, ms }) : undefined);
+              if (ms !== null) out.push({ after: { ms, body: nodes }, line: line(at) });
             } else if (name === "$sfx" || name === "$ambient") {
               // the story's sound macros: Twine runs the author's own definitions (a `twine-only` passage)
               const id = args.length === 1 ? harloweString(args[0].text) : undefined;
@@ -223,13 +234,14 @@ export function convertHarlowe(id: string, passages: readonly TweePassage[], pre
       flush();
       return out;
     }
-    function hook(name: string, at: number, depth: number): LocatedStoryLine[] {
+    function hook(name: string, at: number, depth: number, onRange?: (bodyStart: number, end: number) => void): LocatedStoryLine[] {
       const bracket = /^\s*\[/.exec(source.slice(pos));
       if (!bracket || depth >= 80) { report(at, name, true); return []; }
       pos += bracket[0].length;
+      const bodyStart = pos;
       const nodes = body(depth + 1);
       if (source[pos] !== "]") report(at, name, true);
-      else pos++;
+      else { pos++; onRange?.(bodyStart, pos); }
       return nodes;
     }
     function hooks(name: string, at: number, cond: ExprRef | undefined, depth: number): Branch | undefined {

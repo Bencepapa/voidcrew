@@ -6,8 +6,12 @@ import { StoryEngine } from "./storyEngine";
 import { clearStage, stageCamera, stageHidden, stageMoves, stageObjects } from "./sceneStage";
 import { mapEntryArg } from "../../story/tesztsztori-switch";
 import { checkStory } from "./storyCheck";
-import { runScene, skipScene, type SceneBeat } from "./storyScene";
+import { resolveSceneImage, runScene, skipScene, type SceneBeat } from "./storyScene";
 import { deserializeState, serializeState } from "./state";
+
+const lookupImage = (id: string) => id === "shared-still" ? { url: "https://assets.example/still.webp" } : undefined;
+assert.equal(resolveSceneImage("shared-still", lookupImage, "/game/"), "https://assets.example/still.webp");
+assert.equal(resolveSceneImage("nyito3-1", lookupImage, "/game/"), "/game/story/nyito3-1.webp");
 
 const TWEE = `:: Intro [on]
 @on map_entered

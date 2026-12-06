@@ -28,7 +28,7 @@ export type SceneBeat =
   | { k: "ambient"; id?: string }
   /** the screen blacked out or shown again, fading over `ms` */
   | { k: "black"; on: boolean; ms: number }
-  /** a still picture (`public/story/<src>.webp`) over the world, fading in over `ms`; no `src`: gone again */
+  /** a still picture over the world, fading in over `ms`; no `src`: gone again */
   | { k: "image"; src?: string; ms: number }
   /** a prop kept out of sight (`on`) or shown again; unlike moves it outlasts the scene */
   | { k: "hide"; target: string; on: boolean; ms: number }
@@ -42,6 +42,10 @@ export type SceneBeat =
   | { k: "wait"; ms: number };
 
 export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "blur" | "hide" }>;
+
+export function resolveSceneImage(id: string, lookup: (id: string) => { url: string } | undefined, baseUrl: string): string {
+  return lookup(id)?.url ?? `${baseUrl}story/${id}.webp`;
+}
 const isMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur" || beat.k === "hide";
 
 export interface SceneCursor {

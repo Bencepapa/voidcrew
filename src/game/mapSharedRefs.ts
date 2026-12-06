@@ -7,7 +7,7 @@
 // its definition is loaded, so the caller asks again afterwards (the lookups below answer for what is loaded).
 
 import type { GameMap } from "./types";
-import { isSharedSampleId } from "../audio/sharedSamples";
+import { isSharedSampleId } from "../audio/soundDefinition";
 
 export interface SharedRefs {
   textures: Set<string>;
