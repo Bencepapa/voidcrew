@@ -189,23 +189,103 @@ Tele zsáknál a felvétel elutasítva, naplóüzenettel.
   munkaszó (lehet „összegyűjtve” / „összeszedve”), mert az összetevőt ágakról,
   bokrokról, ellenségektől gyűjtjük.
 
-## 4d. Műhely (mozsár)
+## 4d. Műhely (mozsár) – a mechanika pontosan
 
-- Három komponens (közönséges / nem gyakori / ritka), 3 / 5 / 10 egység.
-- Az összetevőnként megadott egységérték dönt (3 mocsárszirom, 2 ark gyümölcs,
-  1 goblinfül = 1 egység).
-- Két változat a látványterven (A: három mozsár saját slotokkal, B: egy mozsár
-  egységsávval); a döntés nyitott, lásd a 4. fejezet műhely nézetét.
-- Alkimistánál arany mozsár / minden mozsár van, bolt, kínálat (6–8 szabad
-  hely a látványterven 6) és műhelyhasználati díj (pl. 10 arany). Úton csak a
-  nálunk lévő mozsár működik, bolt nélkül.
-- Egyedi komponens: nem itt készül (nincs leírva).
-- Elfér a bal oszlopban; nagy készítő lap nem kell.
-- Főzet / tekercs: a leírás nem tartalmaz készítést; ha lesz, ismert
-  receptekkel, a műhely új lapjaként.
-- Nyitott: a három mozsár szintje (bronz / ezüst / arany) honnan szerezhető;
-  mennyi hely van egy mozsárban; mi történik a mozsárban lévő összetevővel, ha
-  a játékos elhagyja.
+A mockup (`concept/ui-review/mockup/mockup.js`, „workshop mechanics” blokk) a
+referencia: a játékba átültetve ugyanezt a viselkedést kell adnia. A számok
+próbaértékek, de a szabályok véglegesek, amíg a tesztelők mást nem mondanak.
+
+**Adatmodell** (a mockup nevei a zárójelben)
+- Összetevő-katalógus (`INGREDIENTS`): `[ikon, név, begyűjtve, ritkaság 1–3,
+  darab/egység (per), max begyűjthető]`. Egység = `floor(darab / per)`.
+- Tarisznya (`pouch`): 24 slot, mindegyik `null` vagy egy összetevő-példány
+  (név, darabszám). A sorrend a játékosé; a darabszám felső korlátja a `max`.
+- Kész komponensek (`COMPONENTS[1..3]`): típusonként egy számláló.
+- Mozsár-tartalom (`LOADS`): `[név, darab]` párok listája. A kulcs az A
+  változatban a mozsár típusa (1–3), a B változatban 0 (egyetlen mozsár).
+  Slotszám: A 4 / mozsár, B 6.
+- Költségek (`NEED`): közönséges 3, nem gyakori 5, ritka 10 egység.
+- Arany (`state.gold`, induló 120), ár (`PRICE`) 5 arany / db vételkor és
+  eladáskor is (átmeneti; később összetevőnként).
+- Mozsárszint (`state.mortar`): 0 = alkimistánál (minden mozsár + bolt), 1–3 =
+  bronz / ezüst / arany a nálunk lévő mozsár.
+
+**Szabályok**
+1. *Kijelölés.* Tarisznya-slotra kattintás kijelöli a tételt (arany keret);
+   újra kattintva törlődik. Kijelölt tétel + másik slot (üres vagy foglalt) =
+   áthelyezés / csere. A bolt kínálatából is választható egy tétel.
+2. *Rendez.* Egy gomb, a tarisznyát a kezdetre tömöríti; minden kattintás a
+   következő sorrendre vált: ritkaság → név (magyar ABC) → darabszám
+   (csökkenő). A naplóba kerül, melyik sorrend lett.
+3. *Mozsárba.* A kijelölt tételből egy egységnyi darab (`per`) megy a mozsárba;
+   a *Mindent* az egész tarisznyát átteszi (amit a szabályok engednek).
+   - A változat: a tétel a saját ritkaságú mozsárba kerül. Ha nincs ilyen
+     mozsarunk (típus > szint): naplóüzenet („ehhez nincs mozsarad”), nem megy.
+   - B változat: minden a közös mozsárba kerül, a sáv a teljes egységet mutatja.
+   - Azonos nevű tétel egy slotban halmozódik; új név új slotot kér. Ha nincs
+     szabad slot: „Tele a mozsár.”
+4. *Kivétel.* A mozsár slotjára kattintva a teljes halom visszamegy a
+   tarisznyába (a `max` korlát itt nem vág). Tele tarisznya: „Tele a tarisznya.”
+5. *Készít.* Csak akkor aktív, ha a mozsárban (A: a saját típusúban, B: a
+   közösben) legalább `NEED[típus]` egység van és a mozsár szintje elég.
+   Levonja pontosan `NEED` egységet (darabban `egység × per`), a maradék
+   töredék a mozsárban marad, az üres slotok megszűnnek, a komponensszámláló
+   nő, naplóüzenet: „Elkészült: 1 közönséges komponens (3 egység).”
+6. *Elad* (csak az alkimistánál, kijelölt tarisznya-tételre): 1 db = +5 arany;
+   0 darabnál a slot kiürül.
+7. *Vesz* (csak az alkimistánál, kijelölt tarisznya-tétel vagy kínálati tétel):
+   1 db = −5 arany. Elutasítva és naplóval, ha kevés az arany („Nincs elég
+   aranyad.”) vagy nem fér a tarisznyába (a `max` elérve vagy nincs szabad
+   slot). Úton nincs bolt: az Elad / Vesz gombok nem jelennek meg.
+8. A komponensszámláló a varázskönyv oldalaljában és a varázslatok
+   felugróiban ugyanaz a szám – egyetlen forrásból olvassák.
+9. Műhelydíj (alkimistánál, pl. 10 arany) egyelőre nincs beépítve; ha lesz, a
+   *Készít* vonja le. A mozsárból kivett tétel nem vész el.
+
+**Képernyő**
+- A bal oszlop (400×855): felül a három kész komponens + Készít, alatta A
+  változatban három mozsár saját slotokkal és „N / NEED egység” felirattal,
+  B változatban egy sor slot és egy egységsáv I. / II. / III. jelzéssel;
+  alul a tarisznya (6×4), a gombsor (*Mozsárba · Mindent · Rendez*), az
+  alkimistánál még *Elad +5 · Vesz −5* és a kínálat (6 tétel).
+- Fejléc: „Tarisznya N / 24 · X arany”. A könyvjelzők: Bolt / I / II / III.
+- Visszajelzés: minden művelet egy naplósort ír (a játék naplója).
+- Egyedi komponens itt nem készül. Főzet / tekercs: a leírás nem tartalmaz
+  készítést; ha lesz, új lapként.
+
+**Nyitott:** honnan szerezhető a bronz / ezüst / arany mozsár; mennyi hely
+van egy mozsárban (a mockupban 4 / 6 slot, korlátlan halom); mi történik a
+mozsárban hagyott összetevővel, ha a játékos elhagyja a műhelyt (a mockupban
+marad). A kínálat és az ár összetevőnként még nincs kitalálva.
+
+## 4d-2. Tárgykeretek – típus egy kerettel
+
+Tesztelői észrevétel: a keretben keret (négyzetben kör) kicsinyít, ezért
+**egyetlen keret** kell, a típust a keret színe és / vagy sarokdísze jelzi.
+A mockupban a *Keret* választó (`?frame=off|colour|corner|mixed`) mutatja a
+változatokat; a hátizsák tárgyain jól összevethetők.
+
+| Típus | Szín | Sarokdísz |
+|---|---|---|
+| Fegyver (kategória 1) | sötétvörös | karom |
+| Páncél, pajzs (2) | ezüst | befelé hegyes csúcs |
+| Fogyó (3) | méregzöld | virág |
+| Küldetéstárgy (4) | arany | golyó |
+| Összetevő (tarisznya) | lila | levél |
+
+- *Színek:* csak a keret tónusa. *Sarokdíszek:* aranyszínű dísz a négy
+  sarokban. *Vegyes:* a kettő együtt (a díszek a típus színében). A hátizsákban
+  a vegyes olvasható a legjobban, ezt javasoljuk alapnak; a döntés a
+  tesztelőké.
+- Megvalósítás a mockupban: a keret a meglévő 9-slice kép (`s1-02`), a szín
+  egy `filter`-es rávetítés (`.slot::after`), a díszek négy SVG sarokdarab
+  (`.slot::before`, `FRAMES` tábla `mockup.js`-ben). Az osztály a tárgy
+  kategóriájából jön (`fk-1`…`fk-5`), üres slotnak nincs.
+- A ritkaság jelzése (1–3 átlós csík) marad, külön a kerettől.
+- A színek mellett a sarokdísz az akadálymentesség miatt kell: ne csak a szín
+  hordozza a típust.
+- Nyitott: a végleges keretgrafika (arany / ezüst / vörös / zöld kézzel rajzolt
+  keret) a grafikus dolga; a CSS-tónus csak próba.
 
 ## 4e. Iránygombok nélkül
 
@@ -253,6 +333,31 @@ mód választható. A kártyák mindenhol 2×2-ben maradnak. Álló nézet: „f
 - `src/components/fantasy/`: `FantasyLayout`, `CrewCard`, `Book`, `Workshop`,
   `ParchmentMap`, `ActionButtons`, `FloatingLayout`, `LoadingScreen`, `SettingsMenu`; az `App.tsx`-ben
   egy elágazás. Tiszta logika (méretek, crafting) külön modulban, teszttel.
+- **Átültetés a mockupból** (az ügynök számára): a `mockup.js` render-függvényei
+  és a 4d fejezet szabályai a referencia. Javasolt bontás:
+  - `src/game/workshop.ts`: tiszta, állapotmentes függvények a 4d szabályokhoz
+    (`toMortar`, `fromMortar`, `craft`, `sellOne`, `buyOne`, `sortPouch`,
+    `swapSlots`, `unitsOf`, `totalUnits`) és a típusok (`Ingredient`, `Pouch`,
+    `Loads`). Minden függvény új állapotot ad vissza + egy naplóüzenetet; a
+    mockup `workshopAct` / `craft` / `pickSlot` ennek a mintája.
+  - `src/game/workshop.test.ts`: egy teszt szabályonként (készítés levonása és
+    töredék, zárolt mozsár, tele mozsár, kevés arany, tele tarisznya, rendezés
+    három módja, csere).
+  - `src/components/fantasy/Workshop.tsx`: csak megjelenítés + események; az
+    A / B változat egy beállítás (`workshopVariant`), mindkettő ugyanazt a
+    modellt használja.
+  - A kész komponensek számlálója legyen a játékállapot (`Meta`) része, és a
+    varázskönyv, a felugrók és a műhely ugyanazt olvassa.
+  - A tarisznya és a komponensek mentése a meglévő mentésbe (verziózva), a
+    régi mentés betöltése ne törjön.
+  - Tárgykeret: egy `ItemFrame` komponens vagy CSS-osztály a típus alapján
+    (4d-2); a slotok mind ezt használják, ne legyen keret a keretben.
+- **Elfogadási lista** átültetés után: (1) az A és B változat ugyanazt a
+  komponensszámot adja ugyanabból az alapanyagból; (2) alkimistánál vétel és
+  eladás +/−5 arannyal, úton a gombok nincsenek; (3) a zárolt mozsárba nem
+  megy összetevő; (4) a rendezés mindhárom módja stabil; (5) a komponens
+  száma a könyv alján és a felugróban frissül; (6) minden művelet naplót ír;
+  (7) a mobil elrendezésben is elférnek a gombok (48 px).
 - A slot, cooldown, drag&drop és log logika a mai komponensekből.
 - Grafika: lásd [fantasy-ui-prompts.md](fantasy-ui-prompts.md).
 
@@ -325,6 +430,13 @@ Harmadik kör (`play.js`, csak látvány és próba):
 - Támadás kézslotra kattintva, varázslás a varázslatra kattintva (adatlap: jobb
   klikk / hosszú nyomás). Az ogrére kattintva ő támad. Elesett társ: Holtak
   támasztása. „Újrakezdés” a vezérlősávban. A számok nem játékszabályok.
+
+Negyedik kör (a mockupban elkészült, `mockup.js` + `play.js`):
+- Műhely: élő arany, vétel / eladás (±5), tarisznya-rendezés és -csere,
+  mozsárba tevés és kivétel, komponenskészítés, naplósorok; a szabályok a 4d
+  fejezetben. Kipróbálni: `?mode=workshop`, `&variant=b`, `&mortar=0..3`.
+- Tárgykeretek: *Keret* választó (`?frame=colour|corner|mixed`), lásd 4d-2.
+- A mockup állapota a lap újratöltéséig él, nincs mentés.
 
 Környezeti műveletek (iránygombok nélkül; ez az alap): Kinyit (elsötétedés,
 töltőképernyő, kattintásra Erdő – északi rész, újra vissza), Átkutat, Felvesz
