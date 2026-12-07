@@ -15,7 +15,7 @@ export const useShopDrafts = () => useSyncExternalStore(subscribe, getShopDrafts
 
 // removed (or saved anew) before the first load finished must not come back from it
 const touched = new Set<string>();
-void (async () => {
+export const shopDraftsReady = (async () => {
   try {
     const saved = (await idb.all<unknown>("shopDrafts")).map(normalizeShopDraft).filter((d): d is ShopDraft => d !== null);
     drafts = sorted([...drafts, ...saved.filter(d => !touched.has(d.id) && !drafts.some(own => own.id === d.id))]);

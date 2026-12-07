@@ -133,7 +133,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-04",
     items: [
       { title: "Matricák normáljának erőssége", text: "Az Asset Managerben minden matricánál (Szerkesztés után) külön beállítható a normáltérkép erőssége, a térkép feltölthető vagy automatikusan készül, és közzététel után a játékban is így látszik." },
-      { title: "NPC-méret csúszkával", text: "A feltöltött és a beépített NPC-k mérete az Asset Manager tulajdonságpaneljén és az NPC-szerkesztőben is csúszkával állítható; a beépítetteknél a szemmagasság és a legalacsonyabb átjárható nyílás is követi." },
+      { title: "NPC-méret csúszkával", text: "A feltöltött és a beépített NPC-k mérete az Asset Manager tulajdonságpaneljén és az NPC-szerkesztőben is csúszkával állítható; a szemmagasság és a legalacsonyabb átjárható nyílás is követi, és a változás közzététel előtt is azonnal látszik a pályán." },
     ],
   },
   {

@@ -37,29 +37,6 @@ export function missingSharedAssets(map: GameMap) {
     ...[...sounds].filter(id => !sharedSample(id)),
   ];
 
-  // References that exist only inside the visible built-in overrides (an overridden prop's
-  // textures, a built-in shop's items and portrait) count here too.
-  const propIds = new Set((map.props ?? []).map(spec => spec.prop));
-  const props = [...propIds].flatMap(id => {
-    const type = PROP_TYPES[id];
-    return type ? [{ id, type }] : [];
-  });
-  const dialogues = new Map<string, NonNullable<ReturnType<typeof getDialogue>>>();
-  const shops = new Map<string, NonNullable<ReturnType<typeof getShopDef>>>();
-  const addShop = (id: string | undefined) => {
-    const shop = id ? getShopDef(id) : undefined;
-    if (shop) shops.set(shop.id, shop);
-  };
-  for (const ref of simpleShopRefs(map)) addShop(ref.shop);
-  for (const actor of map.actors ?? []) {
-    if (!actor.dialogue) continue;
-    const dialogue = getDialogue(actor.dialogue.library);
-    if (!dialogue) continue;
-    dialogues.set(dialogue.id, dialogue);
-    for (const passage of Object.values(dialogue.passages)) {
-      for (const command of passage.commands) if (command.kind === "shop") addShop(command.shop);
-    }
-  }
   const shopIds = getShopIds();
   const known = (ref: OverrideRef): boolean => {
     if (ref.kind === "texture") return isTextureSetId(ref.id);
@@ -68,10 +45,39 @@ export function missingSharedAssets(map: GameMap) {
     if (ref.kind === "sound") return !!sharedSample(ref.id);
     return shopIds.has(ref.id);
   };
-  const overrides = missingOverrideReferences({
+  const overrides = mapOverrideRefs(map, known).map(ref => ref.id);
+  return [...new Set([...missing, ...overrides])];
+}
+
+export function mapOverrideRefs(map: GameMap, known: (ref: OverrideRef) => boolean, lookups = {
+  prop: (id: string) => PROP_TYPES[id],
+  dialogue: getDialogue,
+  shop: getShopDef,
+}) {
+  const propIds = new Set((map.props ?? []).map(spec => spec.prop));
+  const props = [...propIds].flatMap(id => {
+    const type = lookups.prop(id);
+    return type ? [{ id, type }] : [];
+  });
+  const dialogues = new Map<string, NonNullable<ReturnType<typeof getDialogue>>>();
+  const shops = new Map<string, NonNullable<ReturnType<typeof getShopDef>>>();
+  const addShop = (id: string | undefined) => {
+    const shop = id ? lookups.shop(id) : undefined;
+    if (shop) shops.set(shop.id, shop);
+  };
+  for (const ref of simpleShopRefs(map)) addShop(ref.shop);
+  for (const actor of map.actors ?? []) {
+    if (!actor.dialogue) continue;
+    const dialogue = lookups.dialogue(actor.dialogue.library);
+    if (!dialogue) continue;
+    dialogues.set(dialogue.id, dialogue);
+    for (const passage of Object.values(dialogue.passages)) {
+      for (const command of passage.commands) if (command.kind === "shop") addShop(command.shop);
+    }
+  }
+  return missingOverrideReferences({
     props,
     dialogues: [...dialogues].map(([id, dialogue]) => ({ id, dialogue })),
     shops: [...shops.values()],
-  }, known).map(ref => ref.id);
-  return [...new Set([...missing, ...overrides])];
+  }, known);
 }

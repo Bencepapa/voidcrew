@@ -13,6 +13,9 @@ import { newerMapRevision } from "./sharedMapRevisions";
 import { loadSharedMap, publishSharedMap, rememberSharedOrigin, sharedOrigin, splitSharedTitle } from "./sharedMaps";
 import { openAssetManager } from "./AssetManager";
 import { registerMap } from "./textureLibrary";
+import { parseMap } from "../game/mapFormat";
+import type { MapAssetIssue } from "./mapAssetState";
+import { checkMapPublication } from "./mapAssetPublication";
 
 import { ConfirmDialog } from "./Dialog";
 import { MapList } from "./MapList";
@@ -29,6 +32,7 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
   const [heads, setHeads] = useState<SharedMapHead[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState<{ mapId: string; copy: boolean; issues: MapAssetIssue[] }>();
   // the newest shared version, offered while the open map has unsaved edits
   const [ask, setAsk] = useState<SharedMapHead | null>(null);
   const [publishConflict, setPublishConflict] = useState<{
@@ -69,9 +73,12 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
     changed();
     return available;
   }
-  async function save(copy: boolean) {
+  async function save(copy: boolean, withAssets = false) {
     const body = mapFile(map.id);
     if (!body) throw new Error(t("editorShell.shared.mapFileUnavailable"));
+    const issues = await checkMapPublication(parseMap(map.id, body), withAssets);
+    setBlocked(issues.length ? { mapId: map.id, copy, issues } : undefined);
+    if (issues.length) return;
     const previous = copy ? undefined : origin(map.id);
     // (the title is "Place – Name": the place travels with it in the head list, the body has it too)
     const id = previous?.id ?? (copy ? "copy-" + crypto.randomUUID() : map.id);
@@ -79,14 +86,14 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
     const head = await publishSharedMap(map.world, id, title, body, previous?.revision ?? (copy ? 0 : bundledMaps[map.world]?.[id] ?? 0),
       copy ? undefined : (mine, theirs) => new Promise(resolve => setPublishConflict({ mine, theirs, resolve })));
     remember(map.id, head);
-    if (!copy) markSaved(map.id);
+    if (!copy && mapFile(map.id) === body) markSaved(map.id);
     await refresh(); setMessage(t("editorShell.shared.savedVersion", { n: head.revision }));
   }
   async function load(head: SharedMapHead) {
     const result = await loadSharedMap(map.world, head);
     openMap(result); setOpen(false);
   }
-  return <><button className={button} type="button" onClick={() => {setOpen(true); void run(refresh);}}>{t("editorShell.shared.button", { who: auth.token ? auth.signedInName : t("editorShell.shared.guest") })}</button>
+  return <><button className={button} type="button" onClick={() => {setBlocked(undefined); setOpen(true); void run(refresh);}}>{t("editorShell.shared.button", { who: auth.token ? auth.signedInName : t("editorShell.shared.guest") })}</button>
     {open && <div role="dialog" aria-modal="true" aria-label={t("editorShell.shared.dialog")} onKeyDown={e => { e.stopPropagation(); if (e.key === "Escape") setOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
       <section className="w-[min(30rem,94vw)] max-h-[85vh] overflow-auto rounded-lg border-2 border-neutral-500 bg-neutral-950 p-5 text-left text-sm text-white shadow-2xl">
         <header className="mb-4 flex items-center justify-between border-b border-neutral-700 pb-3">
@@ -109,6 +116,17 @@ export function SharedEditor({map, openMap, changed}: {map: GameMap; openMap: (m
           <p className="text-xs text-neutral-300">{t("editorShell.shared.publishHint")}</p>
           <button className={button} onClick={()=>void run(()=>save(true))}>{t("editorShell.shared.saveAsNew")}</button>
           <p className="text-xs text-neutral-300">{t("editorShell.shared.copyHint")}</p>
+          {blocked?.mapId === map.id && <>
+            <ul aria-live="polite" className="list-disc space-y-1 break-all pl-5 text-amber-300">
+              {blocked.issues.map(({ id, kind, state }) => <li key={kind + ":" + id}>
+                {t(state === "draft" ? "editorShell.shared.draftAsset" : "editorShell.shared.missingAsset", { id })}
+              </li>)}
+            </ul>
+            {blocked.issues.every(issue => issue.state === "draft") &&
+              <button type="button" className={button} onClick={() => void run(() => save(blocked.copy, true))}>
+                {t("editorShell.shared.publishWithAssets")}
+              </button>}
+          </>}
         </>}
           <button type="button" className="mt-2 text-left underline hover:text-amber-300" onClick={()=>{setOpen(false);openAssetManager("material","");}}>{t("editorShell.shared.texturesInAssets")}</button>
           <strong className="mt-2">{t("editorShell.shared.latestSaves")}</strong>

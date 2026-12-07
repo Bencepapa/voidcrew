@@ -20,7 +20,7 @@ export const useDialogueDrafts = () => useSyncExternalStore(subscribe, getDialog
 
 // removed before the first load finished must not come back from it
 const removed = new Set<string>();
-void (async () => {
+export const dialogueDraftsReady = (async () => {
   try {
     const saved = await idb.all<StoredDraft>("dialogueDrafts");
     const have = new Set(drafts.map(keyOf));

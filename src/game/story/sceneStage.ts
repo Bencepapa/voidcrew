@@ -6,12 +6,38 @@ interface Tween<T> { from: T; to: T; start: number; ms: number }
 export interface Blend<T> { from: T; to: T; k: number }
 
 const HOME: ObjectMove = { forward: 0, side: 0, h: 0, tilt: 0, turn: 0 };
-let camera: Tween<CameraPose | undefined> | undefined;
-const objects = new Map<string, Tween<ObjectMove>>();
-let glow: Tween<SceneGlow | undefined> | undefined;
-let blur: Tween<number> | undefined;
-// props kept out of sight (`@hide`): unlike the moves they outlast the scene, until `@show` (or a reload)
-const hidden = new Set<string>();
+interface Stage {
+  camera?: Tween<CameraPose | undefined>;
+  glow?: Tween<SceneGlow | undefined>;
+  blur?: Tween<number>;
+  objects: Map<string, Tween<ObjectMove>>;
+  hidden: Set<string>;
+}
+
+const gameStage: Stage = { objects: new Map(), hidden: new Set() };
+let preview: { stage: Stage; time: number } | undefined;
+
+export const isScenePreviewStaged = () => preview !== undefined;
+
+export function createScenePreviewStage() {
+  const stage: Stage = { objects: new Map(), hidden: new Set(gameStage.hidden) };
+  const session = { stage, time: 0 };
+  return {
+    move: (move: SceneCursor["moves"][number], atMs: number) => stageMoves([move], atMs, stage),
+    show(time: number) {
+      session.time = time;
+      preview = session;
+    },
+    clear() {
+      if (preview === session) preview = undefined;
+      clearStage(stage);
+      stage.hidden = new Set(gameStage.hidden);
+    },
+  };
+}
+
+const visibleStage = () => preview?.stage ?? gameStage;
+const stageTime = (now: number) => preview?.time ?? now;
 
 const sample = <T>(t: Tween<T>, now: number): Blend<T> => {
   const p = t.ms > 0 ? Math.min(1, Math.max(0, (now - t.start) / t.ms)) : 1;
@@ -21,40 +47,50 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const between = <T extends object>({ from, to, k }: Blend<T>): T =>
   Object.fromEntries(Object.entries(to).map(([key, v]) => [key, mix((from as Record<string, number>)[key] ?? v, v as number, k)])) as T;
 // (where a running move is now, to start the next one from there)
-const poseNow = (now: number): CameraPose | undefined => {
+const poseNow = (camera: Stage["camera"], now: number): CameraPose | undefined => {
   if (!camera) return undefined;
   const b = sample(camera, now);
   if (b.from && b.to) return between(b as Blend<CameraPose>);
   return b.k < 0.5 ? b.from : b.to;
 };
 
-export function stageMoves(moves: SceneCursor["moves"], now: number) {
+export function stageMoves(moves: SceneCursor["moves"], now: number, stage = gameStage) {
   for (const move of moves) {
-    if (move.k === "hide") { if (move.on) hidden.add(move.target); else hidden.delete(move.target); }
-    else if (move.k === "camera") camera = { from: poseNow(now), to: move.pose, start: now, ms: move.ms };
+    if (move.k === "hide") { if (move.on) stage.hidden.add(move.target); else stage.hidden.delete(move.target); }
+    else if (move.k === "camera") stage.camera = { from: poseNow(stage.camera, now), to: move.pose, start: now, ms: move.ms };
     else if (move.k === "glow") {
       // (a running change is cut short: the next one starts from its nearer end)
-      const b = glow && sample(glow, now);
-      glow = { from: b && (b.k < 0.5 ? b.from : b.to), to: move.glow, start: now, ms: move.ms };
-    } else if (move.k === "blur") blur = { from: stageBlur(now), to: move.amount, start: now, ms: move.ms };
+      const b = stage.glow && sample(stage.glow, now);
+      stage.glow = { from: b && (b.k < 0.5 ? b.from : b.to), to: move.glow, start: now, ms: move.ms };
+    } else if (move.k === "blur") stage.blur = { from: blurAt(stage.blur, now), to: move.amount, start: now, ms: move.ms };
     else {
-      const running = objects.get(move.target);
-      objects.set(move.target, { from: running ? between(sample(running, now)) : HOME, to: move.move, start: now, ms: move.ms });
+      const running = stage.objects.get(move.target);
+      stage.objects.set(move.target, { from: running ? between(sample(running, now)) : HOME, to: move.move, start: now, ms: move.ms });
     }
   }
 }
-export const stageCamera = (now: number): Blend<CameraPose | undefined> | undefined => camera && sample(camera, now);
-export const stageObjects = (now: number): [string, ObjectMove][] => [...objects].map(([target, t]) => [target, between(sample(t, now))]);
-export const stageHidden = (): ReadonlySet<string> => hidden;
-export const stageGlow = (now: number): Blend<SceneGlow | undefined> | undefined => glow && sample(glow, now);
-export function stageBlur(now: number): number {
+
+export function stageCamera(now: number): Blend<CameraPose | undefined> | undefined {
+  const { camera } = visibleStage();
+  return camera && sample(camera, stageTime(now));
+}
+export const stageObjects = (now: number): [string, ObjectMove][] =>
+  [...visibleStage().objects].map(([target, tween]) => [target, between(sample(tween, stageTime(now)))]);
+export const stageHidden = (): ReadonlySet<string> => visibleStage().hidden;
+export function stageGlow(now: number): Blend<SceneGlow | undefined> | undefined {
+  const { glow } = visibleStage();
+  return glow && sample(glow, stageTime(now));
+}
+function blurAt(blur: Stage["blur"], now: number): number {
   if (!blur) return 0;
   const b = sample(blur, now);
   return mix(b.from, b.to, b.k);
 }
-export function clearStage() {
-  glow = undefined;
-  blur = undefined;
-  camera = undefined;
-  objects.clear();
+export const stageBlur = (now: number): number => blurAt(visibleStage().blur, stageTime(now));
+
+export function clearStage(stage = gameStage) {
+  stage.glow = undefined;
+  stage.blur = undefined;
+  stage.camera = undefined;
+  stage.objects.clear();
 }

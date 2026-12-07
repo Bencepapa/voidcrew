@@ -8,16 +8,7 @@ const SLIDER_MAX = 2.5;
 // a drag is saved once it rests this long (every save rebuilds what shows the NPC)
 const SETTLE_MS = 150;
 
-// a live gauge for the height: the figure's bar against the outline of one full wall height
-function HeightGauge({ height }: { height: number }) {
-  const px = 24; // per wall height
-  return <div aria-hidden="true" className="flex items-end gap-1" style={{ height: SLIDER_MAX * px }}>
-    <div className="w-4 rounded-sm bg-amber-400/70" style={{ height: Math.min(SLIDER_MAX, height) * px }}/>
-    <div className="w-4 rounded-sm border border-dashed border-neutral-500" style={{ height: px }}/>
-  </div>;
-}
-
-// An NPC's size on the map (wall heights): slider, number and gauge.
+// An NPC's size on the map (wall heights): slider and number.
 export function NpcSizeField({ value, onChange, disabled }: { value: number; onChange: (height: number) => void; disabled?: boolean }) {
   const [pending, setPending] = useState<number>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -49,6 +40,5 @@ export function NpcSizeField({ value, onChange, disabled }: { value: number; onC
       min={ACTOR_HEIGHT_MIN} max={ACTOR_HEIGHT_MAX} step={0.05} value={Math.round(shown * 1000) / 1000}
       onChange={e => { const n = e.target.valueAsNumber; if (n >= ACTOR_HEIGHT_MIN && n <= ACTOR_HEIGHT_MAX) set(n); }}
       onBlur={flush}/>
-    <HeightGauge height={shown}/>
   </div>;
 }

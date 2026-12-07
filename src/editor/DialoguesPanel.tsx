@@ -222,7 +222,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
           <button type="button" className={button} disabled={!entry} onClick={() => run(entry)}>{t("dialogue.restart")}</button>
         </>}
       </div>
-      {story && stories.built ? <StoryPreview key={row?.key} bundle={stories.built.bundle} file={story}/>
+      {story && stories.built ? <StoryPreview key={row?.key} bundle={stories.built.bundle} file={story} world={world}/>
         : !dialogue ? <p className="text-xs text-neutral-500">{t("dialogue.selectOne")}</p>
         : !current || !state ? <p className="text-xs text-neutral-500">{t("dialogue.noEntryToTest")}</p>
         : <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto rounded-sm border border-neutral-800 p-3">

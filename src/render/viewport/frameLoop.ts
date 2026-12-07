@@ -1,3 +1,5 @@
+import { isScenePreviewStaged } from "../../game/story/sceneStage";
+import { copyScenePreviewFrame } from "./scenePreviewFrame";
 import { ACCENT_UNIFORMS } from "../accent";
 import { editorFrameRendered, editorFrameStarted, isMeasuringEditorFrame, timeEditorDraw } from "../../editor/editPerformance";
 import { timeRoomCapturePresentation } from "./roomCaptureTiming";
@@ -163,7 +165,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
   let hiddenApplied = false;
   let instancePlacementRevision = -1;
   let instanceMarkedCount = -1;
+  let wasPreviewStaged = false;
   function renderFrame() {
+    const previewStaged = isScenePreviewStaged();
+    const overhead = topdown.on && !previewStaged;
     editorFrameStarted();
     bakeRuntime.updateProbeDebug();
     updateEventMarkers();
@@ -375,9 +380,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     aimBlend += ((focused ? 1 : 0) - aimBlend) * (1 - Math.exp(-dt / AIM_CAMERA_TAU));
     aimFov += (aimFovGoal - aimFov) * (1 - Math.exp(-dt / AIM_CAMERA_TAU));
     if (!focused) aimFovGoal = fov;
-    const plainFov = topdown.on ? TOPDOWN_FOV : fov + (aimFov - fov) * aimBlend;
+    const plainFov = overhead ? TOPDOWN_FOV : fov + (aimFov - fov) * aimBlend;
     // the fisheye lens (first person, textured view): the camera takes in more, the lens fits it back (see lens.ts)
-    const lens = !topdown.on && s.geometryView === "textured" ? lensK(s.fisheye) : 0;
+    const lens = !overhead && s.geometryView === "textured" ? lensK(s.fisheye) : 0;
     camera.userData.lens = lens;
     const viewFov = lens ? zoomedFov(plainFov, 1 / (1 + lens)) : plainFov;
     if (Math.abs(camera.fov - viewFov) > 1e-3) {
@@ -395,9 +400,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ + lookZ + (aimLookAt.z - camZ - lookZ) * aimBlend,
     );
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
-    if (!topdown.on) applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
-    if (topdown.on && !editModeRef.current) setTopdown(false);
-    if (topdown.on) {
+    if (!overhead || wasPreviewStaged) applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
+    wasPreviewStaged = previewStaged;
+    if (overhead && !editModeRef.current) setTopdown(false);
+    if (overhead) {
       // (it starts over the party)
       if (topdown.fresh) {
         topdown.fresh = false;
@@ -429,7 +435,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     } else if (camera.up.y !== 1) {
       camera.up.set(0, 1, 0);
     }
-    if (topdown.on) billboardView.value.set(-Math.sin(topdown.yaw), Math.cos(topdown.yaw), 1);
+    if (overhead) billboardView.value.set(-Math.sin(topdown.yaw), Math.cos(topdown.yaw), 1);
     else billboardView.value.z = 0;
 
     ambient.intensity = s.ambientIntensity;
@@ -447,7 +453,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     lightGrid.scale.value = s.bakedLights ? s.mapLightIntensity * rideDip : 0;
     const reflectionsEnabled = s.reflectionMode !== "off";
     lightGrid.reflectionStrength.value = reflectionsEnabled && s.probeReflections && lightGrid.reflectionReady ? s.probeReflectionStrength : 0;
-    const viewReach = topdown.on ? TOPDOWN_REACH : effectiveViewDistance(s);
+    const viewReach = overhead ? TOPDOWN_REACH : effectiveViewDistance(s);
     const fogSpan = fogRange(viewReach, s.fogStart, s.fogEnd);
     if (fog.far !== fogSpan.far || fog.near !== fogSpan.near) {
       fog.far = fogSpan.far;
@@ -559,14 +565,14 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // (in the editor's top-down view it is the spot looked at: the camera floats high above the map)
     if (!doorPreview) {
       gameSound.frame(
-        topdown.on
+        overhead
           ? { x: topdown.x, y: floorY(Math.round(topdown.x), Math.round(topdown.z)) + s.eyeHeight, z: topdown.z, fx: Math.sin(topdown.yaw), fz: -Math.cos(topdown.yaw) }
           : { x: camX, y: eyeY, z: camZ, fx: fwdX / fwdLen, fz: fwdZ / fwdLen },
       );
     }
     updateLightPool(
-      topdown.on ? { x: topdown.x, z: topdown.z } : { x: cam.x, z: cam.z },
-      topdown.on
+      overhead ? { x: topdown.x, z: topdown.z } : { x: cam.x, z: cam.z },
+      overhead
         ? { x: topdown.x, y: floorY(Math.round(topdown.x), Math.round(topdown.z)) + 1, z: topdown.z, fwdX: 0, fwdZ: 0 }
         : { x: camX, y: eyeY, z: camZ, fwdX: fwdX / fwdLen, fwdZ: fwdZ / fwdLen },
       s.mapLightIntensity * rideDip * (editModeRef.current && hiddenLayersRef.current.has("light") ? 0 : 1),
@@ -637,6 +643,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         instanceStats = propInstances.prepare(camera, getVisibleProps().values());
       }
       postPipeline.renderGeometryView(s.geometryView);
+      copyScenePreviewFrame(renderer.domElement);
     }
     finally {
       propInstances?.restore();

@@ -5,6 +5,9 @@ import type { DialogueView, Effect, StepResult } from "../game/story/storyEngine
 import type { StoryBundle, StoryFile } from "../game/story/storyParse";
 import type { SceneBeat } from "../game/story/storyScene";
 import { createStoryPreview, previewInitialState, type RollMode } from "../game/story/storyPreview";
+import { crewOf } from "../game/crew";
+import type { WorldId } from "../game/worlds";
+import { StoryScenePlayer } from "./StoryScenePlayer";
 import { STORY_STATS, type StoryStat } from "../game/story/storyCrew";
 import { t } from "../i18n";
 import { storyDiagnosticText } from "./StoryProblems";
@@ -42,7 +45,7 @@ function effectText(effect: Effect): string {
   }
 }
 
-export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: StoryFile }) {
+export function StoryPreview({ bundle, file, world }: { bundle: StoryBundle; file: StoryFile; world: WorldId }) {
   const initial = useMemo(() => previewInitialState(bundle, file.id), [bundle, file.id]);
   const [picked, setPicked] = useState("");
   const entry = file.order.includes(picked) ? picked : file.entries[0] ?? file.order[0] ?? "";
@@ -57,6 +60,15 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
   const active = session?.preview.engine.bundle === bundle && session.entry === entry ? session.preview : undefined;
   const [view, setView] = useState<DialogueView | null>(null);
   const [effects, setEffects] = useState<Effect[]>([]);
+  const entryScene = useMemo(() => {
+    if (!entry || active) return;
+    const preview = createStoryPreview(bundle, initial, "", "");
+    const scene = preview.start(file.id, entry).view?.scene;
+    return scene && { scene, names: preview.engine.state.names };
+  }, [bundle, initial, file.id, entry, active]);
+  const scene = active ? view?.scene : entryScene?.scene;
+  const names = active ? active.engine.state.names : entryScene?.names;
+  const speaker = (id: string) => names?.[id] ?? crewOf(world).find(member => member.id === id)?.name ?? id.toUpperCase();
   const partyIds = useMemo(() => party.split(/[\s,]+/).filter(Boolean), [party]);
   function show(result: StepResult, restart = false) {
     setView(result.view);
@@ -105,7 +117,8 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
     { owner: { kind: "chapter", fileId: state.chapter ?? "" }, vars: state.chapterVars },
     ...Object.entries(state.globals).map(([fileId, vars]) => ({ owner: { kind: "global" as const, fileId }, vars })),
   ];
-  return <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto rounded border border-neutral-800 p-3 text-xs">
+  return <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
+    <section className="flex flex-col gap-3 rounded border border-neutral-800 p-3 text-xs">
     <div className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col gap-1">{t("dialogue.entry")}
         <select aria-label={t("dialogue.entry")} className={field} value={entry} onChange={e => setPicked(e.target.value)}>
@@ -174,5 +187,7 @@ export function StoryPreview({ bundle, file }: { bundle: StoryBundle; file: Stor
       {view.ended && <p className="text-neutral-400">{t("dialogue.ended")}</p>}
       {effects.length > 0 && <ul className="text-yellow-300">{effects.map((effect, index) => <li key={index}>{effectText(effect)}</li>)}</ul>}
     </div>}
-  </section>;
+    </section>
+    {!!scene?.length && <StoryScenePlayer beats={scene} name={speaker}/>}
+  </div>;
 }

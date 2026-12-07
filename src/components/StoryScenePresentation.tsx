@@ -1,0 +1,66 @@
+import { useEffect, useState, type ReactNode } from "react";
+import type { SceneBackdropFrame } from "../game/story/sceneBackdrop";
+import { resolveSceneImage, type SceneBeat, type SceneCursor } from "../game/story/storyScene";
+import { sharedImage, useSharedImages } from "../render/sharedImages";
+
+const sceneImageUrl = (id: string) => resolveSceneImage(id, sharedImage, import.meta.env.BASE_URL);
+
+// drawn only once its picture has loaded: a speaker without one never gets an empty frame, and the last speaker's
+// picture does not stay on while the next one's loads
+function Portrait({ id }: { id: string }) {
+  const [loaded, setLoaded] = useState<string>();
+  const url = useSharedImages().find((image) => image.id === id && image.type === "portrait")?.url
+    ?? `${import.meta.env.BASE_URL}portraits/${id}.webp`;
+  useEffect(() => {
+    const picture = new Image();
+    picture.onload = () => setLoaded(url);
+    picture.src = url;
+    return () => { picture.onload = null; };
+  }, [url]);
+  if (loaded !== url) return null;
+  return <img src={url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32"/>;
+}
+
+export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
+  beats: readonly SceneBeat[];
+  cursor: Pick<SceneCursor, "image" | "imageMs" | "black" | "fadeMs">;
+  started?: boolean;
+  frame?: SceneBackdropFrame;
+}) {
+  // still pictures: the one that should show, with the one it replaces kept under it while it fades in (or out)
+  const sharedImages = useSharedImages();
+  const imageUrl = cursor.image && sceneImageUrl(cursor.image);
+  const [images, setImages] = useState<{ now?: string; under?: string }>({});
+  if (!frame && images.now !== imageUrl) setImages({ now: imageUrl, under: images.now });
+  useEffect(() => {
+    // (every picture of the passage is fetched before its turn comes)
+    const urls = new Set(beats.flatMap(b => b.k === "image" && b.src ? [sceneImageUrl(b.src)] : []));
+    for (const url of urls) new Image().src = url;
+  }, [beats, sharedImages]);
+  const picture = "pointer-events-none absolute inset-0 h-full w-full object-cover";
+  const now = frame ? imageUrl : images.now;
+  const under = frame ? frame.under && sceneImageUrl(frame.under) : images.under;
+  return <>
+    {under && <img src={under} alt="" className={picture}
+      style={frame ? { opacity: frame.underOpacity } : now ? undefined : { animation: `scene-image-out ${cursor.imageMs}ms linear forwards` }}/>}
+    {now && <img key={now} src={now} alt="" className={picture}
+      style={frame ? { opacity: frame.imageOpacity } : { animation: `scene-image-in ${cursor.imageMs}ms linear` }}/>}
+    <div className="pointer-events-none absolute inset-0 bg-black" style={frame ? { opacity: frame.blackOpacity }
+      : { opacity: cursor.black || !started ? 1 : 0, transition: `opacity ${cursor.fadeMs}ms linear` }}/>
+  </>;
+}
+
+export function StorySceneLine({ shown, name, children }: {
+  shown?: Extract<SceneBeat, { k: "line" }>;
+  name: (id: string) => string;
+  children?: ReactNode;
+}) {
+  return <section className="relative mx-auto flex max-h-full w-full max-w-3xl gap-4 overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4">
+    {shown?.speaker && <Portrait id={shown.speaker}/>}
+    <div className="min-w-0 flex-1">
+      {shown?.speaker && <p className="mb-1 text-xs uppercase tracking-wide text-amber-300">{name(shown.speaker)}</p>}
+      {shown && <p className={`whitespace-pre-wrap break-words text-lg text-neutral-100 ${shown.speaker ? "" : "italic"}`}>{shown.text}</p>}
+      {children}
+    </div>
+  </section>;
+}
