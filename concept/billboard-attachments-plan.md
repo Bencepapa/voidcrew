@@ -146,6 +146,39 @@ Elfogadás: régi térkép változatlanul tölt (napszak hiányzik → „nappal
 
 **F8 (később, külön döntés) – NPC-csatolmányok.** Az actorok sheet-alapú, irányfüggő képkockákkal mennek (`actorRendering.ts`); a horgony képkockánként/irányonként más → külön terv.
 
+## 8. Ülő- és lógóhelyek, pihenő lények (döntés: 2026-12-07)
+
+**Elv:** az asset adja a *helyet*, a térkép adja a *lakót*.
+
+**Ülőhely (perch), egységesen az Asset Managerben**
+- Bármely asseten megjelölhető, egy felületen, ugyanazzal a listával: billboard prop (fa, bokor, kerítés-sprite, sír), 3D prop (csontváz-halott, hídpillér, kripta), fal-/padló-/mennyezet-textúra (eresz, tartógerenda, búzamező talaja).
+- Mezők: `id`, `pose: "sit" | "hang"`, `tags: string[]` (élőhely-címkék, pl. `grave`, `field`, `pier`, `tree`), `facing?` (merre néz a leszálló), `capacity` (alap 1).
+- Pozíció forrás szerint (belül más, kívül egységes):
+  - billboard: UV-horgony a sprite-on, a csatolmány-matekkal (`attachmentLocal`), a lény billboardként a szülő síkjában marad;
+  - 3D prop: pont a modell lokális terében (a próbaszobában kattintással a felületre);
+  - textúra: a textúra UV-jén pont(ok) vagy **terület + sűrűség** (pl. búzamező: cellánként 0–2 véletlen pont a padlón), a térképen minden olyan felületen, ahol a textúra szerepel.
+- Tárolás az asset definíciójában (`perches?: PerchSpec[]`), mint az `attachments` – térkép-migráció nem kell.
+
+**Lakók: a térkép spawn-táblája**
+- `MapFile.creatures?: { actor: string; tags?: string[]; chance: { base; mods } ; max: number; respawn? }[]` – milyen lény, mely címkéjű helyekre, milyen eséllyel, legfeljebb hány.
+- Ugyanaz az esélymodell, mint a csatolmányoknál: `base × chanceMul × mods` (`night`, `dusk`, `day`, `rain`, `snow`, `flag:`), a sorsolás pályabetöltéskor.
+- Ugyanaz az asset más lakót kap térképenként: falusi sír → pillangó, temetői sír a kripta mellett → holló; kazamata csontváza → holló; búzamező → seregély; hídpillér → sirály.
+- A lény illik a helyre, ha a `pose` egyezik a lény képességével (denevér: `hang`, madár/rovar: `sit`) és a címkék metszik egymást.
+
+**Viselkedés (repülő NPC-re építve, `elevation > 0`)**
+- Állapotok: `perched` → `startled` (felrepül, eltávolodik) → `flying` (kering, `calmMs` után új szabad helyet keres) → `perched`.
+- Felriasztja: hang/zaj (lövés, harc, ajtó, robbanás – hangforrás-sugár), eldobott tárgy a közelben, a csapat X cellán belül, egy NPC (ellenség vagy más lény) a közelben, találat.
+- Díszlény (holló, pillangó, seregély, sirály): harcon kívüli, nem blokkol cellát, célozhatósága lényenként (alap: nem célozható). Denevér: a meglévő `neutral` logika; a találat ellenségessé teszi, a felriasztás csak elrepülteti.
+- A pihenő lény nem foglal földi/légi cellahelyet (a helyén ül); repülés közben a légi réteg szabályai érvényesek.
+- Rajzolás: a `hang` póz sprite-sort kér (lógás); ha a lapon nincs, a lény csak `sit` helyekre mehet.
+
+**Fázisok**
+- **F9 – Ülőhely-séma és Asset Manager UI [SZ, F5 mintájára]** – Codex: `PerchSpec` reader + tesztek; egységes „Ülőhelyek” panel billboardhoz (UV), 3D prophoz (pont a modellen), textúrához (pont / terület + sűrűség). Erős review a UX-re.
+- **F10 – Pozíció-feloldás [P, F9 után]** – Erős: minden térképen a perch-ek világpozíciója (billboard-sík, prop-mátrix, textúrás felületek), cellánkénti index.
+- **F11 – Térkép spawn-tábla + szerkesztő [P, F9 után]** – Codex: `MapFile.creatures` reader, térkép-panel (lény, címkék, esély+mods, max).
+- **F12 – Pihenő/felriasztás AI és rajzolás [SZ, F10+F11 után]** – Erős: állapotgép, riasztó-források (hang, eldobott tárgy, csapat, NPC, találat), leszállás/felszállás animáció.
+- **F13 – Tartalom [SZ, utolsó]** – holló, pillangó, seregély, sirály sprite-ok; denevér lógó sora; mintatérképek (falu, temető, kazamata, mező, híd).
+
 ## 7. Kockázatok, nyitott kérdések
 
 - **Régi kliens törli a mezőt:** a `readDefinition` fehérlistás; egy régebbi build-ből újrapublikált prop elveszíti a csatolmányokat. → Kód előbb élesbe, tartalom utána; a publikálás figyelmeztet, ha a szerver-revízió több mezőt tartalmaz, mint amit ismer (opcionális).
