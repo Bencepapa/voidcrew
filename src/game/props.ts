@@ -65,6 +65,8 @@ export type PropType = {
   flame?: { up: number };
 } & (
   | { kind: "puddle" }
+  // an invisible wall: draws nothing in the game (a marker in the map editor), but closes its cell to everyone
+  | { kind: "blocker" }
   | {
       // a relief box: `side` texture set on its four sides, `top` on top
       kind: "box";
@@ -389,6 +391,8 @@ export const PROP_TYPES: Record<string, PropType> = {
   roof_hipend: roof("roof_hipend"),
   roof_pyramid: roof("roof_pyramid"),
   // fences and blocks (see fences.ts; the fence tools place them, one piece to a cell or an edge)
+  // an invisible wall (instead of a fence with an empty texture): nobody steps into its cell
+  blocker1: { kind: "blocker", name: "Invisible wall", size: [1, 1, 1], blocks: true },
   fence_block: { kind: "fence", form: "block", size: [1, 1, 1], blocks: true },
   fence_edge: { kind: "fence", form: "edge", size: [1, 1, 0.1] },
   fence_mid: { kind: "fence", form: "mid", size: [1, 1, 0.1], blocks: true },
@@ -563,7 +567,7 @@ export function flamePosition(spec: PropSpec): [number, number, number] | null {
 export function propBoxes(map: GameMap, cx: number, cy: number) {
   const boxes = (map.props ?? [])
     // (a roof is decoration: it hangs over the cell, never in the way; a fence has boxes of its own, below; a plate is walked over)
-    .filter((p) => p.cell.x === cx && p.cell.y === cy && PROP_TYPES[p.prop] && PROP_TYPES[p.prop].kind !== "roof" && PROP_TYPES[p.prop].kind !== "fence" && PROP_TYPES[p.prop].kind !== "puddle" && !isFloorOperable(PROP_TYPES[p.prop]))
+    .filter((p) => p.cell.x === cx && p.cell.y === cy && PROP_TYPES[p.prop] && PROP_TYPES[p.prop].kind !== "roof" && PROP_TYPES[p.prop].kind !== "fence" && PROP_TYPES[p.prop].kind !== "puddle" && PROP_TYPES[p.prop].kind !== "blocker" && !isFloorOperable(PROP_TYPES[p.prop]))
     .map((p) => {
       const { x, z, reachX, reachZ } = propPlacement(p);
       return { minX: x - reachX, maxX: x + reachX, minZ: z - reachZ, maxZ: z + reachZ, height: (p.elevation ?? 0) + propHeight(map, p) };
@@ -578,4 +582,11 @@ export function propBlocks(map: GameMap, cell: Vec2): boolean {
   // (a fence piece closes its cell when the fence index says so: a block, a solid mid fence - not foliage bodies walk through)
   if (fenceClosesCell(fenceIndex(map.props), cell.x, cell.y)) return true;
   return propsAtCell(map.props, cell).some((p) => PROP_TYPES[p.prop]?.blocks && PROP_TYPES[p.prop].kind !== "fence");
+}
+
+// whether a big prop stops something in the air in the cell (a missile, a flier): as propBlocks, but an invisible
+// wall lets them through
+export function propBlocksAirborne(map: GameMap, cell: Vec2): boolean {
+  if (fenceClosesCell(fenceIndex(map.props), cell.x, cell.y)) return true;
+  return propsAtCell(map.props, cell).some((p) => PROP_TYPES[p.prop]?.blocks && PROP_TYPES[p.prop].kind !== "fence" && PROP_TYPES[p.prop].kind !== "blocker");
 }

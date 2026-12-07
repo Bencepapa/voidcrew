@@ -13,7 +13,7 @@ import {
   DROP_PER_CELL, armDrops, autoExempt, dropLootKey, itemsOnCell, landingCell, liveDrops, makeDrop, pickSpot, planInventoryDrop, platesKey, spotCandidates,
   type DroppedItem,
 } from "./dropItem";
-import { PROP_TYPES, propBlocks, propHeight, propPlacement } from "./props";
+import { PROP_TYPES, propBlocksAirborne, propHeight, propPlacement } from "./props";
 import type { ShipMood } from "./variation";
 import { carryEditorActors } from "./editorActorTransition";
 import { clearLevelKeys, clearLevelLocks, levelScope, restoreCrew } from "./levelRestart";
@@ -931,7 +931,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           missileStop(map, from, to, level + MISSILE_HEIGHT, (a, b) => {
             const door = doorCrossed(map, a, b);
             return !!door && !openDoorsRef.current.has(doorCellKey(door));
-          }, (cell) => propBlocks(map, cell)),
+          }, (cell) => propBlocksAirborne(map, cell)),
       });
       if (attack.kind === "unreachable") {
         pushLog(t("combat.backRow", { who: mateName }), "warn");

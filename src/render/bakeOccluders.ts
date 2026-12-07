@@ -22,7 +22,7 @@ export function occludersOf(map: LightBakeMap, includeRoofs = false): Occluders 
   for (const spec of map.props ?? []) {
     const sharedType = map.sharedPropTypes?.[spec.prop];
     const type = sharedType ?? PROP_TYPES[spec.prop];
-    if (!type || propBlendsAlpha(spec, type.kind) || type.kind === "cross" || type.kind === "prism" || (type.kind === "roof" && !includeRoofs) || type.kind === "fence" || type.kind === "puddle") continue;
+    if (!type || propBlendsAlpha(spec, type.kind) || type.kind === "cross" || type.kind === "prism" || (type.kind === "roof" && !includeRoofs) || type.kind === "fence" || type.kind === "puddle" || type.kind === "blocker") continue;
     const { x, z, reachX, reachZ } = propPlacement(spec, type);
     const scale = spec.scale ?? 1;
     const lift = sharedType?.elevation ?? 0;
