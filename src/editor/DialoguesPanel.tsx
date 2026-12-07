@@ -24,6 +24,7 @@ import { getSharedDialogueSources, publishDialogue } from "./sharedCommon";
 import { type DialogueDraft, dialogueDraftKey, dialogueSlug, deleteDialogueDraft, getDialogueDrafts, saveDialogueDraft, useDialogueDrafts } from "./dialogueDrafts";
 import { storyMapItems } from "./storyMapItems";
 import { StoryPreview } from "./StoryPreview";
+import { SceneEditor } from "./SceneEditor";
 import { StoryProblems, storyProblemLine } from "./StoryProblems";
 
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40";
@@ -43,6 +44,7 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
   const [checked, setChecked] = useState<{ built: typeof stories.built; problems: StoryProblem[] }>();
   const [publishProblems, setPublishProblems] = useState<{ built: typeof stories.built; problems: StoryProblem[] }>();
   const [publishing, setPublishing] = useState(false);
+  const [sceneEditor, setSceneEditor] = useState(false);
 
   const term = query.trim().toLocaleLowerCase();
   const sharedLibraries = new Map(getSharedDialogueSources().map(source => [source.id, source]));
@@ -178,6 +180,15 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
     finally { setPublishing(false); }
   }
 
+  const sceneTwee = story ? draft?.twee ?? stories.sources.find(source => source.id === story.id)?.twee : undefined;
+  function saveSceneSource(twee: string) {
+    if (!row?.world) return;
+    const updated = Date.now();
+    const base = draft ?? { id: row.id, world: row.world, name: row.name, twee, updated };
+    void saveDraft({ ...base, twee, updated,
+      ...(builtin && { builtin: draft?.builtin ?? { hash: repoEntry?.hash, startedAt: draft?.updated ?? updated } }) });
+  }
+
   const selectedPassage = dialogue && passage ? dialogue.passages[passage] : undefined;
   const commandText = (c: string) => {
     if (c.startsWith("shop: ")) return `shop: ${c.slice(6)} (${t("dialogue.wouldShop", { shop: c.slice(6) })})`;
@@ -245,6 +256,10 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
       <strong className="text-sm">{t("assetManager.properties")}</strong>
       <button type="button" className={button} onClick={checkStories}>{t("story.checkAll", { world: WORLDS[world].name })}</button>
       {story && <div className="text-xs text-neutral-400">{story.id} · {WORLDS[world].name}</div>}
+      {story && sceneTwee !== undefined && <button type="button" className={button} onClick={() => setSceneEditor(true)}>{t("story.editor.open")}</button>}
+      {sceneEditor && story && row?.world && sceneTwee !== undefined && <SceneEditor key={row.key} world={row.world} fileId={story.id}
+        sources={stories.sources} twee={sceneTwee} readOnly={publishing || !!draft?.builtin?.restore}
+        onSave={saveSceneSource} onClose={() => setSceneEditor(false)}/>}
       {builtin && !draft && <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => void editBuiltin()}>{t("dialogue.editSource")}</button>
         {remote?.rev && <button type="button" className={button} onClick={() => void editBuiltin(true)}>{t("assetManager.builtin.restore")}</button>}
