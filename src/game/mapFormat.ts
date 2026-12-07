@@ -241,6 +241,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     alphaBlend?: boolean;
     opacity?: number;
     chance?: number;
+    chanceMul?: number;
     texture?: string;
     loot?: { item: string; count: number }[];
     // roof autotile (see PropSpec.auto)
@@ -477,6 +478,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       music: undefined,
       // (the sound zones are heard, not built, too)
       acoustics: undefined,
+      timeOfDay: undefined,
       weather: undefined,
       actors: undefined,
       terminals: undefined,
@@ -527,6 +529,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
         elevation: p.elevation,
         scale: p.scale,
         chance: p.chance,
+        chanceMul: typeof p.chanceMul === "number" && Number.isFinite(p.chanceMul)
+          ? Math.max(0, Math.min(4, p.chanceMul)) : undefined,
         texture: p.texture,
         loot: p.loot,
         auto: p.auto,
@@ -559,6 +563,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
     }),
     loadingImage: typeof file.loadingImage === "string" && file.loadingImage ? file.loadingImage : undefined,
     pickup: parsePickupMode(file.pickup),
+    timeOfDay: file.timeOfDay === "day" || file.timeOfDay === "dusk" || file.timeOfDay === "night"
+      ? file.timeOfDay : undefined,
     weather: file.weather ? { ...file.weather, wetness: Math.max(0, Math.min(1, file.weather.wetness ?? (file.weather.type === "rain" ? 0.6 : 0))), snowCover: Math.max(0, Math.min(1, file.weather.snowCover ?? 0.6)), intensity: Math.max(0, Math.min(2, file.weather.intensity ?? 1)) } : undefined,
     smokes: (file.smokes ?? []).map((s) => {
       if (cells[s.y]?.[s.x] === undefined || cells[s.y][s.x] === "wall") throw new Error(`smoke at ${s.x},${s.y} isn't in a walkable cell`);

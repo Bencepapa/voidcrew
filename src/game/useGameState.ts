@@ -55,6 +55,7 @@ import { lockedMessage } from "./keys";
 import { useOperables } from "./useOperables";
 import { emittersOn } from "./emitterStore";
 import { useLocks } from "./useLocks";
+import { useAttachments } from "./useAttachments";
 
 // no cell burns (the fire is not armed, see trapsActive)
 const NO_FIRE: ReadonlySet<string> = new Set();
@@ -177,6 +178,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // the deck as its map has it; `map` - what's played - is its variation
   // (see variation.ts), unless there's none (the editor shows everything)
   const [fullMap, setMap] = useState<GameMap>(initialMap);
+  const [loadRevision, setLoadRevision] = useState(0);
+  const loadMap = useCallback((to: GameMap) => {
+    setMap(to);
+    setLoadRevision(revision => revision + 1);
+  }, []);
   // the ship's power thrown back on: its lights up (only its lights change -
   // see variantOf - so the view relights in place)
   const [lightsUp, setLightsUp] = useState(false);
@@ -724,12 +730,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     // start - builds no new scene, so nothing would say "ready" again: it stays
     // ready, or the party could never move after it)
     if (to.id !== mapRef.current.id) readyMapRef.current = null;
-    setMap(to);
+    loadMap(to);
     setPos(to.start.cell);
     setDir(to.start.facing);
     setElevation(floorHeight(to, to.start.cell.x, to.start.cell.y));
     setOpenDoors(new Set());
-  }, []);
+  }, [loadMap]);
   // the map editor: the party moved along with everything on the map (the
   // grid grew or shrank at its north or west edge)
   const shiftParty = useCallback((dx: number, dy: number) => {
@@ -1492,7 +1498,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       closeTimers.current.clear();
       prevPosRef.current = arrival.cell;
       readyMapRef.current = null;
-      setMap(to);
+      loadMap(to);
       setPos(arrival.cell);
       setElevation(floorHeight(to, arrival.cell.x, arrival.cell.y));
       setOpenDoors(new Set());
@@ -1514,7 +1520,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (readyMapRef.current === to.id) arrive();
       else pendingArrivalRef.current = { mapId: to.id, arrive: () => setTimeout(arrive, LIFT_SETTLE_MS) };
     }, LIFT_CLOSE_MS + LIFT_RIDE_MS);
-  }, [openingDoor, pushLog]);
+  }, [openingDoor, pushLog, loadMap]);
 
   // Takes the party through a link (a gate, stairs) to another map: the screen
   // fades out - for stairs, while the view walks onto them and climbs or sinks
@@ -1564,7 +1570,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       prevPosRef.current = arrival.cell;
       readyMapRef.current = null;
       pendingArrivalRef.current = { mapId: to.id, arrive: () => setTimeout(arrive, TRANSIT_SETTLE_MS) };
-      setMap(to);
+      loadMap(to);
       setPos(arrival.cell);
       setDir(arrival.facing);
       setElevation(floorHeight(to, arrival.cell.x, arrival.cell.y));
@@ -1572,7 +1578,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       // (arriving on a gate doesn't ask to leave again)
       setQuietLink(`${to.id}:${arrival.cell.x},${arrival.cell.y}`);
     }, started.duration);
-  }, [openingDoor, pushLog]);
+  }, [openingDoor, pushLog, loadMap]);
 
   // steps one cell in `moveDir` while keeping the current facing
   const step = useCallback((moveDir: Direction) => {
@@ -1685,6 +1691,15 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     for (const s of stacks) storyEvent("item_picked", s.item);
     if (overflowed.length) pushLog(t("inventory.packFull", { items: stacksText(overflowed) }), "warn");
   }, [pushLog]);
+  const { attachmentPresenceRef, pickUpAttachment, clearAttachments } = useAttachments({
+    active: variation !== null, scope: dropScope, loadRevision, levelRevision, mapRef, fullMapRef, posRef, elevationRef,
+    readFlags: () => new Set([...flagsRef.current, ...getMeta().story]),
+    busy, pushLog,
+    onPickup: (item, count) => {
+      addToHaul([{ item, count }]);
+      fireEvent({ on: "pickup", item });
+    },
+  });
   // a container's contents: put in by hand, or rolled from its table
   // (behind a lock that's on in this ship: the vault's on top)
   const behindLock = useMemo(() => lockedAway(map, plan), [map, plan]);
@@ -2139,6 +2154,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     // (a clean backpack, the loadout in hand again)
     startRun();
     setLooted(new Set());
+    clearAttachments();
     revealedItemsRef.current = new Set();
     // (a new run: what was dropped is gone with the old one)
     setDrops([]);
@@ -2154,7 +2170,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setCrew(freshParty());
     setRunStart(gameClock.now());
     setRunEnd(null);
-  }, [haul]);
+  }, [haul, clearAttachments]);
   // An open world (see worlds.ts): the fallen party wakes again - the crew
   // whole, the alarm quiet, what it carries still with it.
   const respawn = useCallback(() => {
@@ -2189,6 +2205,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     killedRef.current = clearLevelKeys(killedRef.current, scope);
     setKills(killedRef.current.size);
     setLooted(previous => clearLevelKeys(previous, scope));
+    clearAttachments(scope);
     revealedItemsRef.current = clearLevelKeys(revealedItemsRef.current, scope);
     setDrops(previous => previous.filter(drop => drop.scope !== scope));
     setSpills(previous => previous.filter(spill => spill.scope !== scope));
@@ -2221,7 +2238,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setRunStart(gameClock.now());
     setRunEnd(null);
     setLevelRevision(revision => revision + 1);
-  }, [inLift, endAim, closeKeypad, closeTerminal, defaultActors, updateActors]);
+  }, [inLift, endAim, closeKeypad, closeTerminal, defaultActors, updateActors, clearAttachments]);
   // standing on a way out says so
   const exitHere = (map.exits ?? []).find((e) => e.cell.x === pos.x && e.cell.y === pos.y);
   const exitName = exitHere && !exitHere.to ? (exitHere.name ?? "An airlock") : null;
@@ -2374,6 +2391,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     faceActor,
     lootedProps,
     takenItems,
+    attachmentPresenceRef,
+    pickUpAttachment,
     lootMarks,
     lockedDoors,
     spills,
