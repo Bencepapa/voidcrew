@@ -89,6 +89,7 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
     if (ACTOR.test(spec.actor)) refs.actors.add(spec.actor);
     image(spec.portrait);
   }
+  for (const spec of map.creatures ?? []) if (ACTOR.test(spec.actor)) refs.actors.add(spec.actor);
   for (const spec of map.decals ?? []) {
     image(spec.decal);
     interaction(spec.interaction);

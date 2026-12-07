@@ -1,3 +1,5 @@
+import { ACTOR_TYPES } from "./actors";
+import { readCreatureSpawns, type CreatureSpawnSpec } from "./creatureSpawns";
 import { hazeOf } from "./haze";
 import { forceOf } from "./forces";
 import { particleTuningOf, type ParticleTuning } from "./particleTuning";
@@ -221,6 +223,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   sounds?: SoundSpec[];
   // the deck's background music (see mapMusic.ts); read and cleaned by parseMap
   music?: MapMusic;
+  creatures?: CreatureSpawnSpec[];
   // sound zones: areas with their own echo (see acousticZones.ts); read and cleaned by parseMap
   acoustics?: AcousticZone[];
   // x, y: the (leftmost) cell; wall: the wall it's in; width: panels
@@ -323,6 +326,10 @@ function checkHeight(value: number, what: string) {
 function soundsIn(raw: unknown, cells: CellType[][]): SoundSpec[] | undefined {
   const sounds = readSounds(raw).filter((s) => cells[s.y]?.[s.x] !== undefined);
   return sounds.length ? sounds : undefined;
+}
+
+export function readMapCreatures(raw: unknown) {
+  return readCreatureSpawns(raw, actor => Object.hasOwn(ACTOR_TYPES, actor));
 }
 
 export function parseMap(id: string, file: MapFile): GameMap {
@@ -463,6 +470,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     lights: (file.lights ?? []).map((l) => ({ ...l })),
     sounds: soundsIn(file.sounds, cells),
     music: readMapMusic(file.music),
+    creatures: readMapCreatures(file.creatures),
     acoustics: readZones(file.acoustics, cells),
     structureKey: JSON.stringify({
       ...file,
@@ -481,6 +489,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       timeOfDay: undefined,
       weather: undefined,
       actors: undefined,
+      creatures: undefined,
       terminals: undefined,
       triggers: undefined,
       accent: undefined,

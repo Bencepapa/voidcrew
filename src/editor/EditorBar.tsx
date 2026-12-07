@@ -37,6 +37,7 @@ import type { SurfaceAlpha } from "../game/surfaceAlpha";
 export interface MapLook extends MapReflections, ReliefSeamSettings {
   weather?: Weather;
   timeOfDay?: MapFile["timeOfDay"];
+  creatures?: MapFile["creatures"];
   lightGridDensity?: number;
   lightGridAmbient?: number;
   reliefDepth?: number;

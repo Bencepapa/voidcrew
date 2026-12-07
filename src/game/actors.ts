@@ -1,4 +1,4 @@
-import { cellAt, doorCrossed, floorHeight } from "./map";
+import { cellAt, doorCrossed, floorHeight } from "./mapGeometry";
 import { fireCells } from "./fire";
 import { DIR_VECTOR, rightOf } from "./movement";
 import { PROP_TYPES, isFloorOperable } from "./props";

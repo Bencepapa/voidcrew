@@ -1,5 +1,7 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **Lények megjelenési táblája.** A térkép tulajdonságainál nyisd meg a Lények megjelenése szakaszt. Adj hozzá két sort, válassz NPC-t, adj hozzá egy ülőhelycímkét a javaslatból, állíts alapesélyt, módosítót, létszámhatárt és újramegjelenési időt. Töröld a második sort, mentsd és töltsd újra a térképet. Az első sor minden mezője egyezzen a mentett értékekkel.
+
 - [x] **Ülőhelyek az Eszközkezelőben.** Adj egy billboardhoz ülőhelyet, kattints a képre és húzd el a jelölőt. Egy 3D kelléknél válaszd a pontkijelölést, majd kattints a modell felületére. A jelölő jelenjen meg a felületen és kövesse a modell forgatását. Egy textúrán adj meg több UV-pontot, majd egy másik ülőhelynél jelölj ki területet a két sarokkal, és állítsd a cellánkénti sűrűséget. Frissítés után az összes pozíció, a póz, a címkék, az irány és a kapacitás egyezzen a mentett piszkozattal. Egy csak olvasható kelléknél a kiválasztott ülőhely adatai látszódjanak, a mezők és a helyezés legyenek inaktívak.
 
 Ezeket a Pages-es buildben vagy a helyi szerveren kell kipróbálni; a kód- és típusellenőrzés már lefutott, de futás közben nem volt tesztelve.

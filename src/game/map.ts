@@ -1,5 +1,5 @@
 import { DIR_VECTOR } from "./movement";
-import type { BridgeSpec, Direction, DoorSpec, GameMap, LadderSpec, LiftSpec, Vec2 } from "./types";
+import type { DoorSpec, GameMap, LiftSpec, Vec2 } from "./types";
 import { cellAt } from "./mapGeometry";
 import { parseMap } from "./mapFormat";
 import type { MapFile } from "./mapFormat";
@@ -25,15 +25,6 @@ export const MAPS: Record<string, GameMap> = Object.fromEntries(
 // The default deck for the selected world.
 export const START_MAP = MAPS[WORLDS[startWorld()].startMap] || Object.values(MAPS)[0];
 
-// the door spec of a door cell; unlisted door cells are standard doors
-// whose front faces along the passage
-export function doorAt(map: GameMap, x: number, y: number): DoorSpec {
-  const spec = map.doors?.find((d) => d.cell.x === x && d.cell.y === y);
-  if (spec) return spec;
-  const northSouth = cellAt(map, x, y - 1) !== "wall" || cellAt(map, x, y + 1) !== "wall";
-  return { cell: { x, y }, kind: "standard", facing: northSouth ? "S" : "E" };
-}
-
 // Whether a door can stand in a cell (the editor moving one there): a floor
 // cell walled on two opposite sides and open across them - the passage the
 // door shuts, with walls for its frame to sit in. (`ignore`: the door being
@@ -47,41 +38,7 @@ export function doorFits(map: GameMap, cell: Vec2, ignore?: Vec2): boolean {
   return ns || ew;
 }
 
-// The way a door moved into `cell` faces: as it did, if that's still along
-// the passage there (so a door turned to face north keeps doing so), else
-// along the new passage as an unlisted door would (see doorAt).
-export function doorFacingAt(map: GameMap, cell: Vec2, was: Direction): Direction {
-  const northSouth = cellAt(map, cell.x, cell.y - 1) !== "wall" || cellAt(map, cell.x, cell.y + 1) !== "wall";
-  const wasNorthSouth = was === "N" || was === "S";
-  return northSouth === wasNorthSouth ? was : northSouth ? "S" : "E";
-}
-
-// how far a door goes from its cell's middle: its frame (0.08 deep) flush
-// with the cell's edge, in line with the walls on either side
-export const DOOR_EDGE_OFFSET = 0.42;
-
-// Whether a step from one cell to the next goes through a door's plane (a
-// door cell's door, wherever in the cell it stands - see DoorSpec.offset):
-// a door in the middle or in the near half is gone through stepping into
-// its cell, one in the far half stepping out of it. The door cell, or null.
-export function doorCrossed(map: GameMap, from: Vec2, to: Vec2): Vec2 | null {
-  const m = { x: Math.sign(to.x - from.x), y: Math.sign(to.y - from.y) };
-  const along = (cell: Vec2) => {
-    const spec = doorAt(map, cell.x, cell.y);
-    const v = DIR_VECTOR[spec.facing];
-    // where its plane is, along the step (0: the cell's middle)
-    return (spec.offset ?? 0) * (v.x * m.x + v.y * m.y);
-  };
-  if (cellAt(map, to.x, to.y) === "door" && along(to) <= 1e-6) return to;
-  if (cellAt(map, from.x, from.y) === "door" && along(from) > 1e-6) return from;
-  return null;
-}
-
-export { cellAt, ceilingHeight, floorHeight, windowPanels } from "./mapGeometry";
-
-export function bridgeAt(map: GameMap, x: number, y: number): BridgeSpec | undefined {
-  return map.bridges?.find((b) => b.cell.x === x && b.cell.y === y);
-}
+export { bridgeAt, cellAt, ceilingHeight, DOOR_EDGE_OFFSET, doorAt, doorCrossed, doorFacingAt, floorHeight, ladderBetween, windowPanels } from "./mapGeometry";
 
 export function liftAt(map: GameMap, cell: Vec2): LiftSpec | undefined {
   return map.lifts?.find((l) => l.cell.x === cell.x && l.cell.y === cell.y);
@@ -92,15 +49,5 @@ export function liftDoorOf(map: GameMap, cabin: Vec2): DoorSpec | undefined {
   return map.doors?.find((d) => {
     const v = DIR_VECTOR[d.facing];
     return d.kind === "lift" && d.cell.x - v.x === cabin.x && d.cell.y - v.y === cabin.y;
-  });
-}
-
-// the ladder on the edge between two neighboring cells, if there is one
-export function ladderBetween(map: GameMap, a: Vec2, b: Vec2): LadderSpec | undefined {
-  return map.ladders?.find((l) => {
-    const v = DIR_VECTOR[l.wall];
-    const top = { x: l.cell.x + v.x, y: l.cell.y + v.y };
-    const at = (p: Vec2, q: Vec2) => p.x === q.x && p.y === q.y;
-    return (at(l.cell, a) && at(top, b)) || (at(l.cell, b) && at(top, a));
   });
 }

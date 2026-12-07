@@ -62,21 +62,27 @@ function readPosition(row: Record<string, unknown>, source: PerchSource): PerchP
   };
 }
 
-function readPerch(raw: unknown, source: PerchSource): PerchSpec | undefined {
-  if (!object(raw)) return;
-  const { id, pose, tags, facing, capacity = 1 } = raw;
-  if (typeof id !== "string" || !/^[a-z0-9_-]+$/i.test(id) || (pose !== "sit" && pose !== "hang")) return;
+export function readPerchTags(tags: unknown): string[] | undefined {
   if (!Array.isArray(tags)) return;
   const cleanTags = new Set<string>();
   for (const tag of tags) {
     if (typeof tag !== "string" || !tag.trim()) return;
     cleanTags.add(tag.trim());
   }
+  return [...cleanTags];
+}
+
+function readPerch(raw: unknown, source: PerchSource): PerchSpec | undefined {
+  if (!object(raw)) return;
+  const { id, pose, tags, facing, capacity = 1 } = raw;
+  if (typeof id !== "string" || !/^[a-z0-9_-]+$/i.test(id) || (pose !== "sit" && pose !== "hang")) return;
+  const cleanTags = readPerchTags(tags);
+  if (!cleanTags) return;
   if (!finite(capacity) || (facing !== undefined && !finite(facing))) return;
   const position = readPosition(raw, source);
   if (!position) return;
   return {
-    id, pose, tags: [...cleanTags], capacity: count(capacity, 1), ...position,
+    id, pose, tags: cleanTags, capacity: count(capacity, 1), ...position,
     ...(facing === undefined ? {} : { facing: clamp(facing, 0, 360) }),
   };
 }

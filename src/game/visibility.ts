@@ -1,4 +1,4 @@
-import { bridgeAt, cellAt, ceilingHeight, floorHeight } from "./map";
+import { bridgeAt, cellAt, ceilingHeight, floorHeight } from "./mapGeometry";
 import { BRIDGE_THICKNESS, BRIDGE_WIDTH } from "./heights";
 import { fenceBlocksSight, fenceIndex } from "./fences";
 import type { GameMap } from "./types";

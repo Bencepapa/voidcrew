@@ -1,4 +1,4 @@
-import { Cog, Flame, Move, Palette, Sun, TriangleAlert, Volume2, Wrench, type LucideIcon } from "lucide-react";
+import { Cog, Flame, Move, Palette, PawPrint, Sun, TriangleAlert, Volume2, Wrench, type LucideIcon } from "lucide-react";
 import { toned, type Tone } from "../groupTones";
 import { createContext, useContext, useEffect, useState, useId, type ReactNode, type CSSProperties } from "react";
 import type { Lock } from "../../game/story";
@@ -13,12 +13,13 @@ export const CommitContext = createContext<() => void>(() => {});
 const SECTION_LOOK: Record<string, [Tone, LucideIcon]> = {
  transform: ["gold", Move], look: ["green", Palette], logic: ["teal", Cog], advanced: ["purple", Wrench], light: ["gold", Sun],
  fireType: ["olive", Flame], trap: ["red", TriangleAlert], acoustics: ["indigo", Volume2],
+ creatures: ["green", PawPrint],
 };
 // the header of a colour-coded inspector group
 export function GroupSummary({icon: Icon, children}: {icon: LucideIcon; children: ReactNode}) {
  return <summary className="cursor-pointer select-none px-2 py-2"><Icon size={14} aria-hidden="true" className="mx-1 inline-block align-text-bottom"/>{children}</summary>;
 }
-export function Section({kind, section, children, openWhen}: {kind: string; section: "transform" | "look" | "logic" | "advanced" | "light" | "fireType" | "trap" | "acoustics"; children: ReactNode; openWhen?: boolean}) {
+export function Section({kind, section, children, openWhen}: {kind: string; section: "transform" | "look" | "logic" | "advanced" | "light" | "fireType" | "trap" | "acoustics" | "creatures"; children: ReactNode; openWhen?: boolean}) {
  const key = "voidcrew-inspector:" + kind + ":" + section;
  const [open, setOpen] = useState(() => { try { const saved = localStorage.getItem(key); return saved === "true"; } catch { return false; } });
  // (a section that has something to say opens itself: the sound zones' one when cells are picked on the minimap)
