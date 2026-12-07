@@ -667,6 +667,8 @@ export function DebugPanel({
           {VIEW_SLIDERS.map(slider)}
           {CAMERA_SLIDERS.map(slider)}
           {check("decalsEnabled", t("debug.decals"), searchAnchor("debug.camera.decals"))}
+          {check("vegetationImpostors", t("debug.vegetationImpostors"), searchAnchor("debug.camera.vegetationImpostors"))}
+          {settings.vegetationImpostors && slider({ key: "vegetationImpostorDistance", label: "debug.vegetationImpostorDistance", min: 2, max: 12, step: 0.5, anchor: searchAnchor("debug.camera.vegetationImpostorDistance") })}
           {select(
             t("debug.geometryView"),
             <select

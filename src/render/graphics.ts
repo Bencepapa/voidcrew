@@ -26,6 +26,9 @@ export interface Graphics {
   // (1: as tuned for the fog of a 7-cell view); 0: none built at all - the
   // detailed mesh at every distance (more triangles drawn, less to build)
   lodScale: number;
+  // nearer than this many cells, plant groups are drawn plant by plant; farther, as one baked picture each
+  // (see vegetationImpostors.ts)
+  vegetationImpostorDistance: number;
   // The per-pixel cost (a phone's graphics chip is mostly busy shading
   // pixels): 1/0 - smoothed polygon edges (multisampling: every edge pixel
   // shaded and stored several times over; a new renderer when changed)
@@ -54,6 +57,7 @@ const NUMERIC_GRAPHICS_KEYS: (keyof Omit<Graphics, "reflectionMode" | "surfaceSs
   "particleEvery",
   "viewDistanceCap",
   "lodScale",
+  "vegetationImpostorDistance",
   "antialias",
   "lightPool",
   "normalMaps",
@@ -64,10 +68,10 @@ const NUMERIC_GRAPHICS_KEYS: (keyof Omit<Graphics, "reflectionMode" | "surfaceSs
 // antialiasing, fewer real lights per pixel, Medium's resolution a step
 // below 1.5 (on a phone at 1.5 it was the biggest single cost)
 export const GRAPHICS_PRESETS: Record<string, Graphics> = {
-  Low: { particleQuality: 0.25, wallDetail: 16, pixelRatioCap: 1, particleEvery: 3, viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 0, reflectionMode: "off", surfaceSsr: false },
-  Medium: { particleQuality: 0.5, wallDetail: 32, pixelRatioCap: 1.25, particleEvery: 2, viewDistanceCap: 6, lodScale: 1, antialias: 0, lightPool: 4, normalMaps: 1, reflectionMode: "cubemap", surfaceSsr: false },
-  High: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 1.5, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_HIGH, lodScale: 1, antialias: 1, lightPool: 8, normalMaps: 1, reflectionMode: "hybrid", surfaceSsr: true },
-  Ultra: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 2, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_MAX, lodScale: 3, antialias: 1, lightPool: 8, normalMaps: 1, reflectionMode: "hybrid", surfaceSsr: true },
+  Low: { particleQuality: 0.25, wallDetail: 16, pixelRatioCap: 1, particleEvery: 3, viewDistanceCap: 5, lodScale: 1, vegetationImpostorDistance: 2, antialias: 0, lightPool: 2, normalMaps: 0, reflectionMode: "off", surfaceSsr: false },
+  Medium: { particleQuality: 0.5, wallDetail: 32, pixelRatioCap: 1.25, particleEvery: 2, viewDistanceCap: 6, lodScale: 1, vegetationImpostorDistance: 4, antialias: 0, lightPool: 4, normalMaps: 1, reflectionMode: "cubemap", surfaceSsr: false },
+  High: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 1.5, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_HIGH, lodScale: 1, vegetationImpostorDistance: 6, antialias: 1, lightPool: 8, normalMaps: 1, reflectionMode: "hybrid", surfaceSsr: true },
+  Ultra: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 2, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_MAX, lodScale: 3, vegetationImpostorDistance: 9, antialias: 1, lightPool: 8, normalMaps: 1, reflectionMode: "hybrid", surfaceSsr: true },
 };
 
 // how far the view reaches: the view distance setting, within the device's cap

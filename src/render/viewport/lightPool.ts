@@ -65,18 +65,26 @@ export function createLightPool(deps: {
     return cells;
   };
   // the slots' bits redone whenever a slot's light (or its reach) changes
+  let doorsKeyOf: ReadonlySet<string> | null = null;
+  let doorsKey = "";
+  const ids: (string | null)[] = [];
   function updateLightReach(sources: Map<string, { x: number; z: number; range: number }>) {
     // dev: __voidcrewNoReach = true in the console lets them through walls again, to compare
     lightGrid.reachOn.value = import.meta.env.DEV && (window as { __voidcrewNoReach?: boolean }).__voidcrewNoReach ? 0 : 1;
     const doors = openDoorsRef.current;
-    const doorsKey = [...doors].sort().join(";");
+    // (the open doors' set is replaced, never changed in place - see useGameState: keyed once per set)
+    if (doors !== doorsKeyOf) {
+      doorsKeyOf = doors;
+      doorsKey = [...doors].sort().join(";");
+    }
     let changed = false;
-    const ids = lightPool.map((slot) => {
+    for (let k = 0; k < lightPool.length; k++) {
+      const slot = lightPool[k];
       const l = slot.key ? sources.get(slot.key) : undefined;
       const id = l ? `${slot.key}|${Math.round(l.x * 100)},${Math.round(l.z * 100)},${l.range}|${doorsKey}` : null;
       if (id !== slot.reach) changed = true;
-      return id;
-    });
+      ids[k] = id;
+    }
     if (!changed) return;
     const tex = lightGrid.reach.value;
     const bits = tex.image.data as Uint8Array;
@@ -93,10 +101,18 @@ export function createLightPool(deps: {
     tex.needsUpdate = true;
   }
 
+  // (a cell's four neighbours' keys, worked out once - this runs for every light every frame)
+  const neighbourKeys = new Map<string, readonly string[]>();
   const litNear = (key: string, cells: ReadonlySet<string>) => {
     if (cells.has(key)) return true;
-    const [x, y] = key.split(",").map(Number);
-    return cells.has(cellKey(x + 1, y)) || cells.has(cellKey(x - 1, y)) || cells.has(cellKey(x, y + 1)) || cells.has(cellKey(x, y - 1));
+    let around = neighbourKeys.get(key);
+    if (!around) {
+      const [x, y] = key.split(",").map(Number);
+      around = [cellKey(x + 1, y), cellKey(x - 1, y), cellKey(x, y + 1), cellKey(x, y - 1)];
+      neighbourKeys.set(key, around);
+    }
+    for (const k of around) if (cells.has(k)) return true;
+    return false;
   };
 
   // What the pool of real lights serves: in baked mode (see lightGrid.ts)
@@ -116,8 +132,23 @@ export function createLightPool(deps: {
     flash?: boolean;
   }
   const effectLevels = new Map<number, number>();
+  // (reused every frame: the list, its entries, and the map lights' keys)
+  const list: PoolSource[] = [];
+  const sourcePool: PoolSource[] = [];
+  let mapLightKeysOf: unknown = null;
+  let mapLightKeys: string[] = [];
+  function pushSource(key: string, x: number, y: number, z: number, color: number, intensity: number, range: number, cell?: string, flash?: boolean) {
+    const source = sourcePool[list.length] ??= { key, x, y, z, color, intensity, range };
+    source.key = key; source.x = x; source.y = y; source.z = z; source.color = color;
+    source.intensity = intensity; source.range = range; source.cell = cell; source.flash = flash;
+    list.push(source);
+  }
   function poolSources(baked: boolean, now: number): PoolSource[] {
-    const list: PoolSource[] = [];
+    list.length = 0;
+    if (mapLightKeysOf !== lights.mapLights) {
+      mapLightKeysOf = lights.mapLights;
+      mapLightKeys = lights.mapLights.map((l) => `${l.kind} ${l.x} ${l.y} ${l.z}`);
+    }
     for (let i = flashes.length - 1; i >= 0; i--) {
       const f = flashes[i];
       const t = (now - f.start) / f.duration;
@@ -125,7 +156,7 @@ export function createLightPool(deps: {
         flashes.splice(i, 1);
         continue;
       }
-      list.push({ key: `flash ${f.id}`, x: f.x, y: f.y, z: f.z, color: f.color, intensity: f.intensity * (1 - t), range: f.range, flash: true });
+      pushSource(f.key, f.x, f.y, f.z, f.color, f.intensity * (1 - t), f.range, undefined, true);
     }
     // a camera's light on the crew: a steady yellow while it watches, a
     // pulsing red while it raises the alarm (just below its lens)
@@ -136,32 +167,17 @@ export function createLightPool(deps: {
       if (!actor.hostile && !actor.watching) continue;
       const alarm = actor.hostile;
       const p = entry.mesh.position;
-      list.push({
-        key: `camera ${actor.id}`,
-        x: p.x,
-        y: p.y - 0.08,
-        z: p.z,
-        color: alarm ? CAMERA_ALARM_LIGHT : CAMERA_WATCH_LIGHT,
-        intensity: alarm ? 1.6 + 1.3 * Math.sin(now / 160) : 1.5,
-        range: alarm ? 3 : 2.2,
-        cell: cellKey(actor.cell.x, actor.cell.y),
-      });
+      pushSource(`camera ${actor.id}`, p.x, p.y - 0.08, p.z, alarm ? CAMERA_ALARM_LIGHT : CAMERA_WATCH_LIGHT,
+        alarm ? 1.6 + 1.3 * Math.sin(now / 160) : 1.5, alarm ? 3 : 2.2, cellKey(actor.cell.x, actor.cell.y));
     }
     // the fires' flickering glow
     let fireIndex = 0;
     smokeFire.fireEmitters.forEach((e, i) => {
       const flickerIndex = fireIndex++;
       if (e.lightIntensity === 0) return;
-      list.push({
-        key: `fire ${i}`,
-        x: e.x,
-        y: e.y + FIRE_LIGHT_LIFT * wallHeight,
-        z: e.z,
-        color: e.lightColor,
-        intensity: FIRE_LIGHT_INTENSITY * e.lightIntensity * Math.sqrt(e.size * e.density) * fireFlicker(now, flickerIndex),
-        range: FIRE_LIGHT_RANGE * e.lightReach * Math.sqrt(e.size),
-        cell: e.cell,
-      });
+      pushSource(`fire ${i}`, e.x, e.y + FIRE_LIGHT_LIFT * wallHeight, e.z, e.lightColor,
+        FIRE_LIGHT_INTENSITY * e.lightIntensity * Math.sqrt(e.size * e.density) * fireFlicker(now, flickerIndex),
+        FIRE_LIGHT_RANGE * e.lightReach * Math.sqrt(e.size), e.cell);
     });
     // the map's lights (baked: only the unsteady ones), at their level now
     effectLevels.clear();
@@ -169,28 +185,28 @@ export function createLightPool(deps: {
       if (l.spot || (baked && !l.effect)) return;
       const level = l.effect ? lightLevel(l.effect, l.source * 7.13 + i, now / 1000) : 1;
       if (l.effect) effectLevels.set(i, level);
-      list.push({
-        key: `${l.kind} ${l.x} ${l.y} ${l.z}`,
-        x: l.x,
-        y: l.y * wallHeight,
-        z: l.z,
-        color: l.color,
-        intensity: l.intensity * level,
-        range: l.range,
-        cell: lights.lightCells[i],
-      });
+      pushSource(mapLightKeys[i], l.x, l.y * wallHeight, l.z, l.color, l.intensity * level, l.range, lights.lightCells[i]);
     });
     // their panels with them
     for (const panel of lights.effectPanels.values()) panel.mat.emissiveIntensity = panel.base * Math.min(1.3, effectLevels.get(panel.light) ?? 1);
     return list;
   }
   // a short burst of light (world position; ms), e.g. a muzzle flash
-  const flashes: { id: number; x: number; y: number; z: number; color: number; intensity: number; range: number; start: number; duration: number }[] = [];
+  const flashes: { id: number; key: string; x: number; y: number; z: number; color: number; intensity: number; range: number; start: number; duration: number }[] = [];
   let flashIds = 0;
   function addFlash(at: THREE.Vector3, color: number, intensity: number, range: number, duration: number) {
-    flashes.push({ id: flashIds++, x: at.x, y: at.y, z: at.z, color, intensity, range, start: gameClock.now(), duration });
+    const id = flashIds++;
+    flashes.push({ id, key: `flash ${id}`, x: at.x, y: at.y, z: at.z, color, intensity, range, start: gameClock.now(), duration });
   }
 
+  interface Candidate { l: PoolSource; dist: number; rank: number }
+  const candidates: Candidate[] = [];
+  const candidatePool: Candidate[] = [];
+  const byRank = (a: Candidate, b: Candidate) => a.rank - b.rank;
+  const wanted = new Map<string, Candidate>();
+  const unassigned: Candidate[] = [];
+  const placed = new Map<string, PoolSource>();
+  const fadingSources: PoolSource[] = lightPool.map(() => ({ key: "", x: 0, y: 0, z: 0, color: 0, intensity: 0, range: 0 }));
   function updateLightPool(
     party: { x: number; z: number },
     cam: { x: number; y: number; z: number; fwdX: number; fwdZ: number },
@@ -203,32 +219,37 @@ export function createLightPool(deps: {
     const sightCells = refreshSight(party, range);
 
     const sources = poolSources(lightGrid.scale.value > 0, gameClock.now());
-    const score = (l: PoolSource) => {
+    // (ranked with reused candidates, map and lists: this runs every frame)
+    candidates.length = 0;
+    for (const l of sources) {
       const dx = l.x - cam.x;
       const dz = l.z - cam.z;
       const dist = Math.hypot(dx, l.y - cam.y, dz);
+      if (dist >= fadeEnd) continue;
       const along = dx * cam.fwdX + dz * cam.fwdZ;
-      const ahead = along / (Math.hypot(dx, dz) || 1);
-      // a flash first, whatever the rest
-      const rank = l.flash ? -1 : dist + LIGHT_BEHIND_PENALTY * Math.max(0, -ahead) * dist;
       // (a light whose whole reach lies behind the eye lights nothing in
       // view: its slot goes to one ahead instead - a lit hall down the
       // corridor - with a little slack for the view tilting up or down)
-      const behind = along < -(l.range + LIGHT_BEHIND_SLACK);
-      return { dist, rank, behind };
-    };
-    const current = new Set(lightPool.map((slot) => slot.key));
-    const ranked = sources
-      .map((l) => ({ l, ...score(l) }))
-      .filter((c) => c.dist < fadeEnd && !c.behind && (!c.l.cell || litNear(c.l.cell, sightCells)))
-      .map((c) => ({ ...c, rank: current.has(c.l.key) && !c.l.flash ? c.rank * LIGHT_KEEP_BIAS : c.rank }))
-      .sort((a, b) => a.rank - b.rank)
-      .slice(0, poolSize);
-    const wanted = new Map(ranked.map((c) => [c.l.key, c]));
+      if (along < -(l.range + LIGHT_BEHIND_SLACK)) continue;
+      if (l.cell && !litNear(l.cell, sightCells)) continue;
+      const ahead = along / (Math.hypot(dx, dz) || 1);
+      // a flash first, whatever the rest
+      let rank = l.flash ? -1 : dist + LIGHT_BEHIND_PENALTY * Math.max(0, -ahead) * dist;
+      if (!l.flash && lightPool.some((slot) => slot.key === l.key)) rank *= LIGHT_KEEP_BIAS;
+      const c = candidatePool[candidates.length] ??= { l, dist, rank };
+      c.l = l; c.dist = dist; c.rank = rank;
+      candidates.push(c);
+    }
+    candidates.sort(byRank);
+    if (candidates.length > poolSize) candidates.length = poolSize;
+    const ranked = candidates;
+    wanted.clear();
+    for (const c of ranked) wanted.set(c.l.key, c);
 
     // slots keep their source while it's wanted; freed slots fade out
     // before taking a new one (a flash takes one at once)
-    const unassigned = ranked.filter((c) => !lightPool.some((slot) => slot.key === c.l.key));
+    unassigned.length = 0;
+    for (const c of ranked) if (!lightPool.some((slot) => slot.key === c.l.key)) unassigned.push(c);
     for (const slot of lightPool) {
       const keep = wanted.get(slot.key ?? "");
       if (!keep && unassigned.length && (slot.level <= 0 || unassigned[0].l.flash)) {
@@ -250,11 +271,14 @@ export function createLightPool(deps: {
       slot.light.intensity = l.intensity * scale * slot.level * (1 - smoothstep(fadeStart, fadeEnd, target.dist));
     }
     // (a slot fading out keeps the reach of the light it last had)
-    const placed = new Map<string, PoolSource>(sources.map((l) => [l.key, l]));
+    placed.clear();
+    for (const l of sources) placed.set(l.key, l);
     for (const slot of lightPool) {
       if (slot.key && !placed.has(slot.key)) {
         const p = slot.light.position;
-        placed.set(slot.key, { key: slot.key, x: p.x, y: p.y, z: p.z, color: 0, intensity: 0, range: slot.light.distance });
+        const fading = fadingSources[lightPool.indexOf(slot)];
+        fading.key = slot.key; fading.x = p.x; fading.y = p.y; fading.z = p.z; fading.range = slot.light.distance;
+        placed.set(slot.key, fading);
       }
     }
     updateLightReach(placed);

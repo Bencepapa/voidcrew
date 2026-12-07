@@ -30,6 +30,11 @@ export interface ViewportSettings extends PostProcessSettings {
   gridMovement: boolean;
   // the map's decals (bullet holes, stencils...)
   decalsEnabled: boolean;
+  // far plant groups drawn as one baked picture each (see vegetationImpostors.ts):
+  // nearer than this many cells, the real billboards; the baked views' size (px per side)
+  vegetationImpostors: boolean;
+  vegetationImpostorDistance: number;
+  vegetationImpostorTile: number;
   wallProfile: WallProfileId;
   // diagnostic toggle for the black backing behind walls and inside pillars
   wallBacking: boolean;
@@ -169,6 +174,8 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   ceilingTextureSet: "ceiling1",
   gridMovement: true,
   decalsEnabled: true,
+  vegetationImpostors: true,
+  vegetationImpostorTile: 256,
   wallProfile: "relief",
   wallBacking: true,
   backingInspect: false,

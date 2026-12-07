@@ -220,7 +220,7 @@ export function createSightView(deps: SightViewDeps) {
     visibleProps.clear();
     for (const obj of group.children) {
       // (a decal is culled with the surface it lies on - see cullFacing)
-      if (obj.userData.actor || obj.userData.item || obj.userData.decalHost) continue;
+      if (obj.userData.actor || obj.userData.item || obj.userData.decalHost || obj.userData.noSightCull) continue;
       // (the corner joins: each point's strip is in sight with any of the
       // cells round it; which are drawn is picked in cullFacing)
       if (obj.userData.joinStrips) {

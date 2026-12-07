@@ -83,6 +83,8 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.camera.eyeHeight", "debug.eyeHeight", ["szemmagasság", "eye height"]),
   d("debug.camera.pullback", "debug.cameraPullback", ["kamera hátra", "camera pullback"]),
   d("debug.camera.decals", "debug.decals", ["matricák", "decals"]),
+  d("debug.camera.vegetationImpostors", "debug.vegetationImpostors", ["növény lod", "távoli fák", "vegetation lod", "impostor", "billboard lod"]),
+  d("debug.camera.vegetationImpostorDistance", "debug.vegetationImpostorDistance", ["növény lod távolság", "impostor distance", "vegetation distance"]),
   d("debug.camera.geometryView", "debug.geometryView", ["geometria nézet", "geometry view", "wireframe"]),
   d("debug.camera.showNormals", "debug.normalMaps", ["normal nézet", "show normals"]),
   d("debug.camera.showMetal", "debug.metalGloss", ["fém nézet", "metal gloss"]),

@@ -176,6 +176,8 @@ export const debugHu = {
   "debug.particlesWallPolygonsResolutionViewDistanceLights": "részecskék, falpoligonok, felbontás, látótáv, fények, élsimítás",
   "debug.viewCamera": "Nézet és kamera",
   "debug.decals": "Matricák",
+  "debug.vegetationImpostors": "Távoli növénycsoportok egy képként (LOD)",
+  "debug.vegetationImpostorDistance": "Növény LOD távolság (cella)",
   "debug.geometryView": "Geometriai nézet",
   "debug.textured": "textúrázott",
   "debug.facesOnlyColoredByDirection": "csak felületek (irány szerinti színnel)",

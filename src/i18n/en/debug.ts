@@ -176,6 +176,8 @@ export const debugEn = {
   "debug.particlesWallPolygonsResolutionViewDistanceLights": "particles, wall polygons, resolution, view distance, lights, antialiasing",
   "debug.viewCamera": "View & camera",
   "debug.decals": "Decals",
+  "debug.vegetationImpostors": "Far plant groups as one picture (LOD)",
+  "debug.vegetationImpostorDistance": "Plant LOD distance (cells)",
   "debug.geometryView": "Geometry view",
   "debug.textured": "textured",
   "debug.facesOnlyColoredByDirection": "faces only (colored by direction)",

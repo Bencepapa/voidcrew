@@ -62,6 +62,7 @@ interface FrameLoopDeps {
   backingMat: THREE.MeshBasicMaterial;
   bakeRuntime: Pick<ReturnType<typeof import("./bakeRuntime").createBakeRuntime>, "hasPendingBake" | "updateProbeDebug">;
   billboardView: ReturnType<typeof import("./propBillboard").createPropBillboardView>;
+  vegetationImpostors?: Pick<ReturnType<typeof import("./vegetationImpostors").createVegetationImpostors>, "update">;
   camera: THREE.PerspectiveCamera;
   cavity: { value: number };
   ceilingY: (x: number, y: number) => number;
@@ -132,7 +133,7 @@ interface FrameLoopDeps {
 export function createFrameLoop(deps: FrameLoopDeps) {
   const { getLiveMap, getSightCells, getVisibleProps, isDisposed, isReady, hasPendingSceneWork, actorMeshes, actorsRef,
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
-    bakeRuntime, billboardView, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview, playDoorMotion,
+    bakeRuntime, billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview, playDoorMotion,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
@@ -437,6 +438,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     }
     if (overhead) billboardView.value.set(-Math.sin(topdown.yaw), Math.cos(topdown.yaw), 1);
     else billboardView.value.z = 0;
+    vegetationImpostors?.update(camera, overhead);
 
     ambient.intensity = s.ambientIntensity;
     backingMat.visible = s.wallBacking || s.backingInspect;

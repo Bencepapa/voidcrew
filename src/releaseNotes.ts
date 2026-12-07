@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
+      { title: "Távoli növénycsoportok egy képként", text: "A sűrűn beültetett növénycsoportok (legfeljebb 3×3 cella) a távolban egyetlen, négy irányból előre lefényképezett képként jelennek meg, a valódi növények pedig kikerülnek a képkockánkénti feldolgozásból; ez a sűrű pályákon kb. 15-20%-kal csökkenti a processzoridőt. A váltás távolsága a grafikai beállítástól függ: alacsonyon 2, közepesen 4, magason 6, ultrán 9 cella." },
       { title: "Villámlás", text: "A pálya beállításaiban (az időjárás alatt, az esőtől függetlenül) ritka vagy gyakori villámlás kapcsolható be: a villám négy, pályánként kisorsolt (vagy kézzel megadott) égtáj felől villan, csak azt világítja meg, ami arra látja az eget, felfehéríti az égboltot, és a távolságától függő késéssel mennydörgés követi; a történetben a @lightning parancs, a debug panelen egy gomb vált ki egy villámot, az eső pedig a beégetett égbolt-láthatóság szerint, puhán nedvesíti a felületeket." },
       { title: "Ajtóhangok", text: "A nyitás, a zárás, a zárt ajtó próbálása és a feloldás hangja ajtótípusonként és a pályán ajtónként is beállítható." },
       { title: "Kapcsolóhangok", text: "A kar, a gomb, a nyomólap és a csapdacella be- és kikapcsolási hangja tárgytípusonként az Eszközkezelőben és a pályán elemenként is beállítható, és a kapcsoló cellájából szól." },

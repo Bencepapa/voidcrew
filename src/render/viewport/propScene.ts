@@ -93,10 +93,26 @@ export function createPropScene(deps: {
     return made;
   }
   function updateAttachmentVisibility(index: number, meshes: THREE.Object3D[]) {
+    const far = farProps.has(index);
     for (const mesh of meshes) {
-      mesh.visible = editModeRef.current || attachmentPresence === null ||
-        attachmentPresence.has(`${index}:${mesh.userData.attachmentId}`);
+      mesh.visible = editModeRef.current || (!far && (attachmentPresence === null ||
+        attachmentPresence.has(`${index}:${mesh.userData.attachmentId}`)));
     }
+  }
+
+  // The props a far vegetation impostor stands in for (see vegetationImpostors.ts):
+  // taken out of the scene graph altogether, so they cost nothing a frame - no
+  // render-list walk, no sight pass, no matrix walk (their matrices are frozen,
+  // see staticPropTransforms.ts, and stay right while they're out)
+  const farProps = new Set<number>();
+  function setPropFar(index: number, far: boolean) {
+    if (far === farProps.has(index)) return;
+    if (far) farProps.add(index);
+    else farProps.delete(index);
+    const prop = propObjects.get(index);
+    if (!prop) return;
+    if (far) group.remove(prop);
+    else if (!prop.parent) group.add(prop);
   }
 
   function setAttachmentPresence(present: ReadonlySet<string> | null) {
@@ -197,7 +213,8 @@ export function createPropScene(deps: {
         updateAttachmentVisibility(index, attachments);
       } else attachmentProps.delete(index);
       propObjects.set(index, prop);
-      group.add(prop);
+      // (far: kept out of the scene until it comes near - see setPropFar)
+      if (!farProps.has(index)) group.add(prop);
       if (old?.userData.floorOpening || prop.userData.floorOpening) syncFloorOpenings();
       if (PROP_TYPES[now.prop].kind === "operable") syncOperables(false);
       // (a fence's floor mark: shown while editing)
@@ -235,6 +252,7 @@ export function createPropScene(deps: {
       group.remove(obj);
     }
     propObjects.clear();
+    farProps.clear();
     deps.floorOpenings.sync(new Map());
     attachmentProps.clear();
     fences.clear();
@@ -337,5 +355,8 @@ export function createPropScene(deps: {
     for (const mat of Object.values(wireMats)) mat.dispose();
   }
 
-  return { propObjects, markedProps, applyProps, setAttachmentPresence, getPlacementRevision: () => placementRevision, dispose };
+  return {
+    propObjects, markedProps, applyProps, setAttachmentPresence, getPlacementRevision: () => placementRevision, dispose,
+    setPropFar, getPropSpecs: () => propSpecs,
+  };
 }

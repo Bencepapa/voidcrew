@@ -5,6 +5,7 @@ import { PROP_TYPES, floorOperableTexture } from "../game/props";
 import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
+import { createVegetationImpostors } from "../render/viewport/vegetationImpostors";
 import { createCrateInstances } from "../render/viewport/crateInstances";
 import { createGrassInstances } from "../render/viewport/grassInstances";
 import { createLootChalk } from "../render/viewport/lootChalk";
@@ -1279,6 +1280,12 @@ export function GameViewport({
       floorOpenings, floorSetAt: (m, x, z) => floorKitAt(x, z, m)?.id,
     });
     const { propObjects, markedProps, applyProps, getPlacementRevision } = propScene;
+    const vegetationImpostors = doorPreview ? undefined : createVegetationImpostors({
+      renderer, group, lightGrid, propObjects, getPropSpecs: propScene.getPropSpecs, getPlacementRevision,
+      setPropFar: propScene.setPropFar, editModeRef, settingsRef,
+      // (sightView is made further down: only called once frames run)
+      getSightCells: () => getSightCells(),
+    });
     const getAttachmentPresence = () => attachmentSourceRef.current?.current ?? null;
     let attachmentPresence = getAttachmentPresence();
     propScene.setAttachmentPresence(attachmentPresence);
@@ -1494,7 +1501,7 @@ export function GameViewport({
       isDisposed: () => disposed, isReady: () => ready,
       hasPendingSceneWork: () => buildsPending > 0 || texturesLoaded < texturesTotal,
       actorMeshes, actorsRef, aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef,
-      applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, camera, cavity, ceilingY, cullFacing,
+      applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       playDoorMotion: doorSounds.motion,
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
@@ -1538,6 +1545,7 @@ export function GameViewport({
       liveEdits.dispose();
       frameDebug.dispose();
       frameLoop.dispose();
+      vegetationImpostors?.dispose();
       stopResize();
       topdownControls.dispose();
       pointerInput.dispose();
