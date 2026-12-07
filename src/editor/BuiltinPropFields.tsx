@@ -3,6 +3,7 @@ import {
   optionalPropTexture, propAppearanceSized, propAppearanceTextures, type PropAppearance,
 } from "../game/builtinPropAppearance";
 import { defaultPropShadow } from "../game/propShadow";
+import type { AttachmentContext } from "../game/mapEnvironment";
 import { PROP_TYPES } from "../game/props";
 import { assetInWorld, assetWorld } from "../game/worlds";
 import { t, type Key } from "../i18n";
@@ -10,6 +11,7 @@ import { searchAnchor } from "../search/searchAnchor";
 import { isTextureSetId, TEXTURE_SETS } from "../render/textureSets";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinPropDraft, newBuiltinPropDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
+import { PropAttachmentFields } from "./PropAttachmentFields";
 import { propTextures } from "./sharedProps";
 import { errorText } from "./TexturePanel";
 
@@ -39,7 +41,9 @@ const numbers = [
   ["shadow", "assetManager.propDraft.shadow", 0],
 ] as const satisfies ReadonlyArray<readonly [keyof PropAppearance, Key, number]>;
 
-export function BuiltinPropFields({ id, label, openBoxes }: { id: string; label: string; openBoxes(): void }) {
+export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, diffuse }: {
+  id: string; label: string; openBoxes(): void; attachmentContext: AttachmentContext; diffuse?: string;
+}) {
   useBuiltinDefinitions();
   const type = PROP_TYPES[id];
   const draft = builtinPropDraft(id);
@@ -100,6 +104,9 @@ export function BuiltinPropFields({ id, label, openBoxes }: { id: string; label:
       </>}
       {type.kind === "views" && <button type="button" className={field} onClick={openBoxes}>{t("editorShell.propEditor.propBoxes")}</button>}
     </fieldset>
+    {type.kind === "billboard" && <PropAttachmentFields attachments={fields.attachments} world={world}
+      texture={type.texture} image={diffuse} context={attachmentContext} disabled={busy || draft?.restore}
+      onChange={attachments => change({ attachments })}/>}
     {error && <p role="alert" className="text-red-300">{error}</p>}
   </section>;
 }

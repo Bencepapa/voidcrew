@@ -2,11 +2,13 @@ import { PublishSlot } from "./publishSlot";
 import { toned } from "./groupTones";
 import { useState } from "react";
 import { DEFAULT_PROP_SHADOW } from "../game/propShadow";
+import type { AttachmentContext } from "../game/mapEnvironment";
 import { t } from "../i18n";
 import type { EditableProp } from "../game/props";
 import { searchAnchor } from "../search/searchAnchor";
 import { NumberField } from "./NumberField";
 import { PrismPropFields } from "./PrismPropFields";
+import { PropAttachmentFields } from "./PropAttachmentFields";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
 import { attachPropTexture, getPropDrafts, PROP_SHAPES, propTextureId, propTextures, publishProp, savePropDraft, type PropDraft } from "./sharedProps";
 import { errorText, SignInPopover } from "./TexturePanel";
@@ -19,11 +21,13 @@ const sizeAnchors = {
 };
 const field = "w-full min-w-0 rounded border border-neutral-600 bg-neutral-900 px-2 py-1";
 
-export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onError, readOnly }: {
+export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onError, readOnly, attachmentContext, diffuse }: {
   draft: PropDraft;
   ownedReady: boolean;
   mapsBusy: boolean;
   readOnly?: boolean;
+  attachmentContext: AttachmentContext;
+  diffuse?: string;
   onPublishing: (busy: boolean) => void;
   onError: (message: string) => void;
 }) {
@@ -117,6 +121,9 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
 
       </div>}
     </fieldset>
+    {definition.kind === "billboard" && <PropAttachmentFields attachments={definition.attachments} world={draft.world}
+      texture={definition.texture} image={diffuse} context={attachmentContext} disabled={readOnly || busy || mapsBusy}
+      onChange={attachments => edit({ attachments })}/>}
     {!readOnly && <p className="mt-1 text-xs text-yellow-300">{t(busy ? "assetManager.image.working" : "assetManager.image.statusDraft")}</p>}
     {signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"
       onDone={() => { setSignIn(false); void publish(); }} onCancel={() => setSignIn(false)} onError={onError}/>}

@@ -65,6 +65,10 @@ import { ImageAssetInspector, useImageDraftPreview, useImageDraftMaps } from "./
 import { propEdit } from "./propEditState";
 import { attachPropTexture, discardPropDraft, createPropDraft, getPropDrafts, loadSharedProps, propTextures, reviseSharedProp, usePropDrafts, useSharedPropVersion, type PropDraft } from "./sharedProps";
 import { PropAssetFields } from "./PropAssetFields";
+import { attachmentPreviewArt, PropAttachmentFields } from "./PropAttachmentFields";
+import type { AttachmentContext } from "../game/mapEnvironment";
+import { attachmentChance, attachmentLocal, type PropAttachment } from "../game/propAttachments";
+import { roll } from "../game/variation";
 import { DialoguesPanel } from "./DialoguesPanel";
 import { ShopsPanel } from "./ShopsPanel";
 import { SoundAssetsPanel } from "./SoundAssetsPanel";
@@ -368,8 +372,20 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [propAiTexture, setPropAiTexture] = useState("");
   const [publishingProp, setPublishingProp] = useState("");
   const prop = sample==="prop" ? propDraft?.definition ?? PROP_TYPES[id] : undefined;
-  const propRenderKey = prop && JSON.stringify({ ...prop, name: undefined });
-  const propTextureKey = prop && propAppearanceTextureIds(prop).join("|");
+  const billboard = prop?.kind === "billboard" ? prop : undefined;
+  const [attachmentContext, setAttachmentContext] = useState<AttachmentContext>(() => ({
+    time: "day", rain: false, snow: false, flags: new Set<string>(),
+  }));
+  const [attachmentSeed, setAttachmentSeed] = useState<number>();
+  const attachmentPreview = useRef(new Map<string, { attachment: PropAttachment; visible: boolean }>());
+  attachmentPreview.current = new Map(billboard?.attachments?.map(attachment => [attachment.id, {
+    attachment,
+    visible: attachmentSeed === undefined || roll(`${attachmentSeed}:${id}:${attachment.id}`) < attachmentChance(attachment, attachmentContext),
+  }]));
+  const propRenderKey = prop && JSON.stringify({ ...prop, name: undefined, ...(billboard && {
+    attachments: billboard.attachments?.map(att => [att.id, attachmentPreviewArt(att)]),
+  }) });
+  const propTextureKey = billboard?.texture ?? (prop && propAppearanceTextureIds(prop).join("|"));
   const alternateTexture = prop?.kind === "prism" ? prop.textureB : undefined;
   const top = prop ? prop.size[1] + ("elevation" in prop ? prop.elevation ?? 0 : 0) : 0;
   const showCeiling = ceiling==="On" || (ceiling==="Auto" && top<=1);
@@ -463,7 +479,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           result[id].normal = normalCanvas(picture)?.toDataURL();
         }
       }else{
-        const names = new Set([primary, ...(prop ? propAppearanceTextureIds(prop) : [])]);
+        const names = new Set([primary, ...(prop && !billboard ? propAppearanceTextureIds(prop) : [])]);
         // (a new draft without a diffuse has no files yet)
         result=sample==="material" && !catalog[id] ? {[id]:{}} : Object.fromEntries(await Promise.all([...names].map(async name=>[name,await baseMaps(catalog[name] ?? textureFolder(sample==="item"?"item_"+id:name))])));
       }
@@ -1062,7 +1078,50 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             mesh.geometry=keep(result.geometry);mat.aoMap=keep(result.aoMap);mat.needsUpdate=true;
           }).catch(()=>{if(!disposed)setError(t("assetManager.itemHeightError"));});
         }
-        if(prop?.kind==="billboard")animate=()=>{mesh.rotation.y=Math.atan2(camera.position.x,camera.position.z)-object.rotation.y;};
+        if (billboard) {
+          const updateAttachments: (() => void)[] = [];
+          for (const att of billboard.attachments ?? []) {
+            const art = attachmentPreviewArt(att);
+            if (!art) continue;
+            const map = keep(loader.load(art.paths.diffuse, loaded => {
+              if (disposed) return;
+              const { width, height } = loaded.image as HTMLImageElement;
+              const artSize = { w: art.height * width / height, h: art.height };
+              const geometry = keep(new THREE.PlaneGeometry(1, 1));
+              const normalMap = keep(loader.load(art.paths.normal));
+              normalMap.magFilter = THREE.NearestFilter;
+              const material = keep(new THREE.MeshStandardMaterial({
+                map: loaded, normalMap, alphaTest: .5, side: THREE.DoubleSide,
+                ...(art.glow ? { emissive: 0xffffff, emissiveMap: loaded, emissiveIntensity: art.glow } : {}),
+              }));
+              const child = new THREE.Mesh(geometry, material);
+              let previous: PropAttachment | undefined;
+              const update = () => {
+                const current = attachmentPreview.current.get(att.id);
+                if (!current || (previous === current.attachment && child.visible === current.visible)) return;
+                const local = attachmentLocal(current.attachment, w, h, artSize);
+                child.position.set(local.x, local.y, Math.max(.002, local.z));
+                child.scale.set(current.attachment.flipX ? -local.w : local.w, local.h, 1);
+                child.visible = current.visible;
+                previous = current.attachment;
+                roomReflection.invalidate();
+              };
+              mesh.add(child);
+              updateAttachments.push(update);
+              update();
+            }, undefined, () => {
+              if (!disposed) setError(t("assetManager.loadError", { url: art.paths.diffuse }));
+            }));
+            map.colorSpace = THREE.SRGBColorSpace;
+            map.magFilter = THREE.NearestFilter;
+          }
+          animate = () => {
+            const x = camera.position.x - object.position.x;
+            const z = camera.position.z - object.position.z;
+            mesh.rotation.y = Math.atan2(x, z) - object.rotation.y;
+            for (const update of updateAttachments) update();
+          };
+        }
         if(prop?.kind==="cross" || prop?.kind==="panel"){
           const paths=catalog[prop.texture] ?? textureFolder(prop.texture);
           loadHeightGrid(paths.depth).then(grid=>{
@@ -1300,6 +1359,20 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                 try { reviseSharedProp(id); } catch (error) { setError(errorText(error)); }
               }}>{t("assetManager.propEditor")}</button>}
               {!isDecal && !isPuddle && sample==="prop" && <label>{t("assetManager.mount")} <select className={selectClass} value={placement} onChange={e=>setPlacement(e.target.value)}>{["Auto","Floor","Wall"].map(v=><option key={v} value={v}>{display(v)}</option>)}</select></label>}</div>
+            {!!billboard?.attachments?.length && <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label>{t("assetManager.attachments.time")} <select className={selectClass} value={attachmentContext.time}
+                onChange={event => setAttachmentContext(ctx => ({ ...ctx, time: event.target.value as AttachmentContext["time"] }))}>
+                {(["day", "dusk", "night"] as const).map(time => <option key={time} value={time}>{t(`assetManager.attachments.${time}`)}</option>)}
+              </select></label>
+              {(["rain", "snow"] as const).map(weather => <label key={weather}>
+                <input type="checkbox" checked={attachmentContext[weather]} onChange={event => {
+                  const checked = event.target.checked;
+                  setAttachmentContext(ctx => ({ ...ctx, rain: weather === "rain" && checked, snow: weather === "snow" && checked }));
+                }}/> {t(`assetManager.attachments.${weather}`)}
+              </label>)}
+              <button type="button" className={button} aria-pressed={attachmentSeed === undefined} onClick={() => setAttachmentSeed(undefined)}>{t("assetManager.attachments.all")}</button>
+              <button type="button" className={button} aria-pressed={attachmentSeed !== undefined} onClick={() => setAttachmentSeed(Math.random())}>{t("assetManager.attachments.roll")}</button>
+            </div>}
             {sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
               reliefMode={reliefMode} reliefDepth={reliefDepth} wallDetail={wallDetail}/> : preview2D
               ? <StillPreview url={previewUrl} alt={entry?.label ?? ""}/>
@@ -1309,7 +1382,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           {/* (collapsed it stays mounted: its fields own the Publish button of the header) */}
           <aside tabIndex={-1} data-tone="gold" className={"tone-boxed shrink-0 flex-col gap-2 overflow-auto p-2 " + (panelOpen ? "flex" : "hidden")} style={{ ...toneStyle("gold"), width: "clamp(18rem, 22vw, 30rem)" }}>
             <div className="tone-head flex shrink-0 items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.properties")}</strong><button aria-label={t("assetManager.collapseProperties")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setPanelOpen(false)}>▶</button></div>
-            {sample==="prop" && isBuiltinProp(id) && <BuiltinPropFields key={"builtin:" + id} id={id} label={entry?.label ?? id} openBoxes={() => {
+            {sample==="prop" && isBuiltinProp(id) && <BuiltinPropFields key={"builtin:" + id} id={id} label={entry?.label ?? id}
+              attachmentContext={attachmentContext} diffuse={groups[primary]?.diffuse} openBoxes={() => {
               propEdit.set({ name:id, part:0 }); setOpen(false);
             }}/>}
             {isPuddle ? <p className="text-xs text-neutral-400">{t("assetTree.puddlePreviewHint")}</p>
@@ -1320,9 +1394,13 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             </> : <>
             {searchProp && <p className="text-xs text-neutral-400">{t(id ? "editorSearch.propReadOnly" : "editorSearch.propExampleHint")}</p>}
             {(propDraft || searchProp) && <PropAssetFields key={"prop:" + id} draft={(propDraft ?? searchProp)!} readOnly={!!searchProp}
+              attachmentContext={attachmentContext} diffuse={groups[primary]?.diffuse}
               ownedReady={!!editor.view?.slot("diffuse").has}
               mapsBusy={!!ownedTexture && (editor.busy || propAiTexture === ownedTexture)}
               onPublishing={busy => setPublishingProp(busy ? id : "")} onError={setError}/>}
+            {billboard?.attachments?.length && !propDraft && !searchProp && sharedPropId ? <PropAttachmentFields key={id}
+              attachments={billboard.attachments} world={assetWorld(id)} texture={billboard.texture} image={groups[primary]?.diffuse}
+              context={attachmentContext}/> : null}
             {ownedTexture && <details open key={ownedTexture} {...toned("navy")} className="tone-boxed p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.propDraft.ownTexture")}</summary>
               <fieldset className="mt-1" disabled={publishingProp === id}>
