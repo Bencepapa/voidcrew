@@ -409,7 +409,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the graphics choices belong to the device: kept in this browser
   // the dark fantasy look is kept in the browser, so a reload does not lose a hand-tuned one
   useEffect(() => savePostSaved(settings), [settings.postDark, settings.postDarkness, settings.postWarm, settings.postCold, settings.postSaturation, settings.postPalette, settings.postVignette, settings.postRules, settings.postOthers]);
-  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.reflectionMode, settings.surfaceSsr]);
+  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
   const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : settings;

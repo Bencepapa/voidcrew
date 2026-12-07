@@ -134,6 +134,7 @@ export interface ViewportSettings extends PostProcessSettings {
   antialias: number;
   lightPool: number;
   normalMaps: number;
+  ambientCreatures: number;
   reflectionMode: ReflectionMode;
   surfaceSsr: boolean;
   mapLightIntensity: number;

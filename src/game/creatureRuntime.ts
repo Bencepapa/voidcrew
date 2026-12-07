@@ -20,6 +20,8 @@ export interface CreatureSpawnOptions {
   flags: ReadonlySet<string>;
   now: number;
   texturePerches?: (texture: string) => readonly PerchSpec[] | undefined;
+  // the most ambient (decor) creatures spawned (the graphics setting); the rest stay unspawned
+  ambientCap?: number;
 }
 
 // The creatures of a level as it loads (rolled here only: never again while it is played) and its perches.
@@ -33,8 +35,10 @@ export function spawnCreatures(map: GameMap, options: CreatureSpawnOptions): { a
     poses: (actor) => creaturePoses(ACTOR_TYPES[actor]),
     chanceMul: (perch) => (perch.propIndex === undefined ? 1 : map.props?.[perch.propIndex]?.chanceMul ?? 1),
   });
+  let ambient = 0;
   const actors = plan.flatMap((c, i) => {
     if (!ACTOR_TYPES[c.actor]) return [];
+    if (ACTOR_TYPES[c.actor].ambient && ++ambient > (options.ambientCap ?? Infinity)) return [];
     const facing = facingDirection(c.perch.facing, "S");
     const actor = actorFromSpec(map, { actor: c.actor, cell: c.perch.cell, facing, patrol: [] }, CREATURE_ID + i, now);
     const rest = perchedRest(restSpot(c.perch, c.slot, map.props), creaturePoses(ACTOR_TYPES[c.actor]), map.creatures![c.row].tags, now);

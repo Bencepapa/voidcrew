@@ -38,6 +38,8 @@ export interface Graphics {
   // 1/0 - the walls', floors' and ceilings' normal maps (their fine bumps;
   // the relief keeps its shape without them)
   normalMaps: number;
+  // the most decor creatures (ambient NPCs - butterflies) a level spawns on its perches
+  ambientCreatures: number;
   reflectionMode: ReflectionMode;
   surfaceSsr: boolean;
 }
@@ -57,6 +59,7 @@ const NUMERIC_GRAPHICS_KEYS: (keyof Omit<Graphics, "reflectionMode" | "surfaceSs
   "antialias",
   "lightPool",
   "normalMaps",
+  "ambientCreatures",
 ];
 
 // (Ultra is for a strong desktop graphics card: never a device's own default)
@@ -64,10 +67,10 @@ const NUMERIC_GRAPHICS_KEYS: (keyof Omit<Graphics, "reflectionMode" | "surfaceSs
 // antialiasing, fewer real lights per pixel, Medium's resolution a step
 // below 1.5 (on a phone at 1.5 it was the biggest single cost)
 export const GRAPHICS_PRESETS: Record<string, Graphics> = {
-  Low: { particleQuality: 0.25, wallDetail: 16, pixelRatioCap: 1, particleEvery: 3, viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 0, reflectionMode: "off", surfaceSsr: false },
-  Medium: { particleQuality: 0.5, wallDetail: 32, pixelRatioCap: 1.25, particleEvery: 2, viewDistanceCap: 6, lodScale: 1, antialias: 0, lightPool: 4, normalMaps: 1, reflectionMode: "cubemap", surfaceSsr: false },
-  High: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 1.5, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_HIGH, lodScale: 1, antialias: 1, lightPool: 8, normalMaps: 1, reflectionMode: "hybrid", surfaceSsr: true },
-  Ultra: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 2, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_MAX, lodScale: 3, antialias: 1, lightPool: 8, normalMaps: 1, reflectionMode: "hybrid", surfaceSsr: true },
+  Low: { particleQuality: 0.25, wallDetail: 16, pixelRatioCap: 1, particleEvery: 3, viewDistanceCap: 5, lodScale: 1, antialias: 0, lightPool: 2, normalMaps: 0, ambientCreatures: 10, reflectionMode: "off", surfaceSsr: false },
+  Medium: { particleQuality: 0.5, wallDetail: 32, pixelRatioCap: 1.25, particleEvery: 2, viewDistanceCap: 6, lodScale: 1, antialias: 0, lightPool: 4, normalMaps: 1, ambientCreatures: 30, reflectionMode: "cubemap", surfaceSsr: false },
+  High: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 1.5, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_HIGH, lodScale: 1, antialias: 1, lightPool: 8, normalMaps: 1, ambientCreatures: 50, reflectionMode: "hybrid", surfaceSsr: true },
+  Ultra: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 2, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_MAX, lodScale: 3, antialias: 1, lightPool: 8, normalMaps: 1, ambientCreatures: 100, reflectionMode: "hybrid", surfaceSsr: true },
 };
 
 // how far the view reaches: the view distance setting, within the device's cap
