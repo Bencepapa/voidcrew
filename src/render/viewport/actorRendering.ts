@@ -51,7 +51,7 @@ export interface ActorEntry {
 // how long a flier takes to drop to the floor once dead
 const ACTOR_FLIER_FALL_MS = 350;
 // how quickly an NPC slides to its slot in the cell when another comes or goes (ms, the easing's time constant)
-const ACTOR_SLOT_EASE_MS = 140;
+const ACTOR_SLOT_EASE_MS = 260;
 const slotTypeOf = (name: string) => ACTOR_TYPES[name];
 
 export function createActorRendering(deps: {
@@ -309,8 +309,10 @@ export function createActorRendering(deps: {
       }
       const t = Math.min(1, Math.max(0, (now - actor.moveStart) / actor.moveMs));
       const goal = actor.diedAt === null ? slots.get(actor.id) ?? { x: 0, y: 0 } : entry.slot;
-      entry.slot.x += (goal.x - entry.slot.x) * ease;
-      entry.slot.y += (goal.y - entry.slot.y) * ease;
+      // (stepping: its side offset glides over the step, not snapping to the middle as it sets off)
+      const slotEase = t < 1 ? 1 - Math.exp(-frameMs / Math.max(ACTOR_SLOT_EASE_MS, actor.moveMs / 2)) : ease;
+      entry.slot.x += (goal.x - entry.slot.x) * slotEase;
+      entry.slot.y += (goal.y - entry.slot.y) * slotEase;
       // a creature on its perch (see perchedCreatures.ts) - or taking off from it, or landing on it: drawn between
       // the air over its cell and the perch's spot (on a billboard, in the sprite's plane)
       const blend = perchBlend(actor.rest, actor.diedAt ?? now);
