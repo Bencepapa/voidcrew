@@ -1,7 +1,7 @@
 // Run: npx tsx src/game/sharedActorDefinition.test.ts
 import assert from "node:assert/strict";
 import { defaultActorView, type ActorRowRole } from "./actorSheets";
-import { actorDefinitionOf, readActorDefinition, sharedActorSize } from "./sharedActorDefinition";
+import { ACTOR_ELEVATION_MAX, actorDefinitionOf, readActorDefinition, sharedActorSize } from "./sharedActorDefinition";
 
 const roles: ActorRowRole[] = ["idle", "walk"];
 const draft = {
@@ -23,5 +23,25 @@ for (const worldHeight of [0.1, 0.35, 1.65, 4]) {
 }
 for (const worldHeight of [0, 0.09, 4.01, NaN]) {
   assert.equal(readActorDefinition(actorDefinitionOf({ ...draft, worldHeight })), undefined);
+}
+// flight height and stance: kept through publish and revise; the defaults (walking, harmless) are not written,
+// so an older definition reads as before
+{
+  const plain = actorDefinitionOf({ ...draft, elevation: 0, neutral: false });
+  assert.ok(!("elevation" in plain) && !("neutral" in plain), "the defaults are left out");
+  assert.equal(readActorDefinition(plain)?.elevation, undefined);
+  const bat = readActorDefinition(JSON.parse(JSON.stringify(actorDefinitionOf({ ...draft, elevation: 0.6, neutral: true }))))!;
+  assert.equal(bat.elevation, 0.6);
+  assert.equal(bat.neutral, true);
+  const { hasNormal, ...revised } = bat;
+  assert.deepEqual(actorDefinitionOf({ ...revised, normal: hasNormal || null }), actorDefinitionOf({ ...draft, elevation: 0.6, neutral: true }));
+  assert.equal(readActorDefinition({ ...bat, elevation: ACTOR_ELEVATION_MAX })?.elevation, ACTOR_ELEVATION_MAX);
+  for (const elevation of [-0.1, ACTOR_ELEVATION_MAX + 0.01, NaN, "1"]) {
+    assert.equal(readActorDefinition({ ...bat, elevation }), undefined, `elevation ${elevation} is refused`);
+  }
+  assert.equal(readActorDefinition({ ...bat, neutral: "yes" }), undefined);
+  assert.ok(!("wide" in actorDefinitionOf({ ...draft, wide: false })));
+  assert.equal(readActorDefinition(JSON.parse(JSON.stringify(actorDefinitionOf({ ...draft, wide: true }))))?.wide, true);
+  assert.equal(readActorDefinition({ ...bat, wide: 1 }), undefined);
 }
 console.log("sharedActorDefinition ok");

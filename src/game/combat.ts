@@ -69,7 +69,8 @@ export function applyHit(
   const rule = PART_EFFECTS[part];
   const damage = Math.max(1, Math.round(rollAmount(weapon.amount) * rule.damage * (crit ? CRIT_DAMAGE : 1)));
   const hp = Math.max(0, actor.hp - damage);
-  let next: ActorState = { ...actor, hp, hitAt: now, hostile: true };
+  // (the crew's hit: it provokes a neutral one - see neutralActors.ts)
+  let next: ActorState = { ...actor, hp, hitAt: now, provokedAt: now, hostile: true };
   let effect: string | null = null;
   if (hp === 0) {
     next = { ...next, diedAt: now };

@@ -19,6 +19,9 @@ export const RELEASES: Release[] = [
     date: "2026-12-06",
     items: [
       { title: "Harmadik nyitójelenet állóképekkel", text: "Ugyanaz a szöveg és hang, de a párbeszédek alatt a csontváz szemszögéből festett állóképek látszanak, a 3D nézet csak a végén jön (?intro=3); a történetben új @image, @clear, @hide és @show parancs van (a @clear eltünteti a kiírt sort, a @move egy mezőt előre lépteti a csapatot); a csapathoz csatlakozásról és kilépésről üzenet jön a naplóban és fehér felirat a játéktérben (jelenetben a megfelelő pillanatban)." },
+      { title: "Repülő NPC-k", text: "Az NPC-szerkesztőben és az Eszközkezelő oldalpaneljén a Méret mellett a Magasság a talajtól is állítható: a repülő NPC ilyen magasan rajzolódik (árnyéka a földön marad), onnan lát és ott lehet eltalálni, és átrepül a peremek, kerítések, bokrok és ládák fölött, ahol elfér, de a fal és a zárt ajtó megállítja." },
+      { title: "Semleges, amíg meg nem támadják", text: "Az NPC-szerkesztőben bejelölhető, hogy egy NPC semleges: nem támad és nem riaszt, csak kóborol, amíg a csapat meg nem sebzi; akkor csak az az egy támad vissza, és egy ideig tartó nyugalom után újra semleges lesz." },
+      { title: "Két NPC egy cellában", text: "Egy cellában legfeljebb két földi és tőlük függetlenül két repülő NPC fér el: egyedül középen állnak, ketten egymás mellett, a nézési irányukhoz képest balra és jobbra csúszva; a széles NPC-k (pl. az ogre, az NPC-szerkesztőben bejelölhető) egyedül foglalják el a cellát." },
     ],
   },
   {

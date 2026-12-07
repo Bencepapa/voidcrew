@@ -28,8 +28,8 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "actor:ogre1": {
-    "hash": "7365c2e78a797a017c5919f76937489abc26e77ba3a885d2a75c874444a64f3e",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "c9f4c33b6565d151b1b6c5c7ff69064968b8a634d125beb5d98b387cef201694",
+    "changedAt": "2026-12-07T11:19:55.131Z"
   },
   "actor:robot1": {
     "hash": "1fb6549054bb115832d159595870965ef551a71aa92591d7e1a3aa71ecd5aeeb",
@@ -68,8 +68,8 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "actor:tesztsztori_zsarnok": {
-    "hash": "a72a777db865e2c06d6f2d8c3ed6925036fcf1bff278cf72dda344b513abbd8a",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "49ad8f0d5ab42ac9f64b206663738e65fe10cd64ea5f9d806f61ab8777a03aba",
+    "changedAt": "2026-12-07T11:19:55.131Z"
   },
   "actor:thief1": {
     "hash": "3985af4caa025e32c682b05a8e751d322c8deb01702f0b68a15d8e184be92bb4",

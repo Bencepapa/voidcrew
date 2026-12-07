@@ -44,6 +44,29 @@ assert.equal(actor.watcher, robot.watcher);
 assert.ok(actorGridAllowsZones(robot, resizeActorLayout(appearance.layout, 2, 6)));
 assert.ok(!actorGridAllowsZones(robot, resizeActorLayout(appearance.layout, 1, 6)));
 assert.ok(!actorGridAllowsZones(robot, resizeActorLayout(appearance.layout, 5, 5)));
+// flight height and stance: an appearance without them keeps the code's; set, they win (neutral over harmless)
+assert.ok(!("elevation" in appearance) && !("neutral" in appearance), "the code's defaults are not written");
+const bat = { ...robot, elevation: 0.7, neutral: { calmMs: 9000 } } as ActorType;
+assert.deepEqual([actorAppearance(bat, 1).elevation, actorAppearance(bat, 1).neutral], [0.7, true]);
+assert.equal(applyActorAppearance(bat, 1, appearance, { diffuse: "/bat.png" })!.elevation, 0.7);
+assert.deepEqual(applyActorAppearance(bat, 1, appearance, { diffuse: "/bat.png" })!.neutral, { calmMs: 9000 });
+const grounded = applyActorAppearance(bat, 1, readActorAppearance({ ...appearance, elevation: 0, neutral: false })!, { diffuse: "/bat.png" })!;
+assert.equal(grounded.elevation, undefined);
+assert.equal(grounded.neutral, undefined);
+const flying = applyActorAppearance({ ...robot, passive: { fleeMs: 1, fleeSpeed: 1 } }, 1,
+  readActorAppearance({ ...appearance, elevation: 1.5, neutral: true })!, { diffuse: "/bat.png" })!;
+assert.equal(flying.elevation, 1.5);
+assert.ok(flying.neutral && flying.neutral.calmMs > 0);
+assert.equal(flying.passive, undefined);
+assert.equal(readActorAppearance({ ...appearance, elevation: -1 }), undefined);
+assert.equal(readActorAppearance({ ...appearance, elevation: 5 }), undefined);
+assert.equal(readActorAppearance({ ...appearance, neutral: 1 }), undefined);
+const ogre = { ...robot, wide: true } as ActorType;
+assert.equal(actorAppearance(ogre, 1).wide, true);
+assert.equal(applyActorAppearance(ogre, 1, appearance, { diffuse: "/o.png" })!.wide, true, "missing: the code's");
+assert.equal(applyActorAppearance(ogre, 1, readActorAppearance({ ...appearance, wide: false })!, { diffuse: "/o.png" })!.wide, undefined);
+assert.equal(applyActorAppearance(robot, 1, readActorAppearance({ ...appearance, wide: true })!, { diffuse: "/o.png" })!.wide, true);
+assert.equal(readActorAppearance({ ...appearance, wide: "no" }), undefined);
 
 const index = { ...emptyBuiltinIndex(), future: { flags: ["preserve"] } };
 let head = index as ReturnType<typeof emptyBuiltinIndex>;

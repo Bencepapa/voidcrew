@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { ACTOR_TYPES, BODY_PARTS, actorHeight, type ActorState } from "../../game/actors";
+import { ACTOR_TYPES, BODY_PARTS, actorHeight, actorLift, type ActorState } from "../../game/actors";
 import type { Weapon } from "../../game/combat";
 import { gameClock } from "../../game/clock";
 import { DIR_VECTOR } from "../../game/movement";
 
 import { actorView } from "../../game/actorSheets";
+import { slotOffsets } from "../../game/cellSlots";
 import type { GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
 import { actorTypeOffsets } from "../actorOffsets";
@@ -37,7 +38,15 @@ export interface ActorEntry {
   lastAttack: number;
   // the height its quad is made at (it's made anew when the type's size changes)
   h: number;
+  // where it stands in its cell (see cellSlots.ts), easing toward its slot (cells from the middle)
+  slot: { x: number; y: number };
 }
+
+// how long a flier takes to drop to the floor once dead
+const ACTOR_FLIER_FALL_MS = 350;
+// how quickly an NPC slides to its slot in the cell when another comes or goes (ms, the easing's time constant)
+const ACTOR_SLOT_EASE_MS = 140;
+const slotTypeOf = (name: string) => ACTOR_TYPES[name];
 
 export function createActorRendering(deps: {
   map: GameMap;
@@ -235,9 +244,15 @@ export function createActorRendering(deps: {
   }
 
 
+  let slotsAt = performance.now();
   function updateActors(camX: number, camZ: number) {
     const now = gameClock.now();
     const current = actorsRef.current;
+    // each one's slot in its cell (a dead one stays where it fell)
+    const slots = slotOffsets(current, slotTypeOf, now);
+    const frameMs = Math.min(200, performance.now() - slotsAt);
+    slotsAt = performance.now();
+    const ease = 1 - Math.exp(-frameMs / ACTOR_SLOT_EASE_MS);
     smokeBodies.length = 0;
     for (const id of [...actorMeshes.keys()]) {
       if (!current.some((a) => a.id === id)) removeActorMesh(id);
@@ -273,7 +288,7 @@ export function createActorRendering(deps: {
         );
         // (nothing to aim at or hide behind)
         shadow.raycast = () => {};
-        entry = { type: actor.type, mesh, material, shadow, highlight, uvKey: "", col: 0, row: 0, mirror: false, lastAttack: actor.lastAttack, h };
+        entry = { type: actor.type, mesh, material, shadow, highlight, uvKey: "", col: 0, row: 0, mirror: false, lastAttack: actor.lastAttack, h, slot: { ...(slots.get(actor.id) ?? { x: 0, y: 0 }) } };
         actorMeshes.set(actor.id, entry);
         group.add(mesh, shadow);
       } else if (Math.abs(entry.h - h) > 1e-6) {
@@ -284,8 +299,11 @@ export function createActorRendering(deps: {
         entry.uvKey = "";
       }
       const t = Math.min(1, Math.max(0, (now - actor.moveStart) / actor.moveMs));
-      const x = lerp(actor.from.x, actor.cell.x, t);
-      const z = lerp(actor.from.y, actor.cell.y, t);
+      const goal = actor.diedAt === null ? slots.get(actor.id) ?? { x: 0, y: 0 } : entry.slot;
+      entry.slot.x += (goal.x - entry.slot.x) * ease;
+      entry.slot.y += (goal.y - entry.slot.y) * ease;
+      const x = lerp(actor.from.x, actor.cell.x, t) + entry.slot.x;
+      const z = lerp(actor.from.y, actor.cell.y, t) + entry.slot.y;
       const y = lerp(actor.fromY, actor.y, t) * wallHeight;
       const mesh = entry.mesh;
       // dead: it falls (its sheet's dying rows) and its wreck stays - or,
@@ -293,7 +311,12 @@ export function createActorRendering(deps: {
       const sinceDeath = actor.diedAt !== null ? now - actor.diedAt : -1;
       const falls = type.dieRows !== undefined && type.wreckRow !== undefined;
       const dead = sinceDeath >= 0 && !falls ? sinceDeath / ACTOR_FADE_MS : 0;
-      if (dead < 1) smokeBodies.push({ x, z, bottom: y, top: y + h });
+      // a flier up in the air (see flightLift) - dropping once dead, down at once playing dead
+      const fall = sinceDeath >= 0 ? Math.max(0, 1 - sinceDeath / ACTOR_FLIER_FALL_MS) : actor.playingDead ? 0 : 1;
+      const fly = type.elevation && fall > 0
+        ? lerp(actorLift(map, actor.type, actor.from, actor.fromY), actorLift(map, actor.type, actor.cell, actor.y), t) * wallHeight * fall
+        : 0;
+      if (dead < 1) smokeBodies.push({ x, z, bottom: y + fly, top: y + fly + h });
       mesh.visible =
         dead < 1 &&
         !actor.inVentUntil &&
@@ -345,7 +368,7 @@ export function createActorRendering(deps: {
       // barrels (a camera only calls it in: no flash)
       if (actor.lastAttack !== entry.lastAttack) {
         if (actor.lastAttack > entry.lastAttack && !type.watcher && !type.melee) {
-          flashAt.set(x, type.ceiling ? ceilingY(actor.cell.x, actor.cell.y) - h * 0.75 : y + h * 0.55, z);
+          flashAt.set(x, type.ceiling ? ceilingY(actor.cell.x, actor.cell.y) - h * 0.75 : y + fly + h * 0.55, z);
           addFlash(flashAt, ACTOR_FLASH.color, ACTOR_FLASH.intensity, ACTOR_FLASH.range, ACTOR_FLASH.duration);
         }
         entry.lastAttack = actor.lastAttack;
@@ -403,7 +426,7 @@ export function createActorRendering(deps: {
       // one that leaps arcs up (on the ceiling: down) on its way)
       const arc = type.hop && t < 1 && actor.diedAt === null ? Math.sin(Math.PI * t) * type.hop.height * wallHeight : 0;
       const centerY =
-        type.ceiling || onCeiling ? ceilingY(actor.cell.x, actor.cell.y) - h / 2 - arc : y + h / 2 + arc;
+        type.ceiling || onCeiling ? ceilingY(actor.cell.x, actor.cell.y) - h / 2 - arc : y + h / 2 + arc + fly;
       mesh.position.set(x + Math.cos(yaw) * shift, centerY - dy * px, z - Math.sin(yaw) * shift);
       // its shadow: on the floor under it - or on the ceiling over one up
       // there; smaller and fainter the further it leaps off; a wreck's
@@ -411,7 +434,7 @@ export function createActorRendering(deps: {
       const up = type.ceiling || onCeiling;
       const shadow = entry.shadow;
       shadow.visible = mesh.visible;
-      const lift = 1 - Math.min(0.7, arc / wallHeight / 0.5);
+      const lift = 1 - Math.min(0.7, (arc + fly) / wallHeight / 0.5);
       const spread = Math.min(0.9, h * type.cellAspect * (up ? 0.6 : 0.55)) * (actor.diedAt !== null || actor.playingDead ? 1.25 : 1);
       shadow.scale.set(spread * lift, 1, spread * lift);
       shadow.rotation.x = up ? Math.PI : 0;

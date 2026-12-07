@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ACTOR_ROW_ROLES, ACTOR_VIEW_SECTORS, sheetLayout, type ActorRowRole } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
 import { ActorAlignment } from "./ActorAlignment";
-import { NpcSizeField } from "./NpcSizeField";
+import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { ChannelCards, useBlobUrl } from "./ChannelControls";
 import type { ChannelEditor } from "./channelEditor";
 import { decode, MAX_PNG_BYTES } from "./imageTools";
@@ -174,6 +174,15 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
           </select>
         </label>
         <NpcSizeField value={draft.worldHeight} onChange={worldHeight => change({ worldHeight })}/>
+        <NpcElevationField value={draft.elevation ?? 0} onChange={elevation => change({ elevation })}/>
+        <label className="flex items-center gap-2" title={t("assetManager.npcSheet.neutralHint")}>
+          <input type="checkbox" checked={!!draft.neutral} onChange={e => change({ neutral: e.target.checked })}/>
+          {t("assetManager.npcSheet.neutral")}
+        </label>
+        <label className="flex items-center gap-2" title={t("assetManager.npcSheet.wideHint")}>
+          <input type="checkbox" checked={!!draft.wide} onChange={e => change({ wide: e.target.checked })}/>
+          {t("assetManager.npcSheet.wide")}
+        </label>
       </div>
       <p className="mt-2 text-neutral-400">{t("assetManager.npcSheet.gridHint")}</p>
       {diffuse && <p className={"mt-1 " + (validGrid ? "text-neutral-400" : "text-amber-300")}>

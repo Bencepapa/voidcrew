@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
-import { t } from "../i18n";
+import { ACTOR_ELEVATION_MAX, ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
+import { t, type Key } from "../i18n";
 
 // the slider's range (a definition accepts more; this is what's sensible to drag)
 const SLIDER_MIN = 0.2;
@@ -8,8 +8,20 @@ const SLIDER_MAX = 2.5;
 // a drag is saved once it rests this long (every save rebuilds what shows the NPC)
 const SETTLE_MS = 150;
 
+interface FieldProps { value: number; onChange: (value: number) => void; disabled?: boolean }
+
 // An NPC's size on the map (wall heights): slider and number.
-export function NpcSizeField({ value, onChange, disabled }: { value: number; onChange: (height: number) => void; disabled?: boolean }) {
+export const NpcSizeField = (props: FieldProps) => <WallHeightField {...props} label="assetManager.npcSheet.height"
+  hint="assetManager.npcSheet.heightHint" min={ACTOR_HEIGHT_MIN} max={ACTOR_HEIGHT_MAX} sliderMin={SLIDER_MIN}/>;
+
+// How high an NPC flies above the floor (wall heights, 0: it walks): slider and number.
+export const NpcElevationField = (props: FieldProps) => <WallHeightField {...props} label="assetManager.npcSheet.elevation"
+  hint="assetManager.npcSheet.elevationHint" min={0} max={ACTOR_ELEVATION_MAX} sliderMin={0}/>;
+
+// a length in wall heights: a slider over the sensible range, a number for the whole allowed one
+function WallHeightField({ value, onChange, disabled, label, hint, min, max, sliderMin }: FieldProps & {
+  label: Key; hint: Key; min: number; max: number; sliderMin: number;
+}) {
   const [pending, setPending] = useState<number>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const queued = useRef<() => void>(undefined);
@@ -29,16 +41,16 @@ export function NpcSizeField({ value, onChange, disabled }: { value: number; onC
     timer.current = setTimeout(flush, SETTLE_MS);
   };
   const shown = pending ?? value;
-  return <div className="flex flex-wrap items-center gap-2" title={t("assetManager.npcSheet.heightHint")}>
-    <label className="flex flex-wrap items-center gap-2">{t("assetManager.npcSheet.height")}
-      <input type="range" className="w-40" disabled={disabled} min={SLIDER_MIN} max={SLIDER_MAX} step={0.05}
-        value={Math.min(SLIDER_MAX, Math.max(SLIDER_MIN, shown))}
+  return <div className="flex flex-wrap items-center gap-2" title={t(hint)}>
+    <label className="flex flex-wrap items-center gap-2">{t(label)}
+      <input type="range" className="w-40" disabled={disabled} min={sliderMin} max={SLIDER_MAX} step={0.05}
+        value={Math.min(SLIDER_MAX, Math.max(sliderMin, shown))}
         onChange={e => set(e.target.valueAsNumber)} onPointerUp={flush} onBlur={flush}/>
     </label>
-    <input type="number" aria-label={t("assetManager.npcSheet.height")} disabled={disabled}
+    <input type="number" aria-label={t(label)} disabled={disabled}
       className="w-20 rounded-sm border border-neutral-700 bg-neutral-900 px-2 py-1"
-      min={ACTOR_HEIGHT_MIN} max={ACTOR_HEIGHT_MAX} step={0.05} value={Math.round(shown * 1000) / 1000}
-      onChange={e => { const n = e.target.valueAsNumber; if (n >= ACTOR_HEIGHT_MIN && n <= ACTOR_HEIGHT_MAX) set(n); }}
+      min={min} max={max} step={0.05} value={Math.round(shown * 1000) / 1000}
+      onChange={e => { const n = e.target.valueAsNumber; if (n >= min && n <= max) set(n); }}
       onBlur={flush}/>
   </div>;
 }

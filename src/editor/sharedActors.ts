@@ -9,6 +9,7 @@ import {
 import type { WorldId } from "../game/worlds";
 import { setSharedActorOffsets, type ActorOffsets } from "../render/actorOffsets";
 import { bundledDefinitions } from "../game/sharedBuiltins";
+import { sharedActorBehaviour } from "../game/neutralActors";
 import { bundledActorFolder } from "../game/sharedContent";
 import { t } from "../i18n";
 import { idb } from "./idb";
@@ -118,9 +119,10 @@ export async function reviseActor(id: string, world: WorldId) {
 }
 
 let sizing: Promise<unknown> = Promise.resolve();
-// The size set from the Asset Manager's side panel: kept in the NPC's draft (made from the published one if there is none).
-export function setActorDraftHeight(id: string, world: WorldId, worldHeight: number): Promise<void> {
-  const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), worldHeight }));
+// The size, flight height or stance set from the Asset Manager's side panel: kept in the NPC's draft (made from the
+// published one if there is none).
+export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide">>): Promise<void> {
+  const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), ...patch }));
   sizing = next;
   return next;
 }
@@ -163,13 +165,19 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
   });
 }
 
-// A draft's size shows at once on this machine (in the editor's maps and a test run), like the other Asset Manager
-// changes; without a draft, the published size. Other players get it once it's published.
+// what of an uploaded NPC's type its definition (or draft) sets besides the sheet: how high it flies, how it behaves
+const sharedActorTraits = (d: Pick<ActorDefinition, "elevation" | "neutral" | "wide">): Partial<ActorType> =>
+  ({ elevation: d.elevation || undefined, wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral) });
+
+// A draft's size, flight height, stance and width show at once on this machine (in the editor's maps and a test run), like
+// the other Asset Manager changes; without a draft, the published ones. Other players get them once published.
 function applyDraftSize(id: string) {
   const type = ACTOR_TYPES[id];
-  const worldHeight = drafts.find(row => row.id === id)?.worldHeight ?? catalog.get(id)?.definition.worldHeight;
-  if (!type || worldHeight === undefined || type.height === worldHeight) return;
-  ACTOR_TYPES[id] = { ...type, ...sharedActorSize({ worldHeight }, type.body) };
+  const source = drafts.find(row => row.id === id) ?? catalog.get(id)?.definition;
+  if (!type || !source) return;
+  if (type.height === source.worldHeight && (type.elevation ?? 0) === (source.elevation ?? 0) && !!type.neutral === !!source.neutral &&
+    !!type.wide === !!source.wide) return;
+  ACTOR_TYPES[id] = { ...type, ...sharedActorSize(source, type.body), ...sharedActorTraits(source) };
   notifyActorsChanged(new Set([id]), new Set([id]));
 }
 
@@ -187,11 +195,11 @@ function install(entries: Map<string, PublishedActor>) {
     const type: ActorType = {
       ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: cell[0] / cell[1],
       sheetFiles: { diffuse: entry.base + diffuseFileOf(d), normal: d.hasNormal ? entry.base + "normal.png" : undefined },
-      passive: { fleeMs: 7000, fleeSpeed: 2.2 }, loot: undefined, glow: undefined, crits: [], damage: [0, 0],
+      loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d),
     };
     setSharedActorOffsets(id, { cell, offsets: d.offsets });
-    const draftHeight = drafts.find(row => row.id === id)?.worldHeight;
-    ACTOR_TYPES[id] = draftHeight === undefined ? type : { ...type, ...sharedActorSize({ worldHeight: draftHeight }, type.body) };
+    const draft = drafts.find(row => row.id === id);
+    ACTOR_TYPES[id] = draft ? { ...type, ...sharedActorSize(draft, type.body), ...sharedActorTraits(draft) } : type;
     catalog.set(id, entry);
     changed.add(id);
   }

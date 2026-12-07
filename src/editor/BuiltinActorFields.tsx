@@ -8,7 +8,7 @@ import { ACTOR_TYPES } from "../game/actors";
 import { t } from "../i18n";
 import { actorSheetFiles } from "../render/actorSheetFiles";
 import { ActorAlignment } from "./ActorAlignment";
-import { NpcSizeField } from "./NpcSizeField";
+import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
 import { importActorSheet } from "./sharedActors";
@@ -106,6 +106,15 @@ export function BuiltinActorFields({ id }: { id: string }) {
           }}/>
         </label>
         <NpcSizeField value={appearance.height} onChange={height => change({ height })}/>
+        <NpcElevationField value={appearance.elevation ?? builtinActorRepo(id).elevation ?? 0} onChange={elevation => change({ elevation })}/>
+        <label title={t("assetManager.npcSheet.neutralHint")}>
+          <input type="checkbox" checked={appearance.neutral ?? !!builtinActorRepo(id).neutral}
+            onChange={event => change({ neutral: event.target.checked })}/>{" "}{t("assetManager.npcSheet.neutral")}
+        </label>
+        <label title={t("assetManager.npcSheet.wideHint")}>
+          <input type="checkbox" checked={appearance.wide ?? !!builtinActorRepo(id).wide}
+            onChange={event => change({ wide: event.target.checked })}/>{" "}{t("assetManager.npcSheet.wide")}
+        </label>
         {(["cols", "rows"] as const).map(key => <label key={key}>
           {t(key === "cols" ? "assetManager.npcSheet.columns" : "assetManager.npcSheet.rows")}{" "}
           <select className={field} value={layout[key]} onChange={event => changeGrid(
