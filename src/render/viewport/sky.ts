@@ -6,6 +6,15 @@ import * as THREE from "three";
 export const skySun = { direction: { value: new THREE.Vector3(0, 1, 0) }, color: { value: new THREE.Color(0) } };
 // A lightning flash lights the whole sky up white-blue for a moment (see lightning.ts): 0 none, 1 full.
 export const skyFlash = { value: 0 };
+// the lightning bolt (see lightning.ts / lightningBolt.ts): segment ends as unit directions toward the sky, `a.w` the
+// segment's brightness; `count` segments in use; `intensity` 0 hides it. Drawn by the sky panes, so only where sky shows.
+export const SKY_BOLT_SEGMENTS = 64;
+export const skyBolt = {
+  a: { value: Array.from({ length: SKY_BOLT_SEGMENTS }, () => new THREE.Vector4()) },
+  b: { value: Array.from({ length: SKY_BOLT_SEGMENTS }, () => new THREE.Vector3()) },
+  count: { value: 0 },
+  intensity: { value: 0 },
+};
 
 // The starry sky behind open walls and ceilings (a map's "sky" texture set): a
 // night gradient with a few hundred stars, drawn once as the scene's
@@ -65,7 +74,7 @@ export function makeSkyGradientTexture(spec: SkyGradient): THREE.CanvasTexture {
 // whatever the pane's distance. Not lit, not fogged.
 export function makeSkyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, flash: skyFlash },
+    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec3 vWorld;
@@ -79,6 +88,10 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
       uniform float gradientMode;
       uniform vec3 sunDirection, sunColor;
       uniform float flash;
+      uniform vec4 boltA[${SKY_BOLT_SEGMENTS}];
+      uniform vec3 boltB[${SKY_BOLT_SEGMENTS}];
+      uniform int boltCount;
+      uniform float boltIntensity;
       varying vec3 vWorld;
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
@@ -98,6 +111,19 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
         float near = max(dot(dir, sunDirection), 0.0);
         color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));
         if (flash > 0.0) color = mix(color, vec3(0.78, 0.85, 1.0), flash * (0.55 + 0.35 * max(dir.y, 0.0)));
+        if (boltIntensity > 0.0) {
+          // the bolt: distance (in screen pixels) to the nearest segment - a core ~2 px wide and a faint glow
+          float px = max(length(fwidth(dir)), 1e-5);
+          float glow = 0.0;
+          for (int i = 0; i < ${SKY_BOLT_SEGMENTS}; i++) {
+            if (i >= boltCount) break;
+            vec3 a = boltA[i].xyz, ab = boltB[i] - a;
+            float h = clamp(dot(dir - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+            float d = length(dir - a - ab * h) / px;
+            glow = max(glow, boltA[i].w * (step(d, 1.0) + 0.3 * exp(-d / 3.0)));
+          }
+          color += vec3(0.85, 0.92, 1.0) * glow * boltIntensity * 3.0;
+        }
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,

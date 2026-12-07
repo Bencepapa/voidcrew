@@ -83,6 +83,24 @@ A javítás utáni futásban a teljes bake ténylegesen nagyobb felbontású, ez
 
 ## Hardveres Chrome-mérés
 
+> **Mérési feltételek (2026-12-07):**
+> - Feloldott, nem zárolt Windows alatt mérj, a Chrome-ablak legyen látható és előtérben. Zárolt képernyőn vagy háttérben a böngésző visszafogja a `requestAnimationFrame`-et és a GPU-t, az eredmény értelmetlen.
+> - Az FPS a monitor frissítéséhez (vsync, itt 60 Hz) van kötve: 55–60 FPS fölött nem tudunk különbséget mérni. Ilyenkor a háromszögszám, a draw call, a GPU-idő vagy egy nehezebb nézet (gyengébb profil helyett Ultra, több objektum a képben) mondja meg, melyik a jobb.
+> - A–B–B–A sorrendben mérj, és az első mintát a bemelegedés miatt kezeld fenntartással.
+
+### Kerítés-LOD A–B–B–A (2026-12-07)
+
+Chrome, Radeon RX 580, ANGLE/D3D11, „Temető és erdő” kezdő nézet, Magas profil, mintánként 4 s; A = régi (`__voidcrewOldFenceLod = true`), B = új (sík távoli szint, profilfüggő távolság: Magas ~7, Ultra ~21 cella).
+
+| | Háromszög | Draw call | FPS | p95 |
+|---|---|---|---|---|
+| A | 229 964 | 295 | 39,6 (bemelegedés) | 83 ms |
+| B | 107 564 | 271 | 55,5 | 16,9 ms |
+| B | 107 564 | 271 | 57,7 | 16,9 ms |
+| A | 229 964 | 295 | 57,0 | 16,9 ms |
+
+−53% háromszög, −8% draw call; az FPS a vsync miatt nem tér el.
+
 2026-11-28 · Chrome 158.0.8127.37, Radeon RX 580, ANGLE/D3D11. A 800×560-as ablakban az alacsony grafikai profil szerkesztői WebGL vászna 176×241 képpont. Mindkét teszt Vite fejlesztői futás, React StrictMode-dal. A 24×24-es kör műveletenként nyolc, a 48×48-as hat mért mintát tartalmaz. A rajzolási CPU-idő a renderhívást, a GPU-idő a végső viewport passz GPU-időzítőjét jelenti. A képkocka-előkészítés tartalmazhat szoba-cubemap felvételt. A mérés nem tartalmazza a képernyőn történő prezentálást.
 
 ```sh

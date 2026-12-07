@@ -315,7 +315,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   const weather = createWeather(settings.particleQuality, lightGrid.weather);
   let weatherMap = map;
   // (the map's own strikes, and the story's and the debug panel's - see lightning.ts)
-  const lightning = createLightning(lightGrid);
+  const lightning = createLightning(lightGrid, Math.random, () => (settings.particleQuality <= 0.25 ? 0 : 3));
   scene.add(motes.mesh, mist.mesh, flies.mesh, weather.mesh);
   // the editor changed only the smoke: made anew, the rest stays built
   function applySmoke(next: GameMap) {

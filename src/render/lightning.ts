@@ -5,7 +5,9 @@
 // and from the debug panel: the last two ask through requestLightningStrike, which the live viewport answers.
 import type { LightningFrequency } from "../game/types";
 import type { LightGridUniforms } from "./lightGrid";
-import { skyFlash } from "./viewport/sky";
+import { skyBolt, skyFlash } from "./viewport/sky";
+import { generateBolt } from "./lightningBolt";
+import { lightningVector } from "./lightningDirections";
 import { playThunder } from "../audio/thunder";
 
 export interface StrikeOptions {
@@ -38,7 +40,26 @@ export function requestLightningStrike(options?: StrikeOptions) {
   for (const listener of listeners) listener(options);
 }
 
-export function createLightning(uniforms: LightGridUniforms, random = Math.random) {
+// how long the bolt itself stays (it fades over BOLT_FADE after): ~120-200 ms, covering the first re-flash or two
+const BOLT_MIN = 0.12;
+const BOLT_MAX = 0.2;
+const BOLT_FADE = 0.06;
+
+/** Writes a bolt about `azimuth` (degrees) into the sky shader's uniforms. */
+function setBolt(azimuth: number, random: () => number, branches: number) {
+  const segments = generateBolt(azimuth, random, branches).slice(0, skyBolt.a.value.length);
+  segments.forEach((s, i) => {
+    const [ax, ay, az] = lightningVector(s.a[0], s.a[1]);
+    const [bx, by, bz] = lightningVector(s.b[0], s.b[1]);
+    skyBolt.a.value[i].set(ax, ay, az, s.brightness);
+    skyBolt.b.value[i].set(bx, by, bz);
+  });
+  skyBolt.count.value = segments.length;
+}
+
+/** `boltBranches`: the most side branches a bolt gets (the graphics profile: 0 on Low). */
+export function createLightning(uniforms: LightGridUniforms, random = Math.random, boltBranches: () => number = () => 3) {
+  let boltEnd = -Infinity;
   let flickers: { at: number; peak: number; fall: number }[] = [];
   let time = 0;
   let strength = 1;
@@ -61,6 +82,11 @@ export function createLightning(uniforms: LightGridUniforms, random = Math.rando
       at += 0.06 + 0.1 * random();
     }
     flickers = flickers.map((f) => ({ ...f, at: time + f.at }));
+    // the bolt: a new shape each strike, toward the strike's direction
+    if (dir) {
+      setBolt((Math.atan2(dir.x, -dir.z) * 180) / Math.PI, random, boltBranches());
+      boltEnd = time + Math.max(BOLT_MIN, Math.min(BOLT_MAX, flickers[flickers.length - 1].at - time + 0.04));
+    }
     const distance = Math.max(0, Math.min(1, options.distance ?? random()));
     thunder = { at: time + 0.3 + 2.7 * distance, closeness: 1 - distance };
   }
@@ -87,6 +113,9 @@ export function createLightning(uniforms: LightGridUniforms, random = Math.rando
       const flash = last && time - last.at < FLASH_SECONDS ? envelope(flickers, time) * strength : 0;
       uniforms.lightningFlash.value = flash > 0.003 ? flash : 0;
       skyFlash.value = uniforms.lightningFlash.value;
+      // the bolt flickers with the flash, then fades out
+      const fade = time < boltEnd ? 1 : Math.max(0, 1 - (time - boltEnd) / BOLT_FADE);
+      skyBolt.intensity.value = fade > 0 && flash > 0 ? Math.min(1, 0.35 + flash * 1.2) * fade : 0;
       if (thunder && time >= thunder.at) {
         playThunder(thunder.closeness, strength);
         thunder = null;
@@ -96,6 +125,8 @@ export function createLightning(uniforms: LightGridUniforms, random = Math.rando
       listeners.delete(listener);
       uniforms.lightningFlash.value = 0;
       skyFlash.value = 0;
+      skyBolt.intensity.value = 0;
+      skyBolt.count.value = 0;
     },
   };
 }
