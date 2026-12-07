@@ -31,6 +31,7 @@ import { sharedInfo } from "./textureLibrary";
 import { loadSharedSounds } from "./sharedSounds";
 import { loadOnce } from "./loadGate";
 import { loadSharedStories } from "./sharedCommon";
+import { creatureSpawnActorRefs } from "./mapStore";
 
 const MAX_ROUNDS = 3;
 // ids asked for in this page load, found or not: a missing one is not asked again
@@ -78,6 +79,7 @@ function missing(map: GameMap, extraImages: readonly string[]) {
     doorSounds: (id) => doorSoundIds(doorType(id)?.sounds),
     tuning: textureTuning,
   });
+  for (const actor of creatureSpawnActorRefs(map.id)) refs.actors.add(actor);
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);
   const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => !asked.has(id) && !known(id));
   return {

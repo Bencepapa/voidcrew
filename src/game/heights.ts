@@ -1,5 +1,4 @@
-import { bridgeAt, cellAt, ceilingHeight, floorHeight, ladderBetween } from "./map";
-import { BRIDGE_THICKNESS } from "./mapGeometry";
+import { BRIDGE_THICKNESS, bridgeAt, cellAt, ceilingHeight, floorHeight, ladderBetween } from "./mapGeometry";
 import { edgeFenceBetween, fenceIndex } from "./fences";
 import { propBlocks } from "./props";
 import type { Direction, GameMap, Vec2 } from "./types";

@@ -63,7 +63,7 @@ import { AssetManager } from "./editor/AssetManager";
 import { loadSharedImages } from "./editor/sharedImages";
 import { loadSharedProps } from "./editor/sharedProps";
 import { doorType, loadSharedDoors } from "./editor/sharedDoorTypes";
-import { loadSharedActors } from "./editor/sharedActors";
+import { loadSharedActors, onSharedActorsChanged } from "./editor/sharedActors";
 import { isSharedActorId } from "./game/actorSheets";
 import { loadSharedTextures } from "./editor/sharedTextures";
 import { loadBuiltinAssets } from "./editor/sharedBuiltinIndex";
@@ -78,6 +78,7 @@ import {
   canRedo,
   canUndo,
   createMap,
+  creatureSpawnActorRefs,
   deriveMapId,
   renameMap,
   downloadMap,
@@ -85,6 +86,7 @@ import {
   mapFile,
   mapIds,
   redo,
+  refreshMapCreatures,
   saveMap,
   undo,
 } from "./editor/mapStore";
@@ -407,7 +409,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the graphics choices belong to the device: kept in this browser
   // the dark fantasy look is kept in the browser, so a reload does not lose a hand-tuned one
   useEffect(() => savePostSaved(settings), [settings.postDark, settings.postDarkness, settings.postWarm, settings.postCold, settings.postSaturation, settings.postPalette, settings.postVignette, settings.postRules, settings.postOthers]);
-  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.reflectionMode, settings.surfaceSsr]);
+  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
   const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : settings;
@@ -598,9 +600,21 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     if (needsSharedDoors || needsDoorTextures) void loadOnce("textures", map.world, () => loadSharedTextures(map.world)).catch(console.warn);
   }, [map.world, needsSharedDoors, needsDoorTextures, sharedFull]);
   const needsSharedActors = !!map.actors?.some(spec => isSharedActorId(spec.actor) && (!ACTOR_TYPES[spec.actor] || !!bundledDefinitions.actor[spec.actor]));
+  const creatureActorRefs = useMemo(() => creatureSpawnActorRefs(map.id), [map]);
+  const needsSharedCreatureActors = creatureActorRefs.some(actor => !ACTOR_TYPES[actor] || !!bundledDefinitions.actor[actor]);
   useEffect(() => {
-    if (needsSharedActors && sharedFull) void loadOnce("actors", map.world, () => loadSharedActors(map.world)).catch(console.warn);
-  }, [map.world, needsSharedActors, sharedFull]);
+    if ((needsSharedActors || needsSharedCreatureActors) && sharedFull) {
+      void loadOnce("actors", map.world, () => loadSharedActors(map.world)).catch(console.warn);
+    }
+  }, [map.world, needsSharedActors, needsSharedCreatureActors, sharedFull]);
+  useEffect(() => {
+    const refresh = () => {
+      const next = refreshMapCreatures(map.id);
+      if (next) replaceMap(next);
+    };
+    refresh();
+    return onSharedActorsChanged(refresh);
+  }, [map.id, replaceMap]);
   // the map's music (and its sound emitters) may name shared sounds: in a full-store editor load them with the rest
   const needsSharedSounds = (!!map.music && isSharedSampleId(map.music.sound) && !sharedSample(map.music.sound)) ||
     !!map.sounds?.some(sound => sound.kind === "sample" && isSharedSampleId(sound.sample) && !sharedSample(sound.sample));
@@ -3186,7 +3200,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           onNewMap={newMap}
           onSaveMapAs={saveMapAs}
           onRenameMap={renameCurrentMap}
-          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
+          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}

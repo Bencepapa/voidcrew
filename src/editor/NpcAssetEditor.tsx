@@ -183,6 +183,10 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
           <input type="checkbox" checked={!!draft.wide} onChange={e => change({ wide: e.target.checked })}/>
           {t("assetManager.npcSheet.wide")}
         </label>
+        <label className="flex items-center gap-2" title={t("assetManager.npcSheet.ambientHint")}>
+          <input type="checkbox" checked={!!draft.ambient} onChange={e => change({ ambient: e.target.checked })}/>
+          {t("assetManager.npcSheet.ambient")}
+        </label>
       </div>
       <p className="mt-2 text-neutral-400">{t("assetManager.npcSheet.gridHint")}</p>
       {diffuse && <p className={"mt-1 " + (validGrid ? "text-neutral-400" : "text-amber-300")}>

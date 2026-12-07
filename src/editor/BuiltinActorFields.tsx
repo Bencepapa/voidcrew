@@ -15,7 +15,7 @@ import { importActorSheet } from "./sharedActors";
 import { errorText } from "./TexturePanel";
 
 const field = "rounded border border-neutral-700 bg-neutral-900 px-2 py-1";
-const singleRoles = ["idle", "attack", "hit", "wreck"] as const;
+const singleRoles = ["idle", "attack", "hit", "wreck", "hang", "call"] as const;
 const multiRoles = ["walk", "attack", "die"] as const;
 
 export function BuiltinActorFields({ id }: { id: string }) {
@@ -115,6 +115,10 @@ export function BuiltinActorFields({ id }: { id: string }) {
           <input type="checkbox" checked={appearance.wide ?? !!builtinActorRepo(id).wide}
             onChange={event => change({ wide: event.target.checked })}/>{" "}{t("assetManager.npcSheet.wide")}
         </label>
+        <label title={t("assetManager.npcSheet.ambientHint")}>
+          <input type="checkbox" checked={appearance.ambient ?? !!builtinActorRepo(id).ambient}
+            onChange={event => change({ ambient: event.target.checked })}/>{" "}{t("assetManager.npcSheet.ambient")}
+        </label>
         {(["cols", "rows"] as const).map(key => <label key={key}>
           {t(key === "cols" ? "assetManager.npcSheet.columns" : "assetManager.npcSheet.rows")}{" "}
           <select className={field} value={layout[key]} onChange={event => changeGrid(
@@ -137,7 +141,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
         <summary>{t("assetManager.npcSheet.roles")}</summary>
         <p>{t("assetManager.builtin.rowSequence")}</p>
         <div className="flex flex-wrap gap-3">
-          {actorSingleRows.map((key, index) => <label key={key}>
+          {actorSingleRows.map((key, index) => (key !== "callRow" || type.restCall) && <label key={key}>
             {t(`assetManager.npcSheet.role.${singleRoles[index]}`)}{" "}
             <select className={field} value={layout[key] ?? ""} onChange={event => change({
               layout: { ...layout, [key]: event.target.value === "" ? undefined : +event.target.value },

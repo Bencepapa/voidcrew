@@ -36,6 +36,11 @@ assert.equal(actorWake({ actor: "test_neutral", cell: { x: 1, y: 1 }, facing: "E
   "the ship's stance leaves it be");
 assert.deepEqual(sharedActorBehaviour(false).passive, { fleeMs: 7000, fleeSpeed: 2.2 }, "an upload is harmless by default");
 assert.deepEqual(sharedActorBehaviour(true).neutral, { calmMs: NEUTRAL_CALM_MS });
+// a decor creature: harmless, flagged ambient, never neutral (even if the neutral box is on)
+assert.equal(sharedActorBehaviour(true, true).ambient, true);
+assert.equal(sharedActorBehaviour(true, true).neutral, undefined);
+assert.ok(sharedActorBehaviour(false, true).passive);
+assert.equal(sharedActorBehaviour(false).ambient, undefined);
 assert.equal(sharedActorBehaviour(true).passive, undefined);
 assert.ok(sharedActorBehaviour(true).damage![1] > 0, "a provoked upload can hurt");
 

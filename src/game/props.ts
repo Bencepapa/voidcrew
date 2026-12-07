@@ -1,7 +1,9 @@
-import type { GameMap, PropAnchor, PropSpec, Vec2 } from "./types";
+import type { GameMap, PropSpec, Vec2 } from "./types";
 import type { SwitchSounds } from "./switchSounds";
 import type { PropAttachment } from "./propAttachments";
+import type { PerchSpec } from "./perches";
 import { propsAtCell } from "./propCellIndex";
+import { isFloorOperable, placeProp, type PropPlacement } from "./propPlacement";
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
 import { floorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
@@ -35,6 +37,7 @@ export type PropFace = "front" | "back" | "right" | "left" | "top";
 
 export type PropType = {
   name?: string;
+  perches?: PerchSpec[];
   elevation?: number;
   // Floor contact shadow strength (0–1).
   shadow?: number;
@@ -202,9 +205,7 @@ export type PropType = {
     }
 );
 export type OperableModel = "lever" | "button" | "plate" | "trapcell" | "slit" | "glyph";
-// the models that lie on the floor, filling their cell (the party walks over them)
-export const FLOOR_OPERABLES: readonly OperableModel[] = ["plate", "trapcell"];
-export const isFloorOperable = (type: PropType | undefined) => type?.kind === "operable" && FLOOR_OPERABLES.includes(type.model);
+export { FLOOR_OPERABLES, isFloorOperable } from "./propPlacement";
 
 export function floorOperableTexture(spec: PropSpec) {
   const appearance = floorOperableAppearance(PROP_TYPES[spec.prop], spec.operable);
@@ -231,7 +232,10 @@ export const PROP_TYPES: Record<string, PropType> = {
   fantasy_coffin_lid: { kind: "box", size: [1.04, 0.04, 0.52], side: "bridgewall1", top: "bridgewall1", bottom: true },
   // tesztsztori: remove together - the second opening's grave: heaps of earth, the clods that cover the sleeper,
   // a lantern and a digger (placeholder pictures) and a branch laid out over the grave
-  fantasy_grave_heap: { kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0 },
+  fantasy_grave_heap: {
+    kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0,
+    perches: [{ id: "mound", pose: "sit", tags: ["grave"], capacity: 1, point: { x: 0, y: 0.28, z: 0 } }],
+  },
   fantasy_grave_clod: { kind: "box", size: [0.68, 0.1, 0.6], side: "fantasyearth1", top: "fantasyearth1", heap: true, bottom: true, shadow: 0, shade: 0.35, sceneOnly: true },
   fantasy_grave_lantern: {
     kind: "billboard", texture: "fantasygravelantern", size: [0.16, 0.24, 0.1], glow: 4, shadow: 0,
@@ -351,19 +355,28 @@ export const PROP_TYPES: Record<string, PropType> = {
   plant1: { kind: "cross", texture: "plant1", size: [0.3, 0.58, 0.3] },
   // a big oak (two crossed cutouts): it stands taller than a room is high, so
   // use it in the open (a sky ceiling)
-  tree1: { kind: "cross", texture: "fantasytree1", size: [1, 1.33, 1], blocks: true, smoothRelief: 5 },
+  tree1: { kind: "cross", texture: "fantasytree1", size: [1, 1.33, 1], blocks: true, smoothRelief: 5,
+    perches: [{ id: "bough", pose: "sit", tags: ["tree"], capacity: 1, point: { x: 0.25, y: 0.95, z: 0 } }] },
   // a tall pine: one picture that always faces the viewer (a billboard)
-  pine1: { kind: "billboard", texture: "fantasypine1", size: [0.9, 1.97, 0.3], blocks: true },
+  pine1: {
+    kind: "billboard", texture: "fantasypine1", size: [0.9, 1.97, 0.3], blocks: true,
+    perches: [{ id: "lower_bough", pose: "sit", tags: ["tree"], capacity: 1, anchor: { u: 0.31, v: 0.35 } }],
+  },
   // billboard bushes, a barrel and a dead tree (one picture facing the viewer)
-  bush1: { kind: "billboard", texture: "fantasy_bokor_kerek", size: [0.7, 0.56, 0.3] },
+  bush1: {
+    kind: "billboard", texture: "fantasy_bokor_kerek", size: [0.7, 0.56, 0.3],
+    perches: [{ id: "crown", pose: "sit", tags: ["bush"], capacity: 1, anchor: { u: 0.57, v: 0.95 } }],
+  },
   bush2: {
     kind: "billboard", texture: "fantasy_bokor_bogyos", size: [0.7, 0.54, 0.3],
+    perches: [{ id: "crown", pose: "sit", tags: ["bush"], capacity: 1, anchor: { u: 0.51, v: 0.95 } }],
     attachments: [{ id: "ark_fruit", anchor: { u: 0.67, v: 0.69 }, scale: 0.5, pickup: "ark_fruit" }],
   },
   fern1: { kind: "billboard", texture: "fantasy_bokor_pazsit", size: [0.8, 0.43, 0.3] },
   barrel1: { kind: "billboard", texture: "fantasybarrel1", size: [0.4, 0.49, 0.4], blocks: true },
   deadtree1: {
     kind: "billboard", texture: "fantasydeadtree1", size: [0.9, 1.4, 0.3], blocks: true,
+    perches: [{ id: "fork", pose: "sit", tags: ["tree"], capacity: 1, anchor: { u: 0.35, v: 0.64 } }],
     attachments: [{
       id: "bracket_fungus", anchor: { u: 0.53, v: 0.32 }, scale: 0.4, pickup: "bracket_fungus",
       chance: { base: 0.35, mods: [{ when: "night", mul: 2 }, { when: "rain", mul: 1.5 }] },
@@ -371,7 +384,8 @@ export const PROP_TYPES: Record<string, PropType> = {
     }],
   },
   // a broad, gnarled one with the roots showing
-  tree2: { kind: "cross", texture: "fantasytree2", size: [1.1, 1.15, 1.1], blocks: true, smoothRelief: 5 },
+  tree2: { kind: "cross", texture: "fantasytree2", size: [1.1, 1.15, 1.1], blocks: true, smoothRelief: 5,
+    perches: [{ id: "bough", pose: "sit", tags: ["tree"], capacity: 1, point: { x: -0.25, y: 0.85, z: 0 } }] },
   // a strip curtain over a duct's mouth (the low corridors the cleaning
   // drones use): as wide as the cell, as tall as the lowest corridor - on
   // the room's side of the wall the duct opens in
@@ -440,21 +454,6 @@ for (const [file, edit] of Object.entries(EDITS)) {
   if (type.kind === "views") Object.assign(type, parts ? { parts } : {}, px ? { px } : {});
 }
 
-// the corner a chamfer cuts (any other anchor: the nearest corner)
-const CHAMFER_CORNER: Record<PropAnchor, "NE" | "NW" | "SE" | "SW"> = {
-  NE: "NE",
-  NW: "NW",
-  SE: "SE",
-  SW: "SW",
-  N: "NE",
-  E: "SE",
-  S: "SW",
-  W: "NW",
-  center: "NE",
-};
-// its turn: facing the cell's center (0: facing south, clockwise)
-const CHAMFER_YAW = { NE: 45, SE: 135, SW: 225, NW: 315 };
-
 // the texture sets a prop can wear instead of its own (see
 // PropSpec.texture): only the one-texture kinds
 export function propRetexturable(type: PropType): boolean {
@@ -487,79 +486,10 @@ export function propHeight(map: Pick<GameMap, "floorHeights" | "ceilingHeights">
   return type.size[1];
 }
 
-// kept free between a prop and the walls it's pushed against (its relief
-// sticks out a little past its footprint)
-const WALL_GAP = 0.04;
-
-const ANCHOR_VECTOR: Record<PropAnchor, [number, number]> = {
-  center: [0, 0],
-  N: [0, -1],
-  S: [0, 1],
-  E: [1, 0],
-  W: [-1, 0],
-  NE: [1, -1],
-  NW: [-1, -1],
-  SE: [1, 1],
-  SW: [-1, 1],
-};
-
-export interface PropPlacement {
-  // center of its footprint, world grid units
-  x: number;
-  z: number;
-  // yaw in radians (clockwise seen from above, like the spec's degrees)
-  yaw: number;
-  // half extents of the axis-aligned box around its turned footprint
-  reachX: number;
-  reachZ: number;
-  type: PropType;
-}
-
-// the turn (degrees) that makes a wall prop face away from the wall it's
-// pushed against (its front is +z, south, unturned)
-const WALL_FACING: Partial<Record<PropAnchor, number>> = { N: 0, NE: 0, NW: 0, S: 180, SE: 180, SW: 180, E: 90, W: 270 };
+export type { PropPlacement } from "./propPlacement";
 
 export function propPlacement(spec: PropSpec, type: PropType = PROP_TYPES[spec.prop] ?? { kind: "panel", texture: "", size: [0, 0, 0] }): PropPlacement {
-  // a fence piece's model is laid out round its cell's middle (see fences.ts): it is put there whatever its anchor
-  if (type.kind === "fence") return { x: spec.cell.x, z: spec.cell.y, yaw: 0, reachX: 0.5, reachZ: 0.5, type };
-  // a floor plate or trap cell lies in the middle of its cell, whatever anchor it was put at
-  if (isFloorOperable(type)) return { x: spec.cell.x, z: spec.cell.y, yaw: ((spec.rotation ?? 0) * Math.PI) / 180, reachX: type.size[0] / 2, reachZ: type.size[2] / 2, type };
-  if (type.kind === "chamfer") {
-    // its middle halfway along the cut, flush with the walls it meets
-    // (nudged and turned from there as any prop)
-    const corner = CHAMFER_CORNER[spec.at];
-    const [ax, az] = ANCHOR_VECTOR[corner];
-    const reach = type.cut / 2;
-    const [ox, oz] = spec.offset ?? [0, 0];
-    const yaw = ((CHAMFER_YAW[corner] + (spec.rotation ?? 0)) * Math.PI) / 180;
-    const half = (Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw))) * (type.size[0] / 2);
-    return {
-      x: spec.cell.x + ax * (0.5 - reach) + ox,
-      z: spec.cell.y + az * (0.5 - reach) + oz,
-      yaw,
-      reachX: Math.min(half, reach * 2),
-      reachZ: Math.min(half, reach * 2),
-      type,
-    };
-  }
-  const base = type.wall ? (WALL_FACING[spec.at] ?? 0) : 0;
-  const yaw = ((base + (spec.rotation ?? 0)) * Math.PI) / 180;
-  const cos = Math.abs(Math.cos(yaw));
-  const sin = Math.abs(Math.sin(yaw));
-  const scale = spec.scale ?? 1;
-  const [length, , depth] = type.size;
-  const reachX = (scale * (cos * length + sin * depth)) / 2;
-  const reachZ = (scale * (sin * length + cos * depth)) / 2;
-  const [ax, az] = ANCHOR_VECTOR[spec.at];
-  const [ox, oz] = spec.offset ?? [0, 0];
-  return {
-    x: spec.cell.x + ax * Math.max(0, 0.5 - reachX - WALL_GAP) + ox,
-    z: spec.cell.y + az * Math.max(0, 0.5 - reachZ - WALL_GAP) + oz,
-    yaw,
-    reachX,
-    reachZ,
-    type,
-  };
+  return placeProp(spec, type);
 }
 
 // where a prop's flame burns (see PropType.flame): relative to its cell's

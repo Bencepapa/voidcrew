@@ -1,5 +1,6 @@
 import { PROP_TYPES, propHeight, propPlacement } from "./props";
 import { itemSpot } from "./items";
+import { roll } from "./roll";
 import type { CellType, GameMap, Linked } from "./types";
 
 // Variations of a deck: every prop, decal, light and actor with a `chance`
@@ -57,18 +58,8 @@ export function moodOdds(mood: ShipMood, key: keyof ShipMood): number {
   return MOOD_ODDS[(MOOD_LEVELS[key] as string[]).indexOf(mood[key])] ?? 1;
 }
 
-// a number 0..1 from a text, the same each time (FNV-1a, then scrambled)
-export function roll(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x2c1b3c6d);
-  h ^= h >>> 12;
-  return (h >>> 0) / 4294967296;
-}
+// (roll: a number 0..1 from a text - see roll.ts)
+export { roll } from "./roll";
 
 // the ship's mood in the variation `seed` (each part rolled on its own, the
 // three levels alike)

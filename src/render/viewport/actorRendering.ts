@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { playCreatureCall, preloadCreatureCall } from "../../audio/creatureSound";
+import type { Blocked } from "../../audio/soundField";
 import { ACTOR_TYPES, BODY_PARTS, actorHeight, actorLift, type ActorState } from "../../game/actors";
 import type { Weapon } from "../../game/combat";
 import { gameClock } from "../../game/clock";
@@ -6,6 +8,9 @@ import { DIR_VECTOR } from "../../game/movement";
 
 import { actorView } from "../../game/actorSheets";
 import { slotOffsets } from "../../game/cellSlots";
+import { activeRestCall } from "../../game/creatureCalls";
+import { airborne, flightRow, hoverOffset } from "../../game/hover";
+import { perchBlend, spotView } from "../../game/perchedCreatures";
 import type { GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
 import { actorTypeOffsets } from "../actorOffsets";
@@ -36,6 +41,7 @@ export interface ActorEntry {
   mirror: boolean;
   // when it last fired (to flash each new shot)
   lastAttack: number;
+  lastCall?: number;
   // the height its quad is made at (it's made anew when the type's size changes)
   h: number;
   // where it stands in its cell (see cellSlots.ts), easing toward its slot (cells from the middle)
@@ -45,7 +51,7 @@ export interface ActorEntry {
 // how long a flier takes to drop to the floor once dead
 const ACTOR_FLIER_FALL_MS = 350;
 // how quickly an NPC slides to its slot in the cell when another comes or goes (ms, the easing's time constant)
-const ACTOR_SLOT_EASE_MS = 140;
+const ACTOR_SLOT_EASE_MS = 260;
 const slotTypeOf = (name: string) => ACTOR_TYPES[name];
 
 export function createActorRendering(deps: {
@@ -70,13 +76,15 @@ export function createActorRendering(deps: {
   aimingRef: { readonly current: Weapon | null };
   settingsRef: { readonly current: ViewportSettings };
   actorsRef: { readonly current: readonly ActorState[] };
+  soundBlocked: Blocked;
+  creatureSoundMuted: () => boolean;
   addFlash: (at: THREE.Vector3, color: number, intensity: number, range: number, duration: number) => void;
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
     busted, kitTexture, textures, markSprite, ceilingY, getSightCells, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
-    addFlash,
+    addFlash, soundBlocked, creatureSoundMuted,
   } = deps;
 
   // Actors are Doom-style sprites: an upright quad turned to face the
@@ -87,6 +95,7 @@ export function createActorRendering(deps: {
   // walls, so a passing lamp shades it.
   const actorMaterials = new Map<string, THREE.MeshStandardMaterial>();
   const actorMeshes = new Map<number, ActorEntry>();
+  const preloadedCalls = new Set<string>();
   const flashAt = new THREE.Vector3();
   // Each actor type's glow map (see ActorType.glow): its sheet's bright
   // red pixels within the glowing weak spots of each cell, in their own
@@ -300,12 +309,15 @@ export function createActorRendering(deps: {
       }
       const t = Math.min(1, Math.max(0, (now - actor.moveStart) / actor.moveMs));
       const goal = actor.diedAt === null ? slots.get(actor.id) ?? { x: 0, y: 0 } : entry.slot;
-      entry.slot.x += (goal.x - entry.slot.x) * ease;
-      entry.slot.y += (goal.y - entry.slot.y) * ease;
-      const x = lerp(actor.from.x, actor.cell.x, t) + entry.slot.x;
-      const z = lerp(actor.from.y, actor.cell.y, t) + entry.slot.y;
-      const y = lerp(actor.fromY, actor.y, t) * wallHeight;
-      const mesh = entry.mesh;
+      // (stepping: its side offset glides over the step, not snapping to the middle as it sets off)
+      const slotEase = t < 1 ? 1 - Math.exp(-frameMs / Math.max(ACTOR_SLOT_EASE_MS, actor.moveMs / 2)) : ease;
+      entry.slot.x += (goal.x - entry.slot.x) * slotEase;
+      entry.slot.y += (goal.y - entry.slot.y) * slotEase;
+      // a creature on its perch (see perchedCreatures.ts) - or taking off from it, or landing on it: drawn between
+      // the air over its cell and the perch's spot (on a billboard, in the sprite's plane)
+      const blend = perchBlend(actor.rest, actor.diedAt ?? now);
+      const spot = blend > 0 && actor.rest?.spot ? spotView(actor.rest.spot, camX, camZ) : null;
+      const settle = spot ? blend * blend * (3 - 2 * blend) : 0;
       // dead: it falls (its sheet's dying rows) and its wreck stays - or,
       // without them, it fades out
       const sinceDeath = actor.diedAt !== null ? now - actor.diedAt : -1;
@@ -313,9 +325,31 @@ export function createActorRendering(deps: {
       const dead = sinceDeath >= 0 && !falls ? sinceDeath / ACTOR_FADE_MS : 0;
       // a flier up in the air (see flightLift) - dropping once dead, down at once playing dead
       const fall = sinceDeath >= 0 ? Math.max(0, 1 - sinceDeath / ACTOR_FLIER_FALL_MS) : actor.playingDead ? 0 : 1;
+      // up there it never hangs still: it drifts round in its cell (see hover.ts) - fading out as it lands on its
+      // perch, stopping where it was as it dies
+      const hover = type.elevation && fall > 0 && !actor.inVentUntil
+        ? hoverOffset(actor.id, actor.diedAt ?? now) : null;
+      const drift = hover ? fall * (1 - settle) : 0;
+      const x = lerp(lerp(actor.from.x, actor.cell.x, t) + entry.slot.x + (hover?.x ?? 0) * drift, spot?.x ?? 0, settle);
+      const z = lerp(lerp(actor.from.y, actor.cell.y, t) + entry.slot.y + (hover?.z ?? 0) * drift, spot?.z ?? 0, settle);
+      const y = lerp(actor.fromY, actor.y, t) * wallHeight;
+      const mesh = entry.mesh;
       const fly = type.elevation && fall > 0
-        ? lerp(actorLift(map, actor.type, actor.from, actor.fromY), actorLift(map, actor.type, actor.cell, actor.y), t) * wallHeight * fall
+        ? (lerp(actorLift(map, actor.type, actor.from, actor.fromY), actorLift(map, actor.type, actor.cell, actor.y), t) + (hover?.y ?? 0) * drift) * wallHeight * fall
         : 0;
+      const restSettle = settle * fall;
+      const call = sinceDeath < 0 && type.restCall && type.callRow !== undefined && blend === 1
+        ? activeRestCall(actor.rest, now) : undefined;
+      if (type.restCall && !creatureSoundMuted()) {
+        if (!preloadedCalls.has(type.restCall)) {
+          preloadedCalls.add(type.restCall);
+          preloadCreatureCall(type.restCall);
+        }
+        if (call !== undefined && call !== entry.lastCall && spot) {
+          playCreatureCall(type.restCall, { x, y: spot.y * wallHeight + h * 0.35, z }, soundBlocked);
+        }
+      }
+      entry.lastCall = call;
       if (dead < 1) smokeBodies.push({ x, z, bottom: y + fly, top: y + fly + h });
       mesh.visible =
         dead < 1 &&
@@ -332,7 +366,7 @@ export function createActorRendering(deps: {
       // (a dormant NPC - one that appears when triggered - is shown faded while editing)
       entry.material.transparent = dead > 0 || !!actor.ghost;
       entry.material.opacity = (1 - Math.min(1, dead)) * (actor.ghost ? 0.4 : 1);
-      const yaw = Math.atan2(camX - x, camZ - z);
+      const yaw = spot && settle > 0.5 ? spot.yaw : Math.atan2(camX - x, camZ - z);
       mesh.rotation.y = yaw;
 
       // the angle it's seen from: 0 in front, + round to its left
@@ -347,6 +381,14 @@ export function createActorRendering(deps: {
       // (one that leaps: pushing off, in the air, landing)
       const hopRow = (k: number) => (k < 0.2 ? type.hop!.takeoffRow : k < 0.85 ? type.hop!.airRow : type.idleRow);
       let row = t < 1 ? (type.hop ? hopRow(t) : type.walkRows[Math.floor(t * type.walkRows.length) % type.walkRows.length]) : type.idleRow;
+      // (up in the air - flying about, taking off, landing - its flying rows play on, whether it is going
+      // anywhere or not; a hopper's leap keeps its own rows)
+      if ((airborne(type, actor) || (actor.rest && (actor.rest.mode !== "perched" || blend < 1))) && !type.hop) {
+        row = flightRow(type, actor.id, now);
+      } else if (spot) {
+        row = call !== undefined ? type.callRow!
+          : actor.rest?.spot?.pose === "hang" && type.hangRow !== undefined ? type.hangRow : type.idleRow;
+      }
       if (sinceDeath >= 0 && falls) {
         const frame = Math.floor(sinceDeath / ACTOR_DIE_FRAME_MS);
         row = frame < type.dieRows!.length ? type.dieRows![frame] : type.wreckRow!;
@@ -380,7 +422,7 @@ export function createActorRendering(deps: {
       const focus = aimFocusRef.current;
       const lit = aimingRef.current && focus?.target === actor.id && focus.part ? focus.part : null;
       entry.highlight.part.value = lit ? BODY_PARTS.indexOf(lit) : -1;
-      entry.highlight.outline.value = settingsRef.current.enemyScanner && actor.diedAt === null && !actor.friendly ? 1 : 0;
+      entry.highlight.outline.value = settingsRef.current.enemyScanner && actor.diedAt === null && !actor.friendly && !type.ambient ? 1 : 0;
       // its optics and vents glow - flickering while stunned, out once dead
       const glowMap = type.glow ? glowMapOf(actor.type) : null;
       if (glowMap && entry.highlight.glowMap.value !== glowMap) entry.highlight.glowMap.value = glowMap;
@@ -425,15 +467,18 @@ export function createActorRendering(deps: {
       // (hung from the ceiling: its top against it - a crawler there too;
       // one that leaps arcs up (on the ceiling: down) on its way)
       const arc = type.hop && t < 1 && actor.diedAt === null ? Math.sin(Math.PI * t) * type.hop.height * wallHeight : 0;
-      const centerY =
+      const airY =
         type.ceiling || onCeiling ? ceilingY(actor.cell.x, actor.cell.y) - h / 2 - arc : y + h / 2 + arc + fly;
+      // (hanging: its top at the perch; sitting: its feet)
+      const perchY = spot ? spot.y * wallHeight + (actor.rest?.spot?.pose === "hang" ? -h / 2 : h / 2) : 0;
+      const centerY = lerp(airY, perchY, restSettle);
       mesh.position.set(x + Math.cos(yaw) * shift, centerY - dy * px, z - Math.sin(yaw) * shift);
       // its shadow: on the floor under it - or on the ceiling over one up
       // there; smaller and fainter the further it leaps off; a wreck's
       // wider, flatter
       const up = type.ceiling || onCeiling;
       const shadow = entry.shadow;
-      shadow.visible = mesh.visible;
+      shadow.visible = mesh.visible && restSettle < 0.5;
       const lift = 1 - Math.min(0.7, (arc + fly) / wallHeight / 0.5);
       const spread = Math.min(0.9, h * type.cellAspect * (up ? 0.6 : 0.55)) * (actor.diedAt !== null || actor.playingDead ? 1.25 : 1);
       shadow.scale.set(spread * lift, 1, spread * lift);

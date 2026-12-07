@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { builtinIndexPath, emptyBuiltinIndex, parseBuiltinIndex, type BuiltinIndex } from "./builtinTextureIndex";
 import { publishBuiltinTexture } from "./publishBuiltinTexture";
+import type { PerchSpec } from "./perches";
 
 const now = () => "2026-12-04T00:00:00Z";
 const a = { role: "diffuse" as const, hash: "a".repeat(64), blob: new Blob(["a"]) };
 const b = { role: "depth" as const, hash: "b".repeat(64), blob: new Blob(["b"]) };
-const draft = { kind: "floor" as const, label: "Stone", pixelArt: true, files: [a, b] };
+const perches: PerchSpec[] = [{ id: "margin", pose: "sit", tags: ["field"], capacity: 1, area: { u0: .1, v0: .1, u1: .6, v1: .8 }, density: 3 }];
+const draft = { kind: "floor" as const, label: "Stone", pixelArt: true, files: [a, b], perches };
 const saved = new Map<string, Blob | string>();
 let head = emptyBuiltinIndex();
 let reads = 0;
@@ -25,13 +27,15 @@ const publish = (index: BuiltinIndex, id: string, base: number, change = draft, 
 const initial = head;
 const first = (await publish(head, "floor1", 0))!;
 assert.equal(saved.size, 3);
+assert.deepEqual(first.textures.floor1.perches, perches);
 const second = (await publish(initial, "floor2", 0))!;
 assert.equal(reads, 1);
 assert.deepEqual(second.textures.floor1, parseBuiltinIndex(JSON.parse(JSON.stringify(first)), 1).textures.floor1);
 assert.ok(second.textures.floor2);
 const before = saved.size;
-const third = (await publish(second, "floor1", 1, { ...draft, label: "New label" }))!;
+const third = (await publish(second, "floor1", 1, { ...draft, label: "New label", perches: [] }))!;
 assert.equal(saved.size, before + 1);
+assert.deepEqual(third.textures.floor1.perches, []);
 assert.deepEqual(third.textures.floor1.files, first.textures.floor1.files);
 const asked: number[] = [];
 assert.equal(await publish(second, "floor1", 1, draft, rev => { asked.push(rev); return false; }), undefined);

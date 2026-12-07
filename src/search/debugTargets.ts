@@ -63,6 +63,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.post.reset", "debug.postReset", ["visszaállítás", "reset post", "reset look"]),
 
   d("debug.graphics.preset", "debug.preset", ["grafika preset", "graphics preset"]),
+  d("debug.graphics.ambientCreatures", "debug.ambientCreatures", ["díszlények", "pillangók", "ambient creatures", "butterflies"]),
   d("debug.graphics.particles", "debug.particlesSmokeFlamesPetals", ["részecskék", "particles", "particle quality"]),
   d("debug.graphics.particleUpdates", "debug.particleUpdates", ["részecske frissítés", "particle updates"]),
   d("debug.graphics.wallDetail", "debug.smoothWallPolygons", ["fal részletesség", "wall polygons", "wall detail"]),

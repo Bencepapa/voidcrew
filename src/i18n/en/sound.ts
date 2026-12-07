@@ -53,6 +53,7 @@ export const soundEn = {
   "sound.sample.fire-crackle": "Fire crackle (small)",
   "sound.sample.fireplace-loop": "Fireplace loop",
   "sound.sample.crackling-fire": "Crackling fire",
+  "sound.sample.raven-caw": "Raven caw",
   "sound.sample.goblin-cackle": "Goblin cackle",
   "sound.sample.goblin-death": "Goblin death",
   "sound.sample.hammer": "Hammer",

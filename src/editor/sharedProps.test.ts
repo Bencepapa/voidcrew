@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import type { PropAttachment } from "../game/propAttachments";
+import type { PerchSpec } from "../game/perches";
 import type { PropType } from "../game/props";
 import type { PropDraft } from "./sharedProps";
 
@@ -62,9 +63,10 @@ globalThis.fetch = async (input, init) => {
 const attachments: PropAttachment[] = [
   { id: "berry", sprite: "fantasy_bokor_kerek", item: "gem", pickup: "coins", anchor: { u: 0.3, v: 0.7 }, count: 2 },
 ];
+const perches: PerchSpec[] = [{ id: "branch", pose: "sit", tags: ["tree"], capacity: 2, anchor: { u: .5, v: .8 } }];
 const draft: PropDraft = {
   id, world: "fantasy", definition: {
-    kind: "billboard", name: "Berry bush", texture: "fantasy_bokor_bogyos", size: [1, 1, 1], attachments,
+    kind: "billboard", name: "Berry bush", texture: "fantasy_bokor_bogyos", size: [1, 1, 1], attachments, perches,
   },
 };
 
@@ -74,6 +76,7 @@ const second = await open();
 const [reopened] = second.getPropDrafts();
 assert.equal(reopened.definition.kind, "billboard");
 assert.deepEqual(reopened.definition.attachments, attachments);
+assert.deepEqual(reopened.definition.perches, perches);
 for (const field of ["sprite", "item", "pickup"] as const) {
   await assert.rejects(second.publishProp({
     ...draft, definition: { ...draft.definition, kind: "billboard", attachments: [{ ...attachments[0], [field]: "missing-" + field }] },
@@ -82,6 +85,7 @@ for (const field of ["sprite", "item", "pickup"] as const) {
 assert.equal(files.size, 0);
 await second.publishProp(reopened);
 assert.deepEqual(JSON.parse(files.get(revisionFile)!).definition.attachments, attachments);
+assert.deepEqual(JSON.parse(files.get(revisionFile)!).definition.perches, perches);
 
 storage.clear();
 const third = await open();
@@ -90,3 +94,4 @@ await third.loadSharedPropsById("fantasy", new Set([id]));
 const prop = third.PROP_TYPES[id];
 assert.equal(prop.kind, "billboard");
 assert.deepEqual(prop.attachments, attachments);
+assert.deepEqual(prop.perches, perches);

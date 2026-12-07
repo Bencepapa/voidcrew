@@ -1439,7 +1439,7 @@ export function GameViewport({
       map, group, wallHeight, reliefDepth, lightGrid, smokeBodies, bust, busted, kitTexture,
       textures: cache.textures, markSprite, ceilingY, getSightCells,
       isDisposed: () => disposed, isReady: () => ready, afterReady, liveRef, aimFocusRef, aimingRef,
-      settingsRef, actorsRef, addFlash,
+      settingsRef, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
     });
     const { actorMeshes, updateActors, alphaAt } = actorRendering;
     const interactionRaycasts = createInteractionRaycasts({

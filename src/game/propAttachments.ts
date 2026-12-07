@@ -2,6 +2,11 @@ import type { AttachmentContext } from "./mapEnvironment";
 
 export type AttachmentWhen = "night" | "day" | "dusk" | "rain" | "snow" | `flag:${string}`;
 
+export interface AttachmentChance {
+  base: number;
+  mods?: { when: AttachmentWhen; mul: number }[];
+}
+
 export interface PropAttachment {
   id: string;
   sprite?: string;
@@ -12,7 +17,7 @@ export interface PropAttachment {
   flipX?: boolean;
   pickup: string | null;
   count?: number;
-  chance?: { base: number; mods?: { when: AttachmentWhen; mul: number }[] };
+  chance?: AttachmentChance;
   respawn?: { min: number; max: number };
 }
 
@@ -25,6 +30,24 @@ const object = (value: unknown): value is Record<string, unknown> =>
 function isWhen(value: unknown): value is AttachmentWhen {
   return value === "day" || value === "dusk" || value === "night" || value === "rain" || value === "snow" ||
     (typeof value === "string" && value.startsWith("flag:") && value.slice(5).trim().length > 0);
+}
+
+export function readAttachmentChance(raw: unknown): AttachmentChance | undefined {
+  if (!object(raw) || !finite(raw.base)) return;
+  const chance: AttachmentChance = { base: clamp(raw.base, 0, 1) };
+  if (raw.mods === undefined) return chance;
+  if (!Array.isArray(raw.mods)) return;
+  chance.mods = [];
+  for (const mod of raw.mods) {
+    if (!object(mod) || !isWhen(mod.when) || !finite(mod.mul)) return;
+    chance.mods.push({ when: mod.when, mul: clamp(mod.mul, 0, 20) });
+  }
+  return chance;
+}
+
+export function readAttachmentRespawn(raw: unknown): PropAttachment["respawn"] {
+  if (!object(raw) || !finite(raw.min) || !finite(raw.max)) return;
+  return { min: Math.max(0, Math.min(raw.min, raw.max)), max: Math.max(0, raw.min, raw.max) };
 }
 
 function readAttachment(raw: unknown): PropAttachment | undefined {
@@ -49,22 +72,12 @@ function readAttachment(raw: unknown): PropAttachment | undefined {
   if (count !== undefined) att.count = clamp(Math.floor(count), 1, Number.MAX_SAFE_INTEGER);
 
   if (chance !== undefined) {
-    if (!object(chance) || !finite(chance.base)) return;
-    att.chance = { base: clamp(chance.base, 0, 1) };
-    if (chance.mods !== undefined) {
-      if (!Array.isArray(chance.mods)) return;
-      att.chance.mods = [];
-      for (const mod of chance.mods) {
-        if (!object(mod) || !isWhen(mod.when) || !finite(mod.mul)) return;
-        att.chance.mods.push({ when: mod.when, mul: clamp(mod.mul, 0, 20) });
-      }
-    }
+    att.chance = readAttachmentChance(chance);
+    if (!att.chance) return;
   }
   if (respawn !== undefined) {
-    if (!object(respawn) || !finite(respawn.min) || !finite(respawn.max)) return;
-    const min = Math.max(0, Math.min(respawn.min, respawn.max));
-    const max = Math.max(0, respawn.min, respawn.max);
-    att.respawn = { min, max };
+    att.respawn = readAttachmentRespawn(respawn);
+    if (!att.respawn) return;
   }
   return att;
 }
@@ -89,7 +102,7 @@ function matches(when: AttachmentWhen, ctx: AttachmentContext): boolean {
   return ctx.flags.has(when.slice(5));
 }
 
-export function attachmentChance(att: PropAttachment, ctx: AttachmentContext, chanceMul = 1): number {
+export function attachmentChance(att: Pick<PropAttachment, "chance">, ctx: AttachmentContext, chanceMul = 1): number {
   let chance = (att.chance?.base ?? 1) * chanceMul;
   for (const mod of att.chance?.mods ?? []) {
     if (!matches(mod.when, ctx)) continue;

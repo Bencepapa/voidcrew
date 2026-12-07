@@ -131,7 +131,7 @@ export function createCombatAiming(deps: {
     const targets: AimTarget[] = [];
     for (const actor of actorsRef.current) {
       const entry = actorMeshes.get(actor.id);
-      if (actor.diedAt !== null || actor.friendly || !entry?.mesh.visible) continue;
+      if (actor.diedAt !== null || actor.friendly || ACTOR_TYPES[actor.type]?.ambient || !entry?.mesh.visible) continue;
       const distance = Math.hypot(entry.mesh.position.x - camX, entry.mesh.position.z - camZ);
       if (distance > (weapon.range ?? 1) + 0.5) continue;
       entry.mesh.updateMatrixWorld();
@@ -258,8 +258,8 @@ export function createCombatAiming(deps: {
       if (id !== undefined) {
         const actor = actorsRef.current.find((a) => a.id === id);
         const entry = actorMeshes.get(id);
-        // (a friendly one is no target: a shot goes through it)
-        if (!actor || !entry || actor.diedAt !== null || actor.friendly || !hit.uv) continue;
+        // (a friendly one - or a decor creature - is no target: a shot goes through it)
+        if (!actor || !entry || actor.diedAt !== null || actor.friendly || ACTOR_TYPES[actor.type]?.ambient || !hit.uv) continue;
         if (alphaAt(actor.type, hit.uv.x, hit.uv.y) < 128) continue;
         const type = ACTOR_TYPES[actor.type];
         const u = hit.uv.x * type.cols - entry.col;

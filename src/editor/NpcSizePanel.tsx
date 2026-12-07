@@ -28,7 +28,8 @@ export function NpcSizePanel({ id, world, builtin, draft, onError }: {
   const elevation = appearance ? appearance.elevation ?? builtinActorRepo(id).elevation ?? 0 : draft?.elevation ?? type?.elevation ?? 0;
   const neutral = appearance ? appearance.neutral ?? !!builtinActorRepo(id).neutral : draft?.neutral ?? !!type?.neutral;
   const wide = appearance ? appearance.wide ?? !!builtinActorRepo(id).wide : draft?.wide ?? !!type?.wide;
-  const save = (patch: { height?: number; elevation?: number; neutral?: boolean; wide?: boolean }) => {
+  const ambient = appearance ? appearance.ambient ?? !!builtinActorRepo(id).ambient : draft?.ambient ?? !!type?.ambient;
+  const save = (patch: { height?: number; elevation?: number; neutral?: boolean; wide?: boolean; ambient?: boolean }) => {
     const current = builtin ? builtinActorDraft(id) ?? newBuiltinActorDraft(id) : undefined;
     const { height: worldHeight, ...rest } = patch;
     void (current
@@ -46,6 +47,10 @@ export function NpcSizePanel({ id, world, builtin, draft, onError }: {
     <label className="flex items-center gap-2" title={t("assetManager.npcSheet.wideHint")}>
       <input type="checkbox" checked={wide} disabled={builtinDraft?.restore} onChange={e => save({ wide: e.target.checked })}/>
       {t("assetManager.npcSheet.wide")}
+    </label>
+    <label className="flex items-center gap-2" title={t("assetManager.npcSheet.ambientHint")}>
+      <input type="checkbox" checked={ambient} disabled={builtinDraft?.restore} onChange={e => save({ ambient: e.target.checked })}/>
+      {t("assetManager.npcSheet.ambient")}
     </label>
     <p className="text-neutral-400">{t(builtin ? "assetManager.npcSize.builtinDraft" : "assetManager.npcSize.shared")}</p>
   </div>;

@@ -13,6 +13,7 @@ import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { bundledTextures } from "../game/sharedBuiltins";
 import { readTextureTuning } from "../game/readTextureTuning";
+import { readPerches } from "../game/perches";
 import { autoRecipe } from "./autoMaps";
 import { MAX_PNG_BYTES, isPng } from "./imageTools";
 import { SharedHttpError, sharedConfigured, sharedProject, sharedRequest, sharedUpload } from "./sharedAuth";
@@ -54,6 +55,7 @@ function parseMeta(raw: unknown, rev: number): SharedMeta | null {
     v: 1, type: "texture", name: m.name, kinds: kinds.length ? kinds : ["wall", "floor"], pixelArt: m.pixelArt !== false, rev,
     smooth: m.smooth === true,
     tuning: readTextureTuning(m.tuning),
+    perches: readPerches(m.perches, "texture"),
     transparency: { source: src === "colorKey" || src === "none" ? src : "alpha", colorKey: typeof m.transparency?.colorKey === "string" ? m.transparency.colorKey : "#ff00ff" },
     maps: Object.fromEntries(MAP_KEYS.map(k => [k, k === "diffuse" ? "uploaded" : mode(m.maps?.[k], k === "normal" || k === "depth" ? "auto" : "none")])) as Record<SharedMapKey, MapMode>,
     gen: m.gen,
@@ -190,7 +192,8 @@ function metaOf(d: TextureDraft, rev: number): SharedMeta {
   const gen: SharedMeta["gen"] = {};
   if (maps.normal === "auto") gen.normal = autoRecipe;
   if (maps.depth === "auto") gen.depth = autoRecipe;
-  return { v: 1, type: "texture", name: d.name.trim() || t("assetManager.untitled"), kinds: d.kinds, pixelArt: d.pixelArt, rev, smooth: !!d.smooth, transparency: d.transparency, maps, ...(Object.keys(gen).length ? { gen } : {}), ...(d.tuning && Object.keys(d.tuning).length ? { tuning: d.tuning } : {}) };
+  const perches = readPerches(d.perches, "texture");
+  return { v: 1, type: "texture", name: d.name.trim() || t("assetManager.untitled"), kinds: d.kinds, pixelArt: d.pixelArt, rev, smooth: !!d.smooth, transparency: d.transparency, maps, ...(Object.keys(gen).length ? { gen } : {}), ...(d.tuning && Object.keys(d.tuning).length ? { tuning: d.tuning } : {}), ...(perches === undefined ? {} : { perches }) };
 }
 
 export interface PublishReport { published: string[]; skipped: string[] }

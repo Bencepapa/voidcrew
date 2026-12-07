@@ -21,9 +21,11 @@ export interface ActorAppearance {
   neutral?: boolean;
   // whether it fills its cell alone (ActorType.wide); missing: as the code has it
   wide?: boolean;
+  // a decor creature (ActorType.ambient); missing: as the code has it
+  ambient?: boolean;
 }
 
-export const actorSingleRows = ["idleRow", "shootRow", "hitRow", "wreckRow"] as const;
+export const actorSingleRows = ["idleRow", "shootRow", "hitRow", "wreckRow", "hangRow", "callRow"] as const;
 export const actorMultiRows = ["walkRows", "shootRows", "dieRows"] as const;
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 const integer = (n: unknown, min: number, max: number): n is number =>
@@ -32,13 +34,13 @@ const pair = (value: unknown, valid: (n: unknown) => boolean): value is FrameOff
   Array.isArray(value) && value.length === 2 && value.every(valid);
 
 export function actorAppearance(type: ActorType, factor: number, alignment?: ActorAppearance["alignment"]): ActorAppearance {
-  const { name, height, cellAspect, cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, directions } = type;
+  const { name, height, cellAspect, cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, hangRow, callRow, directions } = type;
   return {
     name, height: height * factor, cellAspect,
-    layout: { cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, directions },
+    layout: { cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, hangRow, callRow, directions },
     ...(alignment && { alignment: { cell: alignment.cell, offsets: alignment.offsets.slice(0, cols * rows) } }),
     ...(type.elevation ? { elevation: type.elevation } : {}), ...(type.neutral ? { neutral: true } : {}),
-    ...(type.wide ? { wide: true } : {}),
+    ...(type.wide ? { wide: true } : {}), ...(type.ambient ? { ambient: true } : {}),
   };
 }
 
@@ -82,11 +84,13 @@ export function readActorAppearance(raw: unknown): ActorAppearance | undefined {
   if (fields.elevation !== undefined && !actorElevationValid(fields.elevation)) return;
   if (fields.neutral !== undefined && typeof fields.neutral !== "boolean") return;
   if (fields.wide !== undefined && typeof fields.wide !== "boolean") return;
+  if (fields.ambient !== undefined && typeof fields.ambient !== "boolean") return;
   return {
     name: fields.name, height: fields.height, cellAspect: fields.cellAspect, layout: result, alignment,
     ...(fields.elevation !== undefined ? { elevation: fields.elevation } : {}),
     ...(fields.neutral !== undefined ? { neutral: fields.neutral } : {}),
     ...(fields.wide !== undefined ? { wide: fields.wide } : {}),
+    ...(fields.ambient !== undefined ? { ambient: fields.ambient } : {}),
   };
 }
 
@@ -100,7 +104,7 @@ export function actorGridAllowsZones(type: ActorType, layout: ActorSheetLayout) 
 
 export function applyActorAppearance(type: ActorType, factor: number, appearance: ActorAppearance, sheetFiles: ActorFiles): ActorType | undefined {
   if (!actorGridAllowsZones(type, appearance.layout)) return;
-  const { name, height, cellAspect, layout, elevation, neutral, wide } = appearance;
+  const { name, height, cellAspect, layout, elevation, neutral, wide, ambient } = appearance;
   // Explicit optional slots clear the base layout when removed by the editor.
   // a new height takes the eyes and the lowest opening it fits through along (a hung fixture's eyes are
   // measured from the floor: those stay)
@@ -108,11 +112,14 @@ export function applyActorAppearance(type: ActorType, factor: number, appearance
   const sized = ratio === 1 || type.ceiling ? {} : { eyeHeight: type.eyeHeight * ratio, body: sizedBody(type.body, ratio) };
   return {
     ...type, ...sized, shootRow: undefined, shootRows: undefined, hitRow: undefined, dieRows: undefined, wreckRow: undefined,
-    directions: undefined, ...layout, name, height: height / factor, cellAspect, sheetFiles,
+    hangRow: undefined, callRow: undefined, directions: undefined, ...layout, name, height: height / factor, cellAspect, sheetFiles,
     ...(elevation !== undefined ? { elevation: elevation || undefined } : {}),
     // (neutral wins over harmless: it fights back instead of fleeing)
     ...(neutral === true ? { neutral: type.neutral ?? { calmMs: NEUTRAL_CALM_MS }, passive: undefined } : neutral === false ? { neutral: undefined } : {}),
     ...(wide !== undefined ? { wide: wide || undefined } : {}),
+    // (a decor creature behaves as a harmless one)
+    ...(ambient === true ? { ambient: true, neutral: undefined, passive: type.passive ?? { fleeMs: 7000, fleeSpeed: 2.2 }, damage: [0, 0] as [number, number] }
+      : ambient === false ? { ambient: undefined } : {}),
   };
 }
 

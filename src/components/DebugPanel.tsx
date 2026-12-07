@@ -552,6 +552,7 @@ export function DebugPanel({
               ))}
             </select>,
           )}
+          {slider({ key: "ambientCreatures", label: "debug.ambientCreatures", min: 0, max: 100, step: 5, anchor: searchAnchor("debug.graphics.ambientCreatures") })}
           {slider({ key: "particleQuality", label: "debug.particlesSmokeFlamesPetals", min: 0.1, max: 1, step: 0.05, anchor: searchAnchor("debug.graphics.particles") })}
           {select(
             t("debug.particleUpdates"),

@@ -4,7 +4,7 @@
 // one-wide corridor both reach the party's front). A wide one (ActorType.wide: an ogre) - and a stationary fixture,
 // or a friendly townsperson - fills its layer of the cell alone.
 // The harmless ones (ActorType.passive) and the ceiling's (hung fixtures, crawlers) take no slot: they slip past
-// anyone and anyone past them, as before.
+// anyone and anyone past them, as before. Nor does a creature resting on a perch (ActorState.rest).
 import { DIR_VECTOR, leftOf } from "./movement";
 import type { ActorState, ActorType } from "./actors";
 import type { Vec2 } from "./types";
@@ -16,7 +16,7 @@ export const LAYER_CAPACITY = 2;
 export const SLOT_OFFSET = 0.22;
 
 export type SlotOccupant = Pick<ActorState,
-  "id" | "type" | "cell" | "from" | "y" | "fromY" | "moveStart" | "moveMs" | "facing" | "diedAt" | "friendly" | "playingDead" | "inVentUntil">;
+  "id" | "type" | "cell" | "from" | "y" | "fromY" | "moveStart" | "moveMs" | "facing" | "diedAt" | "friendly" | "playingDead" | "inVentUntil" | "rest">;
 export type SlotType = Pick<ActorType, "elevation" | "wide" | "passive" | "ceiling" | "crawler" | "stationary">;
 export type TypeOf = (name: string) => SlotType | undefined;
 
@@ -32,7 +32,8 @@ export const slotSize = (type: SlotType | undefined, friendly?: boolean): number
 
 const same = (a: Vec2, b: Vec2) => a.x === b.x && a.y === b.y;
 const moving = (o: SlotOccupant, now: number) => now - o.moveStart < o.moveMs;
-const alive = (o: SlotOccupant) => o.diedAt === null && !o.playingDead && !o.inVentUntil;
+// (a creature perched on a perch - see perchedCreatures.ts - takes no slot: it is up on its perch)
+const alive = (o: SlotOccupant) => o.diedAt === null && !o.playingDead && !o.inVentUntil && o.rest?.mode !== "perched";
 
 // The slots of a layer taken in a cell (by those standing there, or walking in or out of it) - at the surface
 // of height `y` if given (under a bridge is room for more) - leaving out `except` (an actor's id).

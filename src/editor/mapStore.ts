@@ -1,7 +1,9 @@
 import { MAPS } from "../game/map";
+import { isSharedActorId } from "../game/actorSheets";
+import { readCreatureSpawns } from "../game/creatureSpawns";
 import { registerMapWorld, worldOfMap } from "../game/worlds";
 import type { WorldId } from "../game/worlds";
-import { parseMap } from "../game/mapFormat";
+import { parseMap, readMapCreatures } from "../game/mapFormat";
 import type { MapFile } from "../game/mapFormat";
 import type { GameMap } from "../game/types";
 import { formatMapJson, scanLayout } from "./mapJson";
@@ -62,6 +64,20 @@ export function adoptMapFile(id: string, file: MapFile): GameMap {
 
 export function mapFile(id: string): MapFile | null {
   return entry(id)?.file ?? null;
+}
+
+// Read the file for references to shared NPCs that haven't been registered yet.
+export function creatureSpawnActorRefs(id: string): string[] {
+  return readCreatureSpawns(mapFile(id)?.creatures, isSharedActorId)?.map(row => row.actor) ?? [];
+}
+
+// Shared NPC definitions can arrive after the map was parsed.
+export function refreshMapCreatures(id: string): GameMap | undefined {
+  const map = MAPS[id];
+  if (!map) return;
+  const creatures = readMapCreatures(mapFile(id)?.creatures);
+  if (JSON.stringify(creatures) === JSON.stringify(map.creatures)) return;
+  return MAPS[id] = { ...map, creatures };
 }
 
 export function hasUnsavedEdits(id: string): boolean {

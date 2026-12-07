@@ -7,6 +7,10 @@
     "hash": "93d2b17c861ce653cf75ae314184539166ee3a46c09c9c207e72f0668cbb8202",
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
+  "actor:butterfly": {
+    "hash": "18031421e9c5762a82a32ebc788388f1de09d5201a287baeac66e60d9b64c5e3",
+    "changedAt": "2026-12-07T17:44:36.578Z"
+  },
   "actor:camera1": {
     "hash": "4913bdfcce927ac67a83c36a59daeeea4a382ce79e74a12c638e4470a06bdeb1",
     "changedAt": "2026-12-03T13:35:34.458Z"
@@ -30,6 +34,10 @@
   "actor:ogre1": {
     "hash": "c9f4c33b6565d151b1b6c5c7ff69064968b8a634d125beb5d98b387cef201694",
     "changedAt": "2026-12-07T11:19:55.131Z"
+  },
+  "actor:raven": {
+    "hash": "e8980bfb31c430b1dfc53314062eda9feec1e0bd0d46499d9568bd7e182d5b99",
+    "changedAt": "2026-12-07T17:44:36.578Z"
   },
   "actor:robot1": {
     "hash": "1fb6549054bb115832d159595870965ef551a71aa92591d7e1a3aa71ecd5aeeb",
@@ -679,12 +687,12 @@
     "changedAt": "2026-12-07T16:06:47.007Z"
   },
   "prop:bush1": {
-    "hash": "fcf08ca9bf50f4c241f32df105ad025b3f4223ba9d5842e129f94f184775efc4",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "1b73d602092b06016d6c6def29fa03d201af31df3b154e4cfc6c2f16cc5bf7a9",
+    "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:bush2": {
-    "hash": "5af9f8a51a7853c2a8a688146c27a7e37e7a36ad8462d5d633fb5f7b4a1cffba",
-    "changedAt": "2026-12-07T10:15:18.745Z"
+    "hash": "48b06d0c9fdbad8ab161e48475eec119a7093239469a703b17553598cd67720f",
+    "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:button1": {
     "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
@@ -715,8 +723,8 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "prop:deadtree1": {
-    "hash": "04f5ba668746e76f400b554aec23dad7922defeafc38633f1e6999780f7b2a40",
-    "changedAt": "2026-12-07T10:15:18.745Z"
+    "hash": "d289af088f2efbe4db769e87bee940cead02f6ec45dc2d72f3827992453715d6",
+    "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:fantasy_coffin_end": {
     "hash": "91427b3768332521677712c7065735aaa0ec120df06a6c1c61a32b6f90e3c867",
@@ -743,8 +751,8 @@
     "changedAt": "2026-12-05T10:27:09.124Z"
   },
   "prop:fantasy_grave_heap": {
-    "hash": "c65d4d45ed700e0edf6bb7e0551ae6df71aeb521d2b5c9003d31654681eec339",
-    "changedAt": "2026-12-05T10:27:09.124Z"
+    "hash": "0f00c94c312300b7f617e88e7fa7496c420015021b50d70ee70cf9d4acf4a22d",
+    "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:fantasy_grave_lantern": {
     "hash": "c73695c7ead5cb86b6737033aff1f96a41be3aefe6db2cfdeff5e5bb4e60c393",
@@ -803,8 +811,8 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "prop:pine1": {
-    "hash": "a4441fb7f866932296a5d1a4877ce92d120cc97f117f27f8376ba45f091cfaf0",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "d5de887dd22784a7fa3696bdae69ca64bef0ad5802cff12b27f11475d23fcabc",
+    "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:plant1": {
     "hash": "a9c420cd4ae0298e28b119f8d767870e883038802de59ad2c8d829f46c1eabde",
@@ -879,12 +887,12 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "prop:tree1": {
-    "hash": "1e7b97a5086eb8452931c04ca08f54936eb38099c362071c05b8889a864aa882",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "31f4a8d4374fd57fb0a1540d9933925b89335f50ff3a6e981939119d9357fe3c",
+    "changedAt": "2026-12-07T16:06:22.259Z"
   },
   "prop:tree2": {
-    "hash": "2eb676ae688f430dcd6a7aa88b4ffff247ee310849298782c1585c5a315d38ac",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "64190f6c31db4a65c832e8b605df7bc0129c8fe00f977552a4766f7240d7a184",
+    "changedAt": "2026-12-07T16:06:22.259Z"
   },
   "sky": {
     "hash": "3be81fa03a1da327dc3d61db4d940d338c9db91d502533055eabc80a73853bb5",
@@ -917,6 +925,10 @@
   "sound:hammer": {
     "hash": "33593f95f8277c405931bf5464814af5c130daa16078bfdfa15f081a21551701",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:raven-caw": {
+    "hash": "7ca773c16115a1d0c22fdaf40a056f08e22673a3dbce9c7ddc4110f08659f8b1",
+    "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "wall4": {
     "hash": "26a68236a07447cee55d1a8611cbe0ce3ca71da4a64609e1b97d0214af60c351",

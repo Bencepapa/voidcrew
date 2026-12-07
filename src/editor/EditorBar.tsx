@@ -40,6 +40,7 @@ export interface MapLook extends MapReflections, ReliefSeamSettings {
   // lightning strikes and their flash directions (see GameMap.lightning)
   lightning?: MapFile["lightning"];
   timeOfDay?: MapFile["timeOfDay"];
+  creatures?: MapFile["creatures"];
   lightGridDensity?: number;
   lightGridAmbient?: number;
   reliefDepth?: number;

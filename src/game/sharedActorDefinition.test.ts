@@ -43,5 +43,9 @@ for (const worldHeight of [0, 0.09, 4.01, NaN]) {
   assert.ok(!("wide" in actorDefinitionOf({ ...draft, wide: false })));
   assert.equal(readActorDefinition(JSON.parse(JSON.stringify(actorDefinitionOf({ ...draft, wide: true }))))?.wide, true);
   assert.equal(readActorDefinition({ ...bat, wide: 1 }), undefined);
+  // a decor creature (ambient) and a hanging row
+  assert.ok(!("ambient" in actorDefinitionOf({ ...draft, ambient: false })));
+  assert.equal(readActorDefinition(JSON.parse(JSON.stringify(actorDefinitionOf({ ...draft, ambient: true }))))?.ambient, true);
+  assert.equal(readActorDefinition({ ...bat, ambient: "yes" }), undefined);
 }
 console.log("sharedActorDefinition ok");

@@ -53,6 +53,7 @@ export const soundHu = {
   "sound.sample.fire-crackle": "Tűzropogás (kicsi)",
   "sound.sample.fireplace-loop": "Kandalló-hurok",
   "sound.sample.crackling-fire": "Ropogó tűz",
+  "sound.sample.raven-caw": "Holló károgása",
   "sound.sample.goblin-cackle": "Goblin kacaj",
   "sound.sample.goblin-death": "Goblin halál",
   "sound.sample.hammer": "Kalapács",

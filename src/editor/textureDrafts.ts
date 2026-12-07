@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { WorldId } from "../game/worlds";
+import type { PerchSpec } from "../game/perches";
 import { idb } from "./idb";
 import type { TextureTuning } from "../render/textureTuning";
 import { defaultTransparency, type Transparency } from "./imageTools";
@@ -28,6 +29,7 @@ export interface TextureDraft {
   smooth?: boolean;
   // the texture's own look tuning (normal strength, relief depth, roughness, metalness), published with it
   tuning?: TextureTuning;
+  perches?: PerchSpec[];
   transparency: Transparency;
   // whether the uploaded diffuse has any alpha < 255 (found when it was chosen)
   diffuseAlpha: boolean;

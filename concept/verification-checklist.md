@@ -1,5 +1,11 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [ ] **Holló és pillangó a Forest pályán.** Játék módban figyeld meg a fán ülő hollót és a bokron pihenő pillangót, majd közelíts hozzájuk. Mindkettő riadjon fel és váltogassa a két repülő képkockát. Távolodj el, és várd meg, amíg leszállnak egy szabad ülőhelyre. Maradj hallótávolságban fél percig. A holló károgás közben nyissa ki a csőrét. Sebezd meg, majd győzd le. Találatra váljon ellenségessé, halálakor essen le és maradjon a földön. A pillangó ne jelenjen meg a célpontok között, és a támadásoktól maradjon sértetlen.
+
+- [x] **Lények megjelenési táblája.** A térkép tulajdonságainál nyisd meg a Lények megjelenése szakaszt. Adj hozzá két sort, válassz NPC-t, adj hozzá egy ülőhelycímkét a javaslatból, állíts alapesélyt, módosítót, létszámhatárt és újramegjelenési időt. Töröld a második sort, mentsd és töltsd újra a térképet. Az első sor minden mezője egyezzen a mentett értékekkel.
+
+- [x] **Ülőhelyek az Eszközkezelőben.** Adj egy billboardhoz ülőhelyet, kattints a képre és húzd el a jelölőt. Egy 3D kelléknél válaszd a pontkijelölést, majd kattints a modell felületére. A jelölő jelenjen meg a felületen és kövesse a modell forgatását. Egy textúrán adj meg több UV-pontot, majd egy másik ülőhelynél jelölj ki területet a két sarokkal, és állítsd a cellánkénti sűrűséget. Frissítés után az összes pozíció, a póz, a címkék, az irány és a kapacitás egyezzen a mentett piszkozattal. Egy csak olvasható kelléknél a kiválasztott ülőhely adatai látszódjanak, a mezők és a helyezés legyenek inaktívak.
+
 Ezeket a Pages-es buildben vagy a helyi szerveren kell kipróbálni; a kód- és típusellenőrzés már lefutott, de futás közben nem volt tesztelve.
 Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lépésnél, mit láttál, a böngésző konzolja).
 

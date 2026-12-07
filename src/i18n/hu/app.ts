@@ -1,4 +1,5 @@
 export const appHu = {
+  "aim.part.WING": "SZÁRNY",
   "app.mapLinkLoading": "Pálya betöltése…",
   "app.mapLinkMissing": "A pálya nem található: {id}",
   "app.mapLinkFailed": "A pálya nem tölthető be: {id}",

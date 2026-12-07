@@ -24,6 +24,7 @@ import { LightningFields, WeatherFields } from "../WeatherFields";
 import { MapMusicFields } from "../MapMusicFields";
 import { MapRenderSettings } from "../../components/MapRenderSettings";
 import { TimeOfDayField } from "./TimeOfDayField";
+import { CreatureSpawnFields } from "./CreatureSpawnFields";
 const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceiling" | "door" | "window" }[] = [
   { slot: "wall", label: "editorBar.wall", kind: "wall" },
   { slot: "floor", label: "editorBar.floor", kind: "floor" },
@@ -118,6 +119,9 @@ return <>
 <OptionalNumber label={t("editorBar.relief")} title={t("editorBar.howDeepTheWallsReliefIsRebuilds")} value={p.mapLook.reliefDepth} min={0.01} max={0.12} step={0.01} defaultValue={0.04} onChange={v=>p.onMapLook({reliefDepth:v})}/>
 <ReliefSeamFields value={p.mapLook} inherit onChange={patch => p.onMapLook(patch, "reliefSeam")} />
 <LookFields value={p.mapLook.look} onChange={(look, merge) => p.onMapLook({ look }, merge)} viewOff={p.renderSettings.postLookOff} onViewOff={(postLookOff) => p.onRenderSettings({ ...p.renderSettings, postLookOff })} />
+</Section>
+<Section kind="map" section="creatures">
+<CreatureSpawnFields key={p.mapId} rows={p.mapLook.creatures} world={world} onChange={creatures => p.onMapLook({ creatures })}/>
 </Section>
 <Section kind="map" section="acoustics" openWhen={p.acoustics.pickCount > 0}>
 <AcousticsFields panel={p.acoustics}/>

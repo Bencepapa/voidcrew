@@ -1,3 +1,4 @@
+import type { CreatureSpawnSpec } from "./creatureSpawns";
 import type { HazeSpec } from "./haze";
 import type { ForceSpec } from "./forces";
 import type { ParticleTuning } from "./particleTuning";
@@ -160,6 +161,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   sounds?: SoundSpec[];
   // the deck's background music (see mapMusic.ts), cleaned by parseMap: one track, heard everywhere on the map
   music?: MapMusic;
+  creatures?: CreatureSpawnSpec[];
   // sound zones (see acousticZones.ts), cleaned by parseMap: the listener's zone gives every sound its echo
   acoustics?: AcousticZone[];
   actors?: ActorSpec[];

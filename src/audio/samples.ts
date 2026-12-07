@@ -1,4 +1,4 @@
-// The built-in sound samples: real recordings that ship with the code (public/sounds/*.mp3, served as plain static files
+// The built-in sound samples ship with the code (public/sounds, served as plain static files
 // next to the page - not from the shared store). A sound emitter of kind "sample" names one by its id (game/sounds.ts).
 // Pure: the registry and the url maths only; the engine (engine.ts) loads and plays them.
 //
@@ -26,6 +26,7 @@ export const SAMPLES = {
   "fire-crackle": { name: "Tűzropogás (kicsi)", file: "fire-crackle.mp3", loop: true, gain: 2.2, category: "fire" },
   "fireplace-loop": { name: "Kandalló-hurok", file: "fireplace-loop.mp3", loop: true, gain: 0.77, category: "fire" },
   "crackling-fire": { name: "Ropogó tűz", file: "crackling-fire.mp3", loop: true, gain: 0.8, category: "fire" },
+  "raven-caw": { name: "Holló károgása", file: "raven-caw.wav", loop: false, gain: 0.62, category: "creature" },
   "goblin-cackle": { name: "Goblin kacaj", file: "goblin-cackle.mp3", loop: false, gain: 0.68, category: "creature" },
   "goblin-death": { name: "Goblin halál", file: "goblin-death.mp3", loop: false, gain: 0.38, category: "creature" },
   hammer: { name: "Kalapács", file: "hammer.mp3", loop: false, gain: 1.43, category: "craft" },
@@ -46,7 +47,7 @@ export function sampleUrl(id: SampleId, baseUrl: string): string {
 
 export function sampleSource(id: unknown, baseUrl: string) {
   const shared = sharedSample(id);
-  if (isSampleId(id)) return { url: shared?.url ?? sampleUrl(id, baseUrl), format: shared?.format ?? "mp3", loop: SAMPLES[id].loop, gain: SAMPLES[id].gain };
+  if (isSampleId(id)) return { url: shared?.url ?? sampleUrl(id, baseUrl), format: shared?.format ?? (SAMPLES[id].file.endsWith(".wav") ? "wav" : "mp3"), loop: SAMPLES[id].loop, gain: SAMPLES[id].gain };
   if (shared) return { url: shared.url, format: shared.format, loop: false, gain: 1 };
 }
 

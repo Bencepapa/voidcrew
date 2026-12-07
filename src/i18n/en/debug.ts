@@ -138,6 +138,7 @@ export const debugEn = {
   "debug.forAWeakerDeviceFewerParticlesCoarser": "For a weaker device: fewer particles, coarser walls, a lower resolution, a shorter view. Kept on this device. Some of these rebuild the scene.",
   "debug.preset": "Preset",
   "debug.custom": "Custom",
+  "debug.ambientCreatures": "Decor creatures (butterflies), most per level - from the next level load",
   "debug.particlesSmokeFlamesPetals": "Particles (smoke, flames, petals)",
   "debug.particleUpdates": "Particle updates",
   "debug.everyFrame": "every frame",

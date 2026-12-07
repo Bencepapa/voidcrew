@@ -35,6 +35,8 @@
 "assetTree.name.A goblin": "Goblin",
 "assetTree.name.A goblin raider": "Goblin fosztogatĂł",
 "assetTree.name.A necromancer": "Nekromanta",
+"assetTree.name.A raven": "Holló",
+"assetTree.name.A butterfly": "Pillangó",
 "assetTree.name.A wolf": "Farkas",
 "assetTree.name.A hooded mage": "Csukly\u00e1s m\u00e1gus",
 "assetTree.name.A thief": "Tolvaj",
