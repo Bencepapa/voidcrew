@@ -15,6 +15,8 @@
 "assetTree.name.Coin purse": "Coin purse",
 "assetTree.name.Sword": "Sword",
 "assetTree.name.Skull": "Skull",
+"assetTree.name.Bracket fungus": "Bracket fungus",
+"assetTree.name.Ark fruit": "Ark fruit",
 "assetTree.name.Gold coins": "Gold coins",
 "assetTree.name.Dagger": "Dagger",
 "assetTree.name.Arrows": "Arrows",

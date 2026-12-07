@@ -16,6 +16,12 @@ Egyetlen Three.js vászon mutat semleges falakat, padlót, halvány környezeti 
 - **NPC:** játékbeli méretű billboard áll a padlón. A test forgatása a nézeti irányt változtatja. A kamera körbejárásakor a játék szabályai választanak irányképkockát és tükrözést. A lejátszás, megállítás és képkockaléptetés közös a 2D és 3D nézettel. A talpvonal és az árnyék megmutatja, ha járás közben ugrál a figura.
 - **Prop:** a játék tényleges geometriája és anyaga kerül a szobába. Forgatható függőleges tengely körül, körbejárható, és alulról is megvizsgálható. A front/oldal/felülnézetben mozgatott doboz rögtön frissül a szobában. Kapcsolható a befoglaló doboz és a méretrács.
 
+## Billboard-csatolmányok
+
+A beépített és a megosztott billboard propok **Csatolmányok** paneljén díszt vagy felvehető tárgyat adhatsz a prop képéhez. Válassz képet, majd a **Horgony** gombbal helyezd el a csatolmányt a szülő képén. A jelölőt húzással vagy a nyílbillentyűkkel finomíthatod. A felvehető tárgyhoz darabszám és újranövési időtartomány is megadható játékpercben.
+
+Az alapesélyt napszak, eső, hó vagy történetjelző módosíthatja. A próbaszoba **Mind** nézete megmutat minden csatolmányt, a **Dobás** a kiválasztott körülményekkel sorsol. A pálya napszakát és a lerakott példány esélyszorzóját a [pályaszerkesztőben](EDITOR.md#billboard-attachments) állíthatod be. A közzétett prop a csatolmányok beállításait és a képekre, tárgyakra mutató hivatkozásokat is tárolja.
+
 ## Mit használunk újra?
 
 | Forrás | Megtartandó képesség | Integráció |

@@ -15,6 +15,8 @@
 "assetTree.name.Coin purse": "Ersz\u00e9ny",
 "assetTree.name.Sword": "Kard",
 "assetTree.name.Skull": "Koponya",
+"assetTree.name.Bracket fungus": "Taplógomba",
+"assetTree.name.Ark fruit": "Ark gyümölcs",
 "assetTree.name.Gold coins": "Aranyp\u00e9nz",
 "assetTree.name.Dagger": "T\u0151r",
 "assetTree.name.Arrows": "Ny\u00edlvessz\u0151k",

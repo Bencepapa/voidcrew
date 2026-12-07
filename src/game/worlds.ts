@@ -97,6 +97,7 @@ export function setActiveWorld(world: WorldId) {
 const FANTASY_ASSETS = new Set([
   "ogre1", "goblin1", "goblin2", "wolf1", "necromancer1", "mage1", "thief1", "smith1", "skeleton1",
   "potion_red", "potion_blue", "scroll", "purse", "sword", "skull", "coins", "dagger", "arrows", "gem",
+  "bracket_fungus", "ark_fruit",
   "torch1", "pedestal1", "tree1", "tree2", "pine1", "bush1", "bush2", "fern1", "barrel1", "deadtree1",
   "fence1", "arch1",
   "roof_slope", "roof_slope_flat", "roof_flat", "roof_corner", "roof_corner_flat", "roof_inner", "roof_inner_flat",

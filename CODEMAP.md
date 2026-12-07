@@ -31,6 +31,10 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/game/useFreeMovement.ts` | Free-movement controls and updates. |
 | `src/game/useOperables.ts` | Operable runtime wiring. |
 | `src/game/useLocks.ts` | Lock runtime wiring. |
+| `src/game/propAttachments.ts` | Billboard attachment reader, chance multipliers and local coordinates. |
+| `src/game/attachmentState.ts` | Seeded presence rolls, pickup records and regrowth on map load. |
+| `src/game/mapEnvironment.ts` | Attachment conditions from map time of day, weather and story flags. |
+| `src/game/useAttachments.ts` | Map-load presence, pickup reach, inventory and story event wiring. |
 | `src/components/GameViewport.tsx` | Three.js scene lifecycle, rendering, picking and editor feedback. See the section index below. |
 | `src/game/mapFormat.ts` | JSON-facing `MapFile` and `parseMap`, which converts it to runtime data. |
 | `src/game/types.ts` | Runtime `GameMap` and game types. The parsed map carries derived cells, runtime specs and `structureKey`. |
@@ -40,6 +44,9 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/editor/FloatToolbar.tsx` | Floating tool controls. |
 | `src/editor/mapEdits.ts` | Tool types, map edits and resizing. |
 | `src/editor/Inspector.tsx` | Selection dispatch to the per-kind panels in `src/editor/inspector/`. |
+| `src/editor/PropAttachmentFields.tsx` | Asset Manager fields for billboard decorations and pickups, including preview art. |
+| `src/editor/AttachmentAnchorPicker.tsx` | Visual attachment placement on the parent image. |
+| `src/editor/inspector/TimeOfDayField.tsx`, `src/editor/timeOfDaySuggestion.ts` | Map time-of-day control and optional suggestion from lighting. |
 | `src/editor/mapStore.ts` | Local map storage and map IDs. |
 | `src/components/Minimap.tsx` | Map drawing, markers and cached chart data. |
 | `src/render/` | Rendering helpers for materials and textures, relief geometry, light baking, effects and editor previews. |
@@ -89,6 +96,8 @@ Approximate line ranges. Search for the named functions as the file moves.
 - `structuralDoors.ts` - Door frames and leaves, plus the cutout relief builder used by props.
 - `structuralProps.ts` - Cabin glass, pillar and chamfer builders.
 - `propModels.ts` - Prop, fence and foliage model building, including billboard and round-part materials.
+- `propAttachmentMeshes.ts` - Billboard attachment geometry and materials using the parent billboard orientation.
+- `attachmentPicking.ts` - Attachment raycast targets for click and Use interactions.
 - `propScene.ts` - Model caching, prop placement, live updates, operable poses and editor wires.
 - `propModelInputs.ts` and `propModelInputs.test.ts` - Pure prop texture-set selection and model cache keys.
 - `lootChalk.ts` - Chalk materials and emptied-container lid poses.

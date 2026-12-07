@@ -278,6 +278,10 @@
     "hash": "ec8dd5256337129a64f2d1d8890b364431ba3b32da3d6ff14d040a6df368f7ef",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:ark_fruit": {
+    "hash": "621bc073f1348668c5c7adc4ecb985401b4df2def01bf7fe0c9d1d9b99ed57aa",
+    "changedAt": "2026-12-07T10:15:18.745Z"
+  },
   "image:arrow": {
     "hash": "efd0ab2ed59a4486277910bc39eb97cf9d8971a31e42ae30ee7bf03d5ef8135f",
     "changedAt": "2026-12-03T11:45:09.480Z"
@@ -289,6 +293,10 @@
   "image:balzaali": {
     "hash": "5b4b6e0856c978ca693b3d7f025327971b58c209d7c0d87f6c1e713f18e7f73f",
     "changedAt": "2026-12-05T23:17:07.088Z"
+  },
+  "image:bracket_fungus": {
+    "hash": "947d508957022beae46ab63120029b9b5567bc329f36bb84e7833b92b9586093",
+    "changedAt": "2026-12-07T10:15:18.745Z"
   },
   "image:bullet_hole": {
     "hash": "73c420af2ab7999221feab83af573497b0117a08bb0cc3bbee656b1204c717b3",
@@ -671,8 +679,8 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "prop:bush2": {
-    "hash": "27cb12cd986fa2006c9ca8da337bdf9c0e9db09e4ab4d36d4b07b53bab1c730a",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "5af9f8a51a7853c2a8a688146c27a7e37e7a36ad8462d5d633fb5f7b4a1cffba",
+    "changedAt": "2026-12-07T10:15:18.745Z"
   },
   "prop:button1": {
     "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
@@ -703,8 +711,8 @@
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
   "prop:deadtree1": {
-    "hash": "c28ce77c1bb7c3fbb2951a26c0679bed556efc17e594492f091eb07a8c2f73c4",
-    "changedAt": "2026-12-03T13:35:34.458Z"
+    "hash": "04f5ba668746e76f400b554aec23dad7922defeafc38633f1e6999780f7b2a40",
+    "changedAt": "2026-12-07T10:15:18.745Z"
   },
   "prop:fantasy_coffin_end": {
     "hash": "91427b3768332521677712c7065735aaa0ec120df06a6c1c61a32b6f90e3c867",
@@ -735,8 +743,8 @@
     "changedAt": "2026-12-05T10:27:09.124Z"
   },
   "prop:fantasy_grave_lantern": {
-    "hash": "c7f90cc54fd66465a31dda225510ce8bada72a32de1e683186aab4187fe6b5a7",
-    "changedAt": "2026-12-05T10:27:09.124Z"
+    "hash": "c73695c7ead5cb86b6737033aff1f96a41be3aefe6db2cfdeff5e5bb4e60c393",
+    "changedAt": "2026-12-07T10:15:18.745Z"
   },
   "prop:fence1": {
     "hash": "1d91be7adb12e610942ed6977210cad5f90c8486af0d93f0ffa99330dcace97c",

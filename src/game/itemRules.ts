@@ -2,6 +2,7 @@ import { DEFAULT_STACK, ITEM_TYPES } from "./items";
 import type { ItemRules } from "./inventory";
 import { WEAPON_TYPES, weaponStats, type OwnedWeapon } from "./weapons";
 import type { Weapon } from "./combat";
+import { hasKey, t } from "../i18n";
 
 // What the inventory (see inventory.ts) knows of the game's items: the item
 // types' stack sizes and two-handed flags, and the weapons (meta.ts's
@@ -24,7 +25,10 @@ export const itemRules: ItemRules = {
 // the name of an item, weapon or not
 export function itemName(item: string): string {
   const weapon = weaponTypeOfItem(item);
-  return weapon !== null ? (WEAPON_TYPES[weapon]?.name ?? weapon) : (ITEM_TYPES[item]?.name ?? item);
+  if (weapon !== null) return WEAPON_TYPES[weapon]?.name ?? weapon;
+  const name = ITEM_TYPES[item]?.name ?? item;
+  const key = `assetTree.name.${name}`;
+  return hasKey(key) ? t(key) : name;
 }
 
 // what an item is worth at the base (a weapon: its shop price; credits each)

@@ -321,6 +321,12 @@ by the crew's IDs (goes its rounds, ignores them), or arrives (not there
 yet - then comes, again every few seconds up to Max: reinforcements). A
 hit wakes a dormant or fooled one at once.
 
+## Billboard attachments
+
+Attach decorations and pickups to built-in or shared billboard props in the [Asset Manager](ASSET-MANAGER.md#billboard-csatolmányok). Map edit mode shows every attachment. In play, click a nearby pickup or target it with **Use**. Pickups with a regrowth interval become eligible for another roll when the map next loads after that interval has elapsed.
+
+In the map inspector, **Time of day for attachments** sets `timeOfDay` to day, twilight, or night. Unset maps use day. The lighting tip suggests a value for you to select. In the placed prop inspector, **Attachment chance multiplier** sets `chanceMul` from 0 to 4, with a default of 1. Each attachment's base chance is multiplied by this value and all matching condition multipliers, then limited to 0–100%. The prop's own presence chance still controls whether the prop is present.
+
 ## Lights
 
 Every light is placed on the map - nothing is generated any more (the old

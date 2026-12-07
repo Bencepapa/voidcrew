@@ -54,6 +54,7 @@ const selectClass = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900
 export type Sample = "material" | "actor" | "prop" | "item" | "still" | "sky" | "door" | "dialogue" | "shop" | "sound";
 type Entry = { key: string; label: string; img: string; groups: string[]; world: WorldId; draft?: ImageDraft; image?: SharedImage; propDraft?: PropDraft; actorDraft?: ActorDraft };
 import { ITEM_TYPES } from "../game/items";
+import { itemName } from "../game/itemRules";
 import { activeWorld, assetInWorld, assetWorld, type WorldId } from "../game/worlds";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createAssetRoomReflection } from "./assetRoomReflection";
@@ -315,7 +316,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     : sample==="item" ? withDrafts(
       Object.entries(ITEM_TYPES).map(([key,v])=>{
         const image = imageCatalog.find(image=>image.id === key);
-        return {key,label:image?.name ?? v.name,img:image?.url ?? textureFolder("item_"+key).diffuse,groups:[],world:assetWorld(key),image};
+        return {key,label:image && image.name !== v.name ? image.name : itemName(key),img:image?.url ?? textureFolder("item_"+key).diffuse,groups:[],world:assetWorld(key),image};
       }),
       pickupDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})))
     : sample==="still" ? withDrafts(

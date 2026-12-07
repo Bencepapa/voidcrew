@@ -59,5 +59,5 @@ export function itemInfo(item: string, texts: Texts, uid?: number, owned: readon
   }
   if (itemRules.twoHanded(item)) lines.push(t("itemInfo.twoHanded"));
   lines.push(type.value > 0 ? t("itemInfo.worthEach", { n: type.value }) : t("itemInfo.noValue"));
-  return { name: type.name, lines };
+  return { name: itemName(item), lines };
 }

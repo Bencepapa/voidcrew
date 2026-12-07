@@ -221,7 +221,13 @@ export const PROP_TYPES: Record<string, PropType> = {
   // a lantern and a digger (placeholder pictures) and a branch laid out over the grave
   fantasy_grave_heap: { kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0 },
   fantasy_grave_clod: { kind: "box", size: [0.68, 0.1, 0.6], side: "fantasyearth1", top: "fantasyearth1", heap: true, bottom: true, shadow: 0, shade: 0.35, sceneOnly: true },
-  fantasy_grave_lantern: { kind: "billboard", texture: "fantasygravelantern", size: [0.16, 0.24, 0.1], glow: 4, shadow: 0 },
+  fantasy_grave_lantern: {
+    kind: "billboard", texture: "fantasygravelantern", size: [0.16, 0.24, 0.1], glow: 4, shadow: 0,
+    attachments: [{
+      id: "grave_cross", sprite: "fantasy_shared_0f6b714b-c605-4f75-872c-9e356d2e6a73",
+      anchor: { u: 0.51, v: 0.24 }, scale: 0.45, pickup: null,
+    }],
+  },
   fantasy_grave_digger: { kind: "billboard", texture: "fantasygravedigger", size: [0.8, 0.73, 0.2], shade: 0.4 },
   fantasy_grave_branch: { kind: "panel", texture: "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f", size: [1.5, 0.4, 0.15], lean: 62, shadow: 0 },
   // (end of tesztsztori)
@@ -338,10 +344,20 @@ export const PROP_TYPES: Record<string, PropType> = {
   pine1: { kind: "billboard", texture: "fantasypine1", size: [0.9, 1.97, 0.3], blocks: true },
   // billboard bushes, a barrel and a dead tree (one picture facing the viewer)
   bush1: { kind: "billboard", texture: "fantasy_bokor_kerek", size: [0.7, 0.56, 0.3] },
-  bush2: { kind: "billboard", texture: "fantasy_bokor_bogyos", size: [0.7, 0.54, 0.3] },
+  bush2: {
+    kind: "billboard", texture: "fantasy_bokor_bogyos", size: [0.7, 0.54, 0.3],
+    attachments: [{ id: "ark_fruit", anchor: { u: 0.67, v: 0.69 }, scale: 0.5, pickup: "ark_fruit" }],
+  },
   fern1: { kind: "billboard", texture: "fantasy_bokor_pazsit", size: [0.8, 0.43, 0.3] },
   barrel1: { kind: "billboard", texture: "fantasybarrel1", size: [0.4, 0.49, 0.4], blocks: true },
-  deadtree1: { kind: "billboard", texture: "fantasydeadtree1", size: [0.9, 1.4, 0.3], blocks: true },
+  deadtree1: {
+    kind: "billboard", texture: "fantasydeadtree1", size: [0.9, 1.4, 0.3], blocks: true,
+    attachments: [{
+      id: "bracket_fungus", anchor: { u: 0.53, v: 0.32 }, scale: 0.4, pickup: "bracket_fungus",
+      chance: { base: 0.35, mods: [{ when: "night", mul: 2 }, { when: "rain", mul: 1.5 }] },
+      respawn: { min: 20, max: 40 },
+    }],
+  },
   // a broad, gnarled one with the roots showing
   tree2: { kind: "cross", texture: "fantasytree2", size: [1.1, 1.15, 1.1], blocks: true, smoothRelief: 5 },
   // a strip curtain over a duct's mouth (the low corridors the cleaning
