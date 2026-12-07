@@ -9,6 +9,7 @@ import { DIR_VECTOR } from "../../game/movement";
 import { actorView } from "../../game/actorSheets";
 import { slotOffsets } from "../../game/cellSlots";
 import { activeRestCall } from "../../game/creatureCalls";
+import { airborne, flightRow, hoverOffset } from "../../game/hover";
 import { perchBlend, spotView } from "../../game/perchedCreatures";
 import type { GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
@@ -51,8 +52,6 @@ export interface ActorEntry {
 const ACTOR_FLIER_FALL_MS = 350;
 // how quickly an NPC slides to its slot in the cell when another comes or goes (ms, the easing's time constant)
 const ACTOR_SLOT_EASE_MS = 140;
-// a creature's wing beat taking off from or landing on its perch (ms per walk row)
-const PERCH_FLAP_MS = 90;
 const slotTypeOf = (name: string) => ACTOR_TYPES[name];
 
 export function createActorRendering(deps: {
@@ -317,10 +316,6 @@ export function createActorRendering(deps: {
       const blend = perchBlend(actor.rest, actor.diedAt ?? now);
       const spot = blend > 0 && actor.rest?.spot ? spotView(actor.rest.spot, camX, camZ) : null;
       const settle = spot ? blend * blend * (3 - 2 * blend) : 0;
-      const x = lerp(lerp(actor.from.x, actor.cell.x, t) + entry.slot.x, spot?.x ?? 0, settle);
-      const z = lerp(lerp(actor.from.y, actor.cell.y, t) + entry.slot.y, spot?.z ?? 0, settle);
-      const y = lerp(actor.fromY, actor.y, t) * wallHeight;
-      const mesh = entry.mesh;
       // dead: it falls (its sheet's dying rows) and its wreck stays - or,
       // without them, it fades out
       const sinceDeath = actor.diedAt !== null ? now - actor.diedAt : -1;
@@ -328,8 +323,17 @@ export function createActorRendering(deps: {
       const dead = sinceDeath >= 0 && !falls ? sinceDeath / ACTOR_FADE_MS : 0;
       // a flier up in the air (see flightLift) - dropping once dead, down at once playing dead
       const fall = sinceDeath >= 0 ? Math.max(0, 1 - sinceDeath / ACTOR_FLIER_FALL_MS) : actor.playingDead ? 0 : 1;
+      // up there it never hangs still: it drifts round in its cell (see hover.ts) - fading out as it lands on its
+      // perch, stopping where it was as it dies
+      const hover = type.elevation && fall > 0 && !actor.inVentUntil
+        ? hoverOffset(actor.id, actor.diedAt ?? now) : null;
+      const drift = hover ? fall * (1 - settle) : 0;
+      const x = lerp(lerp(actor.from.x, actor.cell.x, t) + entry.slot.x + (hover?.x ?? 0) * drift, spot?.x ?? 0, settle);
+      const z = lerp(lerp(actor.from.y, actor.cell.y, t) + entry.slot.y + (hover?.z ?? 0) * drift, spot?.z ?? 0, settle);
+      const y = lerp(actor.fromY, actor.y, t) * wallHeight;
+      const mesh = entry.mesh;
       const fly = type.elevation && fall > 0
-        ? lerp(actorLift(map, actor.type, actor.from, actor.fromY), actorLift(map, actor.type, actor.cell, actor.y), t) * wallHeight * fall
+        ? (lerp(actorLift(map, actor.type, actor.from, actor.fromY), actorLift(map, actor.type, actor.cell, actor.y), t) + (hover?.y ?? 0) * drift) * wallHeight * fall
         : 0;
       const restSettle = settle * fall;
       const call = sinceDeath < 0 && type.restCall && type.callRow !== undefined && blend === 1
@@ -375,8 +379,10 @@ export function createActorRendering(deps: {
       // (one that leaps: pushing off, in the air, landing)
       const hopRow = (k: number) => (k < 0.2 ? type.hop!.takeoffRow : k < 0.85 ? type.hop!.airRow : type.idleRow);
       let row = t < 1 ? (type.hop ? hopRow(t) : type.walkRows[Math.floor(t * type.walkRows.length) % type.walkRows.length]) : type.idleRow;
-      if (actor.rest && (actor.rest.mode !== "perched" || blend < 1)) {
-        row = type.walkRows[Math.floor(now / PERCH_FLAP_MS) % type.walkRows.length];
+      // (up in the air - flying about, taking off, landing - its flying rows play on, whether it is going
+      // anywhere or not; a hopper's leap keeps its own rows)
+      if ((airborne(type, actor) || (actor.rest && (actor.rest.mode !== "perched" || blend < 1))) && !type.hop) {
+        row = flightRow(type, actor.id, now);
       } else if (spot) {
         row = call !== undefined ? type.callRow!
           : actor.rest?.spot?.pose === "hang" && type.hangRow !== undefined ? type.hangRow : type.idleRow;
