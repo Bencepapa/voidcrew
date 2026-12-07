@@ -63,6 +63,7 @@ export function onSharedActorsChanged(listener: (ids: ReadonlySet<string>, revis
 export function loadActorDrafts(): Promise<void> {
   draftLoad ??= idb.all<ActorDraft>("actorDrafts").then(rows => {
     drafts = rows;
+    for (const row of rows) applyDraftSize(row.id);
     emitDrafts();
   }).catch(error => {
     draftLoad = undefined;
@@ -75,6 +76,7 @@ export async function saveActorDraft(draft: ActorDraft) {
   await loadActorDrafts();
   await idb.put("actorDrafts", draft);
   drafts = [...drafts.filter(row => row.id !== draft.id), draft];
+  applyDraftSize(draft.id);
   emitDrafts();
 }
 
@@ -82,6 +84,7 @@ export async function discardActorDraft(id: string) {
   await loadActorDrafts();
   await idb.del("actorDrafts", id);
   drafts = drafts.filter(row => row.id !== id);
+  applyDraftSize(id);
   emitDrafts();
 }
 
@@ -160,6 +163,16 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
   });
 }
 
+// A draft's size shows at once on this machine (in the editor's maps and a test run), like the other Asset Manager
+// changes; without a draft, the published size. Other players get it once it's published.
+function applyDraftSize(id: string) {
+  const type = ACTOR_TYPES[id];
+  const worldHeight = drafts.find(row => row.id === id)?.worldHeight ?? catalog.get(id)?.definition.worldHeight;
+  if (!type || worldHeight === undefined || type.height === worldHeight) return;
+  ACTOR_TYPES[id] = { ...type, ...sharedActorSize({ worldHeight }, type.body) };
+  notifyActorsChanged(new Set([id]), new Set([id]));
+}
+
 function install(entries: Map<string, PublishedActor>) {
   const changed = new Set<string>();
   const revised = new Set<string>();
@@ -177,7 +190,8 @@ function install(entries: Map<string, PublishedActor>) {
       passive: { fleeMs: 7000, fleeSpeed: 2.2 }, loot: undefined, glow: undefined, crits: [], damage: [0, 0],
     };
     setSharedActorOffsets(id, { cell, offsets: d.offsets });
-    ACTOR_TYPES[id] = type;
+    const draftHeight = drafts.find(row => row.id === id)?.worldHeight;
+    ACTOR_TYPES[id] = draftHeight === undefined ? type : { ...type, ...sharedActorSize({ worldHeight: draftHeight }, type.body) };
     catalog.set(id, entry);
     changed.add(id);
   }
