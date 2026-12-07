@@ -50,3 +50,17 @@ const shrub: PropSpec = { ...mid, texture: "painted", fence: { cross: "diagonal"
 assert.equal(fenceInput(shrub).key, fenceInput({ ...shrub, rotation: 0, cell: { x: 8, y: 6 } }).key);
 assert.notEqual(fenceInput(shrub).key, fenceInput({ ...shrub, fence: { ...shrub.fence, cross: "axes" } }).key);
 assert.deepEqual(propSets({ kind: "box", size: [1, 1, 1], side: "side", top: "top" }, "deck"), ["side", "top"]);
+
+const plate: PropSpec = { ...pillar, prop: "plate1" };
+const plateInputs = {
+  ...inputs,
+  propTypes: { plate1: { kind: "operable", model: "plate", size: [0.62, 0.05, 0.62] } satisfies PropType },
+  floorSetAt: (_map: unknown, x: number) => x === 0 ? "deck" : "painted",
+};
+const plateInput = (spec: PropSpec) => propBuildInput(map, spec, 0, plateInputs);
+const original = plateInput(plate);
+assert.equal(original.floor?.floorSet, "deck");
+assert.notEqual(plateInput({ ...plate, cell: { x: 1, y: 0 } }).key, original.key);
+assert.notEqual(plateInput({ ...plate, operable: { gap: 0 } }).key, original.key);
+assert.equal(plateInput({ ...plate, operable: { hold: false } }).key, original.key);
+assert.equal(plateInput({ ...plate, operable: { look: "box" } }).floor, undefined);

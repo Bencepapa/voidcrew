@@ -1,4 +1,7 @@
 import { createPropModels } from "../render/viewport/propModels";
+import { createFloorOpenings } from "../render/viewport/floorOperableGeometry";
+import { createOperableFloorSurface } from "../render/viewport/operableFloorSurface";
+import { PROP_TYPES, floorOperableTexture } from "../game/props";
 import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
@@ -61,11 +64,14 @@ import { createSceneStageView } from "../render/viewport/sceneStageView";
 import type { DoorAnimation } from "../render/viewport/doorAnimation";
 import {
 onSharedDecalsChanged,
+onSharedImagesChanged,
 sharedImage,
 onSharedPickupsChanged,
 } from "../render/sharedImages";
 import { gameSound } from "../audio/gameSound";
-import { playSplitDoorSound, preloadSplitDoorSound } from "../audio/doorSound";
+import { createDoorSoundPlayer, preloadSplitDoorSound, watchDoorSamples, watchSwitchSamples } from "../audio/doorSound";
+import { resolveSwitchSounds, switchSoundIds, switchTypeSounds } from "../game/switchSounds";
+import { subscribeDoorSounds } from "../game/doorSoundEvents";
 import { soundsOn } from "../game/soundOperables";
 import type { TextureSetFiles, TextureSetId } from "../render/textureSets";
 import { draggedWorldItem } from "./slotDrag";
@@ -157,6 +163,7 @@ export function GameViewport({
   aimFrameRef: aimFrameRefProp,
   aimFocusRef: aimFocusRefProp,
   partyCoverRef,
+  partyStrikesRef,
   onTouch,
   onInteraction,
   onEditInteraction,
@@ -249,6 +256,18 @@ export function GameViewport({
   useEffect(() => onSharedPropsChanged(ids => {
     if (latestMapRef.current.props?.some(spec => ids.has(spec.prop))) setTextureVersion(version => version + 1);
   }), []);
+  useEffect(() => {
+    const read = () => new Map(latestMapRef.current.props?.flatMap(spec => {
+      const texture = floorOperableTexture(spec);
+      return texture && !isTextureSetId(texture) ? [[texture, sharedImage(texture)?.url] as const] : [];
+    }));
+    let urls = read();
+    return onSharedImagesChanged(() => {
+      const next = read();
+      if ([...next].some(([id, url]) => urls.get(id) !== url)) setTextureVersion(version => version + 1);
+      urls = next;
+    });
+  }, []);
   useEffect(() => onSharedPickupsChanged(ids => {
     const current = latestMapRef.current;
     if (current.items?.some(item => ids.has(item.item)) ||
@@ -486,6 +505,15 @@ export function GameViewport({
   // the map as it is now (lights included - the scene's may be older)
   const latestMapRef = useRef(map);
   latestMapRef.current = map;
+  // the lightning directions are baked into the sky mask (see skyBake.ts): changed, baked again, as the sun is
+  const lightningDirections = JSON.stringify(map.lightning?.directions ?? null);
+  const lightningBakedRef = useRef({ id: map.id, directions: lightningDirections });
+  useEffect(() => {
+    const was = lightningBakedRef.current;
+    lightningBakedRef.current = { id: map.id, directions: lightningDirections };
+    // (another map's own bake is the scene's, made when it is built)
+    if (was.id === map.id && was.directions !== lightningDirections) rebakeRef.current?.();
+  }, [map.id, lightningDirections]);
   useEffect(() => {
     if (map !== sceneMap) applyLightsRef.current?.(map);
   }, [map, sceneMap]);
@@ -498,6 +526,13 @@ export function GameViewport({
     const cell = cellAt(latestMapRef.current, x, y);
     return cell === "wall" || (cell === "door" && !openDoorsRef.current.has(`${x},${y}`));
   };
+  useEffect(() => {
+    if (!doorPreview && map.doors?.length) return watchDoorSamples(map.doors, doorType);
+  }, [map.doors, doorPreview, textureVersion]);
+  useEffect(() => {
+    if (doorPreview || !map.props?.length) return;
+    return watchSwitchSamples(() => (map.props ?? []).flatMap(spec => switchSoundIds(resolveSwitchSounds(spec.operable?.sounds, switchTypeSounds(PROP_TYPES[spec.prop])))));
+  }, [map.props, doorPreview, textureVersion]);
   useEffect(() => {
     if (doorPreview) return;
     gameSound.setScene({
@@ -822,12 +857,15 @@ export function GameViewport({
     }
     // floor kits are created on demand, one per floor texture actually used
     const floorKits = new Map<TextureSetId, WallKit>();
-    function floorKitAt(x: number, y: number, m: GameMap = map): WallKit | null {
+    function floorKitAt(x: number, y: number, m: Pick<GameMap, "floorAt" | "textures"> = map): WallKit | null {
       const choice = settings.floorTextureSet;
       if (choice === "none") return null;
       const fromMap = m.floorAt?.(x, y);
       const deckFloor = isTextureSetId(m.textures?.floor) ? m.textures.floor : DEFAULT_FLOOR;
       const setId = choice !== "map" ? choice : isTextureSetId(fromMap) ? fromMap : deckFloor;
+      return floorKitFor(setId);
+    }
+    function floorKitFor(setId: TextureSetId): WallKit {
       let kit = floorKits.get(setId);
       if (!kit) {
         kit = createWallKit(setId, false);
@@ -1108,6 +1146,7 @@ export function GameViewport({
     });
 
     const { geometries, wallGeo, floorGeo } = createBaseGeometry({ settings, wallHeight });
+    const floorOpenings = createFloorOpenings(geometries);
 
     const group = new THREE.Group();
     scene.add(group);
@@ -1157,7 +1196,7 @@ export function GameViewport({
       ceilingKitAt, floorDepth, reliefDepth, get litCells() { return mapLightState.litCells; }, get litColors() { return mapLightState.litColors; },
       get effectCells() { return mapLightState.effectCells; }, effectPanels, deckLampColor, windowFaces, windowKitFor,
       panelSetFor, frameKits, panelKits, doorKitFor, doorCells, ownMaterials, floorMat, ceilMat,
-      backingPanels, sky, decals, geometries, floorGeo,
+      backingPanels, sky, decals, geometries, floorGeo, registerFloor: floorOpenings.register,
     });
     // floor glow fixtures, lifted above the floor relief once it's built
     const floorStrips: THREE.Mesh[] = [];
@@ -1231,11 +1270,13 @@ export function GameViewport({
       primarySet, sharedPropKitFor: (id, normal) => sharedPropKitFor(id, undefined, normal), roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPuddle: puddles.build,
       buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture,
       busted, markSprite, propKits, createWallKit, cabinGlass, cavity,
+      buildOperableFloor: createOperableFloorSurface({ floorGeo, floorMat, floorDepth, isRelief, floorKitFor, buildRelief, kitTexture, geometries, ownMaterials }),
     });
     const propScene = createPropScene({
       map, group, wallHeight, reliefDepth, primarySet, floorY, wallKitFor, buildPillar, buildChamfer, puddleLift: floorDepth + 0.004,
       buildFence: propModels.buildFence, buildPropTemplate: propModels.buildPropTemplate,
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
+      floorOpenings, floorSetAt: (m, x, z) => floorKitAt(x, z, m)?.id,
     });
     const { propObjects, markedProps, applyProps, getPlacementRevision } = propScene;
     const getAttachmentPresence = () => attachmentSourceRef.current?.current ?? null;
@@ -1383,7 +1424,7 @@ export function GameViewport({
       setLiveMap: (next) => { liveMap = next; }, invalidateSight, invalidateCulling,
       getBackingObject: () => backingObject, accentKit, accentSet, applyLightsRef, applyProps, bakeRuntime,
       buildItems, buildSoundMarkers, ceilingKitAt, ceilMat, clearItems, decals, doorPreview, facingSurfaces,
-      floorKitAt, floorMat, group, joinedStrips, lightFixtures, lightGrid, map, markSurface, primarySet,
+      floorKitAt, floorMat, group, joinedStrips, lightFixtures, lightGrid, map, markSurface, primarySet, registerFloor: floorOpenings.register,
       settings, settingsRef, sky, smokeFire, track, wallHeight, wallKitFor,
     });
 
@@ -1403,7 +1444,7 @@ export function GameViewport({
     const { useInteraction, interactionWallCenter } = interactionRaycasts;
     if (interactionUseRef) interactionUseRef.current = useInteraction;
     const combatAiming = createCombatAiming({
-      container, scene, group, camera, wallHeight, doorPreview: !!doorPreview, aimFrameRef, partyCoverRef,
+      container, scene, group, camera, wallHeight, doorPreview: !!doorPreview, aimFrameRef, partyCoverRef, partyStrikesRef,
       cellOf, getSceneVersion: liveEdits.getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash,
     });
     const { updateAimFrame, updatePartyCover, updateTracers } = combatAiming;
@@ -1437,6 +1478,16 @@ export function GameViewport({
     });
 
     const applySceneStage = createSceneStageView({ camera, propObjects, markedProps, getLiveMap: () => liveMap, wallHeight });
+    const doorSounds = createDoorSoundPlayer({
+      doorAt: cell => latestMapRef.current.doors?.find(spec => spec.cell.x === cell.x && spec.cell.y === cell.y),
+      typeOf: doorType,
+      blocked: soundBlocked,
+      floorY: (x, y) => floorHeight(latestMapRef.current, x, y) * wallHeight,
+      wallHeight,
+    });
+    const offDoorSounds = doorPreview ? undefined : subscribeDoorSounds(event => {
+      if (!editModeRef.current) doorSounds.hear(event);
+    });
     const frameLoop = createFrameLoop({
       applySceneStage,
       getLiveMap: () => liveMap, getSightCells, getVisibleProps,
@@ -1445,9 +1496,7 @@ export function GameViewport({
       actorMeshes, actorsRef, aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef,
       applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
-      playDoorMotion: ({ x, y }, open, duration) => {
-        playSplitDoorSound({ x, y: floorY(x, y) + wallHeight / 2, z: y }, open, duration, soundBlocked);
-      },
+      playDoorMotion: doorSounds.motion,
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
@@ -1479,6 +1528,7 @@ export function GameViewport({
 
     return () => {
       disposed = true;
+      offDoorSounds?.();
       reflectionTest?.dispose();
       puddles.dispose();
       postPipeline.dispose();

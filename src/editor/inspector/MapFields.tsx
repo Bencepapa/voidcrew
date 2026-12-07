@@ -20,7 +20,7 @@ import { AcousticsFields } from "./AcousticsFields";
 import { MapReflectionFields } from "./MapReflectionFields";
 import { ReliefSeamFields } from "../ReliefSeamFields";
 
-import { WeatherFields } from "../WeatherFields";
+import { LightningFields, WeatherFields } from "../WeatherFields";
 import { MapMusicFields } from "../MapMusicFields";
 import { MapRenderSettings } from "../../components/MapRenderSettings";
 import { TimeOfDayField } from "./TimeOfDayField";
@@ -89,6 +89,7 @@ return <>
   </select></label>
 <LoadingImageField value={p.mapLook.loadingImage} world={world} label="link.mapLoadingImage" hint="link.mapLoadingImageHint" onChange={(loadingImage) => p.onMapLook({ loadingImage })} />
 <WeatherFields onCommit={commit} value={p.mapLook.weather} onChange={weather=>p.onMapLook({weather})}/>
+<LightningFields mapId={p.mapId} value={p.mapLook.lightning} onChange={lightning=>p.onMapLook({lightning})}/>
 <MapMusicFields value={p.mapLook.music} world={world} onChange={music => p.onMapLook({ music })} />
 <MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} />
 <TimeOfDayField value={p.mapLook.timeOfDay} lighting={p.renderSettings} onChange={(timeOfDay) => p.onMapLook({ timeOfDay })} />

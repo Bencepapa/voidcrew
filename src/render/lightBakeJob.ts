@@ -13,6 +13,6 @@ export function computeLightBake({ map, lights, wallHeight, options, ambientDens
   const computedAt = now();
   const data = packLightGrid(grid);
   const ambient = ambientGrid && packLightGrid(ambientGrid, true);
-  const reflection = reflectionGrid && packReflectionProbe(packLightGrid(reflectionGrid));
+  const reflection = reflectionGrid && packReflectionProbe(packLightGrid({ ...reflectionGrid, sky: undefined }));
   return { data, ambient, reflection, timing: { receivedAt, computedAt, packedAt: now() } };
 }

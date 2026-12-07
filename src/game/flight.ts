@@ -6,7 +6,7 @@
 import { cellAt, floorHeight } from "./mapGeometry";
 import { edgeFenceBetween, fenceIndex } from "./fences";
 import { spaceAbove, type Body, type Passage } from "./heights";
-import { propBlocks, propBoxes } from "./props";
+import { propBlocksAirborne, propBoxes } from "./props";
 import type { GameMap, Vec2 } from "./types";
 
 // How high a flier is lifted off the surface `y` it is over in a cell: its elevation, lowered where the room
@@ -31,7 +31,8 @@ export function flyingPassage(map: GameMap, from: Vec2, to: Vec2, body: Body): P
     const top = floorHeight(map, edge.x, edge.y) + edge.elevation + edge.height;
     if (Math.min(fromSpace, toSpace) - top < body.headroom - 1e-6) return { kind: "blocked", reason: "prop" };
   }
-  if (propBlocks(map, to)) {
+  // (an invisible wall stops walkers only)
+  if (propBlocksAirborne(map, to)) {
     const top = toFloor + Math.max(0, ...propBoxes(map, to.x, to.y).map((box) => box.height));
     if (toSpace - top < body.headroom - 1e-6) return { kind: "blocked", reason: "prop" };
   }

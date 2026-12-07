@@ -5,7 +5,7 @@ import { sourceKeys } from "../../game/operables";
 import { operableView } from "../../game/operableStore";
 import { PROP_TYPES, propHeight, propPlacement } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
-import { setOperablePose } from "../operableModel";
+import { setOperablePose, stopOperablePose } from "../operableModel";
 import type { LightGridUniforms } from "../lightGrid";
 import { isTextureSetId, type TextureSetId } from "../textureSets";
 import type { createFenceMarkers } from "./fenceMarkers";
@@ -19,6 +19,8 @@ import type { createReliefGeometry } from "./reliefGeometry";
 import type { createStructuralProps } from "./structuralProps";
 import { freezeStaticProp, updateStaticPropTransforms } from "./staticPropTransforms";
 import type { WallKit } from "./walls";
+import type { createFloorOpenings, FloorOpening } from "./floorOperableGeometry";
+import type { FloorOperableInput } from "./operableFloorSurface";
 
 export function createPropScene(deps: {
   map: GameMap;
@@ -39,10 +41,15 @@ export function createPropScene(deps: {
   fences: Pick<ReturnType<typeof createFenceMarkers>, "clear" | "syncFenceMarker">;
   editModeRef: { current: boolean };
   propWiresRef: { current: (() => void) | null };
+  floorOpenings: ReturnType<typeof createFloorOpenings>;
+  floorSetAt: (map: Parameters<typeof propBuildInput>[0], x: number, y: number) => string | undefined;
 }) {
   const { map, group, wallHeight, reliefDepth, primarySet, floorY, wallKitFor, buildPillar, buildChamfer, buildFence, buildPropTemplate, addPropLods, lightGrid, track, fences, editModeRef, propWiresRef } = deps;
 
-  const modelInputs = { wallHeight, primarySet, isTextureSetId, propTypes: PROP_TYPES, propHeight };
+  const modelInputs = {
+    wallHeight, primarySet, isTextureSetId, propTypes: PROP_TYPES, propHeight,
+    floorSetAt: deps.floorSetAt,
+  };
 
   // the props placed, by index in the map's props (the editor's selection)
   const propObjects = new Map<number, THREE.Object3D>();
@@ -65,7 +72,7 @@ export function createPropScene(deps: {
     }
     return model;
   }
-  function propModel(key: string): Promise<THREE.Group | null> {
+  function propModel(key: string, floor?: FloorOperableInput): Promise<THREE.Group | null> {
     let made = propModels.get(key);
     if (made) return made;
     if (key.startsWith("fence|")) {
@@ -80,7 +87,7 @@ export function createPropScene(deps: {
         ? buildPillar(type, Number(h), setId)
         : type.kind === "chamfer"
           ? buildChamfer(type, wallKitFor(setId as TextureSetId), Number(h))
-          : buildPropTemplate(type, h === "alpha");
+          : buildPropTemplate(type, h === "alpha", floor);
     made = build.then(finishModel);
     propModels.set(key, made);
     return made;
@@ -101,13 +108,14 @@ export function createPropScene(deps: {
   function placeProp(obj: THREE.Object3D, spec: PropSpec, fencePose: ReturnType<typeof propBuildInput>["fencePose"]) {
     const type = PROP_TYPES[spec.prop];
     const { x, z, yaw } = propPlacement(spec);
-    const elevation = spec.elevation ?? 0;
+    const floor = !!obj.userData.floorOpening;
+    const elevation = floor ? 0 : spec.elevation ?? 0;
     const surfaceLift = type.kind === "puddle" ? deps.puddleLift : 0;
     obj.position.set(x, floorY(spec.cell.x, spec.cell.y) + elevation * wallHeight + surfaceLift, z);
-    obj.rotation.y = -yaw;
+    obj.rotation.y = floor ? 0 : -yaw;
     // (bigger or smaller: a pillar only wider - it still fills its room)
     // (a fence or block piece is the size its settings say: its bodies don't scale)
-    const scale = type.kind === "fence" ? 1 : spec.scale ?? 1;
+    const scale = floor || type.kind === "fence" ? 1 : spec.scale ?? 1;
     obj.scale.set(scale, type.kind === "pillar" ? 1 : scale, scale);
     if (fencePose && obj.userData.propKey?.startsWith("fence|")) {
       const model = obj.children[0];
@@ -121,6 +129,19 @@ export function createPropScene(deps: {
   // the prop is by then, not where it was when the build began)
   let propSpecs: PropSpec[] = map.props ?? [];
   let propsMap = map;
+  function syncFloorOpenings() {
+    const openings = new Map<string, FloorOpening>();
+    propSpecs.forEach((spec, index) => {
+      const object = propObjects.get(index);
+      const opening = object?.userData.floorOpening as FloorOpening | undefined;
+      const tile = object?.getObjectByName("floor_tile");
+      if (!opening || !tile) return;
+      const key = `${spec.cell.x},${spec.cell.y}`;
+      tile.visible = !openings.has(key);
+      if (tile.visible) openings.set(key, opening);
+    });
+    deps.floorOpenings.sync(openings);
+  }
   // One prop's object, built (or cloned from the model) and put in the scene
   // in place of the one it had, if any - which stays until then, so a prop
   // being rebuilt (a pillar dragged into a taller room) never blinks out.
@@ -133,9 +154,9 @@ export function createPropScene(deps: {
     // (a fence's top and decoration textures too)
     if (definition.kind === "fence" && [spec.fence?.top, spec.fence?.deco?.texture].some((id) => id && /^(scifi|fantasy)_shared_/.test(id) && !isTextureSetId(id))) return;
     const version = propsVersion;
-    const { key } = propBuildInput(m, spec, index, modelInputs);
+    const { key, floor } = propBuildInput(m, spec, index, modelInputs);
     track(async () => {
-      const made = await propModel(key);
+      const made = await propModel(key, floor);
       if (!made || version !== propsVersion) return;
       const now = propSpecs[index];
       // (changed again meanwhile into something else: that build places it)
@@ -161,6 +182,7 @@ export function createPropScene(deps: {
       placeProp(prop, now, placement.fencePose);
       const old = propObjects.get(index);
       if (old) {
+        stopOperablePose(old);
         alphaMaterials.get(old)?.dispose();
         propShadowMesh(old)?.material.dispose();
         removePropWires(old);
@@ -176,6 +198,7 @@ export function createPropScene(deps: {
       } else attachmentProps.delete(index);
       propObjects.set(index, prop);
       group.add(prop);
+      if (old?.userData.floorOpening || prop.userData.floorOpening) syncFloorOpenings();
       if (PROP_TYPES[now.prop].kind === "operable") syncOperables(false);
       // (a fence's floor mark: shown while editing)
       fences.syncFenceMarker(index, prop);
@@ -205,12 +228,14 @@ export function createPropScene(deps: {
   function clearProps() {
     propsVersion++;
     for (const obj of propObjects.values()) {
+      stopOperablePose(obj);
       alphaMaterials.get(obj)?.dispose();
       propShadowMesh(obj)?.material.dispose();
       removePropWires(obj);
       group.remove(obj);
     }
     propObjects.clear();
+    deps.floorOpenings.sync(new Map());
     attachmentProps.clear();
     fences.clear();
     markedProps.clear();
@@ -235,7 +260,8 @@ export function createPropScene(deps: {
     a.forEach((spec, i) => {
       if (!PROP_TYPES[spec.prop]) return;
       // (a fence or block piece is looked at in any case: a neighbour changing changes its model)
-      if (i < b.length && JSON.stringify(spec) === JSON.stringify(b[i]) && !fenceFormOf(spec.prop)) return;
+      if (i < b.length && JSON.stringify(spec) === JSON.stringify(b[i]) && !fenceFormOf(spec.prop) &&
+          (PROP_TYPES[spec.prop].kind !== "operable" || next.structureKey === prev.structureKey)) return;
       const obj = propObjects.get(i);
       const { key, fencePose } = propBuildInput(next, spec, i, modelInputs);
       // (meanwhile the old one - or, still building, the new one once it's
@@ -248,6 +274,7 @@ export function createPropScene(deps: {
       }
       if (obj?.userData.propKey !== key) buildProp(next, i);
     });
+    syncFloorOpenings();
   }
 
   // the prop editor's boxes (see propEditState) over each prop of the
@@ -303,6 +330,7 @@ export function createPropScene(deps: {
     attachmentProps.clear();
     if (propWiresRef.current === refreshPropWires) propWiresRef.current = null;
     for (const prop of propObjects.values()) {
+      stopOperablePose(prop);
       propShadowMesh(prop)?.material.dispose();
       removePropWires(prop);
     }

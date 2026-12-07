@@ -13,6 +13,8 @@ import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PROP_TYPES, PROP_RELIEF_SCALE, isSharedPropId, propReliefAmount, propReliefCells } from "../game/props";
+import { floorOperableAppearance, isFloorOperableModel } from "../game/floorOperableAppearance";
+import { FloorOperablePreview } from "./FloorOperablePreview";
 import { ACTOR_TYPES, actorHeight } from "../game/actors";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinPropDraft, isBuiltinActor, isBuiltinProp } from "./builtinDefinitionState";
@@ -327,7 +329,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     : sample==="sky" ? withDrafts(
       imageCatalog.filter(image=>image.type==="sky").map(image=>({key:image.id,label:image.name,img:image.url,groups:[],world:image.world,image})),
       skyDrafts.map(d=>({key:d.id,label:d.name || t("assetManager.untitled"),img:"",groups:[],world:d.world,draft:d})))
-    : [...withDrafts(Object.entries(PROP_TYPES).map(([key,v])=>({key,label:v.name ?? (v.kind === "puddle" ? t("assetTree.name.puddle_prop") : key),img:propImage(key),groups:[v.kind==="billboard"||v.kind==="cross"?"billboard":"3D"],world:assetWorld(key)})),
+    : [...withDrafts(Object.entries(PROP_TYPES).map(([key,v])=>({key,label:v.name ?? (v.kind === "puddle" ? t("assetTree.name.puddle_prop") : key === "plate1" || key === "trapcell1" ? t(`assetTree.name.${key}`) : key),img:propImage(key),groups:[v.kind==="billboard"||v.kind==="cross"?"billboard":"3D"],world:assetWorld(key)})),
       propDrafts.map(d=>({key:d.id,label:d.definition.name || t("assetManager.untitled"),img:catalog[d.definition.texture]?.diffuse ?? propTextures(d.world).get(d.definition.texture)?.diffuse ?? "",
         groups:[d.definition.kind==="billboard"||d.definition.kind==="cross"?"billboard":"3D"],world:d.world,propDraft:d}))),
       ...withDrafts(imageCatalog.filter(image=>image.type==="decal").map(image=>({key:"decal:"+image.id,label:image.name,img:image.url,groups:["decal"],world:image.world,image})),
@@ -375,6 +377,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [propAiTexture, setPropAiTexture] = useState("");
   const [publishingProp, setPublishingProp] = useState("");
   const prop = sample==="prop" ? propDraft?.definition ?? PROP_TYPES[id] : undefined;
+  const floorProp = prop?.kind === "operable" && isFloorOperableModel(prop.model) ? { model: prop.model, size: prop.size } : undefined;
+  const floorPreview = !!floorProp;
+  const floorAppearance = floorOperableAppearance(prop);
   const billboard = prop?.kind === "billboard" ? prop : undefined;
   const modelPerchPreview = useRef<ModelPerchPreview | null>(null);
   const [attachmentContext, setAttachmentContext] = useState<AttachmentContext>(() => ({
@@ -410,11 +415,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const partner = partnerOptions.some(([key]) => key === partnerChoice) ? partnerChoice : "";
   const showLayout = !partner;
   const showJoinEdges = sample === "material" && (!!partner || layout !== "Single");
-  const showView = !ownPanel && !preview2D && sample !== "door";
+  const showView = !ownPanel && !preview2D && sample !== "door" && !floorProp;
   // These preview-room controls only affect the 3D previews that are built in a room.
-  const showPreviewRoom = !ownPanel && !isPuddle && !isDecal && sample !== "door"
+  const showPreviewRoom = !ownPanel && !isPuddle && !isDecal && !floorProp && sample !== "door"
     && sample !== "still" && sample !== "sky" && !(sample === "item" && (isPickupDraft || entry?.image?.pickup));
-  const showToolbar = !ownPanel && sample !== "still" && sample !== "sky" && sample !== "door" && !isPuddle;
+  const showToolbar = !ownPanel && sample !== "still" && sample !== "sky" && sample !== "door" && !isPuddle && !floorProp;
   const partnerTuning = partner ? savedTextureTuning(partner) : undefined;
   const partnerFiles = partner ? catalog[partner] : undefined;
   const [partnerLayers, setPartnerLayers] = useState<{ files: TextureSetPaths; maps: MaterialMaps }>();
@@ -457,7 +462,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     if(!open || !id || npcEditor)return;
     let active=true;
     setGroups({}); showPreview({});
-    if(sample==="still" || sample==="sky" || sample==="door" || ownPanel || (sample==="actor" && !selectedActor))return;
+    if(sample==="still" || sample==="sky" || sample==="door" || floorPreview || ownPanel || (sample==="actor" && !selectedActor))return;
     async function read(){
       let result:Record<string,MaterialMaps>={};
       if(propDraft && (!propDraft.definition.texture || (ownedTexture && !selectedTexture))){
@@ -493,7 +498,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture]);
+  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture,floorPreview]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -733,7 +738,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const host = useRef<HTMLDivElement>(null);
   const previewRenderer = useRef<THREE.WebGLRenderer | null>(null);
   useEffect(() => {
-    if (!open || npcEditor || preview2D || sample==="door" || !host.current) return;
+    if (!open || npcEditor || preview2D || floorPreview || sample==="door" || !host.current) return;
     const renderer = new THREE.WebGLRenderer({antialias:true});
     renderer.setPixelRatio(Math.min(devicePixelRatio,2));
     host.current.appendChild(renderer.domElement);
@@ -745,7 +750,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, [open, sample, preview2D, npcEditor]);
+  }, [open, sample, preview2D, npcEditor, floorPreview]);
   useEffect(() => {
     const el = host.current;
     const renderer = previewRenderer.current;
@@ -1385,7 +1390,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               <button type="button" className={button} aria-pressed={attachmentSeed === undefined} onClick={() => setAttachmentSeed(undefined)}>{t("assetManager.attachments.all")}</button>
               <button type="button" className={button} aria-pressed={attachmentSeed !== undefined} onClick={() => setAttachmentSeed(Math.random())}>{t("assetManager.attachments.roll")}</button>
             </div>}
-            {sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
+            {floorProp && floorAppearance ? <FloorOperablePreview key={id} {...floorProp} appearance={floorAppearance}
+              world={world === "All" ? activeWorld() : world}/> : sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
               reliefMode={reliefMode} reliefDepth={reliefDepth} wallDetail={wallDetail}/> : preview2D
               ? <StillPreview url={previewUrl} alt={entry?.label ?? ""}/>
               : <div className="min-h-0 max-h-[65vh] flex-1 overflow-hidden rounded-sm border border-neutral-800 [&>canvas]:block" ref={host}/>}

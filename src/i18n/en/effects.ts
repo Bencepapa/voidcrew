@@ -52,5 +52,12 @@ export const effectsEn = {
   "effects.rain": "Rain",
   "effects.snow": "Snow",
   "effects.intensity": "Intensity",
-  "effects.indoors": "Indoors"
+  "effects.indoors": "Indoors",
+  "effects.lightning": "Lightning",
+  "effects.lightningOff": "Off",
+  "effects.lightningRare": "Rare",
+  "effects.lightningFrequent": "Frequent",
+  "effects.lightningOwnDirections": "Own flash directions",
+  "effects.lightningDirection": "Flash {n}: compass / height",
+  "effects.lightningStrike": "Strike now"
 } as const;

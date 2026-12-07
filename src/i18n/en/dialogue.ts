@@ -99,6 +99,7 @@ export const dialogueEn = {
   "dialogue.commandLog": "[command] {command}",
   "dialogue.wouldShop": "would open the shop {shop}",
   "dialogue.wouldShopOwn": "would open the NPC's own shop",
+  "dialogue.wouldLightning": "@lightning: a lightning strike",
   "dialogue.selectOne": "Select or import a dialogue library.",
   "dialogue.noEntryToTest": "This library has no entry passage to test.",
   "dialogue.tags": "Tags",

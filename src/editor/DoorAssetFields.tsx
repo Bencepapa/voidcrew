@@ -7,6 +7,7 @@ import type { ReliefMode } from "../game/renderLook";
 import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
 import { NumberField } from "./NumberField";
+import { DoorSoundFields } from "./DoorSoundFields";
 import { BUTTON, idle } from "./inspector/parts";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
 import { doorTextureOptions, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
@@ -111,6 +112,7 @@ export function DoorAssetFields({ asset, editable, onError }: {
         <NumberField label={t("assetManager.doorType.angle")} value={definition.angle} min={45} max={140} step={5} unit="°" defaultValue={90}
           onChange={angle => edit({ angle })}/>
       </>}
+      <DoorSoundFields sounds={definition.sounds} world={world} onChange={sounds => edit({ sounds })}/>
     </fieldset>
     {/* a door type owns no texture: its leaf and frame are textures of the Textures category, whose maps (depth, normal, AI)
         are edited there with the shared channel UI; for an editable (shared) one this opens it */}

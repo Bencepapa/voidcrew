@@ -99,6 +99,7 @@ export const dialogueHu = {
   "dialogue.commandLog": "[parancs] {command}",
   "dialogue.wouldShop": "megnyitná a boltot: {shop}",
   "dialogue.wouldShopOwn": "megnyitná az NPC saját boltját",
+  "dialogue.wouldLightning": "@lightning: villámcsapás",
   "dialogue.selectOne": "Válassz vagy importálj egy párbeszéd-könyvtárat.",
   "dialogue.noEntryToTest": "Ennek a könyvtárnak nincs belépő passzusa a teszthez.",
   "dialogue.tags": "Címkék",

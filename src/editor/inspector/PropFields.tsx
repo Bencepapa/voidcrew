@@ -4,6 +4,8 @@ import type { EditorBarProps } from "../EditorBar";
 import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle } from "./parts";
 
 import { PROP_TYPES } from "../../game/props";
+import { floorOperableAppearance } from "../../game/floorOperableAppearance";
+import { switchTypeSounds } from "../../game/switchSounds";
 import { PUDDLE_PROP, PUDDLE_RIPPLE, readPuddleRipple } from "../../game/puddle";
 import { openAssetManager } from "../AssetManager";
 import { isBuiltinProp } from "../builtinDefinitionState";
@@ -23,17 +25,20 @@ export function PropFields(p: EditorBarProps) {
 useTextureVersion();
 useSharedPropVersion();
 if (!p.prop) return null;
+const type = PROP_TYPES[p.prop.name];
+const floorDefaults = type?.kind === "operable" ? type.floorAppearance : undefined;
+const flushFloor = floorOperableAppearance(type, p.prop.operable?.spec)?.look === "floor";
 // (the sets as they are now: a shared one loaded since counts)
 const PROP_TEXTURES = [...textureSetsOfKind("wall"), ...textureSetsOfKind("propFace")].filter(id => !id.endsWith("_top"));
 return <>
 {/* a lever, button, plate or trap: what it does comes first, not folded away */}
-{p.prop.operable && <div className="px-2 pt-2"><OperableFields info={p.prop.operable} onChange={(operable) => p.onPropChange({ operable })}/></div>}
+{p.prop.operable && <div className="px-2 pt-2"><OperableFields info={p.prop.operable} floorDefaults={floorDefaults} soundDefaults={switchTypeSounds(type)} onChange={(operable) => p.onPropChange({ operable })}/></div>}
 {/* a container, lever or button can be locked (see game/propLocks.ts) */}
 {p.prop.lock && <div className="px-2 pt-2"><LockFields info={p.prop.lock} onChange={(lock) => p.onPropChange({ lock })}/></div>}
 <Section kind="prop" section="transform">
-{!p.prop.fence && <RotationField value={p.prop.rotation} onChange={rotation => p.onPropChange({ rotation })} />}
+{!p.prop.fence && !flushFloor && <RotationField value={p.prop.rotation} onChange={rotation => p.onPropChange({ rotation })} />}
 {!p.prop.fence && slider(t("editorBar.scale"), p.prop.scale, 0.25, 4, 0.05, (v) => p.onPropChange({ scale: v === 1 ? undefined : v }))}
-{slider(t("editorBar.height"), p.prop.elevation, PROP_ELEVATION_MIN, Math.max(0, p.prop.roomHeight - 0.05), PROP_ELEVATION_FINE_STEP, (v) =>
+{!flushFloor && slider(t("editorBar.height"), p.prop.elevation, PROP_ELEVATION_MIN, Math.max(0, p.prop.roomHeight - 0.05), PROP_ELEVATION_FINE_STEP, (v) =>
                   p.onPropChange({ elevation: v || undefined }),
                 )}
 </Section>

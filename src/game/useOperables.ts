@@ -6,10 +6,13 @@ import { emitterView } from "./emitterStore";
 import { stacksText } from "./items";
 import { floorHeight } from "./mapGeometry";
 import {
-  doorBlocked, evaluatePlates, initialOperableState, operate, restoreFromFlags, sourceKeys, tick,
+  doorBlocked, evaluatePlates, initialOperableState, operableSources, operate, restoreFromFlags, sourceKeys, tick,
   type OperableContext, type OperableEffect, type OperableState,
 } from "./operables";
 import { operableView } from "./operableStore";
+import { emitSwitchSound } from "./doorSoundEvents";
+import { PROP_TYPES } from "./props";
+import { switchSoundFor } from "./switchSounds";
 import { trapsActive } from "./playMode";
 import type { GameMap, Vec2 } from "./types";
 
@@ -127,6 +130,10 @@ export function useOperables(env: OperableEnv) {
         }
         case "changed": {
           if (silent) break;
+          const source = operableSources(e.mapRef.current).find((s) => s.key === effect.source);
+          const prop = source?.from === "prop" ? e.mapRef.current.props?.[source.index] : undefined;
+          const sample = source && switchSoundFor(source.spec.sounds, prop && PROP_TYPES[prop.prop], effect.on);
+          if (source && sample) emitSwitchSound(source.cell, sample);
           const key = `operable.${effect.kind}.${effect.on ? "on" : "off"}`;
           if (effect.kind !== "trapcell" && effect.kind !== "emitter") e.pushLog(t(key as "operable.lever.on"));
           break;

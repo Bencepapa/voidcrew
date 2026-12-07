@@ -13,7 +13,7 @@ import { builtinBaseline, codeTextureTuning, isCodeTexture, subscribeBuiltinText
 import { createBuiltinDraft, fetchTextureBlob } from "./builtinTextureDraft";
 import { t } from "../i18n";
 import type { GameMap } from "../game/types";
-import { PROP_TYPES } from "../game/props";
+import { floorOperableTexture, PROP_TYPES } from "../game/props";
 import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
 import { readPerches, type PerchSpec } from "../game/perches";
 import type { WorldId } from "../game/worlds";
@@ -302,6 +302,7 @@ export function mapUsesTexture(m: GameMap, id: string): boolean {
   if (m.props?.some(spec => {
     const type = PROP_TYPES[spec.prop];
     return spec.texture === id || spec.fence?.top === id || spec.fence?.deco?.texture === id ||
+      floorOperableTexture(spec) === id ||
       (type && propAppearanceTextureIds(type).includes(id));
   })) return true;
   if (m.doors?.some(spec => spec.leafTexture === id || spec.frameTexture === id)) return true;

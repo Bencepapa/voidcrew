@@ -19,6 +19,7 @@ import { createPropAttachmentMeshes } from "./propAttachmentMeshes";
 import { createPropBillboardView, PropBillboard } from "./propBillboard";
 import { propSets } from "./propModelInputs";
 import { createPropShadows } from "./propShadows";
+import type { createOperableFloorSurface, FloorOperableInput } from "./operableFloorSurface";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { ViewportSettings } from "./settings";
 import type { createStructuralDoors } from "./structuralDoors";
@@ -80,6 +81,7 @@ export function createPropModels(deps: {
   createWallKit: (id: string, displace: boolean, accent: boolean) => WallKit;
   cabinGlass: THREE.Material;
   cavity: { value: number };
+  buildOperableFloor: ReturnType<typeof createOperableFloorSurface>;
 }) {
   const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
   const earlyGrassLod = experimentMode("earlyGrassLod") === "1";
@@ -149,7 +151,7 @@ export function createPropModels(deps: {
   const billboardView = createPropBillboardView();
   const shadows = createPropShadows();
   const attachments = createPropAttachmentMeshes(deps);
-  async function buildPropTemplate(type: PropType, alphaBlend = false): Promise<THREE.Group | null> {
+  async function buildPropTemplate(type: PropType, alphaBlend = false, floor?: FloorOperableInput): Promise<THREE.Group | null> {
     const [length, height, depth] = type.size;
     if (type.kind === "puddle") return deps.buildPuddle(length, depth);
     // (its texture sets take its own normal strength)
@@ -166,9 +168,32 @@ export function createPropModels(deps: {
       const built = buildOperableModel(type.model, type.size, type.elevation ?? 0, wallHeight, (mat) => {
         useLightGrid(mat, lightGrid);
         ownMaterials.push(mat);
-      });
+      }, floor ? await deps.buildOperableFloor(floor) : undefined);
       geometries.push(...built.geometries);
       return built.group;
+    }
+    // an invisible wall: nothing in the game, a see-through red box while editing (a "fenceMarker", see fenceMarkers.ts)
+    if (type.kind === "blocker") {
+      const marker = new THREE.Group();
+      marker.name = "fenceMarker";
+      const box = new THREE.BoxGeometry(0.96, 0.96 * wallHeight, 0.96);
+      geometries.push(box);
+      const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xff4d6a, transparent: true, opacity: 0.18, depthWrite: false }));
+      fill.position.y = 0.48 * wallHeight;
+      marker.add(fill);
+      const edges = new THREE.EdgesGeometry(box);
+      geometries.push(edges);
+      const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xff4d6a, transparent: true }));
+      lines.position.y = 0.48 * wallHeight;
+      marker.add(lines);
+      // and a red X on its floor, like a fence block's mark
+      const x = new THREE.BufferGeometry().setFromPoints(
+        [[-0.46, -0.46], [0.46, 0.46], [0.46, -0.46], [-0.46, 0.46]].map(([px, pz]) => new THREE.Vector3(px, 0.02, pz)),
+      );
+      geometries.push(x);
+      marker.add(new THREE.LineSegments(x, new THREE.LineBasicMaterial({ color: 0xff4d6a, depthTest: false, transparent: true })));
+      template.add(marker);
+      return template;
     }
     const face = (
       geo: THREE.BufferGeometry,

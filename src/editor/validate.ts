@@ -12,6 +12,8 @@ import { getDialogue } from "../game/dialogueCatalog";
 import { getShopIds } from "../game/shopCatalog";
 import { simpleShopRefs, unknownShops } from "../game/simpleShop";
 import { unknownDoorTextures } from "../game/doorTextures";
+import { unknownDoorSounds } from "../game/doorSounds";
+import { isSharedSampleId } from "../audio/soundDefinition";
 import { isTextureSetId } from "../render/textureSets";
 import { fenceIndex, fenceProblems } from "../game/fences";
 import { operableProblems, type OperableKind } from "../game/operables";
@@ -160,6 +162,9 @@ export function validateMap(map: GameMap): Problem[] {
   for (const p of zoneProblems(map.acoustics)) add(p.code, p.cell, { index: p.index + 1, ...(p.count !== undefined ? { count: p.count } : {}) });
   // a door's own leaf / frame texture must be a texture set (a shared one counts once it's loaded)
   for (const u of unknownDoorTextures(map.doors, isTextureSetId)) add("unknownDoorTexture", u.cell, { id: u.id, field: t(`editorBar.door${u.field === "leafTexture" ? "Leaf" : "Frame"}Texture`) });
+  // a door's own sounds must name a sample (a built-in one, or a shared one once it's loaded: one still missing is the
+  // missing asset's own problem, see missingSharedAssets)
+  for (const u of unknownDoorSounds(map.doors, id => isSampleId(id) || isSharedSampleId(id) || !!sharedSample(id))) add("doorSoundUnknown", u.cell, { id: u.id, field: t(`editorBar.doorSound.${u.kind}`) });
   return [...out, ...placementProblems(placedMap(map), c => !open(c))];
 }
 import type { MapFile } from "../game/mapFormat";

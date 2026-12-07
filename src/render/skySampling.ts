@@ -7,6 +7,9 @@ export interface SkyLight {
   azimuth: number;
   elevation: number;
   quick?: boolean;
+  // the four directions lightning flashes come from (compass degrees, degrees up; see lightningDirections.ts):
+  // each probe keeps whether it sees the sky along them (see skyBake.ts SKY_MASK_*)
+  lightning?: [number, number][];
 }
 
 export function sunDirection(azimuth: number, elevation: number): SkyDirection {

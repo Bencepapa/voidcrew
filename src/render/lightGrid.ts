@@ -7,7 +7,8 @@ import { clearLine, SKY_CEILING, type LightBakeMap } from "./bakeOcclusion";
 import { beamLightAt } from "../game/beams";
 import { occludersOf } from "./bakeOccluders";
 import { gridPerCell, samplesPerHeight } from "./lightGridDensity";
-import { AMBIENT_SHARE, createSkyBake, type SkyLight } from "./skyBake";
+import { AMBIENT_SHARE, createSkyBake, SKY_MASK_ZENITH, skyMaskBit, type SkyLight } from "./skyBake";
+import { lightningVector } from "./lightningDirections";
 import type { LightSpec } from "../game/lights";
 
 export { type LightBakeMap } from "./bakeOcclusion";
@@ -52,25 +53,40 @@ export interface LightGridData {
   // -z]; directional: [ambient RGB, main light RGB, its direction XYZ]
   faces: Float32Array[];
   mode: LightGridMode;
+  // per sample, which way it sees the sky (see skyBake.ts SKY_MASK_ZENITH, skyMaskBit); none: no sky baked
+  sky?: Uint8Array;
+  // the lightning directions the mask's bits 1-4 stand for (world, unit, y up)
+  lightning?: [number, number, number][];
 }
 
-type PackedLightGrid = Omit<LightGridData, "faces"> & { faces: Uint16Array[] };
+// packed: the zenith bit as face 0's alpha (1: the sky straight up, 0: a roof - blended between samples, so soft),
+// and the four lightning bits as `skyMask`'s RGBA (bytes, 255: seen)
+type PackedLightGrid = Omit<LightGridData, "faces" | "sky"> & { faces: Uint16Array[]; skyMask?: Uint8Array };
 
 // (a shaft of strength 1 lights what it falls on about as a bulb does from half a cell)
 const SPOT_GAIN = 3;
 export function packLightGrid(grid: LightGridData, ambientOnly = false): PackedLightGrid {
-  const faces = (ambientOnly ? grid.faces.slice(0, 1) : grid.faces).map((face) => {
+  const { sky, ...rest } = grid;
+  const one = THREE.DataUtils.toHalfFloat(1);
+  const zero = THREE.DataUtils.toHalfFloat(0);
+  const faces = (ambientOnly ? grid.faces.slice(0, 1) : grid.faces).map((face, a) => {
     const rgba = new Uint16Array((face.length / 3) * 4);
-    const alpha = THREE.DataUtils.toHalfFloat(1);
     for (let n = 0; n < face.length / 3; n++) {
       rgba[n * 4] = THREE.DataUtils.toHalfFloat(face[n * 3]);
       rgba[n * 4 + 1] = THREE.DataUtils.toHalfFloat(face[n * 3 + 1]);
       rgba[n * 4 + 2] = THREE.DataUtils.toHalfFloat(face[n * 3 + 2]);
-      rgba[n * 4 + 3] = alpha;
+      rgba[n * 4 + 3] = a === 0 && sky ? (sky[n] & SKY_MASK_ZENITH ? one : zero) : one;
     }
     return rgba;
   });
-  return { ...grid, faces };
+  let skyMask: Uint8Array | undefined;
+  if (sky && !ambientOnly && grid.lightning?.length) {
+    skyMask = new Uint8Array(sky.length * 4);
+    for (let n = 0; n < sky.length; n++) {
+      for (let b = 0; b < 4; b++) skyMask[n * 4 + b] = sky[n] & skyMaskBit(b) ? 255 : 0;
+    }
+  }
+  return { ...rest, faces, ...(skyMask && { skyMask }) };
 }
 
 const AXES: [number, number, number][] = [
@@ -314,6 +330,7 @@ export function bakeLightGrid(
     }
   }
 
+  const skyMask = skyBake?.mask;
   // Fill unsampled space from the nearest room or exterior probe.
   let frontier: number[] = [];
   const done = new Uint8Array(count);
@@ -349,6 +366,7 @@ export function bakeLightGrid(
           f[m * 3 + 1] = f[n * 3 + 1];
           f[m * 3 + 2] = f[n * 3 + 2];
         }
+        if (skyMask) skyMask[m] = skyMask[n];
         next.push(m);
       }
     }
@@ -363,6 +381,8 @@ export function bakeLightGrid(
     size: new THREE.Vector3(map.width, (hi - lo + stepY) * wallHeight, map.height),
     faces,
     mode,
+    ...(skyMask && { sky: skyMask }),
+    ...(skyMask && sky?.lightning?.length && { lightning: sky.lightning.map(([az, el]) => lightningVector(az, el)) }),
   };
 }
 
@@ -457,6 +477,14 @@ export interface LightGridUniforms {
   // reachOn 0: no reach set, every light lights everything (as three.js does)
   reach: { value: THREE.DataTexture };
   reachOn: { value: number };
+  // Lightning (see lightning.ts): the bake's sky mask for the four flash directions (RGBA: directions 1-4; the
+  // zenith is face 0's alpha), the flash now (0: none - the shader skips it all), which direction (1-4) and its
+  // vector; `lightningDirs`: the bake's four directions (empty: none baked - no sky)
+  sky: { value: THREE.Data3DTexture };
+  lightningFlash: { value: number };
+  lightningDir: { value: THREE.Vector3 };
+  lightningIndex: { value: number };
+  lightningDirs: THREE.Vector3[];
 }
 
 // Real lights (three.js PointLights) have no shadows - a shadow map per light
@@ -510,7 +538,20 @@ export function createLightGridUniforms(): LightGridUniforms {
     size2: { value: new THREE.Vector3(1, 1, 1) },
     reach: { value: createLightReach(1, 1) },
     reachOn: { value: 0 },
+    sky: { value: emptySkyMask() },
+    lightningFlash: { value: 0 },
+    lightningDir: { value: new THREE.Vector3(0, 1, 0) },
+    lightningIndex: { value: 1 },
+    lightningDirs: [],
   };
+}
+
+function emptySkyMask() {
+  const tex = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+  tex.format = THREE.RGBAFormat;
+  tex.type = THREE.UnsignedByteType;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 // puts a bake into the uniforms (the old textures freed); `ambient`: a
@@ -549,12 +590,28 @@ export function setLightGrid(uniforms: LightGridUniforms, data: PackedLightGrid,
     for (const index of [4, 5]) put(new Uint16Array(4), index, { nx: 1, ny: 1, nz: 1 });
   }
   uniforms.reflectionReady = !!reflection;
+  let sky = emptySkyMask();
+  if (data.skyMask) {
+    sky = new THREE.Data3DTexture(data.skyMask, data.nx, data.nz, data.ny);
+    sky.format = THREE.RGBAFormat;
+    sky.type = THREE.UnsignedByteType;
+    sky.minFilter = sky.magFilter = THREE.LinearFilter;
+    sky.wrapS = sky.wrapT = sky.wrapR = THREE.ClampToEdgeWrapping;
+    sky.unpackAlignment = 1;
+    sky.needsUpdate = true;
+  }
+  uniforms.sky.value.dispose();
+  uniforms.sky.value = sky;
+  uniforms.lightningDirs = (data.skyMask && data.lightning ? data.lightning : []).map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  // (rain wets what sees the sky straight up: the baked zenith bit, soft between samples, when there is one)
+  uniforms.weather.uWeatherSkyMask.value = data.skyMask ? 1 : 0;
 }
 
 export function disposeLightGrid(uniforms: LightGridUniforms) {
   uniforms.weather.uWeatherColumns.value.dispose();
   for (const f of uniforms.faces) f.value.dispose();
   uniforms.reach.value.dispose();
+  uniforms.sky.value.dispose();
 }
 
 // three.js's point light loop, each light's contribution cut to its reach
@@ -566,6 +623,9 @@ const LIGHTS_BEGIN_REACHED = THREE.ShaderChunk.lights_fragment_begin.replace(
 
 // how strongly the grid's light shows in the reflections (see useLightGrid)
 const SHEEN = 0.9;
+// a full flash's white light from its direction, and the share of it every probe that sees some sky gets as ambient
+const LIGHTNING_STRENGTH = 4;
+const LIGHTNING_AMBIENT = 0.25;
 
 // Makes a lit (standard) material read the grid: its light at the surface
 // (a little in front of it), from the directions its normal faces, added to
@@ -585,7 +645,7 @@ export function useLightGrid(material: THREE.Material, uniforms: LightGridUnifor
   const accent = material.userData.accent === true;
   // (and its glow too, unless it's a light's own colour)
   const accentGlow = accent && material.userData.accentGlow !== false;
-  material.customProgramCacheKey = () => `${previousKey}|light-grid-reach${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
+  material.customProgramCacheKey = () => `${previousKey}|light-grid-reach-lightning${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     uniforms.faces.forEach((f, a) => (shader.uniforms[`uLgFace${a}`] = f));
@@ -602,6 +662,10 @@ export function useLightGrid(material: THREE.Material, uniforms: LightGridUnifor
     shader.uniforms.uLgSize2 = uniforms.size2;
     shader.uniforms.uLgReach = uniforms.reach;
     shader.uniforms.uLgReachOn = uniforms.reachOn;
+    shader.uniforms.uLgSky = uniforms.sky;
+    shader.uniforms.uLightningFlash = uniforms.lightningFlash;
+    shader.uniforms.uLightningDir = uniforms.lightningDir;
+    shader.uniforms.uLightningIndex = uniforms.lightningIndex;
     // the ship's accent color (see accent.ts)
     // (the set's own, if it has one - see ownAccentUniforms)
     Object.assign(shader.uniforms, material.userData.accentUniforms ?? ACCENT_UNIFORMS);
@@ -635,6 +699,10 @@ uniform vec3 uLgMin2;
 uniform vec3 uLgSize2;
 uniform highp sampler2D uLgReach;
 uniform float uLgReachOn;
+uniform highp sampler3D uLgSky;
+uniform float uLightningFlash;
+uniform vec3 uLightningDir;
+uniform float uLightningIndex;
 ${ACCENT_GLSL}
 // whether a point light reaches this fragment's cell: a pooled one (tagged
 // by its decay) only if the cell's bit for its slot is set
@@ -690,6 +758,23 @@ vec3 lgGeomN = normalize(
 
 vec3 lgP = vLgWorld + lgGeomN * 0.06;
   vec3 lgUvw = vec3((lgP.x - uLgMin.x) / uLgSize.x, (lgP.z - uLgMin.z) / uLgSize.z, (lgP.y - uLgMin.y) / uLgSize.y);
+  // a lightning flash (see lightning.ts): white light from its direction where the probes see that part of the
+  // sky, and a little everywhere the sky is seen at all
+  if (uLightningFlash > 0.0) {
+    vec4 lgSkyV = texture(uLgSky, lgUvw);
+    float lgZenith = texture(uLgFace0, lgUvw).a;
+    float lgSeen = uLightningIndex < 1.5 ? lgSkyV.r : uLightningIndex < 2.5 ? lgSkyV.g : uLightningIndex < 3.5 ? lgSkyV.b : lgSkyV.a;
+    float lgAll = (lgZenith + lgSkyV.r + lgSkyV.g + lgSkyV.b + lgSkyV.a) * 0.2;
+    vec3 lgFlash = vec3(0.86, 0.91, 1.0) * uLightningFlash;
+    irradiance += lgFlash * ${LIGHTNING_AMBIENT.toFixed(2)} * lgAll * ${LIGHTNING_STRENGTH.toFixed(1)};
+    if (lgSeen > 0.0) {
+      IncidentLight lgBolt;
+      lgBolt.color = lgFlash * lgSeen * ${LIGHTNING_STRENGTH.toFixed(1)};
+      lgBolt.direction = normalize((viewMatrix * vec4(uLightningDir, 0.0)).xyz);
+      lgBolt.visible = true;
+      RE_Direct(lgBolt, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    }
+  }
   if (uLgMode < 0.5) {
     irradiance += lgCube(lgN, lgUvw) * uLgScale;
     // the metal's sheen: the light the view reflects off the surface -

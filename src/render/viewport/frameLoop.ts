@@ -272,7 +272,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         const cell = anim.leaves[0].panel.parent?.userData.doorCell;
         if (cell) {
           puddles.invalidateDoor(cell.x, cell.y);
-          if (anim.leaves.length > 1 && !doorPreview && !editModeRef.current) {
+          if (!doorPreview && !editModeRef.current) {
             playDoorMotion(cell, anim.leaves[0].panel.userData.open, DOOR_OPEN_MS);
           }
         }

@@ -6,6 +6,7 @@ const m = (id: string, titleKey: Key, synonyms: readonly string[], keywords: rea
 
 export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.map.weather", "effects.weather", ["időjárás", "eső", "hó", "weather", "rain", "snow"]),
+  m("setting.map.lightning", "effects.lightning", ["villám", "villámlás", "mennydörgés", "lightning", "thunder"]),
   m("setting.map.music", "sound.mapMusic", ["pályazene", "zene", "háttérzene", "music", "map music", "background music"]),
 
   m("setting.walls.profile", "debug.wallType", ["fal típus", "wall type", "wall profile"]),

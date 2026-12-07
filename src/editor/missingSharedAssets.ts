@@ -5,7 +5,8 @@ import { missingOverrideReferences, type OverrideRef } from "../game/builtinOver
 import { getDialogue } from "../game/dialogueCatalog";
 import { ITEM_TYPES } from "../game/items";
 import { mapSharedRefs } from "../game/mapSharedRefs";
-import { PROP_TYPES } from "../game/props";
+import { floorOperableTexture, PROP_TYPES } from "../game/props";
+import { doorSoundIds } from "../game/doorSounds";
 import { getShopDef, getShopIds } from "../game/shopCatalog";
 import { simpleShopRefs } from "../game/simpleShop";
 import type { GameMap } from "../game/types";
@@ -15,6 +16,7 @@ import { doorType } from "./sharedDoorTypes";
 
 export function missingSharedAssets(map: GameMap) {
   const refs = mapSharedRefs(map, {
+    floorOperableTexture,
     propTextures: id => {
       const prop = PROP_TYPES[id];
       if (!prop || !("texture" in prop)) return [];
@@ -24,6 +26,7 @@ export function missingSharedAssets(map: GameMap) {
       const door = doorType(id);
       return door ? [door.leaf, door.frame] : [];
     },
+    doorSounds: id => doorSoundIds(doorType(id)?.sounds),
     tuning: textureTuning,
   });
   // (the map's music is checked separately, see musicProblem; the rest here, footstep overrides included)

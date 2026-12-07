@@ -1,6 +1,8 @@
 export const DOOR_MOTIONS = ["slide", "swing", "rise", "split"] as const;
 export type DoorMotion = typeof DOOR_MOTIONS[number];
 
+import { readDoorSounds, type DoorSounds } from "./doorSounds";
+
 export interface DoorType {
   name: string;
   leaf: string;
@@ -9,6 +11,8 @@ export interface DoorType {
   hinge: "left" | "right";
   swingTo: "front" | "back";
   angle: number;
+  // the samples its doors play (see doorSounds.ts); a placed door's own `sounds` override them
+  sounds?: DoorSounds;
 }
 
 export const isDoorTypeId = (id: string) =>
@@ -20,6 +24,7 @@ export function readDoorType(raw: unknown): DoorType | undefined {
   if (typeof value.name !== "string" || typeof value.leaf !== "string" || typeof value.frame !== "string" ||
       !/^[a-z0-9_-]+$/i.test(value.leaf) || !/^[a-z0-9_-]+$/i.test(value.frame) ||
       !value.motion || !DOOR_MOTIONS.includes(value.motion)) return;
+  const sounds = readDoorSounds(value.sounds);
   return {
     name: value.name.slice(0, 100),
     leaf: value.leaf,
@@ -28,6 +33,7 @@ export function readDoorType(raw: unknown): DoorType | undefined {
     hinge: value.hinge === "right" ? "right" : "left",
     swingTo: value.swingTo === "back" ? "back" : "front",
     angle: Number.isFinite(value.angle) ? Math.max(45, Math.min(140, value.angle ?? 90)) : 90,
+    ...(sounds ? { sounds } : {}),
   };
 }
 

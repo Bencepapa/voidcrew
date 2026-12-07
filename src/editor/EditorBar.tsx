@@ -16,6 +16,7 @@ import { t, type Key } from "../i18n";
 // and the asset tree (AssetTree); this file keeps what they share.
 
 import type { Lock } from "../game/story";
+import type { DoorSounds } from "../game/doorSounds";
 import type { ActorWake } from "../game/types";
 
 import type { TextureSetId } from "../render/textureSets";
@@ -36,6 +37,8 @@ import type { SurfaceAlpha } from "../game/surfaceAlpha";
 
 export interface MapLook extends MapReflections, ReliefSeamSettings {
   weather?: Weather;
+  // lightning strikes and their flash directions (see GameMap.lightning)
+  lightning?: MapFile["lightning"];
   timeOfDay?: MapFile["timeOfDay"];
   creatures?: MapFile["creatures"];
   lightGridDensity?: number;
@@ -124,7 +127,7 @@ export interface EditorBarProps {
   doorWorld: WorldId;
   doorTypeChoice?: string;
   onDoorTypeChoice: (id?: string) => void;
-  onDoorChange: (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; label?: string; chance?: number; lock?: Lock } & Linked, merge?: string) => void;
+  onDoorChange: (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; label?: string; chance?: number; lock?: Lock; sounds?: DoorSounds } & Linked, merge?: string) => void;
   onDoorFlip: () => void;
   onDoorDelete: () => void;
   onDoorDeselect: () => void;
@@ -301,6 +304,7 @@ export interface DoorInfo {
   // its own leaf / frame texture (see DoorSpec.leafTexture)
   leafTexture?: string;
   frameTexture?: string;
+  sounds?: DoorSounds;
   label: string;
   chance: number;
   links: Linked;

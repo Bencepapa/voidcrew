@@ -11,6 +11,9 @@ export function createWeatherUniforms() {
   return {
     uWeatherColumns: { value: texture }, uWeatherOrigin: { value: new THREE.Vector2() },
     uWeatherWet: { value: 0 }, uWeatherSnow: { value: 0 },
+    // 1: the light grid has a baked sky mask - its zenith bit (face 0's alpha, see lightGrid.ts packLightGrid) says
+    // what is under the open sky, softly, instead of the hard per-cell roof test
+    uWeatherSkyMask: { value: 0 },
   };
 }
 export type WeatherUniforms = ReturnType<typeof createWeatherUniforms>;
@@ -29,7 +32,7 @@ export function useWeatherSurface(material: THREE.Material, uniforms: WeatherUni
   material.userData.weatherSurface = true;
   const previous = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + "|weather-surface-v1";
+  material.customProgramCacheKey = () => key + "|weather-surface-v2";
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
@@ -44,12 +47,19 @@ vWeatherWorld = (modelMatrix * weatherWorld).xyz;`);
 ${columnsGLSL}
 varying vec3 vWeatherWorld;
 uniform float uWeatherWet;
-uniform float uWeatherSnow;`)
+uniform float uWeatherSnow;
+uniform float uWeatherSkyMask;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 if (uWeatherWet > 0.0 || uWeatherSnow > 0.0) {
 vec3 weatherNormal = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
 vec4 weatherC = weatherColumn((vWeatherWorld + weatherNormal * 0.08).xz);
-float weatherExposed = weatherC.b * weatherC.a * step(weatherC.r - 0.08, vWeatherWorld.y);
+// (uLgFace0, uLgMin, uLgSize: the light grid's - this patch is only applied by useLightGrid, which declares them)
+float weatherOpen = weatherC.b;
+if (uWeatherSkyMask > 0.5) {
+  vec3 weatherP = vWeatherWorld + weatherNormal * 0.06;
+  weatherOpen = smoothstep(0.15, 0.85, texture(uLgFace0, vec3((weatherP.x - uLgMin.x) / uLgSize.x, (weatherP.z - uLgMin.z) / uLgSize.z, (weatherP.y - uLgMin.y) / uLgSize.y)).a);
+}
+float weatherExposed = weatherOpen * weatherC.a * step(weatherC.r - 0.08, vWeatherWorld.y);
 float weatherWet = uWeatherWet * weatherExposed;
 float weatherNoise = fract(sin(dot(floor(vWeatherWorld.xz * 24.0), vec2(12.9898,78.233))) * 43758.5453);
 float weatherSnow = smoothstep(weatherNoise * 0.35, 0.36 + weatherNoise * 0.35, uWeatherSnow) * smoothstep(0.65, 0.95, weatherNormal.y) * weatherExposed;

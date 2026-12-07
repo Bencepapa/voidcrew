@@ -2,7 +2,13 @@ import { createSkyRayTest, SKY_CEILING, type LightBakeMap, type Occluders } from
 import { createSkyProbeOrigins } from "./skyProbeOrigins";
 import { QUICK_SKY_DOME_DIRECTIONS, SKY_DOME_DIRECTIONS, sampleSkyDome, sunDirection, type SkyLight } from "./skySampling";
 
+import { lightningVector } from "./lightningDirections";
+
 export const AMBIENT_SHARE = 0.3;
+// The per-probe sky-visibility mask (see createSkyBake's `mask`): bit 0 straight up (where rain falls), bits 1-4 the
+// map's four lightning directions (see SkyLight.lightning).
+export const SKY_MASK_ZENITH = 1;
+export const skyMaskBit = (lightning: number) => 1 << (lightning + 1);
 export type { SkyLight } from "./skySampling";
 
 export function createSkyBake(
@@ -25,6 +31,13 @@ export function createSkyBake(
   const lum = sky.intensity * (0.3 * r + 0.59 * g + 0.11 * b);
   const incident = bounce ? new Float32Array(map.width * map.height) : undefined;
   const probes = bounce ? new Uint32Array(map.width * map.height) : undefined;
+  // which probes see the sky straight up and along the lightning directions (see SKY_MASK_ZENITH)
+  const mask = new Uint8Array(faces[0].length / 3);
+  const maskRays = [[0, 1 / wallHeight, 0] as const,
+    ...(sky.lightning ?? []).slice(0, 4).map(([az, el]) => {
+      const [x, y, z] = lightningVector(az, el);
+      return [x, y / wallHeight, z] as const;
+    })];
 
   function add(face: Float32Array, n: number, strength: number) {
     face[n * 3] += r * strength;
@@ -36,6 +49,9 @@ export function createSkyBake(
     const cell = Math.round(z) * map.width + Math.round(x);
     const origin = probeOrigin(cell, x, y, z);
     if (origin === undefined) return false;
+    let bits = 0;
+    for (let b = 0; b < maskRays.length; b++) if (clearSkyLine(x, origin, z, maskRays[b])) bits |= 1 << b;
+    mask[n] = bits;
     const sun = sky.intensity > 0 && clearSkyLine(x, origin, z, sunRay) ? sky.intensity : 0;
     if (sun > 0) {
       if (mainDir && sunlight) {
@@ -100,7 +116,7 @@ export function createSkyBake(
     for (let cell = 0; cell < bounced.length; cell++) add(cellLight, cell, bounced[cell]);
   }
 
-  return { sample, applySun, addBounce };
+  return { sample, applySun, addBounce, mask };
 }
 
 // Keep one attenuated contribution from the brightest nearby cell so many

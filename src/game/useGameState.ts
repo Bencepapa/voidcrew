@@ -13,7 +13,7 @@ import {
   DROP_PER_CELL, armDrops, autoExempt, dropLootKey, itemsOnCell, landingCell, liveDrops, makeDrop, pickSpot, planInventoryDrop, platesKey, spotCandidates,
   type DroppedItem,
 } from "./dropItem";
-import { PROP_TYPES, propHeight, propPlacement } from "./props";
+import { PROP_TYPES, propBlocksAirborne, propHeight, propPlacement } from "./props";
 import type { ShipMood } from "./variation";
 import { carryEditorActors } from "./editorActorTransition";
 import { clearLevelKeys, clearLevelLocks, levelScope, restoreCrew } from "./levelRestart";
@@ -22,7 +22,9 @@ import { onSharedActorsChanged } from "../editor/sharedActors";
 import { moodOdds } from "./variation";
 import type { ActorState } from "./actors";
 import { gameClock } from "./clock";
-import { AIM_TIME_RATE, applyHit, rollAmount } from "./combat";
+import { AIM_TIME_RATE, applyHit, rollAmount, type Weapon } from "./combat";
+import { MISSILE_HEIGHT, frontAttack, isMelee, missileStop, strikeEnd, type PartyStrike } from "./frontAttack";
+import { resolveFrontStrike } from "./frontStrike";
 import { getMeta, getParty, saveParty, setCredits, setStoryFlag } from "./meta";
 import { mapEntryArg } from "../story/tesztsztori-switch";
 import { storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
@@ -61,6 +63,7 @@ import { NOISE_RADIUS } from "./perchedCreatures";
 import { neutralCalm } from "./neutralActors";
 import type { ResolvedPerch } from "./perchPositions";
 import { texturePerchesOf } from "../editor/texturePerches";
+import { emitDoorSound } from "./doorSoundEvents";
 
 // no cell burns (the fire is not armed, see trapsActive)
 const NO_FIRE: ReadonlySet<string> = new Set();
@@ -954,6 +957,44 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         Math.hypot(a.cell.x - here.x, a.cell.y - here.y) <= range,
     );
   }, []);
+  // Void Fantasy's attack (Eye of the Beholder style, see frontAttack.ts): no aiming, the cell in front; the
+  // viewport draws partyStrikesRef's trails
+  const partyStrikesRef = useRef<PartyStrike[]>([]);
+  const strikeFront = useCallback(
+    (index: number, mateName: string, weapon: Weapon, cool: () => void) => {
+      const map = mapRef.current;
+      const level = elevationRef.current;
+      const facing = dirRef.current;
+      const melee = isMelee(weapon);
+      const now = gameClock.now();
+      const attack = frontAttack({
+        actors: actorsRef.current, typeOf: (name) => ACTOR_TYPES[name], now, here: posRef.current, level, facing, member: index, weapon,
+        stop: (from, to) =>
+          missileStop(map, from, to, level + MISSILE_HEIGHT, (a, b) => {
+            const door = doorCrossed(map, a, b);
+            return !!door && !openDoorsRef.current.has(doorCellKey(door));
+          }, (cell) => propBlocksAirborne(map, cell)),
+      });
+      if (attack.kind === "unreachable") {
+        pushLog(t("combat.backRow", { who: mateName }), "warn");
+        return;
+      }
+      const to = strikeEnd(attack, facing, melee, level);
+      if (to) partyStrikesRef.current.push({ at: now, melee, to });
+      const result = resolveFrontStrike({
+        attack, actors: actorsRef.current, weapon, melee, mateName, now,
+        nameOf: (a) => ACTOR_TYPES[a.type].name.toLowerCase().replace(/^an? /, ""),
+        afterHit: (a, damage) => scared(a, damage, now, posRef.current),
+        cover: attack.kind === "actor" ? (partyCoverRef.current.get(attack.actor) ?? 1) : 1,
+        say: (key, values) => t(key, values),
+      });
+      if (result.hits) updateActors(result.actors);
+      for (const line of result.logs) pushLog(line.text, line.tone);
+      raiseAlert(ALERT_NOISE.shot + (result.killed ? ALERT_NOISE.kill : 0));
+      cool();
+    },
+    [pushLog, updateActors, raiseAlert],
+  );
   const fireWeapon = useCallback(
     (index: number, handShown: HandIndex) => {
       const mate = crewRef.current[index];
@@ -985,6 +1026,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         cool();
         return;
       }
+      // Void Fantasy: no aiming - the attack goes at the cell in front (see frontAttack.ts)
+      if (mapRef.current.world === "fantasy") {
+        strikeFront(index, mate.name, weapon, cool);
+        return;
+      }
       if (!targetsInReach(weapon.range ?? 1).length) {
         pushLog(`${mate.name}: no target in reach.`, "warn");
         return;
@@ -994,7 +1040,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       aimFiredRef.current = false;
       setAim({ crew: index, hand });
     },
-    [pushLog, targetsInReach],
+    [pushLog, targetsInReach, strikeFront],
   );
   // A click on a crewmate's hand box: use what the hand holds. A weapon is
   // used as the weapon button was (the one in the right hand is the one in
@@ -1157,7 +1203,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // A code lock's keypad on the screen: its code typed in opens the lock -
   // or the hacker breaks it (see enterCode, hackKeypad).
   const [keypad, setKeypad] = useState<{ title: string; hack?: number; hacker?: string } | null>(null);
-  const keypadRef = useRef<{ lock: ActiveLock; done: () => void } | null>(null);
+  // (cell: the door the lock is on, whose sound is heard - see doorSoundEvents.ts)
+  const keypadRef = useRef<{ lock: ActiveLock; done: () => void; cell?: Vec2 } | null>(null);
   const closeKeypad = useCallback(() => {
     keypadRef.current = null;
     setKeypad(null);
@@ -1169,6 +1216,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (code !== open.lock.pin) {
         pushLog(`Keypad: ${code || "----"} - ACCESS DENIED.`, "warn");
         raiseAlert(ALERT_NOISE.wrongCode);
+        if (open.cell) emitDoorSound(open.cell, "locked");
         return false;
       }
       closeKeypad();
@@ -1184,8 +1232,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     closeKeypad();
     hackLock(open.lock, open.done);
   }, [closeKeypad, hackLock]);
-  const openLock = useCallback(
-    (lock: ActiveLock, hack: boolean, done: () => void): boolean => {
+  // A lock tried: opened at once with its key, else its keypad or the hacker (see hackLock); `done` once it is open.
+  const tryLock = useCallback(
+    (lock: ActiveLock, hack: boolean, done: () => void, cell?: Vec2): boolean => {
       if (lock.key && hasFlag(lock.key)) {
         pushLog("You have what it takes: the lock clicks open.", "success");
         done();
@@ -1198,7 +1247,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         return hackLock(lock, done);
       }
       if (lock.pin) {
-        keypadRef.current = { lock, done };
+        keypadRef.current = { lock, done, cell };
         const h = lock.hack ? hacker() : undefined;
         setKeypad({ title: lock.label ?? "Keypad", hack: lock.hack, hacker: h?.name });
         return false;
@@ -1211,6 +1260,19 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [hasFlag, pushLog, hackLock],
   );
+  // The same for a door's lock (`cell`): the door is heard from its cell while it stays shut, and when its lock gives -
+  // at once, or later from the keypad or the hacker (see doorSoundEvents.ts)
+  const openLock = useCallback(
+    (lock: ActiveLock, hack: boolean, done: () => void, cell?: Vec2): boolean => {
+      const opened = tryLock(lock, hack, () => {
+        if (cell) emitDoorSound(cell, "unlock");
+        done();
+      }, cell);
+      if (!opened && cell) emitDoorSound(cell, "locked");
+      return opened;
+    },
+    [tryLock],
+  );
   // A locked door walked into: open at once with its key (true: go on
   // through), else its keypad or a word on why not - opened later, if the
   // code is typed in or it's hacked from there
@@ -1219,8 +1281,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       let now = true;
       const opened = openLock(lock, false, () => {
         raiseFlag(unlockedFlag(mapRef.current.id, cell), true);
-        if (!now) storyRef.current.open(cell);
-      });
+        if (!now) { emitDoorSound(cell, "unlock"); storyRef.current.open(cell); }
+      }, cell);
       now = false;
       return opened;
     },
@@ -1994,7 +2056,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         // (no power: unlocked, but it still has to be forced)
         if (powerRef.current) storyRef.current.open(ahead);
         else pushLog("Unlocked - but without power it has to be forced (Use).", "warn");
-      });
+      }, ahead);
       return;
     }
     // a dead door ahead: forced open
@@ -2450,6 +2512,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     aim,
     hurtAt,
     partyCoverRef,
+    partyStrikesRef,
     fireWeapon,
     activateHand,
     cancelAim,

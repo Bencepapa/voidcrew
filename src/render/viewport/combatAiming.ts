@@ -3,6 +3,7 @@ import { ACTOR_TYPES, BODY_PARTS, actorHeight, critAt, type ActorState, type Bod
 import { gameClock } from "../../game/clock";
 
 import { weaponAccuracy, type ShotResult, type Weapon } from "../../game/combat";
+import type { PartyStrike } from "../../game/frontAttack";
 import { cellKey } from "../../game/visibility";
 import { PARTY_COVER_REFRESH_MS, PARTY_BODY_HEIGHTS, PARTY_BODY_HALF_WIDTH, CHANCE_GRID,
   AIM_CHANCE_REFRESH_MS, AIM_CHANCE_PARTS_PER_FRAME, TRACER_MS, PARTY_FLASH_COLOR } from "./actors";
@@ -27,10 +28,12 @@ export function createCombatAiming(deps: {
   actorMeshes: ReadonlyMap<number, ActorEntry>;
   alphaAt: (typeName: string, u: number, v: number) => number;
   addFlash: (at: THREE.Vector3, color: number, intensity: number, range: number, duration: number) => void;
+  // Void Fantasy's attacks without aiming (see frontAttack.ts): drawn as they come in
+  partyStrikesRef?: { readonly current: PartyStrike[] };
 }) {
   const {
     container, scene, group, camera, wallHeight, doorPreview, aimFrameRef,
-    partyCoverRef, cellOf, getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash,
+    partyCoverRef, cellOf, getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash, partyStrikesRef,
   } = deps;
 
   // --- Aiming (see combat.ts): while a crewmate aims, each frame lists
@@ -284,7 +287,23 @@ export function createCombatAiming(deps: {
     scene.add(line);
     tracers.push({ line, born: gameClock.now() });
   }
+  // the attacks made without aiming: a missile's trail like a shot's, a swing's flash where it lands
+  const strikeTo = new THREE.Vector3();
+  function drawStrikes() {
+    const queue = partyStrikesRef?.current;
+    if (!queue?.length) return;
+    for (const strike of queue.splice(0)) {
+      if ("actor" in strike.to) {
+        const entry = actorMeshes.get(strike.to.actor);
+        if (!entry) continue;
+        strikeTo.copy(entry.mesh.position);
+      } else strikeTo.set(strike.to.x, strike.to.h * wallHeight, strike.to.y);
+      if (strike.melee) addFlash(strikeTo, PARTY_FLASH_COLOR, 1.5, 1.6, 120);
+      else addTracer(strikeTo);
+    }
+  }
   function updateTracers() {
+    drawStrikes();
     for (let i = tracers.length - 1; i >= 0; i--) {
       const { line, born } = tracers[i];
       const k = (gameClock.now() - born) / TRACER_MS;

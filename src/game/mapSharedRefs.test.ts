@@ -45,6 +45,15 @@ refs = mapSharedRefs(map, {
 assert.ok(refs.textures.has(tex(7)) && refs.textures.has(tex(8)) && refs.textures.has(tex(9)));
 assert.ok(!refs.textures.has("wood") && !refs.textures.has("stone"), "built-in sets are not shared ids");
 
+const plateMap = { width: 1, height: 1, props: [
+  { prop: "plate1", cell: { x: 0, y: 0 }, at: "center", operable: { texture: still } },
+  { prop: "trapcell1", cell: { x: 0, y: 0 }, at: "center", operable: { look: "box", texture: still2 } },
+] } as GameMap;
+refs = mapSharedRefs(plateMap, { propTextures: () => [], doorTextures: () => [] });
+assert.deepEqual([...refs.images], [still]);
+refs = mapSharedRefs(plateMap, { propTextures: () => [], doorTextures: () => [], floorOperableTexture: () => tex(12) });
+assert.deepEqual([...refs.textures], [tex(12)]);
+
 // a map with nothing shared references nothing
 const plain = { width: 1, height: 1, props: [{ prop: "crate1", cell: { x: 0, y: 0 }, at: "center" }] } as unknown as GameMap;
 refs = mapSharedRefs(plain, { propTextures: () => [], doorTextures: () => [] });

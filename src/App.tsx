@@ -241,6 +241,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     aim,
     hurtAt,
     partyCoverRef,
+    partyStrikesRef,
     activateHand,
     cancelAim,
     resolveShot,
@@ -2014,13 +2015,14 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       type: spec.type,
       leafTexture: spec.leafTexture,
       frameTexture: spec.frameTexture,
+      sounds: spec.sounds,
       label: spec.label ?? "",
       chance: spec.chance ?? 1,
       links: linksOf(spec),
       lock: spec.lock,
     };
   })();
-  const changeDoor = (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; facing?: Direction; label?: string; chance?: number; lock?: Lock } & Linked, merge?: string) => {
+  const changeDoor = (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; facing?: Direction; label?: string; chance?: number; lock?: Lock; sounds?: DoorInfo["sounds"] } & Linked, merge?: string) => {
     if (!selectedDoor) return;
     const cell = selectedDoor;
     const spec = doorAt(map, cell.x, cell.y);
@@ -2985,6 +2987,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       aimFrameRef={aimFrameRef}
       aimFocusRef={aimFocusRef}
       partyCoverRef={partyCoverRef}
+      partyStrikesRef={partyStrikesRef}
       onTouch={touch}
       onInteraction={openInteraction}
       onEditInteraction={selectEventTarget}
@@ -3197,7 +3200,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           onNewMap={newMap}
           onSaveMapAs={saveMapAs}
           onRenameMap={renameCurrentMap}
-          mapLook={{ weather: map.weather, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
+          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}

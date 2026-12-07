@@ -13,6 +13,7 @@ import { getMeta, loadStoryState, saveStoryState, setCredits } from "../meta";
 import { activeWorld, type WorldId } from "../worlds";
 import { applyStoryEffects, touchesInventory, type StoryEffectTarget } from "./storyEffects";
 import { createStoryHost } from "./storyHost";
+import { requestLightningStrike } from "../../render/lightning";
 import { createSaveGate, hostCanSave } from "./storySaveGate";
 import { StoryEngine, type DialogueView, type Effect } from "./storyEngine";
 import type { QuestState, StoryState } from "./state";
@@ -131,6 +132,7 @@ function effectTarget(): StoryEffectTarget {
     chapterBlocked: () => { /* saved after the batch */ },
     questChanged: () => { /* saved after the batch */ },
     emit: () => { /* the engine queued it itself; nothing for the game to do */ },
+    lightning: () => requestLightningStrike(),
     stat: (who, stat, delta, durationMs) => {
       getStoryGameBridge()?.changeStat(who, stat, delta, durationMs);
     },

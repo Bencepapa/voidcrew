@@ -1,9 +1,11 @@
 import { fenceFormOf, fenceIndex, fenceModelSpec } from "../../game/fences";
+import { floorOperableAppearance } from "../../game/floorOperableAppearance";
 import type { PropType } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
 import { propBlendsAlpha } from "../../game/surfaceAlpha";
 import { fenceModelShape } from "./fenceModelShape";
 import { retextured } from "./propRetexture";
+import type { FloorOperableInput } from "./operableFloorSurface";
 
 // a prop type's texture sets: a box's side and top, its views, or a
 // cutout's one
@@ -16,13 +18,13 @@ export const propSets = (type: PropType, primarySet: string): string[] =>
         ? [type.door, type.inside, `${type.views}_side`, `${type.views}_top`]
         : type.kind === "pillar"
           ? [type.texture ?? primarySet]
-          : type.kind === "chamfer" || type.kind === "roof" || type.kind === "fence" || type.kind === "operable" || type.kind === "puddle"
+          : type.kind === "chamfer" || type.kind === "roof" || type.kind === "fence" || type.kind === "operable" || type.kind === "puddle" || type.kind === "blocker"
             ? []
             : [type.texture];
 
 // what a prop's model depends on: its type and texture, and for a pillar or
 // a chamfer its height and the wall texture around it
-type PropModelMap = Pick<GameMap, "props" | "wallTextureAt" | "floorHeights" | "ceilingHeights">;
+type PropModelMap = Pick<GameMap, "props" | "wallTextureAt" | "floorHeights" | "ceilingHeights" | "floorAt" | "textures">;
 
 type PropModelDeps = {
   wallHeight: number;
@@ -30,6 +32,7 @@ type PropModelDeps = {
   isTextureSetId: (id: string | undefined) => boolean;
   propTypes: Record<string, PropType>;
   propHeight: (map: PropModelMap, spec: PropSpec) => number;
+  floorSetAt?: (map: PropModelMap, x: number, y: number) => string | undefined;
 };
 
 export function propBuildKey(m: PropModelMap, spec: PropSpec, index: number, deps: PropModelDeps) {
@@ -39,6 +42,7 @@ export function propBuildKey(m: PropModelMap, spec: PropSpec, index: number, dep
 export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, deps: PropModelDeps): {
   key: string;
   fencePose?: ReturnType<typeof fenceModelShape>["pose"];
+  floor?: FloorOperableInput;
 } {
   const { wallHeight, primarySet, isTextureSetId, propTypes, propHeight } = deps;
   // a fence or block piece: its settings and what its neighbours make of it (see fenceModelSpec) - a
@@ -55,6 +59,13 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
   }
   const texture = spec.texture ?? "";
   const type = retextured(propTypes[spec.prop], texture || undefined, isTextureSetId);
+  const appearance = floorOperableAppearance(type, spec.operable);
+  if (appearance?.look === "floor") {
+    const scale = spec.scale ?? 1;
+    const opening = [Math.max(0.01, Math.min(1, type.size[0] * scale)), Math.max(0.01, Math.min(1, type.size[2] * scale))] as const;
+    const floor = { appearance, opening, floorSet: deps.floorSetAt?.(m, spec.cell.x, spec.cell.y) };
+    return { key: `${spec.prop}|floor|${JSON.stringify(floor)}`, floor };
+  }
   if (type.kind !== "pillar" && type.kind !== "chamfer") {
     return { key: `${spec.prop}|${texture}${propBlendsAlpha(spec, type.kind) ? "|alpha" : ""}` };
   }

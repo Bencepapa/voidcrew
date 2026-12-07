@@ -4,6 +4,8 @@ import * as THREE from "three";
 // The sun in the sky, for the god rays to come from (see glowPass.ts): which way it stands and how brightly it is
 // drawn (black: not at all). One for all sky panes; the post pipeline sets it every frame.
 export const skySun = { direction: { value: new THREE.Vector3(0, 1, 0) }, color: { value: new THREE.Color(0) } };
+// A lightning flash lights the whole sky up white-blue for a moment (see lightning.ts): 0 none, 1 full.
+export const skyFlash = { value: 0 };
 
 // The starry sky behind open walls and ceilings (a map's "sky" texture set): a
 // night gradient with a few hundred stars, drawn once as the scene's
@@ -63,7 +65,7 @@ export function makeSkyGradientTexture(spec: SkyGradient): THREE.CanvasTexture {
 // whatever the pane's distance. Not lit, not fogged.
 export function makeSkyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color },
+    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, flash: skyFlash },
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec3 vWorld;
@@ -76,6 +78,7 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
       uniform sampler2D map;
       uniform float gradientMode;
       uniform vec3 sunDirection, sunColor;
+      uniform float flash;
       varying vec3 vWorld;
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
@@ -94,6 +97,7 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
         // a disc with a narrow halo about it
         float near = max(dot(dir, sunDirection), 0.0);
         color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));
+        if (flash > 0.0) color = mix(color, vec3(0.78, 0.85, 1.0), flash * (0.55 + 0.35 * max(dir.y, 0.0)));
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
