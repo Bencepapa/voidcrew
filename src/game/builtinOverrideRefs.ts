@@ -10,6 +10,7 @@ import type { Dialogue } from "./dialogue";
 import { isSharedPickupId } from "./items";
 import { isSharedImageId, isSharedTextureId } from "./mapSharedRefs";
 import type { PropType } from "./props";
+import { switchSoundIds } from "./switchSounds";
 import type { ShopDef } from "./shop";
 import { allNodes, parseStoryFile } from "./story/storyParse";
 
@@ -43,6 +44,7 @@ export function overrideReferences(content: BuiltinOverrideContent): OverrideRef
     if (type.kind === "operable" && type.floorAppearance?.texture && isSharedImageId(type.floorAppearance.texture)) {
       add(out, "image", type.floorAppearance.texture, from);
     }
+    if (type.kind === "operable") for (const id of switchSoundIds(type.sounds)) add(out, "sound", id, from);
     if (type.kind === "billboard") {
       for (const ref of propAttachmentAssetRefs(type.attachments)) if (ref.kind === "item") out.push({ ...ref, from });
     }

@@ -5,6 +5,7 @@ import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle } f
 
 import { PROP_TYPES } from "../../game/props";
 import { floorOperableAppearance } from "../../game/floorOperableAppearance";
+import { switchTypeSounds } from "../../game/switchSounds";
 import { PUDDLE_PROP, PUDDLE_RIPPLE, readPuddleRipple } from "../../game/puddle";
 import { openAssetManager } from "../AssetManager";
 import { isBuiltinProp } from "../builtinDefinitionState";
@@ -31,7 +32,7 @@ const flushFloor = floorOperableAppearance(type, p.prop.operable?.spec)?.look ==
 const PROP_TEXTURES = [...textureSetsOfKind("wall"), ...textureSetsOfKind("propFace")].filter(id => !id.endsWith("_top"));
 return <>
 {/* a lever, button, plate or trap: what it does comes first, not folded away */}
-{p.prop.operable && <div className="px-2 pt-2"><OperableFields info={p.prop.operable} floorDefaults={floorDefaults} onChange={(operable) => p.onPropChange({ operable })}/></div>}
+{p.prop.operable && <div className="px-2 pt-2"><OperableFields info={p.prop.operable} floorDefaults={floorDefaults} soundDefaults={switchTypeSounds(type)} onChange={(operable) => p.onPropChange({ operable })}/></div>}
 {/* a container, lever or button can be locked (see game/propLocks.ts) */}
 {p.prop.lock && <div className="px-2 pt-2"><LockFields info={p.prop.lock} onChange={(lock) => p.onPropChange({ lock })}/></div>}
 <Section kind="prop" section="transform">

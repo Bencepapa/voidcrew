@@ -2,6 +2,7 @@ import { emitterOn, readAddress, resolveAddress, smokeKeys, type Address, type A
 import { DIR_VECTOR } from "./movement";
 import { soundEntries, soundKeys, soundOn } from "./soundOperables";
 import type { Direction, Vec2 } from "./types";
+import { readSwitchSounds, type SwitchSounds } from "./switchSounds";
 import { readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
 
 // Operable props: things the party pulls, presses or steps on, and the things they work.
@@ -69,6 +70,8 @@ export interface OperableSpec extends FloorOperableAppearance {
   cooldown?: number;
   // a story flag raised while the source is on (and, kept for the run, brings the source back on when the deck is loaded)
   flag?: string;
+  // a switch's own sounds, over its type's (switchSounds.ts)
+  sounds?: SwitchSounds;
 }
 
 export const OPERABLE_DEFAULTS = {
@@ -146,6 +149,8 @@ export function readOperable(raw: unknown): OperableSpec | undefined {
   const cooldown = num(r.cooldown, 0, 600);
   if (cooldown !== undefined) out.cooldown = cooldown;
   if (typeof r.flag === "string" && r.flag.trim()) out.flag = r.flag.trim();
+  const sounds = readSwitchSounds(r.sounds);
+  if (sounds) out.sounds = sounds;
   return Object.keys(out).length ? out : undefined;
 }
 

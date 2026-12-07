@@ -1,4 +1,5 @@
 import type { GameMap, PropAnchor, PropSpec, Vec2 } from "./types";
+import type { SwitchSounds } from "./switchSounds";
 import type { PropAttachment } from "./propAttachments";
 import { propsAtCell } from "./propCellIndex";
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
@@ -196,6 +197,8 @@ export type PropType = {
       kind: "operable";
       model: OperableModel;
       floorAppearance?: FloorOperableAppearance;
+      // a lever's, button's, plate's or trap cell's default sounds (switchSounds.ts)
+      sounds?: SwitchSounds;
     }
 );
 export type OperableModel = "lever" | "button" | "plate" | "trapcell" | "slit" | "glyph";

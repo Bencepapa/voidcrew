@@ -1,7 +1,7 @@
 import { createPropModels } from "../render/viewport/propModels";
 import { createFloorOpenings } from "../render/viewport/floorOperableGeometry";
 import { createOperableFloorSurface } from "../render/viewport/operableFloorSurface";
-import { floorOperableTexture } from "../game/props";
+import { PROP_TYPES, floorOperableTexture } from "../game/props";
 import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
@@ -69,7 +69,8 @@ sharedImage,
 onSharedPickupsChanged,
 } from "../render/sharedImages";
 import { gameSound } from "../audio/gameSound";
-import { createDoorSoundPlayer, preloadSplitDoorSound, watchDoorSamples } from "../audio/doorSound";
+import { createDoorSoundPlayer, preloadSplitDoorSound, watchDoorSamples, watchSwitchSamples } from "../audio/doorSound";
+import { resolveSwitchSounds, switchSoundIds, switchTypeSounds } from "../game/switchSounds";
 import { subscribeDoorSounds } from "../game/doorSoundEvents";
 import { soundsOn } from "../game/soundOperables";
 import type { TextureSetFiles, TextureSetId } from "../render/textureSets";
@@ -519,6 +520,10 @@ export function GameViewport({
   useEffect(() => {
     if (!doorPreview && map.doors?.length) return watchDoorSamples(map.doors, doorType);
   }, [map.doors, doorPreview, textureVersion]);
+  useEffect(() => {
+    if (doorPreview || !map.props?.length) return;
+    return watchSwitchSamples(() => (map.props ?? []).flatMap(spec => switchSoundIds(resolveSwitchSounds(spec.operable?.sounds, switchTypeSounds(PROP_TYPES[spec.prop])))));
+  }, [map.props, doorPreview, textureVersion]);
   useEffect(() => {
     if (doorPreview) return;
     gameSound.setScene({

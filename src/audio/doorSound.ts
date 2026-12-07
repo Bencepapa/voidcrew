@@ -59,6 +59,17 @@ export function watchDoorSamples(doors: readonly Pick<DoorSpec, "sounds" | "type
   return subscribeSharedSamples(preload);
 }
 
+// (the switches' samples - a lever's, a button's, a plate's - loaded ahead the same way)
+export function watchSwitchSamples(ids: () => readonly string[]): () => void {
+  const preload = () => {
+    for (const id of new Set(ids())) {
+      if (sampleSource(id, import.meta.env.BASE_URL)) preloadWave(sampleSpec(id, sharedSample(id)?.rate ?? 1));
+    }
+  };
+  preload();
+  return subscribeSharedSamples(preload);
+}
+
 // A door's sample from `source`: false when no sample answers to its id (one not loaded, or a typo: see the problems
 // list) or it is out of range.
 export function playDoorSample(id: string, source: Spot, blocked: Blocked): boolean {
@@ -76,7 +87,7 @@ export function playDoorSample(id: string, source: Spot, blocked: Blocked): bool
 export interface DoorSoundPlayer {
   // a door's panel starts moving: opened, or shut again
   motion(cell: Vec2, open: boolean, durationMs: number): void;
-  // the game's word of a locked door: tried while locked, or unlocked (see game/doorSoundEvents.ts)
+  // the game's word of a locked door: tried while locked, or unlocked; or a switch's sample (see game/doorSoundEvents.ts)
   hear(event: DoorSoundEvent): void;
 }
 
@@ -103,6 +114,9 @@ export function createDoorSoundPlayer(deps: {
   };
   return {
     motion: (cell, open, durationMs) => play(cell, open ? "open" : "close", durationMs),
-    hear: ({ cell, kind }) => play(cell, kind, 0),
+    hear: event => {
+      if ("kind" in event) play(event.cell, event.kind, 0);
+      else playDoorSample(event.sample, { x: event.cell.x, y: deps.floorY(event.cell.x, event.cell.y) + deps.wallHeight / 2, z: event.cell.y }, deps.blocked);
+    },
   };
 }
