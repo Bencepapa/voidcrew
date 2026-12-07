@@ -2,6 +2,8 @@ import type { ActorType } from "./actors";
 import { sizedBody } from "./actorSize";
 import { record } from "./builtinMediaIndex";
 import { defaultActorView, type ActorSheetLayout, type ActorView } from "./actorSheets";
+import { NEUTRAL_CALM_MS } from "./neutralActors";
+import { actorElevationValid } from "./sharedActorDefinition";
 
 export const ACTOR_FILE_ROLES = ["diffuse", "normal", "emissive"] as const;
 export type ActorFileRole = typeof ACTOR_FILE_ROLES[number];
@@ -13,6 +15,12 @@ export interface ActorAppearance {
   cellAspect: number;
   layout: ActorSheetLayout;
   alignment?: { cell: [number, number]; offsets: FrameOffset[] };
+  // how high it flies (wall heights, 0: it walks) and whether it's neutral until attacked; missing: as the code
+  // has it (ActorType.elevation / neutral)
+  elevation?: number;
+  neutral?: boolean;
+  // whether it fills its cell alone (ActorType.wide); missing: as the code has it
+  wide?: boolean;
 }
 
 export const actorSingleRows = ["idleRow", "shootRow", "hitRow", "wreckRow"] as const;
@@ -29,6 +37,8 @@ export function actorAppearance(type: ActorType, factor: number, alignment?: Act
     name, height: height * factor, cellAspect,
     layout: { cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, directions },
     ...(alignment && { alignment: { cell: alignment.cell, offsets: alignment.offsets.slice(0, cols * rows) } }),
+    ...(type.elevation ? { elevation: type.elevation } : {}), ...(type.neutral ? { neutral: true } : {}),
+    ...(type.wide ? { wide: true } : {}),
   };
 }
 
@@ -69,7 +79,15 @@ export function readActorAppearance(raw: unknown): ActorAppearance | undefined {
         !fix.offsets.every(offset => pair(offset, n => integer(n, -8192, 8192)))) return;
     alignment = { cell: fix.cell, offsets: fix.offsets };
   }
-  return { name: fields.name, height: fields.height, cellAspect: fields.cellAspect, layout: result, alignment };
+  if (fields.elevation !== undefined && !actorElevationValid(fields.elevation)) return;
+  if (fields.neutral !== undefined && typeof fields.neutral !== "boolean") return;
+  if (fields.wide !== undefined && typeof fields.wide !== "boolean") return;
+  return {
+    name: fields.name, height: fields.height, cellAspect: fields.cellAspect, layout: result, alignment,
+    ...(fields.elevation !== undefined ? { elevation: fields.elevation } : {}),
+    ...(fields.neutral !== undefined ? { neutral: fields.neutral } : {}),
+    ...(fields.wide !== undefined ? { wide: fields.wide } : {}),
+  };
 }
 
 export function actorGridAllowsZones(type: ActorType, layout: ActorSheetLayout) {
@@ -82,7 +100,7 @@ export function actorGridAllowsZones(type: ActorType, layout: ActorSheetLayout) 
 
 export function applyActorAppearance(type: ActorType, factor: number, appearance: ActorAppearance, sheetFiles: ActorFiles): ActorType | undefined {
   if (!actorGridAllowsZones(type, appearance.layout)) return;
-  const { name, height, cellAspect, layout } = appearance;
+  const { name, height, cellAspect, layout, elevation, neutral, wide } = appearance;
   // Explicit optional slots clear the base layout when removed by the editor.
   // a new height takes the eyes and the lowest opening it fits through along (a hung fixture's eyes are
   // measured from the floor: those stay)
@@ -91,6 +109,10 @@ export function applyActorAppearance(type: ActorType, factor: number, appearance
   return {
     ...type, ...sized, shootRow: undefined, shootRows: undefined, hitRow: undefined, dieRows: undefined, wreckRow: undefined,
     directions: undefined, ...layout, name, height: height / factor, cellAspect, sheetFiles,
+    ...(elevation !== undefined ? { elevation: elevation || undefined } : {}),
+    // (neutral wins over harmless: it fights back instead of fleeing)
+    ...(neutral === true ? { neutral: type.neutral ?? { calmMs: NEUTRAL_CALM_MS }, passive: undefined } : neutral === false ? { neutral: undefined } : {}),
+    ...(wide !== undefined ? { wide: wide || undefined } : {}),
   };
 }
 

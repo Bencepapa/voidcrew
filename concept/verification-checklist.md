@@ -101,6 +101,9 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 - [ ] **Kiadás (H5):** Dialogues panel „Közzététel”, vendég-nézetben betöltődik; `npm run pull:shared` utáni diff átnézése, majd `npm run build`.
 - [x] **AI mélység állapotsor** (keskeny panelben is látszik, progress bar letöltéskor).
 - [ ] A **jelenet nem tűnik el és nem fagy** a vendég-automatikus betöltés után (az újraépítés csak akkor fut, ha a térkép használ megváltozott megosztott textúrát).
+- [ ] **Repülő NPC (denevér).** Az Eszközkezelőben tölts fel (vagy nyiss meg) egy NPC-t, a Méret mellett állítsd a **Magasság a talajtól** értékét 0,5-re. Mentés után a pályán (közzététel nélkül is) a sprite ennyivel a padló fölött lebeg, az árnyéka a földön marad, kisebb és halványabb. Tegyél elé ládát, alacsony kerítést és egy fél fal magas peremet: a denevér átrepül felettük, falon és zárt ajtón nem. Célzásnál a testrészek és a találati esély a lebegő képhez igazodik; megölve leesik a földre.
+- [ ] **Semleges, amíg meg nem támadják.** Jelöld be az NPC-n a **Semleges, amíg meg nem támadják** opciót, és tegyél kettőt a pályára. Elmehetsz mellettük: nem támadnak, nem riasztanak, kóborolnak. Lőj meg egyet: csak az támad vissza, a másik nem. Kb. 20 másodperc újabb találat nélkül: abbahagyja a támadást és újra kóborol.
+- [ ] **Két NPC egy cellában.** Egy 1 széles folyosón két farkas (vagy múmia) egymás mellé áll egy cellában, a nézési irányukhoz képest balra és jobbra, és sima csúszással rendeződik, ha a másik be- vagy kilép. Az ogre egyedül foglalja a cellát (a **Széles** jelölő az NPC-szerkesztőben). Két denevér a két farkas fölé is beférhet, a harmadik nem.
 
 ## Újabb funkciók (2026-11-21, még nem próbáltad ki)
 

@@ -568,7 +568,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       lastHuntRef.current = now;
       const party = { ...posRef.current };
       actors = actors.map((a) =>
-        a.diedAt !== null || a.dormant || a.friendly || ACTOR_TYPES[a.type].passive ? a : { ...a, fooled: false, hostile: true, lastSeenAt: now, lastSeenCell: party },
+        a.diedAt !== null || a.dormant || a.friendly || ACTOR_TYPES[a.type].passive || ACTOR_TYPES[a.type].neutral ? a : { ...a, fooled: false, hostile: true, lastSeenAt: now, lastSeenCell: party },
       );
     }
     if (actors !== actorsRef.current) updateActorsRef.current(actors);
@@ -833,7 +833,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         const now = gameClock.now();
         next = next.map((a) => {
           const type = ACTOR_TYPES[a.type];
-          if (a.diedAt !== null || a.inVentUntil || type.crawler || type.ceiling || !burning.has(`${a.cell.x},${a.cell.y}`)) return a;
+          if (a.diedAt !== null || a.inVentUntil || type.crawler || type.ceiling || (type.elevation ?? 0) > 0 || !burning.has(`${a.cell.x},${a.cell.y}`)) return a;
           const hp = Math.max(0, a.hp - FIRE_ACTOR_DAMAGE);
           const hit = { ...a, hp, hitAt: now, diedAt: hp ? null : now };
           if (!hp) pushLog(`${type.name} burns.`);
@@ -2050,7 +2050,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     stanceRef.current = stance;
     updateActorsRef.current(
       actorsRef.current.map((a) => {
-        if (a.diedAt !== null || a.friendly || ACTOR_TYPES[a.type].passive) return a;
+        if (a.diedAt !== null || a.friendly || ACTOR_TYPES[a.type].passive || ACTOR_TYPES[a.type].neutral) return a;
         if (stance === "hostile") return { ...a, dormant: false, fooled: false };
         return { ...a, dormant: stance === "dormant", fooled: stance === "fooled", hostile: false, lastSeenCell: null, volleyLeft: 0 };
       }),
@@ -2363,7 +2363,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           actorsRef.current.map((a) => {
             if (a.id !== id || a.diedAt !== null) return a;
             const hp = Math.max(0, a.hp - damage);
-            return { ...a, hp, hitAt: gameClock.now(), diedAt: hp ? null : gameClock.now() };
+            return { ...a, hp, hitAt: gameClock.now(), provokedAt: gameClock.now(), diedAt: hp ? null : gameClock.now() };
           }),
         ),
       // the ship's alert up (or down) that much, e.g. 40 (to see its levels)

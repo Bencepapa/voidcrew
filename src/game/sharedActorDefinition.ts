@@ -7,6 +7,8 @@ export const MAX_ACTOR_COLUMNS = 8;
 // the sheet's world height (in wall heights): its size on the map
 export const ACTOR_HEIGHT_MIN = 0.1;
 export const ACTOR_HEIGHT_MAX = 4;
+// how high an NPC may fly (wall heights; 0: it walks - see flight.ts)
+export const ACTOR_ELEVATION_MAX = 4;
 
 export type DiffuseFile = "diffuse.png" | "diffuse.webp";
 
@@ -22,6 +24,12 @@ export interface ActorDefinition {
   hasNormal: boolean;
   // File name of the colour map in the revision folder; missing in old revisions = "diffuse.png".
   diffuseFile?: DiffuseFile;
+  // how high it flies (wall heights; missing = 0, it walks - see flight.ts)
+  elevation?: number;
+  // neutral until attacked (missing = harmless, it flees when hit - see neutralActors.ts)
+  neutral?: boolean;
+  // wide: it fills its cell alone (missing = two share a cell - see cellSlots.ts)
+  wide?: boolean;
 }
 
 export const diffuseFileOf = (d: Pick<ActorDefinition, "diffuseFile">): DiffuseFile => d.diffuseFile ?? "diffuse.png";
@@ -49,16 +57,26 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       !d.offsets.every(offset => Array.isArray(offset) && offset.length === 2 &&
         offset.every(n => Number.isInteger(n) && Math.abs(n) <= 2048)) ||
       typeof d.hasNormal !== "boolean" ||
-      (d.diffuseFile !== undefined && d.diffuseFile !== "diffuse.png" && d.diffuseFile !== "diffuse.webp")) return;
+      (d.diffuseFile !== undefined && d.diffuseFile !== "diffuse.png" && d.diffuseFile !== "diffuse.webp") ||
+      (d.elevation !== undefined && !actorElevationValid(d.elevation)) ||
+      (d.neutral !== undefined && typeof d.neutral !== "boolean") ||
+      (d.wide !== undefined && typeof d.wide !== "boolean")) return;
   return d;
 }
 
 // what publishing writes for a draft (the colour map's file name is added once it is encoded)
 export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "diffuseFile"> & { normal: unknown }): ActorDefinition {
-  const { name, width, height, cols, roles, directions, worldHeight } = draft;
+  const { name, width, height, cols, roles, directions, worldHeight, elevation, neutral, wide } = draft;
   const offsets = Array.from({ length: cols * roles.length }, (_, index): [number, number] => draft.offsets[index] ?? [0, 0]);
-  return { name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, hasNormal: !!draft.normal };
+  // (the defaults are left out: a walking, harmless NPC is written as before)
+  return {
+    name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, hasNormal: !!draft.normal,
+    ...(elevation ? { elevation } : {}), ...(neutral ? { neutral } : {}), ...(wide ? { wide } : {}),
+  };
 }
+
+export const actorElevationValid = (n: unknown): n is number =>
+  typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= ACTOR_ELEVATION_MAX;
 
 // everything of the NPC's type that follows its size: the drawn height (and so the shadow and what a shot hits),
 // the eyes and the lowest opening it fits through

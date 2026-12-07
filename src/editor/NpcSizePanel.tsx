@@ -3,9 +3,9 @@ import { ACTOR_TYPES } from "../game/actors";
 import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
 import { useBuiltinDefinitions } from "./BuiltinDefinitionActions";
-import { builtinActorDraft, loadBuiltinDefinitionDrafts, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
-import { NpcSizeField } from "./NpcSizeField";
-import { setActorDraftHeight, type ActorDraft } from "./sharedActors";
+import { builtinActorDraft, builtinActorRepo, loadBuiltinDefinitionDrafts, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
+import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
+import { setActorDraftFields, type ActorDraft } from "./sharedActors";
 import { loadBuiltinAssets } from "./sharedBuiltinIndex";
 import { errorText } from "./TexturePanel";
 
@@ -20,17 +20,33 @@ export function NpcSizePanel({ id, world, builtin, draft, onError }: {
   }, [builtin]);
   if (!ready) return null;
   const builtinDraft = builtin ? builtinActorDraft(id) : undefined;
-  const height = builtin ? (builtinDraft ?? newBuiltinActorDraft(id)).appearance.height : draft?.worldHeight ?? ACTOR_TYPES[id]?.height;
+  const appearance = builtin ? (builtinDraft ?? newBuiltinActorDraft(id)).appearance : undefined;
+  const type = ACTOR_TYPES[id];
+  const height = appearance ? appearance.height : draft?.worldHeight ?? type?.height;
   if (height === undefined) return null;
-  const save = (next: number) => {
+  // (a built-in appearance without them: as the code has it)
+  const elevation = appearance ? appearance.elevation ?? builtinActorRepo(id).elevation ?? 0 : draft?.elevation ?? type?.elevation ?? 0;
+  const neutral = appearance ? appearance.neutral ?? !!builtinActorRepo(id).neutral : draft?.neutral ?? !!type?.neutral;
+  const wide = appearance ? appearance.wide ?? !!builtinActorRepo(id).wide : draft?.wide ?? !!type?.wide;
+  const save = (patch: { height?: number; elevation?: number; neutral?: boolean; wide?: boolean }) => {
     const current = builtin ? builtinActorDraft(id) ?? newBuiltinActorDraft(id) : undefined;
+    const { height: worldHeight, ...rest } = patch;
     void (current
-      ? saveBuiltinDefinitionDraft({ ...current, appearance: { ...current.appearance, height: next } })
-      : setActorDraftHeight(id, world, next)
+      ? saveBuiltinDefinitionDraft({ ...current, appearance: { ...current.appearance, ...patch } })
+      : setActorDraftFields(id, world, worldHeight === undefined ? rest : { ...rest, worldHeight })
     ).catch(reason => onError(errorText(reason)));
   };
   return <div className="space-y-1 rounded border border-neutral-800 p-2 text-xs">
-    <NpcSizeField value={height} disabled={builtinDraft?.restore} onChange={save}/>
+    <NpcSizeField value={height} disabled={builtinDraft?.restore} onChange={next => save({ height: next })}/>
+    <NpcElevationField value={elevation} disabled={builtinDraft?.restore} onChange={next => save({ elevation: next })}/>
+    <label className="flex items-center gap-2" title={t("assetManager.npcSheet.neutralHint")}>
+      <input type="checkbox" checked={neutral} disabled={builtinDraft?.restore} onChange={e => save({ neutral: e.target.checked })}/>
+      {t("assetManager.npcSheet.neutral")}
+    </label>
+    <label className="flex items-center gap-2" title={t("assetManager.npcSheet.wideHint")}>
+      <input type="checkbox" checked={wide} disabled={builtinDraft?.restore} onChange={e => save({ wide: e.target.checked })}/>
+      {t("assetManager.npcSheet.wide")}
+    </label>
     <p className="text-neutral-400">{t(builtin ? "assetManager.npcSize.builtinDraft" : "assetManager.npcSize.shared")}</p>
   </div>;
 }

@@ -7,6 +7,9 @@ import { lineOfSight } from "./visibility";
 import type { Body } from "./heights";
 import { isSharedActorId, type ActorSheetLayout } from "./actorSheets";
 import { actorSize, sizedBody } from "./actorSize";
+import { flightLift, flyingPassage } from "./flight";
+import { neutralCalm } from "./neutralActors";
+import { canOccupy } from "./cellSlots";
 import type { ActorSpec, Direction, GameMap, Vec2, ActorWake } from "./types";
 
 // Moving actors (robots, NPCs, enemies): each stands in a cell, walks cell
@@ -111,6 +114,14 @@ export interface ActorType extends ActorSheetLayout {
   // enemy to anyone, wanders a few cells around where it starts and can be
   // talked to (see ActorSpec.friendly: a placed one may say otherwise)
   friendly?: boolean;
+  // it flies: kept this high above the floor (wall heights; unset or 0: it walks). It's drawn, sees and is shot
+  // up there, and gets over ledges and what stands on the floor (see flight.ts)
+  elevation?: number;
+  // neutral until attacked (see neutralActors.ts): it keeps to itself until the crew hurts it, then fights -
+  // and calms down after `calmMs` (game ms) without another hit
+  neutral?: { calmMs: number };
+  // wide (an ogre): it fills its cell alone, where two others stand side by side (see cellSlots.ts)
+  wide?: boolean;
 }
 
 // A type's size as it's now, with the Asset Manager's size factor on it (see
@@ -121,6 +132,9 @@ export interface ActorType extends ActorSheetLayout {
 export const actorHeight = (typeName: string): number => ACTOR_TYPES[typeName].height * actorSize(typeName);
 export const actorEyeHeight = (typeName: string): number => ACTOR_TYPES[typeName].eyeHeight * actorSize(typeName);
 export const actorBody = (typeName: string): Body => sizedBody(ACTOR_TYPES[typeName].body, actorSize(typeName));
+// how high a flier is lifted over the surface `y` in a cell (0 for one that walks; see flightLift)
+export const actorLift = (map: GameMap, typeName: string, cell: Vec2, y: number): number =>
+  flightLift(map, cell, y, ACTOR_TYPES[typeName]?.elevation ?? 0, actorHeight(typeName));
 
 export type Faction = "robot" | "alien" | "infected" | "survivor";
 // Who fights whom besides the crew: each faction's foes, and whether only
@@ -746,6 +760,8 @@ export const ACTOR_TYPES: Record<string, ActorType> = withTestStoryActors({
     dieRows: [5],
     wreckRow: 6,
     melee: true,
+    // (too big to share a cell)
+    wide: true,
     loot: "ogre",
     hp: 110,
     damage: [8, 14],
@@ -1186,6 +1202,8 @@ export interface ActorState {
   inVentUntil?: number | null;
   // a friendly one (see ActorType.friendly): it wanders about where it starts
   friendly?: boolean;
+  // when the crew last hurt it (game time): what keeps a neutral one (ActorType.neutral) fighting
+  provokedAt?: number;
   // a dormant (ActorSpec.dormant) one shown in the map editor: drawn faded
   ghost?: boolean;
 }
@@ -1248,7 +1266,7 @@ export function actorWake(spec: ActorSpec, stance: Stance): ActorWake | undefine
   if (spec.wake) return spec.wake;
   if (isFriendlySpec(spec)) return undefined;
   const type = ACTOR_TYPES[spec.actor];
-  if (stance === "hostile" || type?.passive || (type?.faction ?? "robot") !== "robot") return undefined;
+  if (stance === "hostile" || type?.passive || type?.neutral || (type?.faction ?? "robot") !== "robot") return undefined;
   return { level: STANCE_WAKES_AT, mode: stance };
 }
 
@@ -1358,6 +1376,7 @@ export function partyHitChance(type: ActorType, distance: number, exposed: numbe
 }
 
 const same = (a: Vec2, b: Vec2) => a.x === b.x && a.y === b.y;
+const slotTypeOf = (name: string) => ACTOR_TYPES[name];
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];
 
 const toward = (from: Vec2, to: Vec2): Direction =>
@@ -1450,23 +1469,25 @@ export function stepActors(
       return a;
     }
 
+    // (a flier keeps above the floor: see flight.ts)
+    const flies = (type.elevation ?? 0) > 0;
     // the surface it'd walk onto in a neighbouring cell (a walk - no drops,
     // no ladders - where it fits and nobody stands), or null
     const stepY = (to: Vec2, dir: Direction): number | null => {
       if (cellAt(map, to.x, to.y) === "wall") return null;
-      // (nothing walks into a fire - a crawler goes over it)
-      if (!type.crawler && burning.has(`${to.x},${to.y}`)) return null;
+      // (nothing walks into a fire - a crawler or a flier goes over it)
+      if (!type.crawler && !flies && burning.has(`${to.x},${to.y}`)) return null;
       const door = doorCrossed(map, a.cell, to);
       if (door && !isDoorOpen(door)) return null;
-      const way = passage(map, a.cell, a.y, to, dir, actorBody(a.type));
+      const way = flies ? flyingPassage(map, a.cell, to, actorBody(a.type)) : passage(map, a.cell, a.y, to, dir, actorBody(a.type));
       if (way.kind !== "walk") return null;
       // (a small harmless one slips past anyone, and anyone past it - and
-      // a crawler on the ceiling over everyone's heads: only two that both
-      // stand their ground can't share a cell)
+      // a crawler on the ceiling over everyone's heads; the others share a
+      // cell as its slots allow: two on the ground, two up in the air - see
+      // cellSlots.ts)
       const slips = type.passive || type.crawler;
       const partyThere = !slips && same(to, party) && Math.abs(way.y - partyY) < 1e-6;
-      const blocks = (o: ActorState) => !slips && !ACTOR_TYPES[o.type].passive;
-      if (partyThere || actors.some((o) => o !== actor && blocks(o) && actorAt([o], to, now, way.y))) return null;
+      if (partyThere || (!slips && !canOccupy(actors, slotTypeOf, actor, to, now, way.y))) return null;
       return way.y;
     };
     const canStep = (to: Vec2, dir: Direction) => stepY(to, dir) !== null;
@@ -1474,8 +1495,8 @@ export function stepActors(
       DIRECTIONS.map((dir) => ({ dir, to: { x: a.cell.x + DIR_VECTOR[dir].x, y: a.cell.y + DIR_VECTOR[dir].y } })).filter(
         ({ to, dir }) => canStep(to, dir),
       );
-    // its eyes, standing at height `y`
-    const eyes = (y: number) => y + actorEyeHeight(a.type);
+    // its eyes, standing (or flying) over height `y` in a cell
+    const eyes = (cell: Vec2, y: number) => y + actorLift(map, a.type, cell, y) + actorEyeHeight(a.type);
     // takes a step; in a fight it keeps facing the party (backing off, say)
     const stepTo = (to: Vec2, dir: Direction, face?: Vec2, speed = 1) => {
       update({
@@ -1520,7 +1541,7 @@ export function stepActors(
       for (const { to, dir } of neighbours()) {
         const away = Math.hypot(threat.x - to.x, threat.y - to.y) - Math.hypot(threat.x - a.cell.x, threat.y - a.cell.y);
         if (away <= 0) continue;
-        const hidden = !clearLine(to, threat, eyes(stepY(to, dir) ?? a.y));
+        const hidden = !clearLine(to, threat, eyes(to, stepY(to, dir) ?? a.y));
         const score = away * 2 + (hidden ? 3 : 0) + (type.crawler && ventCells.has(`${to.x},${to.y}`) ? 4 : 0) + Math.random() * 0.5;
         if (!best || score > best.score) best = { to, dir, score };
       }
@@ -1532,6 +1553,8 @@ export function stepActors(
       return a;
     }
 
+    // (a neutral one not provoked keeps to itself as a harmless one does, without fleeing)
+    const calm = neutralCalm(type, a, now);
     // A harmless one: hit, it flees - each step to the neighbouring cell
     // farthest from the party, out of its sight if it can; else it goes
     // about its route, or wanders (on mostly straight, turning now and then)
@@ -1559,12 +1582,16 @@ export function stepActors(
         update({ waitUntil: now + a.moveMs + type.waitMs * (0.4 + Math.random() * 0.6) });
         return a;
       }
-    } else if (type.passive) {
-      if (now - a.hitAt < type.passive.fleeMs) {
+    } else if (type.passive || calm) {
+      // (a neutral one calmed down: it forgets the crew)
+      if (calm && (a.hostile || a.lastSeenCell)) {
+        update({ hostile: false, lastSeenCell: null, retreatSteps: 0, advanced: false, volleyLeft: 0, markedUntil: undefined });
+      }
+      if (type.passive && now - a.hitAt < type.passive.fleeMs) {
         let best: { to: Vec2; dir: Direction; score: number } | null = null;
         for (const { to, dir } of neighbours()) {
           const away = Math.hypot(party.x - to.x, party.y - to.y) - Math.hypot(party.x - a.cell.x, party.y - a.cell.y);
-          const hidden = !clearLine(to, party, eyes(stepY(to, dir) ?? a.y));
+          const hidden = !clearLine(to, party, eyes(to, stepY(to, dir) ?? a.y));
           const score = away * 2 + (hidden ? 3 : 0) + Math.random() * 0.5;
           if (!best || score > best.score) best = { to, dir, score };
         }
@@ -1589,11 +1616,11 @@ export function stepActors(
     const inView =
       dist < 1e-6 ||
       ((party.x - a.cell.x) * ahead.x + (party.y - a.cell.y) * ahead.y) / dist >= Math.cos(((type.fieldOfView / 2) * Math.PI) / 180);
-    const line = dist <= type.huntSight && clearLine(a.cell, party, eyes(a.y));
+    const line = dist <= type.huntSight && clearLine(a.cell, party, eyes(a.cell, a.y));
     // fooled, it takes the crew for its own - unless it catches it where
     // it mustn't be: then it calls it in and turns on it
     const noticed = line && ((inView && dist <= type.sight) || dist <= type.hearing);
-    if (a.fooled && noticed && partyRestricted && !type.passive) {
+    if (a.fooled && noticed && partyRestricted && !type.passive && !type.neutral) {
       update({ fooled: false });
       alarms.push({ actor: a.id, alert: RESTRICTED_ALERT });
     }
@@ -1613,7 +1640,7 @@ export function stepActors(
     // a camera's sighting passed on: it hunts the crew there (not a
     // harmless one, nor one powered down or fooled - nor a fixture)
     const robot = !type.faction || type.faction === "robot";
-    if (spotted && now < spotted.until && !sees && robot && !type.passive && !a.dormant && !a.fooled && !a.ally) {
+    if (spotted && now < spotted.until && !sees && robot && !type.passive && !type.neutral && !a.dormant && !a.fooled && !a.ally) {
       update({ hostile: true, lastSeenCell: spotted.cell, markedUntil: spotted.until });
     }
     // (going by a camera, it forgets once that runs out)
@@ -1656,7 +1683,7 @@ export function stepActors(
         let best: { to: Vec2; dir: Direction; score: number } | null = null;
         for (const { to, dir } of neighbours()) {
           const away = Math.hypot(goal.x - to.x, goal.y - to.y) - Math.hypot(goal.x - a.cell.x, goal.y - a.cell.y);
-          const hidden = !clearLine(to, goal, eyes(stepY(to, dir) ?? a.y));
+          const hidden = !clearLine(to, goal, eyes(to, stepY(to, dir) ?? a.y));
           const toParty = { x: to.x + Math.sign(goal.x - to.x), y: to.y + Math.sign(goal.y - to.y) };
           const byProp = propCells.has(`${to.x},${to.y}`) || propCells.has(`${toParty.x},${toParty.y}`);
           const cover = tactics.seeksCover ? (hidden ? 3 : 0) + (byProp ? 2 : 0) : 0;
@@ -1673,7 +1700,7 @@ export function stepActors(
         let best: { to: Vec2; dir: Direction; d: number } | null = null;
         for (const { to, dir } of neighbours()) {
           const d = Math.hypot(goal.x - to.x, goal.y - to.y);
-          if (d < tactics.minRange || !clearLine(to, goal, eyes(stepY(to, dir) ?? a.y))) continue;
+          if (d < tactics.minRange || !clearLine(to, goal, eyes(to, stepY(to, dir) ?? a.y))) continue;
           if (!best || d < best.d) best = { to, dir, d };
         }
         update({ advanced: true });
@@ -1731,18 +1758,20 @@ export function stepActors(
     const type = ACTOR_TYPES[a.type];
     const faction = type.faction ?? "robot";
     if (a.diedAt !== null || a.dormant || a.playingDead || a.panicked || a.inVentUntil || a.ally || a.friendly || type.passive || type.watcher) continue;
+    // (a neutral one fights only the crew, and only once provoked)
+    if (type.neutral) continue;
     if (!type.damage[1] || a.lastAttack === now || now - a.lastAttack < type.attackCooldownMs || now < a.disarmedUntil) continue;
-    const eyes = a.y + actorEyeHeight(a.type);
+    const eyes = a.y + actorLift(map, a.type, a.cell, a.y) + actorEyeHeight(a.type);
     let best: { o: ActorState; d: number } | null = null;
     for (const o of fighters) {
       // (one lying still as if dead fools them all)
       if (o === a || o.diedAt !== null || o.inVentUntil || o.playingDead || o.friendly) continue;
       const how = FOES[faction][ACTOR_TYPES[o.type].faction ?? "robot"];
-      if (!how || ACTOR_TYPES[o.type].passive) continue;
+      if (!how || ACTOR_TYPES[o.type].passive || ACTOR_TYPES[o.type].neutral) continue;
       const d = Math.hypot(o.cell.x - a.cell.x, o.cell.y - a.cell.y);
       const reach = how === "adjacent" ? 1.01 : Math.max(1.01, type.attackRange);
       if (d > reach || (best && d >= best.d)) continue;
-      if (d > 1.01 && !lineOfSight(map, a.cell, o.cell, doorOpen, { from: eyes, to: o.y + actorEyeHeight(o.type) })) continue;
+      if (d > 1.01 && !lineOfSight(map, a.cell, o.cell, doorOpen, { from: eyes, to: o.y + actorLift(map, o.type, o.cell, o.y) + actorEyeHeight(o.type) })) continue;
       best = { o, d };
     }
     if (!best) continue;
@@ -1772,9 +1801,9 @@ export function stepActors(
       // on the crew's side: the nearest robot in its sight and reach
       if (now - a.lastAttack < type.attackCooldownMs || !type.attackRange) return a;
       const target = actors
-        .filter((o) => o.diedAt === null && !o.ally && !o.friendly && o.id !== a.id && !ACTOR_TYPES[o.type].passive && !ACTOR_TYPES[o.type].watcher)
+        .filter((o) => o.diedAt === null && !o.ally && !o.friendly && o.id !== a.id && !ACTOR_TYPES[o.type].passive && !ACTOR_TYPES[o.type].neutral && !ACTOR_TYPES[o.type].watcher)
         .map((o) => ({ o, d: Math.hypot(o.cell.x - a.cell.x, o.cell.y - a.cell.y) }))
-        .filter(({ o, d }) => d <= type.attackRange && lineOfSight(map, a.cell, o.cell, doorOpen, { from: eyes, to: o.y + actorEyeHeight(o.type) }))
+        .filter(({ o, d }) => d <= type.attackRange && lineOfSight(map, a.cell, o.cell, doorOpen, { from: eyes, to: o.y + actorLift(map, o.type, o.cell, o.y) + actorEyeHeight(o.type) }))
         .sort((p, q) => p.d - q.d)[0];
       if (target) {
         const [lo, hi] = type.damage;

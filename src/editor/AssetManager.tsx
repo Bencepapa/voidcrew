@@ -953,7 +953,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       // (the size as the game has it now, with the size factor)
       const height=entry.actorDraft?.worldHeight ?? actorHeight(id);
       const sprite=new THREE.Mesh(keep(new THREE.PlaneGeometry(height*actor.cellAspect,height)),mat);
-      sprite.position.y=height/2; object.add(sprite);
+      // a flier hovers above the floor (see ActorType.elevation)
+      const lift=entry.actorDraft?.elevation ?? actor.elevation ?? 0;
+      sprite.position.y=lift+height/2; object.add(sprite);
       animate=time=>{
         const yaw=Math.atan2(camera.position.x,camera.position.z);
         sprite.rotation.y=yaw-object.rotation.y;
@@ -963,7 +965,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         const [dx, dy] = fix?.offsets[row * actor.cols + col] ?? [0, 0];
         const px = fix ? height / fix.cell[1] : 0;
         const shift = (mirror ? -dx : dx) * px;
-        sprite.position.set(Math.cos(sprite.rotation.y) * shift, height / 2 - dy * px, -Math.sin(sprite.rotation.y) * shift);
+        sprite.position.set(Math.cos(sprite.rotation.y) * shift, lift + height / 2 - dy * px, -Math.sin(sprite.rotation.y) * shift);
         for(const t of [mat.map,mat.normalMap,mat.emissiveMap]) {
           if(!t)continue;
           t.repeat.set((mirror?-1:1)/actor.cols,1/actor.rows);
@@ -1234,7 +1236,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       roomReflection.dispose();
       resources.forEach(r=>r.dispose());
     };
-  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion,entry?.actorDraft?.worldHeight]);
+  },[open,sample,id,groups,view,hidden,edits,layout,joinEdges,orientation,background,showCeiling,world,rgb,pose,placement,tune?.relief,tune?.reliefZero,tune?.reliefSeamWidth,tune?.reliefSeamDepth,partner,partnerMaps,partnerTuning,reliefMode,reliefDepth,wallDetail,previewUrl,selectedDecalDraft?.surface,preview2D,pickup?.height,pickup?.glow,propRenderKey,primary,npcEditor,actorVersion,entry?.actorDraft?.worldHeight,entry?.actorDraft?.elevation,selectedActor?.elevation,selectedActor?.height]);
   const newInfo: { disabled: boolean; title: string; run?: () => Promise<void> } =
     sample === "material" ? { disabled: false, title: t("assetManager.newTexture"), run: createTexture }
       : sample === "still" ? { disabled: false, title: t("assetManager.newStill"), run: createStill }
