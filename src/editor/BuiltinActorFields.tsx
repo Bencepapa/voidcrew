@@ -15,7 +15,7 @@ import { importActorSheet } from "./sharedActors";
 import { errorText } from "./TexturePanel";
 
 const field = "rounded border border-neutral-700 bg-neutral-900 px-2 py-1";
-const singleRoles = ["idle", "attack", "hit", "wreck"] as const;
+const singleRoles = ["idle", "attack", "hit", "wreck", "hang"] as const;
 const multiRoles = ["walk", "attack", "die"] as const;
 
 export function BuiltinActorFields({ id }: { id: string }) {
@@ -114,6 +114,10 @@ export function BuiltinActorFields({ id }: { id: string }) {
         <label title={t("assetManager.npcSheet.wideHint")}>
           <input type="checkbox" checked={appearance.wide ?? !!builtinActorRepo(id).wide}
             onChange={event => change({ wide: event.target.checked })}/>{" "}{t("assetManager.npcSheet.wide")}
+        </label>
+        <label title={t("assetManager.npcSheet.ambientHint")}>
+          <input type="checkbox" checked={appearance.ambient ?? !!builtinActorRepo(id).ambient}
+            onChange={event => change({ ambient: event.target.checked })}/>{" "}{t("assetManager.npcSheet.ambient")}
         </label>
         {(["cols", "rows"] as const).map(key => <label key={key}>
           {t(key === "cols" ? "assetManager.npcSheet.columns" : "assetManager.npcSheet.rows")}{" "}

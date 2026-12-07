@@ -10,6 +10,7 @@ import { actorSize, sizedBody } from "./actorSize";
 import { flightLift, flyingPassage } from "./flight";
 import { neutralCalm } from "./neutralActors";
 import { canOccupy } from "./cellSlots";
+import { restGoal, restHolds, type CreatureRest } from "./perchedCreatures";
 import type { ActorSpec, Direction, GameMap, Vec2, ActorWake } from "./types";
 
 // Moving actors (robots, NPCs, enemies): each stands in a cell, walks cell
@@ -122,6 +123,9 @@ export interface ActorType extends ActorSheetLayout {
   neutral?: { calmMs: number };
   // wide (an ogre): it fills its cell alone, where two others stand side by side (see cellSlots.ts)
   wide?: boolean;
+  // a decor creature (a butterfly, see perchedCreatures.ts): nobody aims at it, it blocks nobody and never fights
+  // (it behaves as a harmless one: set with passive)
+  ambient?: boolean;
 }
 
 // A type's size as it's now, with the Asset Manager's size factor on it (see
@@ -1206,6 +1210,9 @@ export interface ActorState {
   provokedAt?: number;
   // a dormant (ActorSpec.dormant) one shown in the map editor: drawn faded
   ghost?: boolean;
+  // a creature of the map's spawn table (MapFile.creatures): at rest on a perch, startled off it or flying about
+  // till it settles again (see perchedCreatures.ts)
+  rest?: CreatureRest;
 }
 
 // whether a placed actor is friendly: its own say, else its type's
@@ -1321,6 +1328,8 @@ export function actorAt(actors: readonly ActorState[], cell: Vec2, now: number, 
       !ACTOR_TYPES[a.type]?.crawler &&
       !a.playingDead &&
       !a.inVentUntil &&
+      !restHolds(a) &&
+      !ACTOR_TYPES[a.type]?.ambient &&
       ((a.cell.x === cell.x && a.cell.y === cell.y && level(a.y)) ||
         (actorMoving(a, now) && a.from.x === cell.x && a.from.y === cell.y && level(a.fromY))),
   );
@@ -1434,7 +1443,7 @@ export function stepActors(
 
   const next = actors.map((actor) => {
     const type = ACTOR_TYPES[actor.type];
-    if (actor.diedAt !== null || actorMoving(actor, now) || now < actor.waitUntil || now < actor.stunnedUntil) {
+    if (actor.diedAt !== null || actorMoving(actor, now) || now < actor.waitUntil || now < actor.stunnedUntil || restHolds(actor)) {
       return actor;
     }
     let a = actor;
@@ -1586,6 +1595,22 @@ export function stepActors(
       // (a neutral one calmed down: it forgets the crew)
       if (calm && (a.hostile || a.lastSeenCell)) {
         update({ hostile: false, lastSeenCell: null, retreatSteps: 0, advanced: false, volleyLeft: 0, markedUntil: undefined });
+      }
+      // a creature off its perch (see perchedCreatures.ts): startled, it gets away from what startled it; settling,
+      // it makes for its perch (once next to it, tickRest lands it)
+      const goal = restGoal(a.rest);
+      if (goal && "flee" in goal) {
+        const threat = goal.flee;
+        let best: { to: Vec2; dir: Direction; score: number } | null = null;
+        for (const { to, dir } of neighbours()) {
+          const score = Math.hypot(threat.x - to.x, threat.y - to.y) * 2 + Math.random() * 0.5;
+          if (!best || score > best.score) best = { to, dir, score };
+        }
+        if (best) return stepTo(best.to, best.dir, undefined, 1.4);
+      } else if (goal) {
+        if (Math.abs(goal.seek.x - a.cell.x) + Math.abs(goal.seek.y - a.cell.y) > 1) return walkToward(goal.seek);
+        update({ waitUntil: now + 300 });
+        return a;
       }
       if (type.passive && now - a.hitAt < type.passive.fleeMs) {
         let best: { to: Vec2; dir: Direction; score: number } | null = null;

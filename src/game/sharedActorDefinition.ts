@@ -30,6 +30,8 @@ export interface ActorDefinition {
   neutral?: boolean;
   // wide: it fills its cell alone (missing = two share a cell - see cellSlots.ts)
   wide?: boolean;
+  // a decor creature (a butterfly): not targetable, blocks nobody, never fights (missing = not)
+  ambient?: boolean;
 }
 
 export const diffuseFileOf = (d: Pick<ActorDefinition, "diffuseFile">): DiffuseFile => d.diffuseFile ?? "diffuse.png";
@@ -49,7 +51,7 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       !Array.isArray(d.roles) || !actorGridValid(d.width, d.height, d.cols, d.roles.length) ||
       !d.roles.every(role => ACTOR_ROW_ROLES.includes(role)) ||
       d.roles.filter(role => role === "idle").length !== 1 ||
-      d.roles.filter(role => role === "hit").length > 1 || d.roles.filter(role => role === "wreck").length > 1 ||
+      d.roles.filter(role => role === "hit").length > 1 || d.roles.filter(role => role === "hang").length > 1 || d.roles.filter(role => role === "wreck").length > 1 ||
       !Array.isArray(d.directions) || d.directions.length !== 8 ||
       !d.directions.every(view => view && Number.isInteger(view.col) && view.col >= 0 && view.col < d.cols &&
         typeof view.mirror === "boolean") ||
@@ -60,18 +62,20 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       (d.diffuseFile !== undefined && d.diffuseFile !== "diffuse.png" && d.diffuseFile !== "diffuse.webp") ||
       (d.elevation !== undefined && !actorElevationValid(d.elevation)) ||
       (d.neutral !== undefined && typeof d.neutral !== "boolean") ||
-      (d.wide !== undefined && typeof d.wide !== "boolean")) return;
+      (d.wide !== undefined && typeof d.wide !== "boolean") ||
+      (d.ambient !== undefined && typeof d.ambient !== "boolean")) return;
   return d;
 }
 
 // what publishing writes for a draft (the colour map's file name is added once it is encoded)
 export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "diffuseFile"> & { normal: unknown }): ActorDefinition {
-  const { name, width, height, cols, roles, directions, worldHeight, elevation, neutral, wide } = draft;
+  const { name, width, height, cols, roles, directions, worldHeight, elevation, neutral, wide, ambient } = draft;
   const offsets = Array.from({ length: cols * roles.length }, (_, index): [number, number] => draft.offsets[index] ?? [0, 0]);
   // (the defaults are left out: a walking, harmless NPC is written as before)
   return {
     name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, hasNormal: !!draft.normal,
     ...(elevation ? { elevation } : {}), ...(neutral ? { neutral } : {}), ...(wide ? { wide } : {}),
+    ...(ambient ? { ambient } : {}),
   };
 }
 

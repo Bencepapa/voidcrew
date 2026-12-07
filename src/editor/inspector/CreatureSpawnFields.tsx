@@ -6,10 +6,10 @@ import { PROP_TYPES } from "../../game/props";
 import { assetInWorld, type WorldId } from "../../game/worlds";
 import { t } from "../../i18n";
 import { TEXTURE_SETS } from "../../render/textureSets";
-import { builtinBaseline, isCodeTexture } from "../builtinTextureState";
 import { NumberField } from "../NumberField";
 import { useSharedPropVersion } from "../sharedProps";
-import { editableSharedInfo, useTextureVersion } from "../textureLibrary";
+import { useTextureVersion } from "../textureLibrary";
+import { texturePerchesOf } from "../texturePerches";
 import { BUTTON, CommitContext, idle } from "./parts";
 
 const button = `${BUTTON} ${idle}`;
@@ -24,8 +24,7 @@ function tagSuggestions(world: WorldId): string[] {
   }
   for (const id of Object.keys(TEXTURE_SETS)) {
     if (!assetInWorld(id, world)) continue;
-    const perches = isCodeTexture(id) ? builtinBaseline(id).entry?.perches : editableSharedInfo(id)?.meta?.perches;
-    for (const perch of perches ?? []) for (const tag of perch.tags) tags.add(tag);
+    for (const perch of texturePerchesOf(id) ?? []) for (const tag of perch.tags) tags.add(tag);
   }
   return [...tags].sort((a, b) => a.localeCompare(b));
 }

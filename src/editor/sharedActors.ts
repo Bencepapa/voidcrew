@@ -121,7 +121,7 @@ export async function reviseActor(id: string, world: WorldId) {
 let sizing: Promise<unknown> = Promise.resolve();
 // The size, flight height or stance set from the Asset Manager's side panel: kept in the NPC's draft (made from the
 // published one if there is none).
-export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide">>): Promise<void> {
+export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient">>): Promise<void> {
   const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), ...patch }));
   sizing = next;
   return next;
@@ -166,8 +166,8 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
 }
 
 // what of an uploaded NPC's type its definition (or draft) sets besides the sheet: how high it flies, how it behaves
-const sharedActorTraits = (d: Pick<ActorDefinition, "elevation" | "neutral" | "wide">): Partial<ActorType> =>
-  ({ elevation: d.elevation || undefined, wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral) });
+const sharedActorTraits = (d: Pick<ActorDefinition, "elevation" | "neutral" | "wide" | "ambient">): Partial<ActorType> =>
+  ({ elevation: d.elevation || undefined, wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral, d.ambient) });
 
 // A draft's size, flight height, stance and width show at once on this machine (in the editor's maps and a test run), like
 // the other Asset Manager changes; without a draft, the published ones. Other players get them once published.
@@ -176,7 +176,7 @@ function applyDraftSize(id: string) {
   const source = drafts.find(row => row.id === id) ?? catalog.get(id)?.definition;
   if (!type || !source) return;
   if (type.height === source.worldHeight && (type.elevation ?? 0) === (source.elevation ?? 0) && !!type.neutral === !!source.neutral &&
-    !!type.wide === !!source.wide) return;
+    !!type.wide === !!source.wide && !!type.ambient === !!source.ambient) return;
   ACTOR_TYPES[id] = { ...type, ...sharedActorSize(source, type.body), ...sharedActorTraits(source) };
   notifyActorsChanged(new Set([id]), new Set([id]));
 }

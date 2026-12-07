@@ -1,5 +1,5 @@
 export const ACTOR_VIEW_SECTORS = ["front", "frontLeft", "left", "backLeft", "back", "backRight", "right", "frontRight"] as const;
-export const ACTOR_ROW_ROLES = ["unused", "idle", "walk", "attack", "hit", "die", "wreck"] as const;
+export const ACTOR_ROW_ROLES = ["unused", "idle", "walk", "attack", "hit", "die", "wreck", "hang"] as const;
 export type ActorRowRole = typeof ACTOR_ROW_ROLES[number];
 
 export interface ActorView {
@@ -17,6 +17,8 @@ export interface ActorSheetLayout {
   hitRow?: number;
   dieRows?: number[];
   wreckRow?: number;
+  // hanging upside down at rest (a bat on a beam): it may take "hang" perches (see perchedCreatures.ts)
+  hangRow?: number;
   directions?: ActorView[];
 }
 
@@ -44,6 +46,7 @@ export function sheetLayout(cols: number, roles: ActorRowRole[], directions?: Ac
     cols, rows: roles.length, idleRow, walkRows: walkRows.length ? walkRows : [idleRow], directions,
     shootRow: shootRows[0], shootRows: shootRows.length ? shootRows : undefined,
     hitRow: rowsFor("hit")[0], dieRows: dieRows.length ? dieRows : undefined, wreckRow: rowsFor("wreck")[0],
+    hangRow: rowsFor("hang")[0],
   };
 }
 

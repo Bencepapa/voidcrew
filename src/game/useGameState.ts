@@ -56,6 +56,10 @@ import { useOperables } from "./useOperables";
 import { emittersOn } from "./emitterStore";
 import { useLocks } from "./useLocks";
 import { useAttachments } from "./useAttachments";
+import { CREATURE_ID, createCreatureWatch, spawnCreatures, tickCreatures } from "./creatureRuntime";
+import { NOISE_RADIUS } from "./perchedCreatures";
+import type { ResolvedPerch } from "./perchPositions";
+import { texturePerchesOf } from "../editor/texturePerches";
 
 // no cell burns (the fire is not armed, see trapsActive)
 const NO_FIRE: ReadonlySet<string> = new Set();
@@ -636,7 +640,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
   // (the deck's actors as the map has them: when they change, they're made
   // again - not when only its lights do)
-  const actorsKey = useMemo(() => JSON.stringify(map.actors ?? []), [map.actors]);
+  const actorsKey = useMemo(() => JSON.stringify([map.actors ?? [], map.creatures ?? []]), [map.actors, map.creatures]);
 
   // the deck's actors, reset with each deck; they walk on while the deck
   // is shown
@@ -672,13 +676,28 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   );
   const updateActorsRef = useRef(updateActors);
   updateActorsRef.current = updateActors;
+  // the level's resting creatures (see creatureRuntime.ts): rolled with the actors at level load, onto these perches
+  const creaturePerchesRef = useRef<readonly ResolvedPerch[]>([]);
+  const creatureWatch = useRef(createCreatureWatch()).current;
+  const levelCreatures = useCallback((current: GameMap, now: number) => {
+    const spawned = spawnCreatures(current, {
+      scope: levelScope(seedRef.current, current.id), seed: seedRef.current, now, texturePerches: texturePerchesOf,
+      flags: new Set([...flagsRef.current, ...getMeta().story]),
+    });
+    creaturePerchesRef.current = spawned.perches;
+    creatureWatch.reset();
+    return spawned.actors;
+  }, [creatureWatch]);
   const defaultActors = useCallback((current: GameMap) => {
     const now = gameClock.now();
     const variation = variationRef.current;
-    return createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots).map(a =>
+    return [
+      ...createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots),
+      ...levelCreatures(current, now),
+    ].map(a =>
       killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : applyFixtureModeRef.current(a),
     );
-  }, [actorKey]);
+  }, [actorKey, levelCreatures]);
   const showAllActors = variation === null;
   const restartActorLayout = useRef(false);
   const previousActorLayout = useRef<{ map: GameMap; fullMap: GameMap; seed: number; all: boolean } | null>(null);
@@ -701,16 +720,19 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   }, [map.id, actorsKey, seed, showAllActors, defaultActors, updateActors]);
   useEffect(() => onSharedActorsChanged(ids => {
     const current = mapRef.current;
-    if (!current.actors?.some(spec => ids.has(spec.actor))) return;
-    const retained = actorsRef.current.filter(a => ACTOR_TYPES[a.type]);
+    const creatures = current.creatures?.some(row => ids.has(row.actor));
+    if (!current.actors?.some(spec => ids.has(spec.actor)) && !creatures) return;
+    // (creatures of an NPC that has just come in: the level's creatures rolled again - the same ones, as at its load)
+    const retained = actorsRef.current.filter(a => ACTOR_TYPES[a.type] && !(creatures && a.id >= CREATURE_ID));
     const occupied = new Set(retained.map(a => a.id));
     const now = gameClock.now();
     const added = createActors(current, now, alertLevelRef.current, variationRef.current === null,
       stanceRef.current ?? variationRef.current?.mood.robots)
       .filter(a => ids.has(a.type) && !occupied.has(a.id))
+      .concat(creatures ? levelCreatures(current, now) : [])
       .map(a => killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : a);
     if (added.length || retained.length !== actorsRef.current.length) updateActors([...retained, ...added]);
-  }), [actorKey, updateActors]);
+  }), [actorKey, levelCreatures, updateActors]);
   // (defined further down)
   const applyFixtureModeRef = useRef((a: ActorState) => a);
   // reinforcements: when each "arrive" actor comes next (by its index)
@@ -761,9 +783,18 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (variationRef.current && wipedRef.current === null) alertTick(m);
       // (a downed crew is nowhere to them: they lose it and go back)
       const spotted = spottedRef.current && gameClock.now() < spottedRef.current.until ? spottedRef.current : null;
+      // the resting creatures first: startled off their perches, or settling on one (see perchedCreatures.ts)
+      const dropScopeNow = levelScope(seedRef.current, fullMapRef.current.id);
+      const rested = tickCreatures(actorsRef.current, {
+        now: gameClock.now(),
+        party: wipedRef.current !== null ? null : posRef.current,
+        noises: creatureWatch.take(openDoorsRef.current, dropsRef.current.filter((d) => d.scope === dropScopeNow)),
+        perches: creaturePerchesRef.current,
+        props: m.props,
+      });
       const stepResult = stepActors(
         m,
-        actorsRef.current,
+        rested as ActorState[],
         gameClock.now(),
         wipedRef.current !== null ? { x: -1000, y: -1000 } : posRef.current,
         (cell) => openDoorsRef.current.has(doorCellKey(cell)),
@@ -784,6 +815,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           })
         : stepResult.allyShots;
       const seenBy = inactive ? null : stepResult.spotted;
+      // (a fight is heard: it startles the resting creatures round it)
+      for (const hit of [...attacks, ...allyShots]) {
+        const at = stepped.find((a) => a.id === hit.actor)?.cell;
+        if (at) creatureWatch.noise(at, NOISE_RADIUS.combat);
+      }
       // a camera sees the crew: every robot on guard knows where, a while
       if (seenBy) {
         if (!spotted) pushLog("A camera marks your position - the robots are coming.", "danger");
@@ -1034,6 +1070,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         pushLog(`${mate.name} misses${result.hit === "nothing" ? "." : ` and hits the ${result.hit}.`}`);
       }
       aimFiredRef.current = true;
+      creatureWatch.noise(posRef.current, NOISE_RADIUS.shot);
       raiseAlert(ALERT_NOISE.shot + (result.kind === "actor" && actorsRef.current.find((a) => a.id === result.actor)?.diedAt != null ? ALERT_NOISE.kill : 0));
       if (!last) return;
       setReadyAt((prev) => withCooldown(prev, mate.id, current.hand, now, weapon.cooldownMs));

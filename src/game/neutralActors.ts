@@ -16,10 +16,12 @@ export const neutralCalm = (type: Pick<ActorType, "neutral">, actor: Pick<ActorS
 
 // How an uploaded (shared) NPC behaves, by its definition's `neutral` box: harmless (flees when hit - the
 // default) or neutral until attacked, then fighting hand to hand (a beast's bite or claws).
-export function sharedActorBehaviour(neutral: boolean | undefined): Partial<ActorType> {
-  if (!neutral) return { passive: { fleeMs: 7000, fleeSpeed: 2.2 }, neutral: undefined, melee: undefined, damage: [0, 0] };
+// An ambient one (decor: a butterfly) behaves as a harmless one and is flagged so nobody aims at or fights it.
+export function sharedActorBehaviour(neutral: boolean | undefined, ambient?: boolean): Partial<ActorType> {
+  if (ambient) return { passive: { fleeMs: 7000, fleeSpeed: 2.2 }, neutral: undefined, melee: undefined, damage: [0, 0], ambient: true };
+  if (!neutral) return { passive: { fleeMs: 7000, fleeSpeed: 2.2 }, neutral: undefined, melee: undefined, damage: [0, 0], ambient: undefined };
   return {
-    passive: undefined, neutral: { calmMs: NEUTRAL_CALM_MS }, melee: true, damage: [2, 5], attackRange: 1,
+    passive: undefined, ambient: undefined, neutral: { calmMs: NEUTRAL_CALM_MS }, melee: true, damage: [2, 5], attackRange: 1,
     attackCooldownMs: 1300, accuracy: 0.8, falloff: 0,
     tactics: { shotPauseMs: 400, retreat: [0, 0], seeksCover: false, advance: false, closesIn: true, minRange: 1 },
   };
