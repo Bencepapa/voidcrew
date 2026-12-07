@@ -90,7 +90,8 @@ export interface FoliageContext {
   lodDistanceScale?: number;
   // the viewport's relief builders (cached by shape) and its distant versions of a panel
   panel(kit: WallKit, shape: Shape): Promise<{ geometry: THREE.BufferGeometry } | null>;
-  far(kit: WallKit, shape: Shape): Promise<FarLevel[]>;
+  // (`near`: the panel's own geometry, as ctx.panel made it)
+  far(kit: WallKit, shape: Shape, near: THREE.BufferGeometry): Promise<FarLevel[]>;
   // what the merged geometries are added to, for disposal with the scene
   geometries: THREE.BufferGeometry[];
 }
@@ -107,7 +108,7 @@ export async function buildFoliage(ctx: FoliageContext, kit: WallKit, spec: Fenc
       made = (async () => {
         const near = await ctx.panel(kit, shape);
         if (!near) return null;
-        return { near: near.geometry, far: await ctx.far(kit, shape) };
+        return { near: near.geometry, far: await ctx.far(kit, shape, near.geometry) };
       })();
       built.set(key, made);
     }

@@ -12,6 +12,8 @@ import { isTextureSetId, TEXTURE_SETS, textureFolder, type TextureSetId } from "
 import { textureTuning } from "../textureTuning";
 import { experimentMode } from "../renderExperiments";
 import { PROP_COARSE } from "./constants";
+import { BUILD_OLD_FENCE_LOD, FenceLodVariant } from "./fenceLod";
+import { FENCE_FLAT_NEAR_LOD, FENCE_MIN_JAMB_DEPTH } from "./fenceLodPolicy";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { buildFoliage } from "./foliageMesh";
 import { addDirectLightOcclusion } from "./materials";
@@ -70,6 +72,7 @@ export function createPropModels(deps: {
   hybrid: boolean;
   buildPropRelief: ReturnType<typeof createStructuralDoors>["buildPropRelief"];
   farReliefLevels: ReturnType<typeof createReliefGeometry>["farReliefLevels"];
+  fenceLevelsOf: ReturnType<typeof createReliefGeometry>["fenceLevelsOf"];
   geometries: THREE.BufferGeometry[];
   fences: Pick<ReturnType<typeof createFenceMarkers>, "buildFenceMarker">;
   lightGrid: LightGridUniforms;
@@ -83,14 +86,26 @@ export function createPropModels(deps: {
   cavity: { value: number };
   buildOperableFloor: ReturnType<typeof createOperableFloorSurface>;
 }) {
-  const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
+  const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, fenceLevelsOf, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
   const earlyGrassLod = experimentMode("earlyGrassLod") === "1";
 
   // A fence or block piece's model: its faces - upright relief cutouts, as the panels' (front and mirrored
   // back, so it looks the same from both sides; a block's outer sides only), and flat caps - laid out round
   // the middle of its cell, in its texture sets (unset or not known: the deck's walls), and the floor mark
   async function buildFence(spec: FenceModelSpec): Promise<THREE.Group | null> {
+    const fresh = new FenceLodVariant();
+    if (!(await buildFenceVersion(fresh, spec, hybrid))) return null;
     const template = new THREE.Group();
+    if (hybrid && BUILD_OLD_FENCE_LOD) {
+      const old = new FenceLodVariant(true);
+      if (await buildFenceVersion(old, spec, false)) template.add(fresh, old);
+    }
+    if (!fresh.parent) template.add(...fresh.children.slice());
+    template.add(fences.buildFenceMarker(spec));
+    return template;
+  }
+
+  async function buildFenceVersion(template: THREE.Group, spec: FenceModelSpec, lod: boolean): Promise<boolean> {
     const setOf = (id: string | undefined) => (isTextureSetId(id) ? id : primarySet);
     const sets = { main: setOf(spec.texture), top: setOf(spec.top ?? spec.texture), deco: setOf(spec.post?.texture ?? spec.texture) };
     const kitOf = (id: string) => {
@@ -101,19 +116,24 @@ export function createPropModels(deps: {
       return kit;
     };
     const relief = propReliefAmount(propReliefDepth, PROP_TYPES.fence_edge, hybrid);
+    // (the new levels' near panel: shallow jambs left out; a flat relief - no depth - coarser from the start)
+    const flat = (kit: WallKit) => relief === 0 || textureTuning(kit.id)?.relief === 0 || kit.depthUrl.endsWith("/flat/depth.png");
+    const lodShape = (kit: WallKit) =>
+      lod ? { fenceLod: true, minJambDepth: FENCE_MIN_JAMB_DEPTH, ...(flat(kit) ? { smoothLod: FENCE_FLAT_NEAR_LOD } : {}) } : {};
     // foliage (layers, an X): the planes' panels merged into one model (see render/viewport/foliageMesh.ts)
     if (isFoliageSpec(spec)) {
       const foliage = await buildFoliage(
-        { wallHeight, relief, coarse: PROP_COARSE, panel: buildPropRelief, far: farReliefLevels, geometries,
+        { wallHeight, relief, coarse: PROP_COARSE, geometries,
+          panel: (kit, shape) => buildPropRelief(kit, { ...shape, ...lodShape(kit) }),
+          far: lod ? (_kit, _shape, near) => fenceLevelsOf(near) : farReliefLevels,
           lodDistanceScale: earlyGrassLod && (sets.main === "fantasygrass_mid" || sets.main === "fantasygrass_tall") ? 0.65 : 1 },
         kitOf(sets.main),
         spec,
       );
-      if (!foliage) return null;
+      if (!foliage) return false;
       foliage.userData.foliageMesh = true;
       template.add(foliage);
-      template.add(fences.buildFenceMarker(spec));
-      return template;
+      return true;
     }
     for (const f of fenceFaces(spec)) {
       const kit = kitOf(sets[f.tex]);
@@ -134,16 +154,16 @@ export function createPropModels(deps: {
         depth: relief,
         coarse: PROP_COARSE,
         ...(whole ? {} : { cols: [f.u0, f.u1] as [number, number] }),
+        ...lodShape(kit),
       });
-      if (!panel) return null;
+      if (!panel) return false;
       const mesh = new THREE.Mesh(panel.geometry, [kit.wallMat, kit.sideMat]);
       mesh.position.set(f.x, ((f.y0 + f.y1) / 2) * wallHeight, f.z);
       mesh.rotation.y = f.yaw;
       if (f.mirror) mesh.scale.x = -1;
       template.add(mesh);
     }
-    template.add(fences.buildFenceMarker(spec));
-    return template;
+    return true;
   }
 
   const billboardMaterials: THREE.MeshStandardMaterial[] = [];

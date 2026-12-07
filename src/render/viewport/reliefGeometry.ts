@@ -9,6 +9,7 @@ import type { ViewportSettings } from "./settings";
 import { type WallKit, kitMaterials, LOD_DISTANCE, LOD_FACTOR, SMOOTH_LODS, SMOOTH_LOD_MIN_CELLS, type FarLevel } from "./walls";
 import type { SceneCache } from "./sceneCache";
 import type { WallSeam } from "../reliefSeams";
+import { fenceFarLevelSpecs } from "./fenceLodPolicy";
 
 interface ReliefGeometryContext {
   settings: ViewportSettings;
@@ -80,6 +81,11 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
       flushRows?: boolean;
       edgeModes?: [number, number];
       seam?: WallSeam;
+      // a fence piece's levels of detail (see fenceLod.ts): its jambs' least depth, and its far versions by
+      // fenceFarLevels
+      minJambDepth?: number;
+      skipJambs?: boolean;
+      fenceLod?: boolean;
     },
   ) {
     type Shape = typeof shape;
@@ -169,6 +175,8 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
           edgeModes: shape.edgeModes,
           edgeProfile,
           seam: shape.seam,
+          minJambDepth: shape.minJambDepth,
+          skipJambs: shape.skipJambs,
         });
         tick(shape.lodOnly ? "relief geometry (far versions)" : "relief geometry", reliefFrom);
         // a partial panel or a far version uses its full panel's AO map (a part cut by columns too: its
@@ -234,6 +242,29 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
     return out;
   }
 
+  async function fenceFarLevels(kit: WallKit, shape: Parameters<typeof buildRelief>[1], near: THREE.BufferGeometry): Promise<FarLevel[]> {
+    const out: FarLevel[] = [];
+    let previous = (near.index?.count ?? 0) / 3;
+    if (!previous) return out;
+    for (const level of fenceFarLevelSpecs(settings.wallDetail, lodScale, shape.smoothLod)) {
+      const relief = await buildRelief(kit, {
+        ...shape, lodOnly: true, smoothLod: level.divisor, skipJambs: true,
+        ...(level.planar ? { depth: 0 } : {}),
+      });
+      if (!relief) return [];
+      if (relief.triangles >= previous) continue;
+      out.push({ geometry: relief.geometry, distance: level.distance });
+      previous = relief.triangles;
+    }
+    return out;
+  }
+
+  // (the distant versions of a panel buildRelief made: by the shape it was made from)
+  async function fenceLevelsOf(geometry: THREE.BufferGeometry): Promise<FarLevel[]> {
+    const source = reliefSources.get(geometry);
+    return source ? fenceFarLevels(source.kit, source.shape, geometry) : [];
+  }
+
   // A prop's relief faces get distant versions like the walls (a pillar or
   // a crate is as finely built as a wall, several faces of it): each face
   // becomes a level-of-detail set in the face's place, the same transform,
@@ -246,7 +277,9 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
     });
     for (const mesh of faces) {
       const source = reliefSources.get(mesh.geometry)!;
-      const far = await farReliefLevels(source.kit, source.shape);
+      const far = await (source.shape.fenceLod
+        ? fenceFarLevels(source.kit, source.shape, mesh.geometry)
+        : farReliefLevels(source.kit, source.shape));
       const parent = mesh.parent;
       if (!far.length || !parent) continue;
       const lod = new THREE.LOD();
@@ -270,5 +303,5 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
     }
   }
 
-  return { buildRelief, lodScale, farReliefLevels, addPropLods, loadWithRetry };
+  return { buildRelief, lodScale, farReliefLevels, fenceLevelsOf, addPropLods, loadWithRetry };
 }

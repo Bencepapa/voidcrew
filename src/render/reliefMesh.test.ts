@@ -27,3 +27,34 @@ for (const smooth of [false, true]) {
   geometry.dispose();
   aoMap.dispose();
 }
+
+// a hybrid cutout's jambs: left out where shallower than minJambDepth (a fence's - see viewport/fenceLod.ts)
+{
+  const size = 16;
+  const bars = {
+    width: size,
+    height: size,
+    data: Float32Array.from({ length: size * size }, (_, i) => ((i % size) % 4 === 0 ? 1 : 0.5)),
+    solid: Uint8Array.from({ length: size * size }, (_, i) => ((i % size) % 4 < 2 ? 1 : 0)),
+  };
+  const build = (depth: number, minJambDepth?: number, skipJambs?: boolean, smoothLod?: number) => {
+    const { geometry, aoMap } = createReliefWallGeometry(bars, {
+      wallWidth: 1, wallHeight: 1, depth, levels: 4, minIsland: 1, aoRadius: 1, flushEdges: false,
+      smooth: true, smoothHoles: true, smoothCells: 16, minJambDepth, skipJambs, smoothLod,
+    });
+    const front = geometry.groups[0].count / 3;
+    const positions = geometry.getAttribute("position");
+    const planar = Array.from({ length: positions.count }, (_, i) => positions.getZ(i)).every((z) => z === 0);
+    const all = geometry.index!.count / 3;
+    geometry.dispose();
+    aoMap.dispose();
+    return { front, jambs: all - front, planar };
+  };
+  const shallow = build(0.002);
+  assert.ok(shallow.jambs > 0);
+  assert.deepEqual(build(0.002, 0.003), { ...shallow, jambs: 0 });
+  // (deep ones stay, unless the least depth is past any relief)
+  assert.ok(build(0.2).jambs > 0 && build(0.2, 0.003).jambs > 0);
+  assert.equal(build(0.2, undefined, true).jambs, 0);
+  assert.deepEqual(build(0, undefined, true, 1024), { front: 2, jambs: 0, planar: true });
+}

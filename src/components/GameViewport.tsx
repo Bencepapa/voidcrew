@@ -24,7 +24,7 @@ import { createPointerInput } from "../render/viewport/pointerInput";
 import { createSelectionBox } from "../render/viewport/selectionBox";
 import { createTopdownControls } from "../render/viewport/topdownControls";
 import { observeViewportSize } from "../render/viewport/viewportResize";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { experimentMode, renderExperimentVersion, subscribeRenderExperiments } from "../render/renderExperiments";
 import * as THREE from "three";
 import { prepareRaycastsGradually } from "../render/bvh";
@@ -150,7 +150,7 @@ export type {
 
 export function GameViewport({
   doorPreview,
-  map,
+  map: mapIn,
   pos,
   dir,
   elevation,
@@ -202,6 +202,8 @@ export function GameViewport({
   takenItems,
   spills,
 }: GameViewportProps) {
+  // EXPERIMENT (exp/prop-thinning): ?propThin=half|halfFence|fences|billboards|all drops props for render perf measurement
+  const map = useMemo(() => thinProps(mapIn), [mapIn]);
   const experiments = useSyncExternalStore(subscribeRenderExperiments, renderExperimentVersion);
   const lootRef = useRef({ lootedProps, takenItems, spills });
   lootRef.current = { lootedProps, takenItems, spills };
@@ -1202,7 +1204,7 @@ export function GameViewport({
     // floor glow fixtures, lifted above the floor relief once it's built
     const floorStrips: THREE.Mesh[] = [];
 
-    const { buildRelief, lodScale, farReliefLevels, addPropLods, loadWithRetry } = createReliefGeometry({
+    const { buildRelief, lodScale, farReliefLevels, fenceLevelsOf, addPropLods, loadWithRetry } = createReliefGeometry({
       settings,
       settingsRef, get disposed() { return disposed; }, tick, cache, reliefDepth, decals,
     });
@@ -1269,7 +1271,7 @@ export function GameViewport({
     const doorGroups = new Map<string, THREE.Object3D>();
     const propModels = createPropModels({
       primarySet, sharedPropKitFor: (id, normal) => sharedPropKitFor(id, undefined, normal), roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPuddle: puddles.build,
-      buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture,
+      buildPropRelief, farReliefLevels, fenceLevelsOf, geometries, fences, lightGrid, ownMaterials, kitTexture,
       busted, markSprite, propKits, createWallKit, cabinGlass, cavity,
       buildOperableFloor: createOperableFloorSurface({ floorGeo, floorMat, floorDepth, isRelief, floorKitFor, buildRelief, kitTexture, geometries, ownMaterials }),
     });
@@ -1653,4 +1655,24 @@ export function GameViewport({
       <LoadingScreen loading={loading} image={transit?.image ?? map.loadingImage} inLift={!!ride} title={WORLDS[map.world].loop === "ship" ? "USV HORIZON" : WORLDS[map.world].name.toUpperCase()} />
     </div>
   );
+}
+
+const PROP_THIN = new URLSearchParams(location.search).get("propThin");
+function thinProps(m: GameMap): GameMap {
+  if (!PROP_THIN || !m.props) return m;
+  let i = 0;
+  const props = m.props.filter(spec => {
+    const kind = PROP_TYPES[spec.prop]?.kind;
+    if (kind === "operable") return true;
+    switch (PROP_THIN) {
+      case "half": return i++ % 2 === 0;
+      case "halfFence": return kind !== "fence" || i++ % 2 === 0;
+      case "fences": return kind !== "fence";
+      case "billboards": return kind !== "billboard" && kind !== "cross";
+      case "all": return false;
+      default: return true;
+    }
+  });
+  (window as unknown as { __propThin?: unknown }).__propThin = { mode: PROP_THIN, before: m.props.length, after: props.length };
+  return { ...m, props };
 }

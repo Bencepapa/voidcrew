@@ -412,7 +412,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
-  const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : settings;
+  // EXPERIMENT: ?noclip=1 forces noclip so measurement routes never get stuck
+  const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...settings, noclip: true } : settings;
   const [stats, setStats] = useState<ViewportStats | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const releaseNotes = useReleaseNotes(editMode);

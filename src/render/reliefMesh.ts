@@ -76,6 +76,9 @@ export interface ReliefOptions {
   // so the two agree on the base level, the eased edges and the panel's
   // outline, and a far panel meets a near neighbor without a step.
   smoothLod?: number;
+  // Smooth cutout edges shallower than this depth in world units are omitted.
+  minJambDepth?: number;
+  skipJambs?: boolean;
   // Leave the left/right edges free for a corner join (see cornerJoins.ts)
   // instead of forcing them to the base (flushEdges): the relief runs right
   // up to both edges, and the edges themselves follow one profile shared by
@@ -978,7 +981,7 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
   const frontIndexCount = indices.length;
   const jambPos: number[] = [];
   const jambUv: number[] = [];
-  if (quadHole || doorColumns) {
+  if (!opts.skipJambs && (quadHole || doorColumns)) {
     const W = grid.width;
     const H = grid.height;
     const cropped = !!opts.rows || !!opts.cols || !!doorColumns;
@@ -1011,6 +1014,9 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
       }
       indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     };
+    const minJamb = opts.minJambDepth ?? 0;
+    const shallow = (z0: number, z1: number, back: number) =>
+      minJamb > 0 && Math.max(Math.abs(z0 - back), Math.abs(z1 - back)) < minJamb;
     const quadOf = (fx: number, fy: number) => [
       Math.min(mw - 1, Math.max(0, Math.floor(fx / stepX))),
       Math.min(mh - 1, Math.max(0, Math.floor(fy / stepY))),
@@ -1038,10 +1044,14 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
                 ? quadOf((sIdx + 0.5) * sx, (start + 0.5) * sy)
                 : quadOf((start + 0.5) * sx, (sIdx + 0.5) * sy);
               const zb = perimeter ? 0 : holeBackZ;
+              const z0 = (vertical ? zq(qi, qj, e * sx, start * sy) : zq(qi, qj, start * sx, e * sy)) + EPS;
+              const z1 = (vertical ? zq(qi, qj, e * sx, end * sy) : zq(qi, qj, end * sx, e * sy)) + EPS;
+              if (shallow(z0 - EPS, z1 - EPS, zb)) {
+                start = -1;
+                return;
+              }
               if (vertical) {
                 const fx = e * sx;
-                const z0 = zq(qi, qj, fx, start * sy) + EPS;
-                const z1 = zq(qi, qj, fx, end * sy) + EPS;
                 if (perimeter && Math.abs(z0 - EPS) < 1e-4 && Math.abs(z1 - EPS) < 1e-4) {
                   start = -1;
                   return;
@@ -1055,8 +1065,6 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
                 );
               } else {
                 const fy = e * sy;
-                const z0 = zq(qi, qj, start * sx, fy) + EPS;
-                const z1 = zq(qi, qj, end * sx, fy) + EPS;
                 if (perimeter && Math.abs(z0 - EPS) < 1e-4 && Math.abs(z1 - EPS) < 1e-4) {
                   start = -1;
                   return;
@@ -1093,6 +1101,7 @@ function createSmoothReliefGeometry(grid: HeightGrid, opts: ReliefOptions): Reli
       const back = doorColumns ? holeBackZ : 0;
       const skirt = (ax: number, ay: number, za: number, bx: number, by: number, zb2: number, tu: number, tv: number[], outward: number[]) => {
         if (Math.abs(za - back) < 1e-4 && Math.abs(zb2 - back) < 1e-4) return;
+        if (shallow(za, zb2, back)) return;
         // (the face looks toward the lower side, as a stepped step face does)
         const sign = za + zb2 > 2 * back ? 1 : -1;
         face(
