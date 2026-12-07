@@ -19,6 +19,7 @@ import { createPropAttachmentMeshes } from "./propAttachmentMeshes";
 import { createPropBillboardView, PropBillboard } from "./propBillboard";
 import { propSets } from "./propModelInputs";
 import { createPropShadows } from "./propShadows";
+import type { createOperableFloorSurface, FloorOperableInput } from "./operableFloorSurface";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { ViewportSettings } from "./settings";
 import type { createStructuralDoors } from "./structuralDoors";
@@ -80,6 +81,7 @@ export function createPropModels(deps: {
   createWallKit: (id: string, displace: boolean, accent: boolean) => WallKit;
   cabinGlass: THREE.Material;
   cavity: { value: number };
+  buildOperableFloor: ReturnType<typeof createOperableFloorSurface>;
 }) {
   const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
   const earlyGrassLod = experimentMode("earlyGrassLod") === "1";
@@ -149,7 +151,7 @@ export function createPropModels(deps: {
   const billboardView = createPropBillboardView();
   const shadows = createPropShadows();
   const attachments = createPropAttachmentMeshes(deps);
-  async function buildPropTemplate(type: PropType, alphaBlend = false): Promise<THREE.Group | null> {
+  async function buildPropTemplate(type: PropType, alphaBlend = false, floor?: FloorOperableInput): Promise<THREE.Group | null> {
     const [length, height, depth] = type.size;
     if (type.kind === "puddle") return deps.buildPuddle(length, depth);
     // (its texture sets take its own normal strength)
@@ -166,7 +168,7 @@ export function createPropModels(deps: {
       const built = buildOperableModel(type.model, type.size, type.elevation ?? 0, wallHeight, (mat) => {
         useLightGrid(mat, lightGrid);
         ownMaterials.push(mat);
-      });
+      }, floor ? await deps.buildOperableFloor(floor) : undefined);
       geometries.push(...built.geometries);
       return built.group;
     }

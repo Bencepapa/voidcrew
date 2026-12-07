@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { OperableModel } from "../game/props";
+import type { ResolvedFloorOperableAppearance } from "../game/floorOperableAppearance";
+import type { FloorOpening } from "./viewport/floorOperableGeometry";
 
 // The operable props' models (see game/operables.ts, props.ts kind "operable"): a lever, a button, a pressure plate, a
 // hidden trap cell and two wall traps, built from plain boxes - no artwork files. Each has a pose that follows its state
@@ -11,6 +13,13 @@ import type { OperableModel } from "../game/props";
 export interface OperableBuild {
   group: THREE.Group;
   geometries: THREE.BufferGeometry[];
+}
+
+export interface OperableFloorSurface {
+  appearance: ResolvedFloorOperableAppearance;
+  opening: FloorOpening;
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material | THREE.Material[];
 }
 
 const METAL = 0x4a4f57;
@@ -27,6 +36,7 @@ export function buildOperableModel(
   elevation: number,
   wallHeight: number,
   prep: (material: THREE.MeshStandardMaterial) => void,
+  floor?: OperableFloorSurface,
 ): OperableBuild {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
@@ -46,8 +56,28 @@ export function buildOperableModel(
     parent.add(mesh);
     return mesh;
   };
-  const metal = solid(METAL);
   const dark = solid(DARK, 0.9, 0.1);
+  if (floor && (model === "plate" || model === "trapcell")) {
+    const [width, depth] = floor.opening;
+    const tile = new THREE.Group();
+    tile.name = "floor_tile";
+    const top = new THREE.Mesh(floor.geometry, floor.material);
+    top.rotation.x = -Math.PI / 2;
+    top.name = "plate_top";
+    top.userData.baseY = 0;
+    top.userData.drop = floor.appearance.sink / 100;
+    group.userData.floorOpening = floor.opening;
+    group.userData.poseMs = floor.appearance.sinkMs;
+    floor.geometry.computeBoundingBox();
+    const bottom = (floor.geometry.boundingBox?.min.z ?? 0) - top.userData.drop - 0.01;
+    box(width, 0.01, depth, dark, 0, bottom - 0.005, 0, tile);
+    tile.add(top);
+    group.add(tile);
+    editMark(group, geometries, model === "plate" ? "plate" : "trap", width, depth, wallHeight);
+    setOperablePose(group, false, false);
+    return { group, geometries };
+  }
+  const metal = solid(METAL);
 
   if (model === "lever") {
     // a back plate on the wall, a slot, and a handle that pivots on it
@@ -153,6 +183,10 @@ const POSE_MS = 180;
 const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn: FrameRequestCallback) => setTimeout(() => fn(Date.now()), 16) as unknown as number;
 const running = new WeakMap<object, { target: number; from: number; start: number }>();
 
+export function stopOperablePose(root: THREE.Object3D) {
+  running.delete(root);
+}
+
 // the lever's handle at pose t (0 up / off .. 1 down / on), the button's cap sunk, the plate pressed
 function applyPose(root: THREE.Object3D, t: number) {
   const handle = root.getObjectByName("lever_handle");
@@ -169,9 +203,12 @@ function applyPose(root: THREE.Object3D, t: number) {
 // Puts a model's pose to its state (a lever flipped, a button down, a plate pressed): over a moment, or at once.
 export function setOperablePose(root: THREE.Object3D, on: boolean, animate: boolean) {
   const target = on ? 1 : 0;
+  const duration = (root.userData.poseMs as number | undefined) ?? POSE_MS;
+  const active = running.get(root);
+  if (animate && active?.target === target) return;
   const now = typeof performance !== "undefined" ? performance.now() : Date.now();
   const from = (root.userData.pose as number | undefined) ?? 0;
-  if (!animate || from === target) {
+  if (!animate || !duration || from === target) {
     running.delete(root);
     applyPose(root, target);
     return;
@@ -182,7 +219,7 @@ export function setOperablePose(root: THREE.Object3D, on: boolean, animate: bool
   const step = () => {
     const run = running.get(root);
     if (!run) return;
-    const k = Math.min(1, ((typeof performance !== "undefined" ? performance.now() : Date.now()) - run.start) / POSE_MS);
+    const k = Math.min(1, ((typeof performance !== "undefined" ? performance.now() : Date.now()) - run.start) / duration);
     applyPose(root, run.from + (run.target - run.from) * (k * (2 - k)));
     if (k >= 1) running.delete(root);
     else raf(step);

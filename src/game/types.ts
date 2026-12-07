@@ -18,6 +18,7 @@ import type { MapMusic } from "./mapMusic";
 import type { AcousticZone } from "./acousticZones";
 import type { PuddleRipple } from "./puddle";
 import type { SurfaceAlpha } from "./surfaceAlpha";
+import type { DoorSounds } from "./doorSounds";
 
 export type Direction = "N" | "E" | "S" | "W";
 
@@ -493,6 +494,8 @@ export interface DoorSpec extends Linked {
   // the chance (0..1) it's there in a variation (see variation.ts) - if not,
   // its cell is an open doorway; unset: always
   chance?: number;
+  // its own sounds (see doorSounds.ts): a kind left unset takes its door type's
+  sounds?: DoorSounds;
   // locked: it stays shut until its key is known or it's hacked (see story.ts)
   lock?: Lock;
 }

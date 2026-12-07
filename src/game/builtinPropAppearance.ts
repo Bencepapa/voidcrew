@@ -1,6 +1,8 @@
 import { readPropAttachments, type PropAttachment } from "./propAttachments";
 import type { PropPart, PropType, PropView } from "./props";
 import { record } from "./builtinMediaIndex";
+import { isFloorOperableModel, readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
+import { isSharedImageId } from "./mapSharedRefs";
 
 const views = ["front", "side", "top"] as const;
 const faces = ["front", "back", "right", "left", "top"] as const;
@@ -9,7 +11,7 @@ const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "ins
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
 export type PropAppearance = Partial<Pick<PropType, "name" | typeof look[number]> &
-  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[] }>;
+  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance }>;
 
 export function propAppearanceTextures(kind: PropType["kind"]): readonly TextureKey[] {
   switch (kind) {
@@ -30,11 +32,12 @@ export const propAppearanceSized = (kind: PropType["kind"]) =>
   kind === "box" || kind === "views" || kind === "cabin" || kind === "panel" ||
   kind === "billboard" || kind === "cross" || kind === "prism";
 
-const appearanceKeys = (kind: PropType["kind"]) => [
+const appearanceKeys = ({ kind, ...type }: PropType) => [
   "name" as const, ...propAppearanceTextures(kind),
   ...(propAppearanceSized(kind) ? look : []),
   ...(kind === "views" ? ["parts", "px"] as const : []),
   ...(kind === "billboard" ? ["attachments"] as const : []),
+  ...("model" in type && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
 ];
 
 const finite = (raw: unknown): raw is number => typeof raw === "number" && Number.isFinite(raw);
@@ -112,6 +115,8 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
   }
   const attachments = readPropAttachments(row.attachments);
   if (attachments !== undefined) result.attachments = attachments;
+  const floorAppearance = readFloorOperableAppearance(row.floorAppearance);
+  if (floorAppearance) result.floorAppearance = floorAppearance;
   return result;
 }
 
@@ -121,7 +126,7 @@ export function propAppearance(type: PropType): PropAppearance {
 
 function project(type: PropType, raw: object): PropAppearance {
   const source = raw as Record<string, unknown>;
-  return Object.fromEntries(appearanceKeys(type.kind).flatMap(key => source[key] === undefined ? [] : [[key, source[key]]]));
+  return Object.fromEntries(appearanceKeys(type).flatMap(key => source[key] === undefined ? [] : [[key, source[key]]]));
 }
 
 export function applyPropAppearance(type: PropType, appearance: PropAppearance): PropType | undefined {
@@ -129,7 +134,7 @@ export function applyPropAppearance(type: PropType, appearance: PropAppearance):
   if (propAppearanceSized(type.kind) && !fields.size || type.kind === "views" && !fields.parts ||
       propAppearanceTextures(type.kind).some(key => !optionalPropTexture(type.kind, key) && !fields[key])) return;
   const result = { ...type } as Record<string, unknown>;
-  for (const key of appearanceKeys(type.kind)) delete result[key];
+  for (const key of appearanceKeys(type)) delete result[key];
   return { ...result, ...fields } as PropType;
 }
 
@@ -145,6 +150,10 @@ export function propAttachmentAssetRefs(attachments: readonly PropAttachment[] |
 
 export function propAppearanceTextureIds(type: PropType): string[] {
   switch (type.kind) {
+    case "operable": {
+      const id = type.floorAppearance?.texture;
+      return id && !isSharedImageId(id) ? [id] : [];
+    }
     case "box": return [type.side, type.top];
     case "views": return views.map(view => type.views + "_" + view);
     case "cabin": return [type.door, type.inside, type.views + "_side", type.views + "_top"];

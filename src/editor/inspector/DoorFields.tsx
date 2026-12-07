@@ -6,6 +6,7 @@ import { DOOR_EDGE_OFFSET } from "../../game/map";
 import { doorTextureOptions, useDoorCatalog } from "../sharedDoorTypes";
 import { useTextureVersion } from "../textureLibrary";
 import { TexturePicker, textureOptions } from "../TexturePicker";
+import { DoorSoundFields } from "../DoorSoundFields";
 
 // a door's own leaf or frame texture: unset (the door type's) or one of the door / wall textures
 function DoorTexture({ field, value, textures, onChange }: {
@@ -49,6 +50,8 @@ return <>
 {linkFields(p.door.links, p.linkIds, p.onDoorChange)}
 </Section>
 <Section kind="door" section="advanced">
+<DoorSoundFields sounds={p.door.sounds} defaults={types.find(type => type.id === p.door?.type)?.definition.sounds}
+  world={p.doorWorld} onChange={sounds => p.onDoorChange({ sounds })}/>
 <label className="flex items-center gap-1">
               {t("editorBar.label")}<input
                 type="text"

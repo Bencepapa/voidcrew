@@ -6,8 +6,9 @@
 // sample). A prop's or a door type's own textures are known only once
 // its definition is loaded, so the caller asks again afterwards (the lookups below answer for what is loaded).
 
-import type { GameMap } from "./types";
+import type { GameMap, PropSpec } from "./types";
 import { isSharedSampleId } from "../audio/soundDefinition";
+import { DOOR_SOUND_KINDS } from "./doorSounds";
 
 export interface SharedRefs {
   textures: Set<string>;
@@ -21,8 +22,12 @@ export interface SharedRefs {
 export interface RefLookups {
   /** The textures a loaded prop definition wears. */
   propTextures: (propId: string, override?: string) => readonly (string | undefined)[];
+  /** The resolved texture set or image on a floor-style pressure plate or trap. */
+  floorOperableTexture?: (spec: PropSpec) => string | undefined;
   /** The leaf and frame textures of a loaded door type. */
   doorTextures: (typeId: string) => readonly (string | undefined)[];
+  /** The sample ids a loaded door type plays (its doors' sounds). */
+  doorSounds?: (typeId: string) => readonly (string | undefined)[];
   /** A texture's tuning (a floor texture's footstep override rides in it). */
   tuning?: (textureId: string) => { footstepSound?: string } | undefined;
 }
@@ -73,15 +78,22 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
     texture(spec.fence?.top);
     texture(spec.fence?.deco?.texture);
     texture(spec.texture);
+    const tile = lookups.floorOperableTexture
+      ? lookups.floorOperableTexture(spec)
+      : spec.operable?.look !== "box" ? spec.operable?.texture : undefined;
+    texture(tile);
+    image(tile);
     for (const loot of spec.loot ?? []) image(loot.item);
     interaction(spec.interaction);
   }
   for (const spec of map.doors ?? []) {
     texture(spec.leafTexture);
     texture(spec.frameTexture);
+    for (const kind of DOOR_SOUND_KINDS) sound(spec.sounds?.[kind]);
     if (spec.type && DOOR.test(spec.type)) {
       refs.doors.add(spec.type);
       for (const id of lookups.doorTextures(spec.type)) texture(id);
+      for (const id of lookups.doorSounds?.(spec.type) ?? []) sound(id);
     }
     interaction(spec.interaction);
   }

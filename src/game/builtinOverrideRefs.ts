@@ -40,6 +40,9 @@ export function overrideReferences(content: BuiltinOverrideContent): OverrideRef
   for (const { id, type } of content.props ?? []) {
     const from = `prop:${id}`;
     for (const texture of propAppearanceTextureIds(type)) add(out, "texture", texture, from);
+    if (type.kind === "operable" && type.floorAppearance?.texture && isSharedImageId(type.floorAppearance.texture)) {
+      add(out, "image", type.floorAppearance.texture, from);
+    }
     if (type.kind === "billboard") {
       for (const ref of propAttachmentAssetRefs(type.attachments)) if (ref.kind === "item") out.push({ ...ref, from });
     }

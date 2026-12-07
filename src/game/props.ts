@@ -3,6 +3,7 @@ import type { PropAttachment } from "./propAttachments";
 import { propsAtCell } from "./propCellIndex";
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
+import { floorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
 
 // 3D props standing in walkable cells (crates, beds, ...), textured like the
 // walls. They sit pushed against a side or a corner of their cell. Small
@@ -192,12 +193,18 @@ export type PropType = {
       // `elevation` (above) is how high it hangs; a plate and a trap cell lie flat on their cell's floor.
       kind: "operable";
       model: OperableModel;
+      floorAppearance?: FloorOperableAppearance;
     }
 );
 export type OperableModel = "lever" | "button" | "plate" | "trapcell" | "slit" | "glyph";
 // the models that lie on the floor, filling their cell (the party walks over them)
 export const FLOOR_OPERABLES: readonly OperableModel[] = ["plate", "trapcell"];
 export const isFloorOperable = (type: PropType | undefined) => type?.kind === "operable" && FLOOR_OPERABLES.includes(type.model);
+
+export function floorOperableTexture(spec: PropSpec) {
+  const appearance = floorOperableAppearance(PROP_TYPES[spec.prop], spec.operable);
+  return appearance?.look === "floor" ? appearance.texture : undefined;
+}
 
 // (the roof pieces' shapes live in roofPieces.ts, loadable without the build)
 export type { RoofSegment } from "./roofPieces";

@@ -3,6 +3,7 @@ import {
   optionalPropTexture, propAppearanceSized, propAppearanceTextures, type PropAppearance,
 } from "../game/builtinPropAppearance";
 import { defaultPropShadow } from "../game/propShadow";
+import { isFloorOperableModel, readFloorOperableAppearance } from "../game/floorOperableAppearance";
 import type { AttachmentContext } from "../game/mapEnvironment";
 import { PROP_TYPES } from "../game/props";
 import { assetInWorld, assetWorld } from "../game/worlds";
@@ -12,6 +13,7 @@ import { isTextureSetId, TEXTURE_SETS } from "../render/textureSets";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinPropDraft, newBuiltinPropDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
 import { PropAttachmentFields } from "./PropAttachmentFields";
+import { FloorOperableFields } from "./FloorOperableFields";
 import { propTextures } from "./sharedProps";
 import { errorText } from "./TexturePanel";
 
@@ -64,6 +66,10 @@ export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, dif
         <input {...searchAnchor("assetManager.prop.name")} className={field} maxLength={100} value={fields.name ?? ""} placeholder={label}
           onChange={event => change({ name: event.target.value || undefined })}/>
       </label>
+      {type.kind === "operable" && isFloorOperableModel(type.model) && <FloorOperableFields model={type.model}
+        value={fields.floorAppearance} onChange={patch => change({
+          floorAppearance: readFloorOperableAppearance({ ...fields.floorAppearance, ...patch }),
+        })}/>}
       {propAppearanceTextures(type.kind).map(key => {
         const ids = key === "views" ? Object.keys(TEXTURE_SETS).flatMap(id => {
           if (!id.endsWith("_side") || !assetInWorld(id, world)) return [];

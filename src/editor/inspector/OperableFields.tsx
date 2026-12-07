@@ -3,6 +3,8 @@ import { t } from "../../i18n";
 import { ITEM_TYPES } from "../../game/items";
 import { OPERABLE_DEFAULTS, facingOf, type OperableSpec, type OperableTarget } from "../../game/operables";
 import { NumberField } from "../NumberField";
+import { FloorOperableFields } from "../FloorOperableFields";
+import type { FloorOperableAppearance } from "../../game/floorOperableAppearance";
 import { areaTarget, cleanSpec, newReward, type OperableInfo, type SourceRef } from "../operableEdits";
 import { useOperableArea } from "../operableArea";
 import { operableLink, useOperableLink } from "../operableLink";
@@ -43,9 +45,10 @@ function RewardFields({ target, onChange, commit }: {
 
 const same = (a: SourceRef | null, b: SourceRef) => !!a && a.from === b.from && a.index === b.index;
 
-export function OperableFields({ info, onChange }: {
+export function OperableFields({ info, onChange, floorDefaults }: {
   info: OperableInfo;
   onChange: (spec: OperableSpec | undefined) => void;
+  floorDefaults?: FloorOperableAppearance;
 }) {
   const commit = useContext(CommitContext);
   const { kind, spec, source } = info;
@@ -78,6 +81,8 @@ export function OperableFields({ info, onChange }: {
 
   return <div className="flex min-w-0 flex-col gap-2 border border-neutral-700 p-1" data-operable={kind}>
     <strong className="text-neutral-200">{t("operable.title")}: {t(`operable.kind.${kind}`)}</strong>
+    {(kind === "plate" || kind === "trapcell") && <FloorOperableFields model={kind}
+      value={spec} defaults={floorDefaults} override onChange={patch}/>}
 
     {kind === "button" && <KindChoice label={t("operable.mode")} value={spec.mode ?? "toggle"} options={[
       { value: "toggle", label: t("operable.mode.toggle") },

@@ -2000,13 +2000,14 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       type: spec.type,
       leafTexture: spec.leafTexture,
       frameTexture: spec.frameTexture,
+      sounds: spec.sounds,
       label: spec.label ?? "",
       chance: spec.chance ?? 1,
       links: linksOf(spec),
       lock: spec.lock,
     };
   })();
-  const changeDoor = (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; facing?: Direction; label?: string; chance?: number; lock?: Lock } & Linked, merge?: string) => {
+  const changeDoor = (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; facing?: Direction; label?: string; chance?: number; lock?: Lock; sounds?: DoorInfo["sounds"] } & Linked, merge?: string) => {
     if (!selectedDoor) return;
     const cell = selectedDoor;
     const spec = doorAt(map, cell.x, cell.y);

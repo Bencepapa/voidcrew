@@ -4,7 +4,8 @@ import { ACTOR_TYPES } from "../game/actors";
 import { commonRepoBuiltin, repoDialogues } from "../game/commonRepo";
 import { buildDialogueCatalog } from "../game/dialogueCatalogCore";
 import { worldOfAssetId } from "../game/mapSharedRefs";
-import { PROP_TYPES } from "../game/props";
+import { doorSoundIds } from "../game/doorSounds";
+import { floorOperableTexture, PROP_TYPES } from "../game/props";
 import { getBundledShops, getSharedShops } from "../game/shopCatalog";
 import { bundledTextures } from "../game/sharedBuiltins";
 import type { GameMap } from "../game/types";
@@ -87,6 +88,7 @@ function inspect(map: GameMap, soundDrafts: readonly SoundDraft[]) {
   };
 
   const issues = mapAssetState(map, {
+    floorOperableTexture,
     propTextures: id => {
       const type = prop(id);
       if (!type || !("texture" in type)) return [];
@@ -96,6 +98,7 @@ function inspect(map: GameMap, soundDrafts: readonly SoundDraft[]) {
       const type = door(id);
       return type ? [type.leaf, type.frame] : [];
     },
+    doorSounds: id => doorSoundIds(door(id)?.sounds),
     tuning: id => {
       const draft = draftById(id);
       if (!draft) return textureTuning(id);

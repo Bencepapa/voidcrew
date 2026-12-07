@@ -14,6 +14,7 @@ import type { ActorWake, CellType, DecalSpec, Direction, DoorSpec, GameMap, MapL
 import { readHarm } from "./emitters";
 import { readLinkTarget } from "./mapLinks";
 import { readDoorTexture } from "./doorTextures";
+import { readDoorSounds, type DoorSounds } from "./doorSounds";
 import { readOperable, type OperableSpec } from "./operables";
 import { readPropLock, type PropLock } from "./propLocks";
 import { readSurfaceAlpha } from "./surfaceAlpha";
@@ -127,6 +128,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     // its own leaf / frame texture set ids (see DoorSpec.leafTexture)
     leafTexture?: string;
     frameTexture?: string;
+    // its own sounds (see DoorSpec.sounds)
+    sounds?: DoorSounds;
     chance?: number;
     lock?: Lock;
     id?: string;
@@ -448,6 +451,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       offset: d.offset,
       leafTexture: readDoorTexture(d.leafTexture),
       frameTexture: readDoorTexture(d.frameTexture),
+      sounds: readDoorSounds(d.sounds),
       chance: d.chance,
       lock: d.lock,
       id: d.id,
@@ -489,7 +493,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
       decals: undefined,
       props: undefined,
       wallInteractions: undefined,
-      doors: file.doors?.map(({ interaction: _interaction, ...door }) => door),
+      // (a door's sounds are heard, not built: changing them never rebuilds the scene)
+      doors: file.doors?.map(({ interaction: _interaction, sounds: _sounds, ...door }) => door),
       items: undefined,
       render: undefined,
       roomReflections: undefined,

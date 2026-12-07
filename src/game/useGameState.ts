@@ -56,6 +56,7 @@ import { useOperables } from "./useOperables";
 import { emittersOn } from "./emitterStore";
 import { useLocks } from "./useLocks";
 import { useAttachments } from "./useAttachments";
+import { emitDoorSound } from "./doorSoundEvents";
 
 // no cell burns (the fire is not armed, see trapsActive)
 const NO_FIRE: ReadonlySet<string> = new Set();
@@ -1115,7 +1116,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // A code lock's keypad on the screen: its code typed in opens the lock -
   // or the hacker breaks it (see enterCode, hackKeypad).
   const [keypad, setKeypad] = useState<{ title: string; hack?: number; hacker?: string } | null>(null);
-  const keypadRef = useRef<{ lock: ActiveLock; done: () => void } | null>(null);
+  // (cell: the door the lock is on, whose sound is heard - see doorSoundEvents.ts)
+  const keypadRef = useRef<{ lock: ActiveLock; done: () => void; cell?: Vec2 } | null>(null);
   const closeKeypad = useCallback(() => {
     keypadRef.current = null;
     setKeypad(null);
@@ -1127,6 +1129,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (code !== open.lock.pin) {
         pushLog(`Keypad: ${code || "----"} - ACCESS DENIED.`, "warn");
         raiseAlert(ALERT_NOISE.wrongCode);
+        if (open.cell) emitDoorSound(open.cell, "locked");
         return false;
       }
       closeKeypad();
@@ -1142,8 +1145,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     closeKeypad();
     hackLock(open.lock, open.done);
   }, [closeKeypad, hackLock]);
-  const openLock = useCallback(
-    (lock: ActiveLock, hack: boolean, done: () => void): boolean => {
+  // A lock tried: opened at once with its key, else its keypad or the hacker (see hackLock); `done` once it is open.
+  const tryLock = useCallback(
+    (lock: ActiveLock, hack: boolean, done: () => void, cell?: Vec2): boolean => {
       if (lock.key && hasFlag(lock.key)) {
         pushLog("You have what it takes: the lock clicks open.", "success");
         done();
@@ -1156,7 +1160,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         return hackLock(lock, done);
       }
       if (lock.pin) {
-        keypadRef.current = { lock, done };
+        keypadRef.current = { lock, done, cell };
         const h = lock.hack ? hacker() : undefined;
         setKeypad({ title: lock.label ?? "Keypad", hack: lock.hack, hacker: h?.name });
         return false;
@@ -1169,6 +1173,19 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [hasFlag, pushLog, hackLock],
   );
+  // The same for a door's lock (`cell`): the door is heard from its cell while it stays shut, and when its lock gives -
+  // at once, or later from the keypad or the hacker (see doorSoundEvents.ts)
+  const openLock = useCallback(
+    (lock: ActiveLock, hack: boolean, done: () => void, cell?: Vec2): boolean => {
+      const opened = tryLock(lock, hack, () => {
+        if (cell) emitDoorSound(cell, "unlock");
+        done();
+      }, cell);
+      if (!opened && cell) emitDoorSound(cell, "locked");
+      return opened;
+    },
+    [tryLock],
+  );
   // A locked door walked into: open at once with its key (true: go on
   // through), else its keypad or a word on why not - opened later, if the
   // code is typed in or it's hacked from there
@@ -1177,8 +1194,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       let now = true;
       const opened = openLock(lock, false, () => {
         raiseFlag(unlockedFlag(mapRef.current.id, cell), true);
-        if (!now) storyRef.current.open(cell);
-      });
+        if (!now) { emitDoorSound(cell, "unlock"); storyRef.current.open(cell); }
+      }, cell);
       now = false;
       return opened;
     },
@@ -1952,7 +1969,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         // (no power: unlocked, but it still has to be forced)
         if (powerRef.current) storyRef.current.open(ahead);
         else pushLog("Unlocked - but without power it has to be forced (Use).", "warn");
-      });
+      }, ahead);
       return;
     }
     // a dead door ahead: forced open

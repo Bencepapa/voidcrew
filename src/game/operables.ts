@@ -2,6 +2,7 @@ import { emitterOn, readAddress, resolveAddress, smokeKeys, type Address, type A
 import { DIR_VECTOR } from "./movement";
 import { soundEntries, soundKeys, soundOn } from "./soundOperables";
 import type { Direction, Vec2 } from "./types";
+import { readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
 
 // Operable props: things the party pulls, presses or steps on, and the things they work.
 //
@@ -49,7 +50,7 @@ export type OperableTarget =
 export type AddressedTarget = Extract<OperableTarget, { kind: "emitter" | "sound" | "spawn" | "item" }>;
 export const isAddressed = (t: OperableTarget): t is AddressedTarget => t.kind === "emitter" || t.kind === "sound" || t.kind === "spawn" || t.kind === "item";
 
-export interface OperableSpec {
+export interface OperableSpec extends FloorOperableAppearance {
   // (decals only: a prop's kind is its type's)
   kind?: "lever" | "button";
   targets?: OperableTarget[];
@@ -128,7 +129,7 @@ export function readTarget(raw: unknown): OperableTarget | undefined {
 export function readOperable(raw: unknown): OperableSpec | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const r = raw as Record<string, unknown>;
-  const out: OperableSpec = {};
+  const out: OperableSpec = { ...readFloorOperableAppearance(r) };
   if (r.kind === "lever" || r.kind === "button") out.kind = r.kind;
   const targets = Array.isArray(r.targets) ? r.targets.flatMap((t) => readTarget(t) ?? []) : [];
   if (targets.length) out.targets = targets;

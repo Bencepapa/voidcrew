@@ -11,7 +11,8 @@
 import { ACTOR_TYPES } from "../game/actors";
 import { sharedSample } from "../audio/sharedSamples";
 import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs, worldOfAssetId } from "../game/mapSharedRefs";
-import { PROP_TYPES } from "../game/props";
+import { doorSoundIds } from "../game/doorSounds";
+import { floorOperableTexture, PROP_TYPES } from "../game/props";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
 import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
@@ -54,16 +55,27 @@ function propTextureIds(id: string, override?: string) {
 // Full-store loading still needs references introduced by the built-in index.
 export async function loadBuiltinPropTexturesForMap(map: GameMap) {
   const ids = new Set((map.props ?? []).flatMap(spec => isSharedDefinitionId(spec.prop) ? [] : propTextureIds(spec.prop, spec.texture)));
+  const images = new Set<string>();
+  for (const spec of map.props ?? []) {
+    const tile = floorOperableTexture(spec);
+    if (tile && isSharedTextureId(tile)) ids.add(tile);
+    if (tile && isSharedImageId(tile) && !sharedImage(tile) && !asked.has(tile)) images.add(tile);
+  }
   const missing = [...ids].filter(id => isSharedTextureId(id) && !isTextureSetId(id) && !asked.has(id));
-  for (const id of missing) asked.add(id);
-  if (missing.length) await loadSharedTexturesById(missing);
+  for (const id of [...missing, ...images]) asked.add(id);
+  await Promise.all([
+    missing.length ? loadSharedTexturesById(missing) : undefined,
+    images.size ? loadSharedImagesById([...images]) : undefined,
+  ]);
 }
 
 /** What the map references that is not registered yet and was not asked for before. */
 function missing(map: GameMap, extraImages: readonly string[]) {
   const refs = mapSharedRefs(map, {
     propTextures: propTextureIds,
+    floorOperableTexture,
     doorTextures: (id) => { const type = doorType(id); return type ? [type.leaf, type.frame] : []; },
+    doorSounds: (id) => doorSoundIds(doorType(id)?.sounds),
     tuning: textureTuning,
   });
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);

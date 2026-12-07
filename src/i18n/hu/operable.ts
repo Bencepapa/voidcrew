@@ -2,6 +2,18 @@
 import type { operableEn } from "../en/operable";
 
 export const operableHu: Partial<Record<keyof typeof operableEn, string>> = {
+  "operable.appearance.look": "Megjelenés",
+  "operable.appearance.floor": "Padlólap",
+  "operable.appearance.box": "Doboz",
+  "operable.appearance.texture": "A lap textúrája",
+  "operable.appearance.cellTexture": "A cella padlótextúrája",
+  "operable.appearance.inherit": "Alapértelmezett ({value})",
+  "operable.appearance.gap": "Rés (cm)",
+  "operable.appearance.sink": "Süllyedési mélység (cm)",
+  "operable.appearance.sinkMs": "Az animáció időtartama (ms)",
+  "operable.appearance.released": "Felengedve",
+  "operable.appearance.pressed": "Lenyomva",
+  "operable.appearance.previewUnavailable": "A 3D előnézet nem érhető el",
   "operable.group": "Működtethető",
   "assetTree.name.lever1": "Kar",
   "assetTree.name.button1": "Gomb",

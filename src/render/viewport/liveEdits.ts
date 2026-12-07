@@ -40,6 +40,7 @@ interface LiveEditsDeps {
   facingSurfaces: THREE.Object3D[];
   floorKitAt: (x: number, y: number, m?: GameMap) => WallKit | null;
   floorMat: THREE.MeshStandardMaterial;
+  registerFloor: (x: number, z: number, floor: THREE.Object3D) => () => void;
   group: THREE.Group;
   joinedStrips: JoinedStrips[];
   lightFixtures: Pick<ReturnType<typeof createLightFixtures>, "applyLights">;
@@ -79,9 +80,12 @@ export function createLiveEdits(deps: LiveEditsDeps) {
   let previewObjects: THREE.Object3D[] = [];
   let previewGeometries: THREE.BufferGeometry[] = [];
   let previewKey = map.structureKey;
+  let removePreviewFloors: (() => void)[] = [];
   // (layer 1: not drawn, not picked - what a camera on layer 0 doesn't see)
   const setLayer = (obj: THREE.Object3D, layer: number) => obj.traverse((o) => o.layers.set(layer));
   function clearPreview() {
+    for (const remove of removePreviewFloors) remove();
+    removePreviewFloors = [];
     for (const obj of previewObjects) {
       group.remove(obj);
       const i = facingSurfaces.indexOf(obj);
@@ -141,6 +145,7 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       }
       previewObjects = built.objects;
       previewGeometries = built.geometries;
+      removePreviewFloors = built.floors.map(floor => deps.registerFloor(floor.position.x, floor.position.z, floor));
     }
     // (what is in sight, and what each light reaches, follow the new cells)
     invalidateSight();
@@ -178,8 +183,11 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       clearItems();
       buildItems(next);
     }
-    if (renderedSpecs(next.props) !== renderedSpecs(applied.props)) {
+    const propsChanged = renderedSpecs(next.props) !== renderedSpecs(applied.props);
+    if (propsChanged || next.structureKey !== applied.structureKey) {
       applyProps(next, applied);
+    }
+    if (propsChanged) {
       const shadowProps = (m: GameMap) => renderedSpecs((m.props ?? []).filter(propCastsBakedShadow));
       if (shadowProps(next) !== shadowProps(applied)) bakeRuntime.bakeSoon();
     }

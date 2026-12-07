@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
+      { title: "Ajtóhangok", text: "A nyitás, a zárás, a zárt ajtó próbálása és a feloldás hangja ajtótípusonként és a pályán ajtónként is beállítható." },
+      { title: "Padlóba simuló nyomólapok és csapdacellák", text: "A nyomólap és a csapdacella átveheti a padló mintáját, rálépéskor besüllyed, és a kinézete az Eszközkezelőben előnézettel, a pályán elemenként állítható." },
       { title: "Díszek és felvehető termések a billboardokon", text: "Az Eszközkezelőben díszt vagy felvehető tárgyat rögzíthetsz a billboardokra, a megjelenés esélyét napszakhoz és időjáráshoz kötheted, az újranövést pedig pályabetöltéskor ellenőrzi a játék." },
       { title: "Harmadik nyitójelenet állóképekkel", text: "Ugyanaz a szöveg és hang, de a párbeszédek alatt a csontváz szemszögéből festett állóképek látszanak, a 3D nézet csak a végén jön (?intro=3); a történetben új @image, @clear, @hide és @show parancs van (a @clear eltünteti a kiírt sort, a @move egy mezőt előre lépteti a csapatot); a csapathoz csatlakozásról és kilépésről üzenet jön a naplóban és fehér felirat a játéktérben (jelenetben a megfelelő pillanatban)." },
       { title: "Repülő NPC-k", text: "Az NPC-szerkesztőben és az Eszközkezelő oldalpaneljén a Méret mellett a Magasság a talajtól is állítható: a repülő NPC ilyen magasan rajzolódik (árnyéka a földön marad), onnan lát és ott lehet eltalálni, és átrepül a peremek, kerítések, bokrok és ládák fölött, ahol elfér, de a fal és a zárt ajtó megállítja." },

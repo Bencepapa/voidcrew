@@ -56,6 +56,7 @@ interface StructuralSurfacesContext {
   decals: DecalLibrary;
   geometries: THREE.BufferGeometry[];
   floorGeo: THREE.PlaneGeometry;
+  registerFloor: (x: number, z: number, floor: THREE.Object3D) => void;
 }
 
 export function createStructuralSurfaces(context: StructuralSurfacesContext) {
@@ -218,7 +219,10 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
     mat: THREE.Material | THREE.Material[],
     slots: WallSlot[],
   ) {
-    for (const slot of slots) placeSurface(slot, geo, far, mat, (o) => (o.rotation.x = -Math.PI / 2));
+    for (const slot of slots) {
+      const floor = placeSurface(slot, geo, far, mat, (o) => (o.rotation.x = -Math.PI / 2));
+      context.registerFloor(slot.x, slot.z, floor);
+    }
   }
 
   // ... and turned to face down from the ceiling; lit slots get the kit's
@@ -303,6 +307,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
         group.add(mesh);
         markSurface(mesh);
         decals.registerSurface(surfaceKey({ x, y }, "floor"), mesh);
+        context.registerFloor(x, y, mesh);
       }
 
       const ceilingId = map.ceilingTextureAt?.(x, y) ?? map.textures?.ceiling;

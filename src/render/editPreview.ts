@@ -57,6 +57,7 @@ export interface EditPreview {
   objects: THREE.Mesh[];
   // freed with the preview
   geometries: THREE.BufferGeometry[];
+  floors: THREE.Mesh[];
 }
 
 // The flat quads for the changed cells of `next`: for every open cell that
@@ -64,6 +65,7 @@ export interface EditPreview {
 // changed itself) and the faces on the sides where something did.
 export function buildEditPreview(next: GameMap, changed: Set<string>, wallHeight: number, materials: PreviewMaterials): EditPreview {
   const objects: THREE.Mesh[] = [];
+  const floors: THREE.Mesh[] = [];
   const geometries: THREE.BufferGeometry[] = [];
   const planes = new Map<number, THREE.PlaneGeometry>();
   // a plane of `h` wall heights showing the top `h` of the texture (the whole panel when it's 1)
@@ -108,7 +110,7 @@ export function buildEditPreview(next: GameMap, changed: Set<string>, wallHeight
       const floor = floorHeight(next, x, y);
       const ceiling = ceilingHeight(next, x, y);
       if (here) {
-        place(floorGeo, materials.floor(x, y), x, floor * wallHeight, y, -Math.PI / 2, 0);
+        floors.push(place(floorGeo, materials.floor(x, y), x, floor * wallHeight, y, -Math.PI / 2, 0));
         place(floorGeo, materials.ceiling(x, y), x, ceiling * wallHeight, y, Math.PI / 2, 0);
       }
       for (const side of DIRS) {
@@ -120,5 +122,5 @@ export function buildEditPreview(next: GameMap, changed: Set<string>, wallHeight
       }
     }
   }
-  return { objects, geometries };
+  return { objects, geometries, floors };
 }
