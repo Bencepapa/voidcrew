@@ -190,12 +190,15 @@ export function GameViewport({
   settings,
   onStats,
   lootedProps,
+  attachmentPresenceRef,
   takenItems,
   spills,
 }: GameViewportProps) {
   const experiments = useSyncExternalStore(subscribeRenderExperiments, renderExperimentVersion);
   const lootRef = useRef({ lootedProps, takenItems, spills });
   lootRef.current = { lootedProps, takenItems, spills };
+  const attachmentSourceRef = useRef(attachmentPresenceRef);
+  attachmentSourceRef.current = attachmentPresenceRef;
   const containerRef = useRef<HTMLDivElement>(null);
   // kept from one build of the scene to the next (see SceneCache)
   const cacheRef = useRef<SceneCache>({
@@ -1235,6 +1238,9 @@ export function GameViewport({
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
     });
     const { propObjects, markedProps, applyProps, getPlacementRevision } = propScene;
+    const getAttachmentPresence = () => attachmentSourceRef.current?.current ?? null;
+    let attachmentPresence = getAttachmentPresence();
+    propScene.setAttachmentPresence(attachmentPresence);
     const crateMode = !doorPreview ? experimentMode("crateInstances") : null;
     const propInstances = !doorPreview && experimentMode("grassInstances") === "1"
       ? createGrassInstances(scene, propObjects, markedProps)
@@ -1392,6 +1398,7 @@ export function GameViewport({
       group, camera, topdown, latestMapRef, lockedLayersRef, editModeRef, interactionCallbacks,
       objectLayer, propObjects, looseItems, decals, getEventMarkers: () => eventMarkers,
       wallHeight, actorsRef, actorMeshes, alphaAt,
+      getAttachmentPresence, onAttachmentTouch: action => onTouchRef.current?.(action),
     });
     const { useInteraction, interactionWallCenter } = interactionRaycasts;
     if (interactionUseRef) interactionUseRef.current = useInteraction;
@@ -1411,7 +1418,7 @@ export function GameViewport({
       ownsDrag: obj => pointerInput.ownsDrag(obj), isDragging: () => pointerInput.isDragging(),
     });
     const pointerInput = createPointerInput({
-      canvas: renderer.domElement, camera, group, topdown, map, latestMapRef,
+      canvas: renderer.domElement, camera, group, topdown, latestMapRef,
       cameraPullback: settings.cameraPullback, wallHeight, floorY, ceilingY,
       levelPoint: picking.levelPoint, editTargetAt: picking.editTargetAt, toolLocked: picking.toolLocked,
       actorsRef, actorMeshes, looseItems, lootRef, mapLightState, propObjects, doorGroups,
@@ -1448,7 +1455,16 @@ export function GameViewport({
       selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,
-      updateLockMarkers: () => updateLockMarkers(), updateLoot, updatePartyCover, updateTracers, wallHeight,
+      updateLockMarkers: () => updateLockMarkers(), updatePartyCover, updateTracers, wallHeight,
+      updateLoot: (x, z, y) => {
+        const present = getAttachmentPresence();
+        if (present !== attachmentPresence) {
+          attachmentPresence = present;
+          propScene.setAttachmentPresence(present);
+          pointerInput.clearAttachmentHover();
+        }
+        updateLoot(x, z, y);
+      },
     });
     const events = createEventMarkers({
       scene, latestMapRef, editModeRef, hiddenLayersRef, decals, floorY, ceilingY, wallHeight, interactionWallCenter,

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { beginWorldDrag, justDragged } from "../../components/slotDrag";
 import type { ActorState } from "../../game/actors";
+import { itemName } from "../../game/itemRules";
 import type { EditTool } from "../../editor/mapEdits";
 import { PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } from "../../editor/propElevation";
 import { EDITOR_ROTATION_SHIFT_STEP } from "../../editor/rotationStep";
@@ -16,13 +17,13 @@ import type { createInteractionRaycasts } from "./interactionRaycasts";
 import type { createMapLightState } from "./lightFixtures";
 import { raycastDrawn } from "./raycastObjects";
 import { pickPoint } from "../lens";
+import { attachmentAction } from "./attachmentPicking";
 
 interface PointerInputContext {
   canvas: HTMLCanvasElement;
-  camera: THREE.Camera;
+  camera: THREE.PerspectiveCamera;
   group: THREE.Group;
   topdown: { readonly on: boolean };
-  map: GameMap;
   latestMapRef: ViewportRef<GameMap>;
   cameraPullback: number;
   wallHeight: number;
@@ -39,7 +40,7 @@ interface PointerInputContext {
   propObjects: ReadonlyMap<number, THREE.Object3D>;
   doorGroups: ReadonlyMap<string, THREE.Object3D>;
   interactionCallbacks: ViewportRef<Pick<GameViewportProps, "interactionOpen" | "onEditInteraction">>;
-  interactionRaycasts: Pick<ReturnType<typeof createInteractionRaycasts>, "pickEventMarker" | "activateInteraction" | "findInteractionHit">;
+  interactionRaycasts: Pick<ReturnType<typeof createInteractionRaycasts>, "pickEventMarker" | "activateInteraction" | "findInteractionHit" | "findPointerAttachment" | "visibleTexel">;
   editModeRef: ViewportRef<boolean | undefined>;
   editToolRef: ViewportRef<EditTool>;
   editHoverRef: { current: THREE.Vector2 | null };
@@ -56,12 +57,12 @@ interface PointerInputContext {
 
 export function createPointerInput(ctx: PointerInputContext) {
   const {
-    canvas, camera, group, topdown, map, latestMapRef, cameraPullback, wallHeight, floorY, ceilingY, levelPoint,
+    canvas, camera, group, topdown, latestMapRef, cameraPullback, wallHeight, floorY, ceilingY, levelPoint,
     editTargetAt, toolLocked, actorsRef, actorMeshes, looseItems, lootRef, mapLightState, propObjects, doorGroups,
     interactionCallbacks, interactionRaycasts, editModeRef, editToolRef, editHoverRef, onTouchRef, onEditRef,
     onEditPaintRef, onEditDragRef, onEditAdjustRef, selectedLightRef, selectedPropRef, selectedDecalRef, selectedItemRef,
   } = ctx;
-  const { pickEventMarker, activateInteraction, findInteractionHit } = interactionRaycasts;
+  const { pickEventMarker, activateInteraction, findInteractionHit, findPointerAttachment, visibleTexel } = interactionRaycasts;
 
   // Touching an interactive decal: a click or tap (not a drag) whose ray
   // meets one within reach, in front of whatever else it meets. The press
@@ -69,6 +70,11 @@ export function createPointerInput(ctx: PointerInputContext) {
   // view controls capture the pointer.
   const raycaster = new THREE.Raycaster();
   raycaster.far = TOUCH_REACH + cameraPullback;
+  function pointerHits(ndc: THREE.Vector2) {
+    raycaster.setFromCamera(ndc, camera);
+    return raycastDrawn(raycaster, group.children).filter(hit =>
+      hit.object.userData.attachmentId === undefined || visibleTexel(hit));
+  }
   let press: { id: number; x: number; y: number; at: number; ndc: THREE.Vector2 } | null = null;
   // Something grabbed in the editor and dragged. Props, lights, robots and
   // doors slide over the level they stand on (their floor; a ceiling lamp's
@@ -174,8 +180,7 @@ export function createPointerInput(ctx: PointerInputContext) {
   }
   // the loose item (not taken yet) the nearest thing under a point of the view is, with what it is
   function pressedItem(ndc: THREE.Vector2): { index: number; slot: { item: string; qty: number } } | null {
-    raycaster.setFromCamera(ndc, camera);
-    const hits = raycastDrawn(raycaster, group.children);
+    const hits = pointerHits(ndc);
     if (!hits.length) return null;
     // (a decal on a wall counts if it is as near as the nearest hit: that is its click)
     if (hits.some((h) => h.object.userData.action && h.distance <= hits[0].distance + 0.02)) return null;
@@ -456,9 +461,13 @@ export function createPointerInput(ctx: PointerInputContext) {
       return;
     }
     if (interactionCallbacks.current.interactionOpen) return;
+    const attachment = e.button === 0 ? findPointerAttachment(p.ndc, camera.far) : undefined;
+    if (attachment) {
+      onTouchRef.current?.(attachmentAction(attachment));
+      return;
+    }
     if (e.button === 0 && activateInteraction(p.ndc, "pointer")) return;
-    raycaster.setFromCamera(ndc, camera);
-    const hits = raycastDrawn(raycaster, group.children);
+    const hits = pointerHits(ndc);
     if (!hits.length) return;
     // a decal lies on its wall: count it if it's as near as the nearest hit
     const touched = hits.find((h) => h.object.userData.action && h.distance <= hits[0].distance + 0.02);
@@ -474,7 +483,7 @@ export function createPointerInput(ctx: PointerInputContext) {
         return;
       }
       if (o.userData.propIndex !== undefined) {
-        const spec = map.props?.[o.userData.propIndex as number];
+        const spec = latestMapRef.current.props?.[o.userData.propIndex as number];
         if (spec && PROP_TYPES[spec.prop]?.container) onTouchRef.current?.("use");
         return;
       }
@@ -488,12 +497,18 @@ export function createPointerInput(ctx: PointerInputContext) {
   canvas.addEventListener("pointerdown", onPress);
   window.addEventListener("pointerup", onRelease);
 
+  const clearAttachmentHover = () => canvas.removeAttribute("title");
   const onHover = (e: PointerEvent) => {
-    editHoverRef.current = viewNdc(e.clientX, e.clientY);
+    const ndc = viewNdc(e.clientX, e.clientY);
+    editHoverRef.current = ndc;
+    const hoveredAttachment = e.pointerType === "mouse" && !e.buttons && !document.pointerLockElement
+      ? findPointerAttachment(ndc, camera.far) : undefined;
+    if (hoveredAttachment) canvas.title = itemName(hoveredAttachment.item);
+    else clearAttachmentHover();
   };
   // leaving the view (for the toolbar, say) keeps the last point: the
   // highlight mustn't jump to whatever is in the middle of the view
-  const onLeave = () => {};
+  const onLeave = clearAttachmentHover;
   // no context menu over the view while editing: the right button fills
   const onContextMenu = (e: Event) => {
     if (editModeRef.current) e.preventDefault();
@@ -509,6 +524,7 @@ export function createPointerInput(ctx: PointerInputContext) {
   }
 
   function dispose() {
+    clearAttachmentHover();
     canvas.removeEventListener("contextmenu", onContextMenu);
     canvas.removeEventListener("pointerleave", onLeave);
     canvas.removeEventListener("pointermove", onHover);
@@ -517,5 +533,5 @@ export function createPointerInput(ctx: PointerInputContext) {
     canvas.removeEventListener("wheel", onWheel);
     window.removeEventListener("pointermove", onDragMove, true);
   }
-  return { ownsDrag, isDragging: () => !!dragItem?.moved, dispose };
+  return { ownsDrag, isDragging: () => !!dragItem?.moved, clearAttachmentHover, dispose };
 }

@@ -13,7 +13,10 @@ import { TOPDOWN_REACH } from "./camera";
 import { EDIT_REACH } from "./editor";
 import type { ActorEntry } from "./actorRendering";
 import { expandByPropModel } from "./propShadows";
-import { drawnChain, seeThrough } from "./raycastObjects";
+import { drawnChain, raycastDrawn, seeThrough } from "./raycastObjects";
+import { attachmentAction, attachmentTarget, nearestAttachmentForUse, withinUseCone, type AttachmentTarget } from "./attachmentPicking";
+
+type RayTarget = InteractionTarget | AttachmentTarget;
 
 export function createInteractionRaycasts(deps: {
   group: THREE.Group;
@@ -32,11 +35,13 @@ export function createInteractionRaycasts(deps: {
   actorsRef: { readonly current: readonly ActorState[] };
   actorMeshes: ReadonlyMap<number, ActorEntry>;
   alphaAt: (typeName: string, u: number, v: number) => number;
+  getAttachmentPresence: () => ReadonlySet<string> | null;
+  onAttachmentTouch: (action: string) => void;
 }) {
   const {
     group, camera, topdown, latestMapRef, lockedLayersRef, editModeRef, interactionCallbacks,
     objectLayer, propObjects, looseItems, decals, getEventMarkers, wallHeight, actorsRef,
-    actorMeshes, alphaAt,
+    actorMeshes, alphaAt, getAttachmentPresence, onAttachmentTouch,
   } = deps;
 
   const interactionRay = new THREE.Raycaster();
@@ -73,11 +78,16 @@ export function createInteractionRaycasts(deps: {
     const row = THREE.MathUtils.clamp(Math.floor(y * pixels.height), 0, pixels.height - 1);
     return pixels.data[(row * pixels.width + column) * 4 + 3] >= face.alphaTest * 255;
   }
-  const interactable = (object: THREE.Object3D): InteractionTarget | undefined => {
+  const interactable = (object: THREE.Object3D, present: ReadonlySet<string> | null): RayTarget | undefined => {
+    let attachmentId: string | undefined;
     for (let o: THREE.Object3D | null = object; o && o !== group; o = o.parent) {
       const data = o.userData;
+      if (typeof data.attachmentId === "string") attachmentId = data.attachmentId;
       if (typeof data.decalIndex === "number") return { kind: "decal", index: data.decalIndex };
-      if (typeof data.propIndex === "number") return { kind: "prop", index: data.propIndex };
+      if (typeof data.propIndex === "number") {
+        const attachment = attachmentId === undefined ? undefined : attachmentTarget(latestMapRef.current, present, data.propIndex, attachmentId);
+        return attachment ?? { kind: "prop", index: data.propIndex };
+      }
       if (typeof data.itemIndex === "number") return { kind: "item", index: data.itemIndex };
       if (data.actor === true && typeof data.actorId === "number") return { kind: "actor", index: data.actorId };
       if (data.doorCell) return { kind: "door", cell: data.doorCell as Vec2 };
@@ -94,22 +104,18 @@ export function createInteractionRaycasts(deps: {
     const actor = map.actors?.[index];
     return actorInteraction(actor, index, !!actor && !actor.dialogue && !actor.shop && isFriendlySpec(actor) && storyHandles(actor.actor));
   }
-  function findInteractionHit(ndc: THREE.Vector2, editing: boolean): { target: InteractionTarget | null; distance: number } | null {
+  function rayHit(ndc: THREE.Vector2, editing: boolean, far: number, present: ReadonlySet<string> | null) {
     const m = latestMapRef.current;
-    if (!editing && !m.wallInteractions?.length &&
-        !m.doors?.some(d => d.interaction) && !m.decals?.some(d => d.interaction) &&
-        !m.props?.some(p => p.interaction) && !m.items?.some(i => i.interaction) && !m.actors?.some((_, index) => actorTalk(m, index)) && !hasClickables(m)) return null;
-    interactionRay.far = editing ? (topdown.on ? TOPDOWN_REACH : EDIT_REACH) : interactionReach;
+    interactionRay.far = far;
     interactionRay.setFromCamera(ndc, camera);
     let solidDistance = Infinity;
-    let solidTarget: InteractionTarget | null = null;
-    for (const hit of interactionRay.intersectObjects(group.children, true)) {
+    let solidTarget: RayTarget | null = null;
+    for (const hit of raycastDrawn(interactionRay, group.children)) {
       if (hit.distance > solidDistance + 0.03) break;
-      if (!drawnChain(hit.object)) continue;
       const layer = objectLayer(hit.object);
       if (editing && layer && lockedLayersRef.current.has(layer)) continue;
       if (layer === "light" || layer === "smoke") continue;
-      let target = interactable(hit.object);
+      let target = interactable(hit.object, present);
       if (target?.kind === "actor") {
         // (an actor: only a friendly one to talk to, only where its sprite is solid, never in the editor)
         const id = target.index;
@@ -127,6 +133,20 @@ export function createInteractionRaycasts(deps: {
       solidTarget = target ?? null;
     }
     return solidDistance < Infinity ? { target: solidTarget, distance: solidDistance } : null;
+  }
+  function findInteractionHit(ndc: THREE.Vector2, editing: boolean) {
+    const m = latestMapRef.current;
+    if (!editing && !m.wallInteractions?.length &&
+        !m.doors?.some(d => d.interaction) && !m.decals?.some(d => d.interaction) &&
+        !m.props?.some(p => p.interaction) && !m.items?.some(i => i.interaction) && !m.actors?.some((_, index) => actorTalk(m, index)) && !hasClickables(m)) return null;
+    const hit = rayHit(ndc, editing, editing ? (topdown.on ? TOPDOWN_REACH : EDIT_REACH) : interactionReach, null);
+    return hit && hit.target?.kind !== "attachment" ? { target: hit.target, distance: hit.distance } : null;
+  }
+  function findPointerAttachment(ndc: THREE.Vector2, far: number) {
+    const present = getAttachmentPresence();
+    if (!present?.size || editModeRef.current || interactionCallbacks.current.interactionOpen) return;
+    const target = rayHit(ndc, false, far, present)?.target;
+    if (target?.kind === "attachment") return target;
   }
   type UseCandidate = { event: ClickEvent; ndc: THREE.Vector2; distance: number; mount?: WallInteractionTarget };
   function activateInteraction(ndc: THREE.Vector2, source: "use" | "pointer", candidate?: UseCandidate) {
@@ -153,8 +173,10 @@ export function createInteractionRaycasts(deps: {
     return new THREE.Vector3(cell.x + v.x * 0.5, (span.bottom + span.top) / 2 * wallHeight, cell.y + v.y * 0.5);
   }
   function useInteraction() {
-    if (activateInteraction(centerAim, "use")) return true;
     if (editModeRef.current || interactionCallbacks.current.interactionOpen) return false;
+    const present = getAttachmentPresence();
+    const centeredAttachment = present?.size ? rayHit(centerAim, false, interactionReach, present)?.target : null;
+    if (centeredAttachment?.kind !== "attachment" && activateInteraction(centerAim, "use")) return true;
     // Check nearby targets within 55 degrees of the player's facing.
     // The world-space angle keeps Use independent of the screen's FOV.
     const m = latestMapRef.current;
@@ -162,20 +184,27 @@ export function createInteractionRaycasts(deps: {
     const forward = camera.getWorldDirection(new THREE.Vector3());
     forward.y = 0;
     forward.normalize();
-    const useSlope = Math.tan(THREE.MathUtils.degToRad(55));
     const bounds = new THREE.Box3();
     const center = new THREE.Vector3();
     const size = new THREE.Vector3();
     const right = new THREE.Vector3(-forward.z, 0, forward.x);
+    if (present?.size) {
+      const nearest = nearestAttachmentForUse(m, present, propObjects, camera, forward, interactionReach, ndc => {
+        const hit = rayHit(ndc, false, interactionReach, present)?.target;
+        return hit?.kind === "attachment" ? hit : undefined;
+      });
+      const attachment = nearest ?? (centeredAttachment?.kind === "attachment" ? centeredAttachment : undefined);
+      if (attachment) {
+        onAttachmentTouch(attachmentAction(attachment));
+        return true;
+      }
+    }
     function consider(event: ClickEvent | undefined, point: THREE.Vector3, mount?: WallInteractionTarget) {
       if (!event || event.clickOnly) return;
       const relative = point.clone().sub(camera.position);
-      const distance = relative.length();
-      const ahead = forward.dot(relative);
-      const sideways = Math.abs(forward.x * relative.z - forward.z * relative.x);
-      if (distance > interactionReach || ahead <= 0 || sideways > ahead * useSlope) return;
+      if (!withinUseCone(relative, forward, interactionReach)) return;
       const projected = point.clone().project(camera);
-      candidates.push({ event, ndc: new THREE.Vector2(projected.x, projected.y), distance, mount });
+      candidates.push({ event, ndc: new THREE.Vector2(projected.x, projected.y), distance: relative.length(), mount });
     }
     m.props?.forEach((spec, index) => {
       // (a lever or button is touched the same way)
@@ -241,5 +270,5 @@ export function createInteractionRaycasts(deps: {
     return interactionAt(latestMapRef.current, target) ? target : null;
   }
 
-  return { findInteractionHit, activateInteraction, useInteraction, pickEventMarker, interactionWallCenter };
+  return { findInteractionHit, findPointerAttachment, visibleTexel, activateInteraction, useInteraction, pickEventMarker, interactionWallCenter };
 }

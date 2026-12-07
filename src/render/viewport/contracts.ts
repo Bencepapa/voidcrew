@@ -232,6 +232,7 @@ export interface GameViewportProps {
   // loot (see useGameState): the containers emptied and the loose items
   // taken (indices in map.props / map.items), and the spills to show
   lootedProps?: ReadonlySet<number>;
+  attachmentPresenceRef?: ViewportRef<ReadonlySet<string>>;
   takenItems?: ReadonlySet<number>;
   spills?: readonly LootSpill[];
 }

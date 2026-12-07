@@ -216,7 +216,9 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     runEnd,
     runStart,
     nextRun,
-    touch,
+    touch: touchBase,
+    attachmentPresenceRef,
+    pickUpAttachment,
     terminal,
     closeTerminal,
     wipedAt,
@@ -518,6 +520,12 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     } else if (event.text.trim()) pushLog(event.text);
     return true;
   };
+  const touch = useCallback((action: string) => {
+    if (!action.startsWith("attach:")) return touchBase(action);
+    const [, index, id] = action.split(":");
+    pickUpAttachment(Number(index), id);
+  }, [touchBase, pickUpAttachment]);
+
   const use = useCallback(() => {
     if (!activeInteractionRef.current && !interactionUseRef.current?.()) useBase();
   }, [useBase]);
@@ -2428,6 +2436,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       scale: spec.scale ?? 1,
       elevation: spec.elevation ?? 0,
       chance: spec.chance ?? 1,
+      chanceMul: spec.chanceMul ?? 1,
       roomHeight: ceilingHeight(map, spec.cell.x, spec.cell.y) - floorHeight(map, spec.cell.x, spec.cell.y),
       // where a prop stacked on it stands: on its top
       top: (spec.elevation ?? 0) + (type?.size[1] ?? 0),
@@ -2994,6 +3003,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       settings={viewSettings}
       onStats={setStats}
       lootedProps={lootedProps}
+      attachmentPresenceRef={variation ? attachmentPresenceRef : undefined}
       takenItems={takenItems}
       spills={spills}
     />
@@ -3173,7 +3183,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           onNewMap={newMap}
           onSaveMapAs={saveMapAs}
           onRenameMap={renameCurrentMap}
-          mapLook={{ weather: map.weather, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
+          mapLook={{ weather: map.weather, timeOfDay: map.timeOfDay, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}
