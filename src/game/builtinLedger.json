@@ -674,6 +674,10 @@
     "hash": "7cbe0513f5550ada063c601c8f472a5630d16e3ee07ef107f6f1ac39e063d608",
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
+  "prop:blocker1": {
+    "hash": "7637080ef4bce642cd8fdd2c2f53aeca283cb99e61cbb0373962baf830e64bf0",
+    "changedAt": "2026-12-07T16:06:47.007Z"
+  },
   "prop:bush1": {
     "hash": "fcf08ca9bf50f4c241f32df105ad025b3f4223ba9d5842e129f94f184775efc4",
     "changedAt": "2026-12-03T13:35:34.458Z"

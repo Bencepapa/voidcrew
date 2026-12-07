@@ -162,6 +162,7 @@ export function GameViewport({
   aimFrameRef: aimFrameRefProp,
   aimFocusRef: aimFocusRefProp,
   partyCoverRef,
+  partyStrikesRef,
   onTouch,
   onInteraction,
   onEditInteraction,
@@ -1429,7 +1430,7 @@ export function GameViewport({
     const { useInteraction, interactionWallCenter } = interactionRaycasts;
     if (interactionUseRef) interactionUseRef.current = useInteraction;
     const combatAiming = createCombatAiming({
-      container, scene, group, camera, wallHeight, doorPreview: !!doorPreview, aimFrameRef, partyCoverRef,
+      container, scene, group, camera, wallHeight, doorPreview: !!doorPreview, aimFrameRef, partyCoverRef, partyStrikesRef,
       cellOf, getSceneVersion: liveEdits.getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash,
     });
     const { updateAimFrame, updatePartyCover, updateTracers } = combatAiming;
