@@ -1,5 +1,6 @@
 import catalog from "./sharedBuiltins.json";
 import type { TextureTuning } from "../render/textureTuning";
+import type { PerchSpec } from "./perches";
 import type { BundledImageEntry } from "./bundledImages";
 import type { BundleFiles } from "./bundleFiles";
 import type { BuiltinSnapshot } from "./builtinTextureIndex";
@@ -13,6 +14,7 @@ interface BundledTexture {
   // the real file names per map (see bundleFiles.ts); an old catalog listed them as an array of names
   files: BundleFiles | string[];
   tuning?: TextureTuning;
+  perches?: PerchSpec[];
 }
 
 export const bundledTextures = catalog.textures as Record<string, BundledTexture>;

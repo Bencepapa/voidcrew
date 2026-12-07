@@ -15,6 +15,7 @@ import { t } from "../i18n";
 import type { GameMap } from "../game/types";
 import { PROP_TYPES } from "../game/props";
 import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
+import { readPerches, type PerchSpec } from "../game/perches";
 import type { WorldId } from "../game/worlds";
 import { sharedTexturesChanged } from "../render/sharedTextureEvents";
 import { setSharedTuning, textureTuning, type TextureTuning } from "../render/textureTuning";
@@ -43,6 +44,7 @@ export interface SharedMeta {
   smooth?: boolean;
   // the texture's own look tuning (normal strength, relief depth, roughness, metalness)
   tuning?: TextureTuning;
+  perches?: PerchSpec[];
 }
 export interface SharedInfo {
   id: string;
@@ -99,7 +101,8 @@ function bundledInfo(id: string): SharedInfo | undefined {
     base: `${import.meta.env.BASE_URL}textures/${id}/`,
     meta: {
       v: 1, type: "texture", rev: entry.rev, name: entry.label, kinds: entry.kinds, pixelArt: entry.pixelArt,
-      smooth: entry.smooth, tuning: entry.tuning, transparency: { source: "alpha", colorKey: "#ff00ff" },
+      smooth: entry.smooth, tuning: entry.tuning, perches: readPerches(entry.perches, "texture"),
+      transparency: { source: "alpha", colorKey: "#ff00ff" },
       maps: {
         diffuse: "uploaded", normal: files.normal ? "uploaded" : "none", depth: files.depth ? "uploaded" : "none",
         gloss: files.surface ? "uploaded" : "none", metal: files.surface ? "uploaded" : "none", emissive: files.emissive ? "uploaded" : "none",
@@ -517,6 +520,7 @@ export function ensureDraft(id: string): Promise<TextureDraft> {
       const slot = (mode: MapMode, blob?: Blob): MapSlot => mode === "uploaded" && blob ? { mode, blob } : { mode: mode === "uploaded" ? "none" : mode };
       const draft: TextureDraft = {
         uuid: info.uuid, world: info.world, name: meta.name, kinds: [...meta.kinds], pixelArt: meta.pixelArt, smooth: !!meta.smooth, tuning: meta.tuning ? { ...meta.tuning } : undefined,
+        perches: meta.perches,
         transparency: { ...meta.transparency }, diffuseAlpha: diffuse ? await hasAlpha(diffuse) : false,
         maps: {
           diffuse: slot("uploaded", diffuse), normal: slot(meta.maps.normal, normal), depth: slot(meta.maps.depth, depth),

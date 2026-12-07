@@ -1,4 +1,5 @@
 import { readPropAttachments, type PropAttachment } from "./propAttachments";
+import { readPerches } from "./perches";
 import type { PropPart, PropType, PropView } from "./props";
 import { record } from "./builtinMediaIndex";
 
@@ -8,7 +9,7 @@ const look = ["size", "elevation", "relief", "smoothRelief", "normal", "shadow",
 const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "inside"] as const;
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
-export type PropAppearance = Partial<Pick<PropType, "name" | typeof look[number]> &
+export type PropAppearance = Partial<Pick<PropType, "name" | "perches" | typeof look[number]> &
   Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[] }>;
 
 export function propAppearanceTextures(kind: PropType["kind"]): readonly TextureKey[] {
@@ -31,7 +32,7 @@ export const propAppearanceSized = (kind: PropType["kind"]) =>
   kind === "billboard" || kind === "cross" || kind === "prism";
 
 const appearanceKeys = (kind: PropType["kind"]) => [
-  "name" as const, ...propAppearanceTextures(kind),
+  "name" as const, "perches" as const, ...propAppearanceTextures(kind),
   ...(propAppearanceSized(kind) ? look : []),
   ...(kind === "views" ? ["parts", "px"] as const : []),
   ...(kind === "billboard" ? ["attachments"] as const : []),
@@ -112,6 +113,8 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
   }
   const attachments = readPropAttachments(row.attachments);
   if (attachments !== undefined) result.attachments = attachments;
+  const perches = readPerches(row.perches, "prop");
+  if (perches !== undefined) result.perches = perches;
   return result;
 }
 
@@ -126,6 +129,11 @@ function project(type: PropType, raw: object): PropAppearance {
 
 export function applyPropAppearance(type: PropType, appearance: PropAppearance): PropType | undefined {
   const fields = project(type, appearance);
+  // Older overrides predate perch metadata. An explicit empty list clears it.
+  const perches = readPerches(fields.perches, type.kind === "billboard" ? "billboard" : "model");
+  if (perches !== undefined) fields.perches = perches;
+  else if (type.perches !== undefined) fields.perches = type.perches;
+  else delete fields.perches;
   if (propAppearanceSized(type.kind) && !fields.size || type.kind === "views" && !fields.parts ||
       propAppearanceTextures(type.kind).some(key => !optionalPropTexture(type.kind, key) && !fields[key])) return;
   const result = { ...type } as Record<string, unknown>;

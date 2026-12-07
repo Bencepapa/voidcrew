@@ -14,7 +14,7 @@ export async function publishBuiltinDraft(draft: TextureDraft, ask: (theirs: num
   }));
   const fields = builtin.restore ? undefined : {
     ...builtin.fields, label: draft.name.trim() || t("assetManager.untitled"),
-    pixelArt: draft.pixelArt, smooth: draft.smooth, tuning: draft.tuning, files,
+    pixelArt: draft.pixelArt, smooth: draft.smooth, tuning: draft.tuning, perches: draft.perches, files,
   };
   const next = await publishToBuiltinIndex((store, initial) =>
     publishBuiltinTexture(store, initial, builtin.id, draft.baseRev, fields, ask, () => new Date().toISOString()));

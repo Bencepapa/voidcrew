@@ -1,5 +1,6 @@
 import type { GameMap, PropAnchor, PropSpec, Vec2 } from "./types";
 import type { PropAttachment } from "./propAttachments";
+import type { PerchSpec } from "./perches";
 import { propsAtCell } from "./propCellIndex";
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
@@ -33,6 +34,7 @@ export type PropFace = "front" | "back" | "right" | "left" | "top";
 
 export type PropType = {
   name?: string;
+  perches?: PerchSpec[];
   elevation?: number;
   // Floor contact shadow strength (0–1).
   shadow?: number;

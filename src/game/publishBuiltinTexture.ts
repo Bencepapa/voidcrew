@@ -4,9 +4,10 @@ import {
   type BuiltinFields, type BuiltinIndex, type BuiltinMap,
 } from "./builtinTextureIndex";
 import type { TextureTuning } from "../render/textureTuning";
+import { readPerches, type PerchSpec } from "./perches";
 
 interface PublishFile { role: BuiltinMap; hash: string; blob: Blob }
-interface PublishDescription extends BuiltinFields { tuning?: TextureTuning; files: PublishFile[] }
+interface PublishDescription extends BuiltinFields { tuning?: TextureTuning; perches?: PerchSpec[]; files: PublishFile[] }
 interface Store {
   readLatest(): Promise<BuiltinIndex>;
   insert(path: string, value: Blob | string, contentType: string): Promise<"inserted" | "exists">;
@@ -19,9 +20,10 @@ export function publishBuiltinTexture(
   store: Store, index: BuiltinIndex, id: string, baseRev: number, draft: PublishDescription | undefined,
   ask: (theirs: number) => boolean, timestamp: () => string,
 ) {
-  const { files, ...fields } = draft ?? { files: [] };
+  const { files, perches, ...fields } = draft ?? { files: [] };
   return publishBuiltinAsset(store, index, "textures", id, baseRev, draft && {
-    fields, files: files.map(file => ({ ...file, ext: "png", mime: "image/png" })),
+    fields: { ...fields, ...(perches === undefined ? {} : { perches: readPerches(perches, "texture") }) },
+    files: files.map(file => ({ ...file, ext: "png", mime: "image/png" })),
   }, ask, timestamp);
 }
 

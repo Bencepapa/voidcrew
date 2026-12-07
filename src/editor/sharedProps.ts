@@ -5,6 +5,7 @@ import { propAttachmentAssetRefs } from "../game/builtinPropAppearance";
 import { ITEM_TYPES } from "../game/items";
 import { isSharedTextureId } from "../game/mapSharedRefs";
 import { readPropAttachments } from "../game/propAttachments";
+import { readPerches } from "../game/perches";
 import { prismInset, prismSides, prismWrap } from "../game/propPrism";
 import { propShadowStrength } from "../game/propShadow";
 import { bundledDefinitions } from "../game/sharedBuiltins";
@@ -37,9 +38,11 @@ function readDefinition(raw: Partial<EditableProp> | null | undefined): Editable
   if (!raw || !raw.kind || !PROP_SHAPES.includes(raw.kind) || !Array.isArray(raw.size) ||
       typeof raw.texture !== "string" || (raw.texture !== "" && !texturePattern.test(raw.texture))) return;
   const attachments = raw.kind === "billboard" ? readPropAttachments(raw.attachments) : undefined;
+  const perches = readPerches(raw.perches, raw.kind === "billboard" ? "billboard" : "model");
   return {
     kind: raw.kind,
     ...(attachments === undefined ? {} : { attachments }),
+    ...(perches === undefined ? {} : { perches }),
     name: typeof raw.name === "string" ? raw.name.slice(0, 100) : "",
     texture: raw.texture,
     size: [bound(raw.size[0], .05, 8, .6), bound(raw.size[1], .05, 8, .6), bound(raw.size[2], .01, 8, .15)],

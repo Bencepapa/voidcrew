@@ -67,6 +67,8 @@ import { propEdit } from "./propEditState";
 import { attachPropTexture, discardPropDraft, createPropDraft, getPropDrafts, loadSharedProps, propTextures, reviseSharedProp, usePropDrafts, useSharedPropVersion, type PropDraft } from "./sharedProps";
 import { PropAssetFields } from "./PropAssetFields";
 import { attachmentPreviewArt, PropAttachmentFields } from "./PropAttachmentFields";
+import { PerchFields } from "./PerchFields";
+import { attachModelPerchPreview, type ModelPerchPreview } from "./modelPerchPreview";
 import type { AttachmentContext } from "../game/mapEnvironment";
 import { attachmentChance, attachmentLocal, type PropAttachment } from "../game/propAttachments";
 import { roll } from "../game/variation";
@@ -374,6 +376,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   const [publishingProp, setPublishingProp] = useState("");
   const prop = sample==="prop" ? propDraft?.definition ?? PROP_TYPES[id] : undefined;
   const billboard = prop?.kind === "billboard" ? prop : undefined;
+  const modelPerchPreview = useRef<ModelPerchPreview | null>(null);
   const [attachmentContext, setAttachmentContext] = useState<AttachmentContext>(() => ({
     time: "day", rain: false, snow: false, flags: new Set<string>(),
   }));
@@ -383,7 +386,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     attachment,
     visible: attachmentSeed === undefined || roll(`${attachmentSeed}:${id}:${attachment.id}`) < attachmentChance(attachment, attachmentContext),
   }]));
-  const propRenderKey = prop && JSON.stringify({ ...prop, name: undefined, ...(billboard && {
+  const propRenderKey = prop && JSON.stringify({ ...prop, name: undefined, perches: undefined, ...(billboard && {
     attachments: billboard.attachments?.map(att => [att.id, attachmentPreviewArt(att)]),
   }) });
   const propTextureKey = billboard?.texture ?? (prop && propAppearanceTextureIds(prop).join("|"));
@@ -1193,6 +1196,10 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
         }
       }
     }
+    const modelPerches = prop && !billboard && !isPuddle
+      ? attachModelPerchPreview(canvas, scene, camera, object, () => modelPerchPreview.current,
+        placement === "Wall" && !prop.wall && prop.kind !== "views" && prop.kind !== "pillar" ? .5 - prop.size[1] / 2 : 0)
+      : undefined;
     const forward = new THREE.Vector3(), right = new THREE.Vector3();
     let lastTime = performance.now();
     renderer.setAnimationLoop(time=>{
@@ -1214,6 +1221,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       main.visible=lights.current.keyLight; rim.visible=lights.current.rimLight;
       object.rotation.y=lights.current.turn*Math.PI/180;
       apply(); animate(time);
+      modelPerches?.update();
       roomReflection.update(furnishedRoom && view === "textured" && lights.current.previewRoomReflection, roomLoading, Number(main.visible) + 2 * Number(rim.visible));
       renderer.render(scene,camera);
     });
@@ -1233,6 +1241,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
       }
       resize.disconnect();
       controls.dispose();
+      modelPerches?.dispose();
       roomReflection.dispose();
       resources.forEach(r=>r.dispose());
     };
@@ -1386,7 +1395,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
           <aside tabIndex={-1} data-tone="gold" className={"tone-boxed shrink-0 flex-col gap-2 overflow-auto p-2 " + (panelOpen ? "flex" : "hidden")} style={{ ...toneStyle("gold"), width: "clamp(18rem, 22vw, 30rem)" }}>
             <div className="tone-head flex shrink-0 items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.properties")}</strong><button aria-label={t("assetManager.collapseProperties")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setPanelOpen(false)}>▶</button></div>
             {sample==="prop" && isBuiltinProp(id) && <BuiltinPropFields key={"builtin:" + id} id={id} label={entry?.label ?? id}
-              attachmentContext={attachmentContext} diffuse={groups[primary]?.diffuse} openBoxes={() => {
+              attachmentContext={attachmentContext} diffuse={groups[primary]?.diffuse} modelPreview={modelPerchPreview} openBoxes={() => {
               propEdit.set({ name:id, part:0 }); setOpen(false);
             }}/>}
             {isPuddle ? <p className="text-xs text-neutral-400">{t("assetTree.puddlePreviewHint")}</p>
@@ -1397,13 +1406,16 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
             </> : <>
             {searchProp && <p className="text-xs text-neutral-400">{t(id ? "editorSearch.propReadOnly" : "editorSearch.propExampleHint")}</p>}
             {(propDraft || searchProp) && <PropAssetFields key={"prop:" + id} draft={(propDraft ?? searchProp)!} readOnly={!!searchProp}
-              attachmentContext={attachmentContext} diffuse={groups[primary]?.diffuse}
+              attachmentContext={attachmentContext} diffuse={groups[primary]?.diffuse} modelPreview={modelPerchPreview}
               ownedReady={!!editor.view?.slot("diffuse").has}
               mapsBusy={!!ownedTexture && (editor.busy || propAiTexture === ownedTexture)}
               onPublishing={busy => setPublishingProp(busy ? id : "")} onError={setError}/>}
             {billboard?.attachments?.length && !propDraft && !searchProp && sharedPropId ? <PropAttachmentFields key={id}
               attachments={billboard.attachments} world={assetWorld(id)} texture={billboard.texture} image={groups[primary]?.diffuse}
               context={attachmentContext}/> : null}
+            {prop && !propDraft && !searchProp && !isBuiltinProp(id) && <PerchFields key={"perches:" + id}
+              source={billboard ? "billboard" : "model"} perches={prop.perches} image={groups[primary]?.diffuse}
+              modelPreview={modelPerchPreview}/>}
             {ownedTexture && <details open key={ownedTexture} {...toned("navy")} className="tone-boxed p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.propDraft.ownTexture")}</summary>
               <fieldset className="mt-1" disabled={publishingProp === id}>
@@ -1415,7 +1427,13 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                   disabled={editor.busy || !!propAiTexture} onError={setError} onNotice={setNotice}/>
               </fieldset>
             </details>}
-            {sample==="material" && entry && <TextureFields editor={editor}/>}
+            {sample==="material" && entry && <>
+              <TextureFields editor={editor}/>
+              <PerchFields key={"perches:" + id} source="texture" image={groups[primary]?.diffuse ?? entry.img}
+                perches={editor.draft ? editor.draft.perches : editor.builtin?.entry?.perches ?? editor.info?.meta?.perches}
+                disabled={!editable || editor.busy || restoringTexture}
+                onChange={perches => { void editor.change(draft => ({ ...draft, perches })); }}/>
+            </>}
             {sample==="material" && !restoringTexture && <details open {...toned("olive")} className="tone-boxed p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.baseColor")}</summary>
               <div className="mt-1 flex flex-col gap-1">

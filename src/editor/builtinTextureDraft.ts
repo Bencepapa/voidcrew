@@ -23,7 +23,7 @@ export async function createBuiltinDraft(id: string, restore = false): Promise<T
   const draft: TextureDraft = {
     uuid: "builtin:" + id, world: assetWorld(id), baseRev: revision, updated: Date.now(),
     builtin: { id, baseHash, baseChangedAt, fields: { kind, label, pixelArt, smooth, accent, grateLevels }, restore },
-    name: label, kinds: builtinKinds(paths), pixelArt, smooth, tuning,
+    name: label, kinds: builtinKinds(paths), pixelArt, smooth, tuning, perches: restore ? undefined : entry?.perches,
     transparency: { source: "alpha", colorKey: "#ff00ff" }, diffuseAlpha: false, maps: emptyMaps(),
   };
   if (restore) return draft;

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
+import { PerchFields } from "./PerchFields";
+import type { ModelPerchPreview } from "./modelPerchPreview";
 import {
   optionalPropTexture, propAppearanceSized, propAppearanceTextures, type PropAppearance,
 } from "../game/builtinPropAppearance";
@@ -41,8 +43,9 @@ const numbers = [
   ["shadow", "assetManager.propDraft.shadow", 0],
 ] as const satisfies ReadonlyArray<readonly [keyof PropAppearance, Key, number]>;
 
-export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, diffuse }: {
+export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, diffuse, modelPreview }: {
   id: string; label: string; openBoxes(): void; attachmentContext: AttachmentContext; diffuse?: string;
+  modelPreview?: RefObject<ModelPerchPreview | null>;
 }) {
   useBuiltinDefinitions();
   const type = PROP_TYPES[id];
@@ -107,6 +110,9 @@ export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, dif
     {type.kind === "billboard" && <PropAttachmentFields attachments={fields.attachments} world={world}
       texture={type.texture} image={diffuse} context={attachmentContext} disabled={busy || draft?.restore}
       onChange={attachments => change({ attachments })}/>}
+    {type.kind !== "puddle" && <PerchFields source={type.kind === "billboard" ? "billboard" : "model"}
+      perches={type.perches} image={diffuse} modelPreview={modelPreview} disabled={busy || draft?.restore}
+      onChange={perches => change({ perches })}/>}
     {error && <p role="alert" className="text-red-300">{error}</p>}
   </section>;
 }

@@ -6,6 +6,7 @@ import { readBuiltinActor, readBuiltinProp, type BuiltinActor, type BuiltinProp 
 import type { TextureSetKind, TextureSetPaths } from "../render/textureSets";
 import type { TextureTuning } from "../render/textureTuning";
 import { readTextureTuning } from "./readTextureTuning";
+import { readPerches, type PerchSpec } from "./perches";
 
 export const BUILTIN_INDEX_FOLDER = "builtin/index";
 export const BUILTIN_MAPS = ["diffuse", "normal", "depth", "surface", "emissive", "glow"] as const;
@@ -16,6 +17,7 @@ export interface BuiltinTexture extends BuiltinFields {
   rev: number;
   publishedAt: string;
   tuning?: TextureTuning;
+  perches?: PerchSpec[];
   files: BuiltinFiles;
 }
 export interface BuiltinIndex {
@@ -70,6 +72,7 @@ function readTexture(id: string, raw: unknown, indexRev: number): BuiltinTexture
   return {
     rev: m.rev, publishedAt: m.publishedAt, label: m.label, kind, pixelArt: m.pixelArt,
     smooth: m.smooth === true, files: { ...files, diffuse: files.diffuse }, tuning: readTextureTuning(m.tuning),
+    ...(Array.isArray(m.perches) ? { perches: readPerches(m.perches, "texture") } : {}),
     ...(accent && finite(accent.hue) ? { accent: { hue: accent.hue, ...(finite(accent.range) ? { range: accent.range } : {}) } } : {}),
     ...(finite(m.grateLevels) ? { grateLevels: m.grateLevels } : {}),
   };

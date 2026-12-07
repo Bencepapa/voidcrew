@@ -3,6 +3,7 @@ import { actorAppearance, actorGridAllowsZones, applyActorAppearance, readActorA
 import type { ActorType } from "./actors";
 import { applyPropAppearance, propAppearance, readPropAppearance } from "./builtinPropAppearance";
 import type { PropType } from "./props";
+import type { PerchSpec } from "./perches";
 import { builtinKey } from "./builtinMediaIndex";
 import { builtinAssetRevision, builtinIndexPath, builtinSource, emptyBuiltinIndex, parseBuiltinIndex } from "./builtinTextureIndex";
 import { publishBuiltinAsset } from "./publishBuiltinTexture";
@@ -28,6 +29,11 @@ assert.deepEqual(applyPropAppearance(bush2, readPropAppearance({ ...bushAppearan
 assert.deepEqual(applyPropAppearance({ ...bush2, attachments: [berry] }, { ...bushAppearance, attachments: [] }),
   { ...bush2, attachments: [] });
 assert.deepEqual(applyPropAppearance(crate, { ...look, attachments: [berry] }), crate);
+const perch: PerchSpec = { id: "top", pose: "sit", tags: [], capacity: 1, point: { x: 0, y: .4, z: 0 } };
+const crateWithPerch = { ...crate, perches: [perch] };
+assert.deepEqual(applyPropAppearance(crate, readPropAppearance({ ...propAppearance(crateWithPerch), perches: [null, perch] })!), crateWithPerch);
+assert.deepEqual(applyPropAppearance(crateWithPerch, look), crateWithPerch);
+assert.deepEqual(applyPropAppearance(crateWithPerch, { ...look, perches: [] }), { ...crate, perches: [] });
 
 const robot = {
   name: "Robot", sheet: "robot1", cols: 5, rows: 7, height: .93, eyeHeight: .62, cellAspect: 1,

@@ -1,8 +1,11 @@
 import { PublishSlot } from "./publishSlot";
 import { toned } from "./groupTones";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
+import { PerchFields } from "./PerchFields";
+import type { ModelPerchPreview } from "./modelPerchPreview";
 import { DEFAULT_PROP_SHADOW } from "../game/propShadow";
 import type { AttachmentContext } from "../game/mapEnvironment";
+import { reshapePropPerches } from "../game/perches";
 import { t } from "../i18n";
 import type { EditableProp } from "../game/props";
 import { searchAnchor } from "../search/searchAnchor";
@@ -21,13 +24,14 @@ const sizeAnchors = {
 };
 const field = "w-full min-w-0 rounded border border-neutral-600 bg-neutral-900 px-2 py-1";
 
-export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onError, readOnly, attachmentContext, diffuse }: {
+export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onError, readOnly, attachmentContext, diffuse, modelPreview }: {
   draft: PropDraft;
   ownedReady: boolean;
   mapsBusy: boolean;
   readOnly?: boolean;
   attachmentContext: AttachmentContext;
   diffuse?: string;
+  modelPreview?: RefObject<ModelPerchPreview | null>;
   onPublishing: (busy: boolean) => void;
   onError: (message: string) => void;
 }) {
@@ -82,7 +86,9 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
         <select {...searchAnchor("assetManager.prop.shape")} className={field} value={definition.kind} onChange={event => {
           const kind = PROP_SHAPES[event.target.selectedIndex];
           const [width, height] = definition.size;
-          edit(kind === "prism" ? { kind, size: [width, height, width] } : { kind });
+          const perches = (kind === "billboard") === (definition.kind === "billboard") ? definition.perches
+            : reshapePropPerches(definition.perches, kind === "billboard" ? "billboard" : "model", width, height);
+          edit({ kind, perches, ...(kind === "prism" ? { size: [width, height, width] } : {}) });
         }}>
           {PROP_SHAPES.map(kind => <option key={kind} value={kind}>{t(`assetManager.propDraft.${kind}`)}</option>)}
         </select>
@@ -124,6 +130,9 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
     {definition.kind === "billboard" && <PropAttachmentFields attachments={definition.attachments} world={draft.world}
       texture={definition.texture} image={diffuse} context={attachmentContext} disabled={readOnly || busy || mapsBusy}
       onChange={attachments => edit({ attachments })}/>}
+    <PerchFields key={definition.kind === "billboard" ? "billboard" : "model"} source={definition.kind === "billboard" ? "billboard" : "model"}
+      perches={definition.perches} image={diffuse} modelPreview={modelPreview} disabled={readOnly || busy || mapsBusy}
+      onChange={perches => edit({ perches })}/>
     {!readOnly && <p className="mt-1 text-xs text-yellow-300">{t(busy ? "assetManager.image.working" : "assetManager.image.statusDraft")}</p>}
     {signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"
       onDone={() => { setSignIn(false); void publish(); }} onCancel={() => setSignIn(false)} onError={onError}/>}

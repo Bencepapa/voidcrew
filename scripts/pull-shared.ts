@@ -1,4 +1,5 @@
 import { propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
+import { readPerches } from "../src/game/perches";
 import { isSharedPickupId } from "../src/game/items";
 import { readPropAttachments } from "../src/game/propAttachments";
 import { retiredFile } from "../src/editor/assetDeletionLogic";
@@ -93,6 +94,7 @@ interface TextureMeta {
   pixelArt?: boolean;
   smooth?: boolean;
   tuning?: unknown;
+  perches?: unknown;
   // the store's own file names, when a revision says (a later editor may publish WebP); none: <map>.png
   files?: unknown;
 }
@@ -246,7 +248,7 @@ async function pullTexture(world: WorldId, name: string) {
   for (const [key, one] of Object.entries(encoded) as [BundleMapKey, Encoded][]) await writeFile(join(staging, files[key]!), one.bytes);
   await moveFolder(staging, target);
   catalog.textures[id] = { rev, label: meta.name, kinds: kinds.length ? kinds : ["wall", "floor"], pixelArt: meta.pixelArt !== false,
-    smooth: meta.smooth === true, files, tuning: meta.tuning };
+    smooth: meta.smooth === true, files, tuning: meta.tuning, perches: readPerches(meta.perches, "texture") };
   await saveCatalog();
   console.log(`Bundled texture ${id} (r${rev}).`);
 }
