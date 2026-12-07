@@ -1,4 +1,5 @@
 import type { Weapon } from "./combat";
+import { FANTASY_WEAPON_TYPES } from "./fantasyWeapons";
 
 // The weapons and tools there are (what the shop sells, what the crew carries), and an
 // owned weapon as it fires. Kept apart from meta.ts (the base's saved state, which
@@ -11,6 +12,8 @@ export interface WeaponType extends Weapon {
   price: number;
   // holding it takes both hands (see inventory.ts)
   twoHanded?: boolean;
+  // its picture (under public/), if it has one
+  icon?: string;
 }
 
 export const WEAPON_TYPES: Record<string, WeaponType> = {
@@ -65,6 +68,7 @@ export const WEAPON_TYPES: Record<string, WeaponType> = {
     amount: [6, 10],
     cooldownMs: 2500,
     range: 5,
+    icon: "item-icons/landzsa.webp",
     accuracy: 0.92,
     falloff: 0.08,
     sway: 0.04,
@@ -120,6 +124,7 @@ export const WEAPON_TYPES: Record<string, WeaponType> = {
     amount: [14, 22],
     cooldownMs: 8000,
     range: 7,
+    icon: "item-icons/szamszerij.webp",
     accuracy: 0.95,
     falloff: 0.05,
     sway: 0.035,
@@ -134,6 +139,7 @@ export const WEAPON_TYPES: Record<string, WeaponType> = {
     amount: [10, 17],
     cooldownMs: 6500,
     range: 10,
+    icon: "item-icons/hosszuij.webp",
     accuracy: 0.96,
     falloff: 0.03,
     sway: 0.03,
@@ -156,10 +162,12 @@ export const WEAPON_TYPES: Record<string, WeaponType> = {
   },
   healing_staff: { name: "Healing staff", blurb: "Mends wounds with warm light.", price: 220, kind: "heal", amount: [9, 15], cooldownMs: 9000 },
   trauma_kit: { name: "Trauma kit", blurb: "A bigger heal, slower.", price: 300, kind: "heal", amount: [16, 24], cooldownMs: 12000 },
+  // the design sheet's weapons (see fantasyWeapons.ts)
+  ...FANTASY_WEAPON_TYPES,
 };
 
 // the weapons made for Void Fantasy (the rest are Void Crew's): the shop only offers a world its own
-const FANTASY_WEAPONS = new Set(["spear", "crossbow", "longbow", "arcane_staff", "healing_staff", "trauma_kit"]);
+const FANTASY_WEAPONS = new Set(["spear", "crossbow", "longbow", "arcane_staff", "healing_staff", "trauma_kit", ...Object.keys(FANTASY_WEAPON_TYPES)]);
 export const weaponInWorld = (id: string, world: "scifi" | "fantasy"): boolean => FANTASY_WEAPONS.has(id) === (world === "fantasy");
 
 // an owned weapon: its type, and how far it's been upgraded (0..MAX_LEVEL)

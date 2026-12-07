@@ -4,6 +4,7 @@ import type { LootSpill } from "../../game/items";
 import type { Direction, GameMap, Vec2 } from "../../game/types";
 import type { ActorState, BodyPart } from "../../game/actors";
 import type { ShotResult, Weapon } from "../../game/combat";
+import type { PartyStrike } from "../../game/frontAttack";
 import type { FreePose } from "../../game/freeMovement";
 import type { PeekState } from "../../components/useViewControls";
 import type { LiftRide, MapTransit } from "../../game/useGameState";
@@ -159,6 +160,8 @@ export interface GameViewportProps {
   aimFocusRef?: MutableRefObject<AimFocus | null>;
   // written here: how much of the party each hostile actor sees past cover
   partyCoverRef?: MutableRefObject<Map<number, number>>;
+  // read here: Void Fantasy's attacks made without aiming, to draw (see frontAttack.ts)
+  partyStrikesRef?: MutableRefObject<PartyStrike[]>;
   // an interactive decal (DecalSpec.action) was clicked or tapped within
   // reach
   onTouch?: (action: string) => void;

@@ -3,6 +3,7 @@ import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, slotAt, type 
 import { itemInfo, type Texts } from "../game/itemInfo";
 import { itemName, itemRules, itemValue, weaponTypeOfItem } from "../game/itemRules";
 import { ITEM_TYPES } from "../game/items";
+import { WEAPON_TYPES } from "../game/weapons";
 import { moveItem, splitItem, useInventory } from "../game/inventoryStore";
 import { getMeta } from "../game/meta";
 import { hasKey, t, type Key } from "../i18n";
@@ -59,6 +60,15 @@ export function ItemIcon({ item, uid, className = "" }: { item: string; uid?: nu
   const [broken, setBroken] = useState<string | null>(null);
   const weapon = weaponTypeOfItem(item);
   const level = weapon !== null ? (getMeta().weapons.find((w) => w.id === uid)?.level ?? 0) : 0;
+  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : undefined;
+  if (weaponIcon && broken !== item) {
+    return (
+      <span className={`relative flex h-full w-full items-center justify-center ${className}`}>
+        <img src={`${import.meta.env.BASE_URL}${weaponIcon}`} alt="" draggable={false} onError={() => setBroken(item)} className="h-full w-full object-contain p-0.5" />
+        {level > 0 && <span className="absolute bottom-0 right-0 text-[9px] font-bold leading-none text-emerald-300">+{level}</span>}
+      </span>
+    );
+  }
   if (weapon === null && ITEM_TYPES[item] && broken !== item) {
     return (
       <img

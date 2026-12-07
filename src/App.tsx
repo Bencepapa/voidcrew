@@ -239,6 +239,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     aim,
     hurtAt,
     partyCoverRef,
+    partyStrikesRef,
     activateHand,
     cancelAim,
     resolveShot,
@@ -2971,6 +2972,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       aimFrameRef={aimFrameRef}
       aimFocusRef={aimFocusRef}
       partyCoverRef={partyCoverRef}
+      partyStrikesRef={partyStrikesRef}
       onTouch={touch}
       onInteraction={openInteraction}
       onEditInteraction={selectEventTarget}
