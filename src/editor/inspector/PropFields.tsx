@@ -70,6 +70,9 @@ return <>
 </Section>
 <Section kind="prop" section="logic">
 {chanceSlider(p.prop.chance, (chance) => p.onPropChange({ chance }))}
+{PROP_TYPES[p.prop.name]?.kind === "billboard" &&
+  slider(t("inspector.attachmentChanceMultiplier"), p.prop.chanceMul, 0, 4, 0.01,
+    (value) => p.onPropChange({ chanceMul: value === 1 ? undefined : value }), 1)}
 {linkFields(p.prop.links, p.linkIds, p.onPropChange)}
 </Section>
 <Section kind="prop" section="advanced">

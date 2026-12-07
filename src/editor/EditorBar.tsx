@@ -36,6 +36,7 @@ import type { SurfaceAlpha } from "../game/surfaceAlpha";
 
 export interface MapLook extends MapReflections, ReliefSeamSettings {
   weather?: Weather;
+  timeOfDay?: MapFile["timeOfDay"];
   lightGridDensity?: number;
   lightGridAmbient?: number;
   reliefDepth?: number;
@@ -164,7 +165,7 @@ export interface EditorBarProps {
   onDecalDeselect: () => void;
   // the selected prop, and what the panel does with it
   prop: PropInfo | null;
-  onPropChange: (patch: { prop?: string; rotation?: number; elevation?: number; scale?: number; chance?: number; texture?: string; at?: Direction; fence?: FenceStyle; operable?: OperableSpec; lock?: PropLock; ripple?: PuddleRipple } & Linked & SurfaceAlpha, merge?: string) => void;
+  onPropChange: (patch: { prop?: string; rotation?: number; elevation?: number; scale?: number; chance?: number; chanceMul?: number; texture?: string; at?: Direction; fence?: FenceStyle; operable?: OperableSpec; lock?: PropLock; ripple?: PuddleRipple } & Linked & SurfaceAlpha, merge?: string) => void;
   // every item's name in the map (see Linked), for the link fields
   linkIds: string[];
   // the flags something on the map raises (a door's lock key can be one of them)
@@ -421,6 +422,7 @@ export interface PropInfo extends SurfaceAlpha {
   roomHeight: number;
   top: number;
   chance: number;
+  chanceMul: number;
   // a piece of an autotiled roof (see PropSpec.auto): its roof, and whether it's detached
   auto?: { group: string; detached: boolean };
   // a fence or block piece (see fences.ts): which, its settings, and the side of its cell an edge fence is on
