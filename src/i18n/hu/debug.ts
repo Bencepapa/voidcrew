@@ -138,6 +138,7 @@ export const debugHu = {
   "debug.forAWeakerDeviceFewerParticlesCoarser": "Gyengébb eszközre: kevesebb részecske, durvább falak, kisebb felbontás, rövidebb látótáv. Ezen az eszközön tárolva. Egyes beállítások újraépítik a jelenetet.",
   "debug.preset": "Beállításminta",
   "debug.custom": "Egyéni",
+  "debug.ambientCreatures": "Díszlények (pillangók), legfeljebb ennyi pályánként – a következő pályabetöltéstől",
   "debug.particlesSmokeFlamesPetals": "Részecskék (füst, lángok, szirmok)",
   "debug.particleUpdates": "Részecskefrissítés",
   "debug.everyFrame": "minden képkockán",

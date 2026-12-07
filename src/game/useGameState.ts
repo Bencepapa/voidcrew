@@ -58,6 +58,7 @@ import { useOperables } from "./useOperables";
 import { emittersOn } from "./emitterStore";
 import { useLocks } from "./useLocks";
 import { useAttachments } from "./useAttachments";
+import { loadGraphics } from "../render/graphics";
 import { CREATURE_ID, createCreatureWatch, spawnCreatures, tickCreatures } from "./creatureRuntime";
 import { NOISE_RADIUS } from "./perchedCreatures";
 import { neutralCalm } from "./neutralActors";
@@ -685,7 +686,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const creatureWatch = useRef(createCreatureWatch()).current;
   const levelCreatures = useCallback((current: GameMap, now: number) => {
     const spawned = spawnCreatures(current, {
-      scope: levelScope(seedRef.current, current.id), seed: seedRef.current, now, texturePerches: texturePerchesOf,
+      scope: levelScope(seedRef.current, current.id), seed: seedRef.current, now, texturePerches: texturePerchesOf, ambientCap: loadGraphics().ambientCreatures,
       flags: new Set([...flagsRef.current, ...getMeta().story]),
     });
     creaturePerchesRef.current = spawned.perches;

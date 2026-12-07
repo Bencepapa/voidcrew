@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
-      { title: "Hollók és pillangók", text: "A Forest pályán károgó hollók ülnek a fákon és pillangók pihennek a bokrokon, közeledésre felrepülnek, a megsebzett holló pedig visszatámad." },
+      { title: "Hollók és pillangók", text: "A Forest pályán károgó hollók ülnek a fákon és pillangók pihennek a bokrokon, közeledésre felrepülnek, a megsebzett holló pedig visszatámad. A grafikai beállításokban csúszkával korlátozható, legfeljebb hány díszlény (pillangó) jelenjen meg egy pályán (Alacsony 10, Közepes 30, Magas 50, Ultra 100)." },
       { title: "Lények megjelenése térképenként", text: "A térkép tulajdonságainál NPC-típusonként megadhatod az ülőhelycímkéket, a megjelenés esélyét és feltételeit, a létszámhatárt és az újramegjelenési időt." },
       { title: "Villámlás", text: "A pálya beállításaiban (az időjárás alatt, az esőtől függetlenül) ritka vagy gyakori villámlás kapcsolható be: a villám négy, pályánként kisorsolt (vagy kézzel megadott) égtáj felől villan, csak azt világítja meg, ami arra látja az eget, felfehéríti az égboltot, és a távolságától függő késéssel mennydörgés követi; a történetben a @lightning parancs, a debug panelen egy gomb vált ki egy villámot, az eső pedig a beégetett égbolt-láthatóság szerint, puhán nedvesíti a felületeket." },
       { title: "Ajtóhangok", text: "A nyitás, a zárás, a zárt ajtó próbálása és a feloldás hangja ajtótípusonként és a pályán ajtónként is beállítható." },
