@@ -24,7 +24,7 @@ export interface LightBakeResult {
 
 self.onmessage = ({ data: request }: MessageEvent<LightBakeRequest>) => {
   const result = computeLightBake(request);
-  const transfer = [...result.data.faces, ...(result.ambient?.faces ?? []), ...(result.reflection?.faces ?? [])]
+  const transfer = [...result.data.faces, ...(result.data.skyMask ? [result.data.skyMask] : []), ...(result.ambient?.faces ?? []), ...(result.reflection?.faces ?? [])]
     .map(face => face.buffer as ArrayBuffer);
   self.postMessage(result, { transfer });
 };

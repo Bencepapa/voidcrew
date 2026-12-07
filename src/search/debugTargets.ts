@@ -23,6 +23,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.lights.roomMaterialReflections", "debug.roomMaterialReflections", ["szobatükröződés", "fém tükröződés", "ablak tükröződés", "wall reflection", "prop reflection", "metal reflections", "window reflection"]),
   d("debug.lights.showRoomReflectionCube", "debug.showRoomReflectionCube", ["felvételi kocka", "szoba kockája", "cubemap debug", "reflection debug", "room capture cube"]),
   d("debug.lights.skyDome", "debug.skyDomeStrength0None", ["égkupola", "sky dome", "ambient"]),
+  d("debug.lights.lightning", "effects.lightningStrike", ["villám", "villámcsapás", "lightning", "thunder"]),
   d("debug.lights.shipLivery", "debug.shipLivery", ["hajó színe", "ship livery", "livery"]),
   d("debug.lights.accentMinSat", "debug.accentMinSaturation", ["kiemelő telítettség", "accent saturation", "accent"]),
 

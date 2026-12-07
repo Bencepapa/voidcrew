@@ -52,5 +52,12 @@ export const effectsHu = {
   "effects.rain": "Eső",
   "effects.snow": "Hó",
   "effects.intensity": "Erősség",
-  "effects.indoors": "Beltérben"
+  "effects.indoors": "Beltérben",
+  "effects.lightning": "Villámlás",
+  "effects.lightningOff": "Nincs",
+  "effects.lightningRare": "Ritka",
+  "effects.lightningFrequent": "Gyakori",
+  "effects.lightningOwnDirections": "Saját villámirányok",
+  "effects.lightningDirection": "{n}. villám: irány / magasság",
+  "effects.lightningStrike": "Villámcsapás most"
 } as const;

@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
+      { title: "Villámlás", text: "A pálya beállításaiban (az időjárás alatt, az esőtől függetlenül) ritka vagy gyakori villámlás kapcsolható be: a villám négy, pályánként kisorsolt (vagy kézzel megadott) égtáj felől villan, csak azt világítja meg, ami arra látja az eget, felfehéríti az égboltot, és a távolságától függő késéssel mennydörgés követi; a történetben a @lightning parancs, a debug panelen egy gomb vált ki egy villámot, az eső pedig a beégetett égbolt-láthatóság szerint, puhán nedvesíti a felületeket." },
       { title: "Ajtóhangok", text: "A nyitás, a zárás, a zárt ajtó próbálása és a feloldás hangja ajtótípusonként és a pályán ajtónként is beállítható." },
       { title: "Padlóba simuló nyomólapok és csapdacellák", text: "A nyomólap és a csapdacella átveheti a padló mintáját, rálépéskor besüllyed, és a kinézete az Eszközkezelőben előnézettel, a pályán elemenként állítható." },
       { title: "Láthatatlan fal", text: "Új tárgy a szerkesztőben (Invisible wall): bármelyik cellára lerakva senki nem léphet oda, a játékban nem látszik és nem renderelődik, a szerkesztőben piros dobozként jelenik meg; a lövedékek és a repülő lények átjutnak rajta, a mellette lévő fáról a termés leszedhető. Az üres textúrás kerítések helyett érdemes ezt használni." },

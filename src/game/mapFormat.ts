@@ -156,6 +156,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   restricted?: [number, number][];
   timeOfDay?: GameMap["timeOfDay"];
   weather?: GameMap["weather"];
+  lightning?: GameMap["lightning"];
   // smoke emitters (see SmokeSpec)
   smokes?: (ParticleTuning & {
     effect?: import("./types").AmbientEffect;
@@ -484,6 +485,8 @@ export function parseMap(id: string, file: MapFile): GameMap {
       acoustics: undefined,
       timeOfDay: undefined,
       weather: undefined,
+      // (the flashes' directions are baked: the viewport rebakes on its own, see GameViewport)
+      lightning: undefined,
       actors: undefined,
       terminals: undefined,
       triggers: undefined,
@@ -570,6 +573,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     pickup: parsePickupMode(file.pickup),
     timeOfDay: file.timeOfDay === "day" || file.timeOfDay === "dusk" || file.timeOfDay === "night"
       ? file.timeOfDay : undefined,
+    lightning: readLightning(file.lightning),
     weather: file.weather ? { ...file.weather, wetness: Math.max(0, Math.min(1, file.weather.wetness ?? (file.weather.type === "rain" ? 0.6 : 0))), snowCover: Math.max(0, Math.min(1, file.weather.snowCover ?? 0.6)), intensity: Math.max(0, Math.min(2, file.weather.intensity ?? 1)) } : undefined,
     smokes: (file.smokes ?? []).map((s) => {
       if (cells[s.y]?.[s.x] === undefined || cells[s.y][s.x] === "wall") throw new Error(`smoke at ${s.x},${s.y} isn't in a walkable cell`);
@@ -678,4 +682,16 @@ export function parseMap(id: string, file: MapFile): GameMap {
       without: d.without,
     })),
   };
+}
+
+// the map's lightning, cleaned: a known frequency, and four finite directions (or none)
+export function readLightning(raw: unknown): GameMap["lightning"] {
+  if (!raw || typeof raw !== "object") return undefined;
+  const { frequency, directions } = raw as { frequency?: unknown; directions?: unknown };
+  const f = frequency === "rare" || frequency === "frequent" ? frequency : undefined;
+  const dirs = Array.isArray(directions) && directions.length === 4 && directions.every((d) =>
+    Array.isArray(d) && d.length === 2 && d.every((v) => typeof v === "number" && Number.isFinite(v)))
+    ? (directions as [number, number][]).map(([az, el]) => [((az % 360) + 360) % 360, Math.max(5, Math.min(90, el))] as [number, number])
+    : undefined;
+  return f || dirs ? { ...(f && { frequency: f }), ...(dirs && { directions: dirs }) } : undefined;
 }

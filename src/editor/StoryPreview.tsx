@@ -28,6 +28,7 @@ function effectText(effect: Effect): string {
     case "give": case "take": return `@${effect.kind} ${effect.item} ${effect.n}`;
     case "reward": return `@reward ${effect.what} ${effect.n}`;
     case "shop": return effect.shop ? t("dialogue.wouldShop", { shop: effect.shop }) : t("dialogue.wouldShopOwn");
+    case "lightning": return t("dialogue.wouldLightning");
     case "emit": return `@emit ${effect.event}${effect.arg ? ` ${effect.arg}` : ""}`;
     case "questChanged": return `@quest ${effect.id} ${effect.state}`;
     case "chapterStarted": return `@chapter ${effect.chapter}`;

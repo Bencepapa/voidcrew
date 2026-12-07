@@ -37,6 +37,8 @@ import type { SurfaceAlpha } from "../game/surfaceAlpha";
 
 export interface MapLook extends MapReflections, ReliefSeamSettings {
   weather?: Weather;
+  // lightning strikes and their flash directions (see GameMap.lightning)
+  lightning?: MapFile["lightning"];
   timeOfDay?: MapFile["timeOfDay"];
   lightGridDensity?: number;
   lightGridAmbient?: number;

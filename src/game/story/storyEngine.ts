@@ -37,6 +37,8 @@ export type Effect =
   | { kind: "reward"; what: string; n: number }
   | { kind: "emit"; event: string; arg?: string }
   | { kind: "shop"; shop?: string }
+  /** `@lightning`: one strike on the map */
+  | { kind: "lightning" }
   /** the running dialogue was ended by `@end` */
   | { kind: "end" }
   /** text of an `[on]` handler (a chapter intro, a story beat) */
@@ -584,6 +586,7 @@ export class StoryEngine {
     switch (cmd.kind) {
       case "end": run.ended = true; eff.push({ kind: "end" }); return true;
       case "shop": eff.push({ kind: "shop", shop: cmd.shop }); break;
+      case "lightning": eff.push({ kind: "lightning" }); break;
       case "give": case "take": eff.push({ kind: cmd.kind, item: cmd.item, n: cmd.n }); break;
       case "reward": eff.push({ kind: "reward", what: cmd.what, n: cmd.n }); break;
       case "emit":

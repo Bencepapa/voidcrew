@@ -23,6 +23,8 @@ export interface StoryEffectTarget {
   chapterBlocked(chapter: string): void;
   questChanged(id: string, state: QuestState): void;
   emit(event: string, arg?: string): void;
+  /** `@lightning`: one strike on the map */
+  lightning(): void;
   stat(who: string, stat: StoryStat, delta: number, durationMs?: number): void;
   partyJoin(who: string, quiet?: boolean): void;
   partyLeave(who: string, quiet?: boolean): void;
@@ -48,6 +50,7 @@ export function applyStoryEffects(effects: readonly Effect[], target: StoryEffec
       case "storyEnded": target.storyEnded(); break;
       case "chapterBlocked": target.chapterBlocked(e.chapter); break;
       case "emit": target.emit(e.event, e.arg); break;
+      case "lightning": target.lightning(); break;
       case "stat": target.stat(e.who, e.stat, e.delta, e.durationMs); break;
       case "partyJoin": target.partyJoin(e.who, e.quiet); break;
       case "partyLeave": target.partyLeave(e.who, e.quiet); break;

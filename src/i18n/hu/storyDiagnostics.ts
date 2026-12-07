@@ -56,6 +56,7 @@ export const storyDiagnosticsHu = {
   "story.diagnostic.blackSyntax": "Hibás @black (helyesen: `@black on|off [másodperc]`)",
   "story.diagnostic.moveSyntax": "Hibás @move (helyesen: `@move [mezők száma]`)",
   "story.diagnostic.clearSyntax": "Az @clear nem vár argumentumot",
+  "story.diagnostic.lightningSyntax": "A @lightning nem vár argumentumot",
   "story.diagnostic.imageSyntax": "Hibás @image (helyesen: `@image név|off [másodperc]`)",
   "story.diagnostic.hideSyntax": "Hibás @hide / @show (helyesen: `@hide prop`)",
   "story.diagnostic.waitSyntax": "Hibás @wait (helyesen: `@wait másodperc`)",

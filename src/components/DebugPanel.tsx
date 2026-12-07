@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { requestLightningStrike } from "../render/lightning";
 import type { ReactNode } from "react";
 import { LIVERY_HUES, MOOD_LEVELS, moodOf } from "../game/variation";
 import type { ShipMood } from "../game/variation";
@@ -369,6 +370,7 @@ export function DebugPanel({
               {slider({ key: "lightGridQuickDensity", label: "debug.quickBakeSamplesPerCell", min: 0, max: 4, step: 1, anchor: searchAnchor("debug.lights.quickDensity") })}
               {slider({ key: "lightBounce", label: "debug.lightBounce0UnlitRoomsStayDark", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.bounce") })}
               {slider({ key: "skyDomeIntensity", label: "debug.skyDomeStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.skyDome") })}
+              <button type="button" {...searchAnchor("debug.lights.lightning")} className={button} onClick={() => requestLightningStrike()}>{t("effects.lightningStrike")}</button>
             </>
           )}
           {check("probeReflections", t("debug.probeReflections"), searchAnchor("debug.lights.probeReflections"))}

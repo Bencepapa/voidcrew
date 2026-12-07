@@ -504,6 +504,15 @@ export function GameViewport({
   // the map as it is now (lights included - the scene's may be older)
   const latestMapRef = useRef(map);
   latestMapRef.current = map;
+  // the lightning directions are baked into the sky mask (see skyBake.ts): changed, baked again, as the sun is
+  const lightningDirections = JSON.stringify(map.lightning?.directions ?? null);
+  const lightningBakedRef = useRef({ id: map.id, directions: lightningDirections });
+  useEffect(() => {
+    const was = lightningBakedRef.current;
+    lightningBakedRef.current = { id: map.id, directions: lightningDirections };
+    // (another map's own bake is the scene's, made when it is built)
+    if (was.id === map.id && was.directions !== lightningDirections) rebakeRef.current?.();
+  }, [map.id, lightningDirections]);
   useEffect(() => {
     if (map !== sceneMap) applyLightsRef.current?.(map);
   }, [map, sceneMap]);

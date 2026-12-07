@@ -152,6 +152,9 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   // set by the map author (the light alone can't tell sun from moon); unset: day
   timeOfDay?: "day" | "dusk" | "night";
   weather?: Weather;
+  // lightning strikes (see render/lightning.ts), independent of the rain: how often, and optionally the four
+  // directions the flashes come from (compass degrees, degrees above the horizon); unset: seeded from the map id
+  lightning?: LightningSpec;
   smokes?: SmokeSpec[];
   // generated sounds placed in cells (see sounds.ts), cleaned by parseMap; heard in the game, not in the editor
   sounds?: SoundSpec[];
@@ -296,6 +299,8 @@ export interface PropSpec extends Linked, SurfaceAlpha {
 // console - puffs rising from a point, lit by the light around them.
 export const AMBIENT_EFFECTS = ["smoke", "fire", "mist", "groundfog", "motes", "petals", "fireflies", "beam", "force", "haze"] as const;
 export type AmbientEffect = typeof AMBIENT_EFFECTS[number];
+export type LightningFrequency = "off" | "rare" | "frequent";
+export interface LightningSpec { frequency?: LightningFrequency; directions?: [azimuth: number, elevation: number][] }
 export interface Weather { wetness?: number; snowCover?: number; type: "rain" | "snow"; intensity?: number; wind?: [number, number]; indoors?: boolean }
 export interface SmokeSpec extends Linked, ParticleTuning {
   effect?: AmbientEffect;

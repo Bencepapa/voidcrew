@@ -56,6 +56,7 @@ export const storyDiagnosticsEn = {
   "story.diagnostic.blackSyntax": "Malformed @black (want `@black on|off [seconds]`)",
   "story.diagnostic.moveSyntax": "Malformed @move (want `@move [cells]`)",
   "story.diagnostic.clearSyntax": "@clear takes no arguments",
+  "story.diagnostic.lightningSyntax": "@lightning takes no arguments",
   "story.diagnostic.imageSyntax": "Malformed @image (want `@image name|off [seconds]`)",
   "story.diagnostic.hideSyntax": "Malformed @hide / @show (want `@hide prop`)",
   "story.diagnostic.waitSyntax": "Malformed @wait (want `@wait seconds`)",

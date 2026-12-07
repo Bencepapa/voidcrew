@@ -19,6 +19,7 @@ import { BEAM_COLOR, beamAxes, beamOf } from "../../game/beams";
 import { createSmoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from "../smoke";
 import type { SpriteEmitter } from "../spriteCloud";
 import { createWeather } from "../weather";
+import { createLightning } from "../lightning";
 import { SMOKE_COLOR } from "./constants";
 import { FIRE_SMOKE_COLOR, FIRE_SMOKE_DENSITY, FIRE_SMOKE_LIFT, FIRE_SMOKE_SIZE } from "./lighting";
 import type { ViewportSettings } from "./settings";
@@ -312,6 +313,8 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   let flies = createFireflies(flyEmitters, settings.particleQuality, forces);
   const weather = createWeather(settings.particleQuality, lightGrid.weather);
   let weatherMap = map;
+  // (the map's own strikes, and the story's and the debug panel's - see lightning.ts)
+  const lightning = createLightning(lightGrid);
   scene.add(motes.mesh, mist.mesh, flies.mesh, weather.mesh);
   // the editor changed only the smoke: made anew, the rest stays built
   function applySmoke(next: GameMap) {
@@ -376,6 +379,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       const open = (weatherMap.ceilingTextureAt?.(x,z) ?? weatherMap.textures?.ceiling) === "sky";
       return { floor:floorY(x,z), ceiling:open ? Infinity : ceilingY(x,z), valid:cell!==undefined && cell!=="wall", open };
     }, weatherMap);
+    lightning.update(gameDt, weatherMap.lightning?.frequency);
     const every = Math.max(1, Math.round(s.particleEvery));
     if (every === 1 || particleFrame % every === 0) {
       const pdt = gameDt * every;
@@ -410,6 +414,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     motes.dispose(); mist.dispose(); flies.dispose();
     petals.dispose();
     weather.dispose();
+    lightning.dispose();
     placed.dispose();
     heat.dispose();
     smoke.dispose();

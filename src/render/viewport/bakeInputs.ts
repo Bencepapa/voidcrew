@@ -2,14 +2,17 @@ import type { LightSpec } from "../../game/lights";
 import type { PropType } from "../../game/props";
 import type { GameMap } from "../../game/types";
 import { bakeCacheKey } from "../lightBakeCache";
+import { lightningAngles } from "../lightningDirections";
 import type { SkyHoles } from "../skyHoles";
 import type { ViewportSettings } from "./settings";
 import { skyLightOf, skyOpenings, skySurfaceMask, type SkyBakeMap, type SkyBakeSettings, type SkyWall } from "./skyBakeInputs";
 
-const LIGHT_BAKE_VERSION = 1;
+// 2: the sky-visibility mask (zenith and lightning bits, see skyBake.ts)
+const LIGHT_BAKE_VERSION = 2;
 
 type BakeSettings = SkyBakeSettings & Pick<ViewportSettings, "lightGridDensity" | "lightGridQuickDensity" | "lightGridMode" | "lightBounce" | "bakedLights" | "probeReflections" | "probeReflectionDensity" | "reflectionMode">;
-type BakeMap = SkyBakeMap & Pick<GameMap, "floorHeights" | "ceilingHeights" | "props" | "bridges" | "lightGridDensity" | "lightGridAmbient">;
+type BakeMap = SkyBakeMap & Pick<GameMap, "floorHeights" | "ceilingHeights" | "props" | "bridges" | "lightGridDensity" | "lightGridAmbient">
+  & Partial<Pick<GameMap, "id" | "lightning">>;
 
 const finalDensity = (m: Pick<BakeMap, "lightGridDensity">, settings: Pick<BakeSettings, "lightGridDensity">) =>
   m.lightGridDensity ?? settings.lightGridDensity;
@@ -30,7 +33,9 @@ export function bakeInputs(
   isSkyWall: SkyWall,
   holes?: SkyHoles,
 ) {
-  const sky = skyLightOf(settings, quick || preview);
+  const baseSky = skyLightOf(settings, quick || preview);
+  // (the lightning directions are baked into the sky mask: the map's own, or seeded from its id)
+  const sky = baseSky && { ...baseSky, lightning: lightningAngles(m.id ?? "", m.lightning?.directions) };
   const skyHoles = sky ? holes : undefined;
   // (holes alone are a way in for the sky too)
   const skySurfaces = sky && (skySurfaceMask(m, isSkyWall) ?? (skyHoles && new Uint8Array(m.width * m.height)));

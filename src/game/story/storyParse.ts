@@ -36,6 +36,8 @@ export type StoryCommand =
   | { kind: "move"; cells: number }
   /** `@clear`: the line on screen goes away */
   | { kind: "clear" }
+  /** `@lightning`: one lightning strike on the map (see render/lightning.ts) */
+  | { kind: "lightning" }
   /** `@hide prop` / `@show prop` */
   | { kind: "hide"; target: string; on: boolean }
   | { kind: "sfx"; id: string }
@@ -221,6 +223,7 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
     }
     case "move": return parts.length <= 1 && /^[1-9]\d?$/.test(parts[0] ?? "1") ? { kind: "move", cells: Number(parts[0] ?? 1) } : bad(diagnostic("moveSyntax")`Malformed @move (want \`@move [cells]\`)`);
     case "clear": return parts.length === 0 ? { kind: "clear" } : bad(diagnostic("clearSyntax")`@clear takes no arguments`);
+    case "lightning": return parts.length === 0 ? { kind: "lightning" } : bad(diagnostic("lightningSyntax")`@lightning takes no arguments`);
     case "hide": case "show":
       return parts.length === 1 ? { kind: "hide", target: parts[0], on: word === "hide" } : bad(diagnostic("hideSyntax")`Malformed @hide / @show (want \`@hide prop\`)`);
     case "wait": {
