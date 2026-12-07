@@ -40,6 +40,7 @@ const flatten = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI
 
 export class PropBillboard extends Mesh<BufferGeometry, MeshStandardMaterial> {
   private uniforms?: BillboardUniforms;
+  private followsParent = false;
 
   configure(view: BillboardView, lift: number) {
     this.geometry.computeBoundingBox();
@@ -57,9 +58,27 @@ export class PropBillboard extends Mesh<BufferGeometry, MeshStandardMaterial> {
     this.geometry.boundingSphere = new Sphere(new Vector3(), Math.max(radius, Math.hypot(radius * iconScale, lift - iconLift)));
   }
 
+  configureLike(parent: PropBillboard) {
+    this.uniforms = parent.uniforms!;
+    this.followsParent = true;
+    usePropBillboardShader(this.material, this.uniforms);
+
+    if (!this.geometry.boundingBox) this.geometry.computeBoundingBox();
+    const { min, max } = this.geometry.boundingBox!;
+    const { x: iconScale, y: iconLift, z: lift } = this.uniforms.icon.value;
+    const x = Math.max(Math.abs(min.x), Math.abs(max.x));
+    const y = Math.max(Math.abs(min.y), Math.abs(max.y));
+    const z = Math.max(Math.abs(min.z), Math.abs(max.z));
+    const flatY = Math.max(Math.abs(min.z * iconScale + iconLift - lift), Math.abs(max.z * iconScale + iconLift - lift));
+    this.geometry.boundingSphere = new Sphere(new Vector3(), Math.max(
+      parent.geometry.boundingSphere!.radius, Math.hypot(x, y, z), Math.hypot(x * iconScale, flatY, y * iconScale),
+    ));
+  }
+
   override copy(source: this, recursive?: boolean): this {
     super.copy(source, recursive);
     this.uniforms = source.uniforms;
+    this.followsParent = source.followsParent;
     this.customDepthMaterial = source.customDepthMaterial;
     this.customDistanceMaterial = source.customDistanceMaterial;
     return this;
@@ -102,6 +121,17 @@ export class PropBillboard extends Mesh<BufferGeometry, MeshStandardMaterial> {
   }
 
   expandBounds(bounds: Box3, camera?: Camera) {
+    if (this.followsParent) {
+      if (camera) bounds.union(localBox.copy(this.geometry.boundingBox!).applyMatrix4(this.facingMatrix(camera)));
+      else {
+        const sphere = this.geometry.boundingSphere!;
+        scale.setFromMatrixScale(this.matrixWorld);
+        pivot.setFromMatrixPosition(this.matrixWorld);
+        localBox.setFromCenterAndSize(pivot, scale.setScalar(2 * sphere.radius * Math.max(scale.x, scale.y, scale.z)));
+        bounds.union(localBox);
+      }
+      return;
+    }
     const { width, height, icon } = this.uniforms!;
     const radius = camera ? width / 2 : Math.max(width, height * icon.value.x) / 2;
     localBox.min.set(-radius, -height / 2, camera ? 0 : -radius);

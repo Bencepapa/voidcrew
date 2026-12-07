@@ -15,6 +15,7 @@ import { PROP_COARSE } from "./constants";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { buildFoliage } from "./foliageMesh";
 import { addDirectLightOcclusion } from "./materials";
+import { createPropAttachmentMeshes } from "./propAttachmentMeshes";
 import { createPropBillboardView, PropBillboard } from "./propBillboard";
 import { propSets } from "./propModelInputs";
 import { createPropShadows } from "./propShadows";
@@ -147,6 +148,7 @@ export function createPropModels(deps: {
   const billboardShadowMaterials: THREE.Material[] = [];
   const billboardView = createPropBillboardView();
   const shadows = createPropShadows();
+  const attachments = createPropAttachmentMeshes(deps);
   async function buildPropTemplate(type: PropType, alphaBlend = false): Promise<THREE.Group | null> {
     const [length, height, depth] = type.size;
     if (type.kind === "puddle") return deps.buildPuddle(length, depth);
@@ -266,6 +268,7 @@ export function createPropModels(deps: {
       template.userData.propBillboard = true;
       template.add(sprite);
       shadows.add(template, type);
+      await attachments.add(template, type, sprite);
       return template;
     }
 
@@ -579,6 +582,7 @@ export function createPropModels(deps: {
 
   function dispose() {
     shadows.dispose();
+    attachments.dispose();
     for (const mat of billboardMaterials) mat.dispose();
     for (const mat of billboardShadowMaterials) mat.dispose();
     roundMaterials.clear();

@@ -66,6 +66,7 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
   }
 
   function collect(object: Object3D, collected: Member[]) {
+    if (object.userData.attachmentId !== undefined) return;
     if (object instanceof Group) {
       if (object.renderOrder === 0) for (const child of object.children) collect(child, collected);
       return;

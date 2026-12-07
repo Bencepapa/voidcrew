@@ -47,6 +47,8 @@ export function createPropScene(deps: {
   // the props placed, by index in the map's props (the editor's selection)
   const propObjects = new Map<number, THREE.Object3D>();
   const alphaMaterials = new WeakMap<THREE.Object3D, THREE.MeshStandardMaterial>();
+  const attachmentProps = new Map<number, THREE.Object3D[]>();
+  let attachmentPresence: ReadonlySet<string> | null = null;
   const markedProps = new Set<number>();
   // (built again, in place, when the props change - see applyProps)
   let propsVersion = 0;
@@ -83,6 +85,18 @@ export function createPropScene(deps: {
     propModels.set(key, made);
     return made;
   }
+  function updateAttachmentVisibility(index: number, meshes: THREE.Object3D[]) {
+    for (const mesh of meshes) {
+      mesh.visible = editModeRef.current || attachmentPresence === null ||
+        attachmentPresence.has(`${index}:${mesh.userData.attachmentId}`);
+    }
+  }
+
+  function setAttachmentPresence(present: ReadonlySet<string> | null) {
+    attachmentPresence = present;
+    for (const [index, meshes] of attachmentProps) updateAttachmentVisibility(index, meshes);
+  }
+
   // a prop's object where its spec puts it
   function placeProp(obj: THREE.Object3D, spec: PropSpec, fencePose: ReturnType<typeof propBuildInput>["fencePose"]) {
     const type = PROP_TYPES[spec.prop];
@@ -133,7 +147,7 @@ export function createPropScene(deps: {
       const shadow = propShadowMesh(prop);
       if (key.endsWith("|alpha") && !placement.fencePose) {
         shadow?.removeFromParent();
-        const material = createPropAlphaMaterial(prop, lightGrid);
+        const material = createPropAlphaMaterial(prop.getObjectByName("propBillboard") ?? prop, lightGrid);
         if (material) {
           alphaMaterials.set(prop, material);
           updatePropAlphaMaterial(material, now);
@@ -155,6 +169,11 @@ export function createPropScene(deps: {
         // (a hidden layer stays hidden)
         prop.visible = old.visible;
       }
+      const attachments = prop.children.filter(child => child.name === "propAttachment");
+      if (attachments.length) {
+        attachmentProps.set(index, attachments);
+        updateAttachmentVisibility(index, attachments);
+      } else attachmentProps.delete(index);
       propObjects.set(index, prop);
       group.add(prop);
       if (PROP_TYPES[now.prop].kind === "operable") syncOperables(false);
@@ -192,6 +211,7 @@ export function createPropScene(deps: {
       group.remove(obj);
     }
     propObjects.clear();
+    attachmentProps.clear();
     fences.clear();
     markedProps.clear();
   }
@@ -245,6 +265,7 @@ export function createPropScene(deps: {
     wires.traverse((obj) => (obj as THREE.LineSegments).geometry?.dispose());
   }
   function refreshPropWires() {
+    for (const [index, meshes] of attachmentProps) updateAttachmentVisibility(index, meshes);
     for (const prop of propObjects.values()) {
       alphaMaterials.get(prop)?.dispose();
       removePropWires(prop);
@@ -279,6 +300,7 @@ export function createPropScene(deps: {
   function dispose() {
     propsVersion++;
     offOperables();
+    attachmentProps.clear();
     if (propWiresRef.current === refreshPropWires) propWiresRef.current = null;
     for (const prop of propObjects.values()) {
       propShadowMesh(prop)?.material.dispose();
@@ -287,5 +309,5 @@ export function createPropScene(deps: {
     for (const mat of Object.values(wireMats)) mat.dispose();
   }
 
-  return { propObjects, markedProps, applyProps, getPlacementRevision: () => placementRevision, dispose };
+  return { propObjects, markedProps, applyProps, setAttachmentPresence, getPlacementRevision: () => placementRevision, dispose };
 }
