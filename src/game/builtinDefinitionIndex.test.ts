@@ -20,6 +20,15 @@ assert.deepEqual(applyPropAppearance(pillar, { size: [2, 2, 2], wall: true, text
 const table: PropType = { kind: "views", size: [1, .6, .5], views: "table1", parts: [{ min: [0, 0, 0], max: [1, .6, .5], off: ["top"] }] };
 assert.deepEqual(applyPropAppearance(table, readPropAppearance(propAppearance(table))!), table);
 
+const bush2 = { kind: "billboard", texture: "fantasy_bokor_bogyos", size: [.7, .54, .3] } satisfies PropType;
+const berry = { id: "berry", sprite: "berries", item: "gem", pickup: "gem", anchor: { u: .5, v: .7 } };
+const bushAppearance = propAppearance({ ...bush2, attachments: [berry] });
+assert.deepEqual(applyPropAppearance(bush2, readPropAppearance({ ...bushAppearance, attachments: [berry, null] })!),
+  { ...bush2, attachments: [berry] });
+assert.deepEqual(applyPropAppearance({ ...bush2, attachments: [berry] }, { ...bushAppearance, attachments: [] }),
+  { ...bush2, attachments: [] });
+assert.deepEqual(applyPropAppearance(crate, { ...look, attachments: [berry] }), crate);
+
 const robot = {
   name: "Robot", sheet: "robot1", cols: 5, rows: 7, height: .93, eyeHeight: .62, cellAspect: 1,
   idleRow: 0, walkRows: [1, 0, 2, 0], hitRow: 4, dieRows: [4, 5], wreckRow: 6,
@@ -79,3 +88,6 @@ assert.equal(head.restoredMedia?.[builtinKey("actors", "robot1")], 4);
 assert.ok(objects.has(firstFile));
 assert.ok(objects.has(builtinIndexPath(4)));
 assert.equal(builtinSource({ hash: "x", changedAt: date() }, 0, undefined, { rev: 4, entry: head.props?.crate }), undefined);
+
+await publishBuiltinAsset(store, head, "props", "bush2", 0, { fields: { appearance: bushAppearance }, files: [] }, () => assert.fail("Unexpected conflict"), date);
+assert.deepEqual(applyPropAppearance(bush2, head.props!.bush2.appearance), { ...bush2, attachments: [berry] });

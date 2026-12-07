@@ -1,3 +1,6 @@
+import { propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
+import { isSharedPickupId } from "../src/game/items";
+import { readPropAttachments } from "../src/game/propAttachments";
 import { retiredFile } from "../src/editor/assetDeletionLogic";
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -389,8 +392,16 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
     } else {
       if (dryRun) { console.log(`Would bundle ${kind} ${id} (r${found.rev}).`); continue; }
       // textures a prop or door uses that are not bundled (they come with their own pull) are worth a warning
+      const attachments = kind === "prop" && definition.kind === "billboard"
+        ? propAttachmentAssetRefs(readPropAttachments(definition.attachments)) : [];
       const used = kind === "prop" ? [definition.texture, definition.textureB] : [definition.leaf, definition.frame];
-      for (const texture of used) {
+      for (const ref of attachments) {
+        if (ref.kind === "texture") used.push(ref.id);
+        else if (isSharedPickupId(ref.id) && catalog.images[ref.id]?.type !== "item") {
+          console.warn(`${kind} ${id} uses pickup ${ref.id}, which is not bundled (is it published?).`);
+        }
+      }
+      for (const texture of new Set(used)) {
         if (typeof texture === "string" && texture.includes("_shared_") && !Object.hasOwn(catalog.textures, texture) && !existsSync(join(root, "public/textures", texture))) {
           console.warn(`${kind} ${id} uses texture ${texture}, which is not bundled (is it published?).`);
         }

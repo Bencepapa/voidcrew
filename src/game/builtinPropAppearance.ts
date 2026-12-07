@@ -1,3 +1,4 @@
+import { readPropAttachments, type PropAttachment } from "./propAttachments";
 import type { PropPart, PropType, PropView } from "./props";
 import { record } from "./builtinMediaIndex";
 
@@ -8,7 +9,7 @@ const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "ins
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
 export type PropAppearance = Partial<Pick<PropType, "name" | typeof look[number]> &
-  Record<TextureKey, string> & Pick<Views, "parts" | "px">>;
+  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[] }>;
 
 export function propAppearanceTextures(kind: PropType["kind"]): readonly TextureKey[] {
   switch (kind) {
@@ -33,6 +34,7 @@ const appearanceKeys = (kind: PropType["kind"]) => [
   "name" as const, ...propAppearanceTextures(kind),
   ...(propAppearanceSized(kind) ? look : []),
   ...(kind === "views" ? ["parts", "px"] as const : []),
+  ...(kind === "billboard" ? ["attachments"] as const : []),
 ];
 
 const finite = (raw: unknown): raw is number => typeof raw === "number" && Number.isFinite(raw);
@@ -108,6 +110,8 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
     if (!px || !views.every(view => tuple(px[view], 2, pixel))) return;
     result.px = Object.fromEntries(views.map(view => [view, px[view]])) as Views["px"];
   }
+  const attachments = readPropAttachments(row.attachments);
+  if (attachments !== undefined) result.attachments = attachments;
   return result;
 }
 
@@ -129,12 +133,24 @@ export function applyPropAppearance(type: PropType, appearance: PropAppearance):
   return { ...result, ...fields } as PropType;
 }
 
+export function propAttachmentAssetRefs(attachments: readonly PropAttachment[] | undefined) {
+  const refs: { kind: "texture" | "item"; id: string }[] = [];
+  for (const { sprite, item, pickup } of attachments ?? []) {
+    if (sprite) refs.push({ kind: "texture", id: sprite });
+    if (item) refs.push({ kind: "item", id: item });
+    if (pickup && pickup !== item) refs.push({ kind: "item", id: pickup });
+  }
+  return refs;
+}
+
 export function propAppearanceTextureIds(type: PropType): string[] {
   switch (type.kind) {
     case "box": return [type.side, type.top];
     case "views": return views.map(view => type.views + "_" + view);
     case "cabin": return [type.door, type.inside, type.views + "_side", type.views + "_top"];
     case "prism": return [type.texture, ...(type.textureB ? [type.textureB] : [])];
+    case "billboard": return [type.texture, ...propAttachmentAssetRefs(type.attachments)
+      .filter(ref => ref.kind === "texture").map(ref => ref.id)].filter(Boolean);
     default: return "texture" in type && type.texture ? [type.texture] : [];
   }
 }

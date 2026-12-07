@@ -9,7 +9,13 @@ const portrait = "fantasy_portrait_0b8c1f6e-1111-4222-8333-444455556666";
 const item = "scifi_item_0b8c1f6e-1111-4222-8333-444455556666";
 const sound = "fantasy_sound_0b8c1f6e-1111-4222-8333-444455556666";
 
-const prop = { id: "sign", type: { kind: "billboard", texture } as PropType };
+const sprite = "fantasy_shared_12345678-1234-1234-1234-123456789abc";
+const pickup = "fantasy_item_12345678-1234-1234-1234-123456789abc";
+const prop: { id: string; type: PropType } = { id: "sign", type: {
+  kind: "billboard", texture, size: [1, 1, 1], attachments: [
+    { id: "fruit", sprite, item, pickup, anchor: { u: .5, v: .5 } },
+  ],
+} };
 const dialogue = parseTwee(":: Start [start]\n@shop merchant\n", "guide").dialogue;
 const shop: ShopDef = {
   id: "merchant", name: "Merchant", portrait,
@@ -34,11 +40,16 @@ assert.ok(has("sound", sound));
 assert.ok(refs.some(ref => ref.kind === "shop" && ref.from === "dialogue:guide"));
 assert.ok(refs.some(ref => ref.kind === "texture" && ref.from === "prop:sign"));
 assert.ok(refs.some(ref => ref.kind === "item" && ref.from === "story:campaign"));
+for (const [kind, id] of [["texture", sprite], ["item", item], ["item", pickup]]) {
+  assert.ok(refs.some(ref => ref.kind === kind && ref.id === id && ref.from === "prop:sign"));
+}
 
 const missing = missingOverrideReferences(content, ref => ref.kind === "shop" || ref.id === texture);
 assert.deepEqual(missing.map(ref => [ref.kind, ref.id]), [
-  ["portrait", portrait],
+  ["texture", sprite],
   ["item", item],
+  ["item", pickup],
+  ["portrait", portrait],
   ["sound", sound],
 ]);
 assert.ok(!missing.some(ref => ref.id === "medkit"));

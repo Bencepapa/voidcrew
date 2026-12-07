@@ -316,6 +316,7 @@ export const assetManagerHu = {
   "assetManager.ai.sectionNormal": "AI normáltérkép",
   "assetManager.normalFromDepth": "Normál a mélységből",
   "assetManager.normalFromDepthHint": "A feltöltött mélységtérképből elkészíti a normáltérképet, és feltöltött normálként megtartja.",
+  "assetManager.attachments.missingRef": "A csatolmány hivatkozása nem érhető el: {id}.",
   "assetManager.propTextureElsewhere": "Ez a tárgy a(z) \"{name}\" textúrát használja. A térképeit a Textúrák kategóriában lehet szerkeszteni (a módosítás mindenre hat, ami ezt a textúrát használja).",
   "assetManager.openTexture": "Megnyitás a Textúrákban",
   "assetManager.sharedNotConfigured": "A megosztott tár nincs beállítva ebben a buildben (hiányoznak a Supabase-beállítások), ezért nincs mit frissíteni. Add meg őket a .env.local fájlban.",

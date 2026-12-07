@@ -1,4 +1,4 @@
-import { applyPropAppearance, propAppearanceTextureIds } from "../src/game/builtinPropAppearance";
+import { applyPropAppearance, propAppearanceTextureIds, propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
 import { missingOverrideReferences } from "../src/game/builtinOverrideRefs";
 import { parseTwee } from "../src/game/dialogue";
 import { parseShop } from "../src/game/shop";
@@ -153,7 +153,10 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     const prop = overlay ? applyPropAppearance(repo, overlay.appearance) ?? repo : repo;
     const owner = sharedProps.has(id) || worlds.every(candidate => builtin.assetInWorld(id, candidate))
       ? undefined : builtin.assetWorld(id);
-    const refs = overlay ? [...new Set([...propAppearanceTextureIds(repo), ...propAppearanceTextureIds(prop)])].map(id => texture(id)) : undefined;
+    const textures = (type: PropType) => type.kind === "billboard" ? [type.texture] : propAppearanceTextureIds(type);
+    const refs = overlay ? [...new Set([...textures(repo), ...textures(prop)])].map(id => texture(id)) : undefined;
+    // Keep the repository attachments available when an override is reset in the packaged editor.
+    if (refs && repo.kind === "billboard") refs.push(...propAttachmentAssetRefs(repo.attachments));
     add({ kind: "prop", id, world: owner, prop, refs, data: propExtras(prop) }, files, type);
   }
   for (const [id, sample] of Object.entries(builtin.SAMPLES)) {
@@ -381,7 +384,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
 }
 
 function propExtras(prop: object) {
-  const { texture, textureB, side, top, door, inside, views, ...extras } = object(prop);
+  const { texture, textureB, side, top, door, inside, views, attachments, ...extras } = object(prop);
   return extras;
 }
 

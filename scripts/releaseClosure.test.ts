@@ -23,8 +23,16 @@ const maps = [
 ];
 const assets: ReleaseAsset[] = [
   ...["flat-tree", "relief", "original", "wall", "floor", "unused", "unused-slot", "roof-tile", "gate-leaf", "gate-frame",
-    "fence-face", "fence-cap", "fence-post"].map(texture),
-  { kind: "prop", id: "billboard", prop: { kind: "billboard", texture: "flat-tree", relief: 1, size: [1, 1, 1] }, data: { lods: ["/models/tree/model.glb"] } },
+    "fence-face", "fence-cap", "fence-post", "fruit-sprite", "unplaced-sprite"].map(texture),
+  { kind: "particle", id: "fruit-sprite" },
+  { kind: "image", id: "fruit-art" }, { kind: "image", id: "fruit-reward" },
+  { kind: "prop", id: "billboard", prop: {
+    kind: "billboard", texture: "flat-tree", relief: 1, size: [1, 1, 1],
+    attachments: [{ id: "fruit", sprite: "fruit-sprite", item: "fruit-art", pickup: "fruit-reward", anchor: { u: .5, v: .5 } }],
+  }, data: { lods: ["/models/tree/model.glb"] } },
+  { kind: "prop", id: "unplaced", prop: { kind: "billboard", texture: "flat-tree", size: [1, 1, 1],
+    attachments: [{ id: "fruit", sprite: "unplaced-sprite", pickup: null, anchor: { u: .5, v: .5 } }],
+  } },
   { kind: "prop", id: "prism", prop: { kind: "prism", texture: "original", size: [1, 1, 1] } },
   { kind: "prop", id: "roof", prop: { kind: "roof", texture: "roof-tile", profile: [{ kind: "slope", run: 1 }], size: [1, 1, 1] } },
   { kind: "prop", id: "fence", prop: { kind: "fence", form: "edge", size: [1, 1, 1] } },
@@ -56,6 +64,14 @@ assert.ok(!has("texture", "unused-slot"));
 assert.ok(!has("texture", "original"));
 assert.ok(has("texture", "flat-tree"));
 assert.ok(!result.depth.has("texture:flat-tree"));
+assert.ok(has("texture", "fruit-sprite"));
+assert.ok(!result.depth.has("texture:fruit-sprite"));
+assert.ok(!has("particle", "fruit-sprite"));
+assert.ok(!has("texture", "unplaced-sprite"));
+for (const id of ["fruit-art", "fruit-reward"]) {
+  assert.ok(has("image", id));
+  assert.ok(result.depth.has("image:" + id));
+}
 assert.ok(result.depth.has("texture:relief"));
 assert.ok(result.depth.has("texture:wall"));
 assert.ok(result.depth.has("texture:floor"));

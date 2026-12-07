@@ -1,6 +1,10 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { isSharedPropId, PROP_TYPES, type EditableProp } from "../game/props";
+import { propAttachmentAssetRefs } from "../game/builtinPropAppearance";
+import { ITEM_TYPES } from "../game/items";
+import { isSharedTextureId } from "../game/mapSharedRefs";
+import { readPropAttachments } from "../game/propAttachments";
 import { prismInset, prismSides, prismWrap } from "../game/propPrism";
 import { propShadowStrength } from "../game/propShadow";
 import { bundledDefinitions } from "../game/sharedBuiltins";
@@ -32,8 +36,10 @@ const bound = (value: unknown, min: number, max: number, fallback: number) =>
 function readDefinition(raw: Partial<EditableProp> | null | undefined): EditableProp | undefined {
   if (!raw || !raw.kind || !PROP_SHAPES.includes(raw.kind) || !Array.isArray(raw.size) ||
       typeof raw.texture !== "string" || (raw.texture !== "" && !texturePattern.test(raw.texture))) return;
+  const attachments = raw.kind === "billboard" ? readPropAttachments(raw.attachments) : undefined;
   return {
     kind: raw.kind,
+    ...(attachments === undefined ? {} : { attachments }),
     name: typeof raw.name === "string" ? raw.name.slice(0, 100) : "",
     texture: raw.texture,
     size: [bound(raw.size[0], .05, 8, .6), bound(raw.size[1], .05, 8, .6), bound(raw.size[2], .01, 8, .15)],
@@ -226,6 +232,16 @@ export async function publishProp(draft: PropDraft) {
   definition.name = definition.name.trim();
   if (definition.kind === "prism" && definition.textureB && !propTextures(draft.world).has(definition.textureB)) {
     throw new Error(t("assetManager.propDraft.needTextureB"));
+  }
+  if (definition.kind === "billboard") {
+    const refs = propAttachmentAssetRefs(definition.attachments);
+    const textures = refs.some(ref => ref.kind === "texture") ? propTextures(draft.world) : undefined;
+    for (const { kind, id } of refs) {
+      const available = kind === "texture"
+        ? textures?.has(id) || (isSharedTextureId(id) && assetInWorld(id, draft.world) && isTextureSetId(id))
+        : Object.hasOwn(ITEM_TYPES, id);
+      if (!available) throw new Error(t("assetManager.attachments.missingRef", { id }));
+    }
   }
   if (definition.texture === propTextureId(draft.id)) {
     await draftsReady;

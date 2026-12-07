@@ -1,3 +1,5 @@
+import { propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
+import { readPropAttachments } from "../src/game/propAttachments";
 import { propSets } from "../src/render/viewport/propModelInputs";
 import { retextured } from "../src/render/viewport/propRetexture";
 import type { PropType } from "../src/game/props";
@@ -92,6 +94,9 @@ export function releaseClosure(input: {
     }
     const needsDepth = type.kind !== "billboard" && type.kind !== "roof";
     for (const id of sets) include({ kind: "texture", id, depth: needsDepth });
+    if (type.kind === "billboard") {
+      for (const { kind, id } of propAttachmentAssetRefs(readPropAttachments(type.attachments))) named(kind, id);
+    }
   }
   function named(kind: string, id: string, needsDepth = false, override?: string) {
     include({ kind, id, depth: needsDepth, texture: override });

@@ -5,7 +5,7 @@
 
 import { isSharedSampleId } from "../audio/soundDefinition";
 import type { TextureTuning } from "../render/textureTuning";
-import { propAppearanceTextureIds } from "./builtinPropAppearance";
+import { propAppearanceTextureIds, propAttachmentAssetRefs } from "./builtinPropAppearance";
 import type { Dialogue } from "./dialogue";
 import { isSharedPickupId } from "./items";
 import { isSharedImageId, isSharedTextureId } from "./mapSharedRefs";
@@ -38,7 +38,11 @@ const add = (out: OverrideRef[], kind: OverrideRefKind, id: string | undefined, 
 export function overrideReferences(content: BuiltinOverrideContent): OverrideRef[] {
   const out: OverrideRef[] = [];
   for (const { id, type } of content.props ?? []) {
-    for (const texture of propAppearanceTextureIds(type)) add(out, "texture", texture, `prop:${id}`);
+    const from = `prop:${id}`;
+    for (const texture of propAppearanceTextureIds(type)) add(out, "texture", texture, from);
+    if (type.kind === "billboard") {
+      for (const ref of propAttachmentAssetRefs(type.attachments)) if (ref.kind === "item") out.push({ ...ref, from });
+    }
   }
   for (const { id, dialogue } of content.dialogues ?? []) {
     for (const passage of Object.values(dialogue.passages)) {
