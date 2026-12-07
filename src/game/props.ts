@@ -220,7 +220,10 @@ export const PROP_TYPES: Record<string, PropType> = {
   fantasy_coffin_lid: { kind: "box", size: [1.04, 0.04, 0.52], side: "bridgewall1", top: "bridgewall1", bottom: true },
   // tesztsztori: remove together - the second opening's grave: heaps of earth, the clods that cover the sleeper,
   // a lantern and a digger (placeholder pictures) and a branch laid out over the grave
-  fantasy_grave_heap: { kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0 },
+  fantasy_grave_heap: {
+    kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0,
+    perches: [{ id: "mound", pose: "sit", tags: ["grave"], capacity: 1, point: { x: 0, y: 0.28, z: 0 } }],
+  },
   fantasy_grave_clod: { kind: "box", size: [0.68, 0.1, 0.6], side: "fantasyearth1", top: "fantasyearth1", heap: true, bottom: true, shadow: 0, shade: 0.35, sceneOnly: true },
   fantasy_grave_lantern: {
     kind: "billboard", texture: "fantasygravelantern", size: [0.16, 0.24, 0.1], glow: 4, shadow: 0,
@@ -340,19 +343,28 @@ export const PROP_TYPES: Record<string, PropType> = {
   plant1: { kind: "cross", texture: "plant1", size: [0.3, 0.58, 0.3] },
   // a big oak (two crossed cutouts): it stands taller than a room is high, so
   // use it in the open (a sky ceiling)
-  tree1: { kind: "cross", texture: "fantasytree1", size: [1, 1.33, 1], blocks: true, smoothRelief: 5 },
+  tree1: { kind: "cross", texture: "fantasytree1", size: [1, 1.33, 1], blocks: true, smoothRelief: 5,
+    perches: [{ id: "bough", pose: "sit", tags: ["tree"], capacity: 1, point: { x: 0.25, y: 0.95, z: 0 } }] },
   // a tall pine: one picture that always faces the viewer (a billboard)
-  pine1: { kind: "billboard", texture: "fantasypine1", size: [0.9, 1.97, 0.3], blocks: true },
+  pine1: {
+    kind: "billboard", texture: "fantasypine1", size: [0.9, 1.97, 0.3], blocks: true,
+    perches: [{ id: "lower_bough", pose: "sit", tags: ["tree"], capacity: 1, anchor: { u: 0.31, v: 0.35 } }],
+  },
   // billboard bushes, a barrel and a dead tree (one picture facing the viewer)
-  bush1: { kind: "billboard", texture: "fantasy_bokor_kerek", size: [0.7, 0.56, 0.3] },
+  bush1: {
+    kind: "billboard", texture: "fantasy_bokor_kerek", size: [0.7, 0.56, 0.3],
+    perches: [{ id: "crown", pose: "sit", tags: ["bush"], capacity: 1, anchor: { u: 0.57, v: 0.95 } }],
+  },
   bush2: {
     kind: "billboard", texture: "fantasy_bokor_bogyos", size: [0.7, 0.54, 0.3],
+    perches: [{ id: "crown", pose: "sit", tags: ["bush"], capacity: 1, anchor: { u: 0.51, v: 0.95 } }],
     attachments: [{ id: "ark_fruit", anchor: { u: 0.67, v: 0.69 }, scale: 0.5, pickup: "ark_fruit" }],
   },
   fern1: { kind: "billboard", texture: "fantasy_bokor_pazsit", size: [0.8, 0.43, 0.3] },
   barrel1: { kind: "billboard", texture: "fantasybarrel1", size: [0.4, 0.49, 0.4], blocks: true },
   deadtree1: {
     kind: "billboard", texture: "fantasydeadtree1", size: [0.9, 1.4, 0.3], blocks: true,
+    perches: [{ id: "fork", pose: "sit", tags: ["tree"], capacity: 1, anchor: { u: 0.35, v: 0.64 } }],
     attachments: [{
       id: "bracket_fungus", anchor: { u: 0.53, v: 0.32 }, scale: 0.4, pickup: "bracket_fungus",
       chance: { base: 0.35, mods: [{ when: "night", mul: 2 }, { when: "rain", mul: 1.5 }] },
@@ -360,7 +372,8 @@ export const PROP_TYPES: Record<string, PropType> = {
     }],
   },
   // a broad, gnarled one with the roots showing
-  tree2: { kind: "cross", texture: "fantasytree2", size: [1.1, 1.15, 1.1], blocks: true, smoothRelief: 5 },
+  tree2: { kind: "cross", texture: "fantasytree2", size: [1.1, 1.15, 1.1], blocks: true, smoothRelief: 5,
+    perches: [{ id: "bough", pose: "sit", tags: ["tree"], capacity: 1, point: { x: -0.25, y: 0.85, z: 0 } }] },
   // a strip curtain over a duct's mouth (the low corridors the cleaning
   // drones use): as wide as the cell, as tall as the lowest corridor - on
   // the room's side of the wall the duct opens in

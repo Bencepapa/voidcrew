@@ -58,6 +58,7 @@ import { useLocks } from "./useLocks";
 import { useAttachments } from "./useAttachments";
 import { CREATURE_ID, createCreatureWatch, spawnCreatures, tickCreatures } from "./creatureRuntime";
 import { NOISE_RADIUS } from "./perchedCreatures";
+import { neutralCalm } from "./neutralActors";
 import type { ResolvedPerch } from "./perchPositions";
 import { texturePerchesOf } from "../editor/texturePerches";
 
@@ -785,8 +786,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const spotted = spottedRef.current && gameClock.now() < spottedRef.current.until ? spottedRef.current : null;
       // the resting creatures first: startled off their perches, or settling on one (see perchedCreatures.ts)
       const dropScopeNow = levelScope(seedRef.current, fullMapRef.current.id);
+      const now = gameClock.now();
       const rested = tickCreatures(actorsRef.current, {
-        now: gameClock.now(),
+        now,
         party: wipedRef.current !== null ? null : posRef.current,
         noises: creatureWatch.take(openDoorsRef.current, dropsRef.current.filter((d) => d.scope === dropScopeNow)),
         perches: creaturePerchesRef.current,
@@ -795,7 +797,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const stepResult = stepActors(
         m,
         rested as ActorState[],
-        gameClock.now(),
+        now,
         wipedRef.current !== null ? { x: -1000, y: -1000 } : posRef.current,
         (cell) => openDoorsRef.current.has(doorCellKey(cell)),
         elevationRef.current,
@@ -805,7 +807,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       // ones, the crew's own turrets and the story go on). They are inactive too while the world is
       // only wandered (the Play button is not pressed, see playMode.ts)
       const inactive = !playActive() || enemiesOff();
-      const stepped = inactive ? holdEnemies(actorsRef.current, stepResult.actors) : stepResult.actors;
+      const stepped = inactive ? holdEnemies(actorsRef.current, stepResult.actors, (actor) => {
+        const type = ACTOR_TYPES[actor.type];
+        return isEnemy(actor) && !(actor.rest && (type.ambient || type.passive || neutralCalm(type, actor, now)));
+      }) : stepResult.actors;
       const attacks = inactive ? [] : stepResult.attacks;
       const alarms = inactive ? [] : stepResult.alarms;
       const allyShots = inactive
@@ -845,7 +850,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         const now = gameClock.now();
         const from = next.find((a) => a.id === shot.actor)?.cell;
         next = next.map((a) => {
-          if (a.id !== shot.target || a.diedAt !== null) return a;
+          if (a.id !== shot.target || a.diedAt !== null || ACTOR_TYPES[a.type]?.ambient) return a;
           const hp = Math.max(0, a.hp - shot.damage);
           // (it doesn't take the hit for the crew's)
           const hit = { ...a, hp, hitAt: now, lastSeenAt: now, diedAt: hp ? null : now };
@@ -869,7 +874,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         const now = gameClock.now();
         next = next.map((a) => {
           const type = ACTOR_TYPES[a.type];
-          if (a.diedAt !== null || a.inVentUntil || type.crawler || type.ceiling || (type.elevation ?? 0) > 0 || !burning.has(`${a.cell.x},${a.cell.y}`)) return a;
+          if (a.diedAt !== null || a.inVentUntil || type.ambient || type.crawler || type.ceiling || (type.elevation ?? 0) > 0 || !burning.has(`${a.cell.x},${a.cell.y}`)) return a;
           const hp = Math.max(0, a.hp - FIRE_ACTOR_DAMAGE);
           const hit = { ...a, hp, hitAt: now, diedAt: hp ? null : now };
           if (!hp) pushLog(`${type.name} burns.`);
@@ -1052,7 +1057,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const now = gameClock.now();
       if (result.kind === "actor") {
         const target = actorsRef.current.find((a) => a.id === result.actor);
-        if (target && target.diedAt === null) {
+        if (target && target.diedAt === null && !ACTOR_TYPES[target.type]?.ambient) {
           const hit = applyHit(target, result.part, weapon, now, !!result.crit);
           const type = ACTOR_TYPES[target.type];
           // (a living one takes fright - see scared)
@@ -2393,12 +2398,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       __voidcrewFreeze: (on: boolean) => (frozenRef.current = on),
       // kills an actor at once (to see it fall)
       __voidcrewKill: (id: number) =>
-        updateActors(actorsRef.current.map((a) => (a.id === id ? { ...a, hp: 0, diedAt: gameClock.now() } : a))),
+        updateActors(actorsRef.current.map((a) => (a.id === id && !ACTOR_TYPES[a.type]?.ambient ? { ...a, hp: 0, diedAt: gameClock.now() } : a))),
       // hits an actor for some damage (to see it react)
       __voidcrewHit: (id: number, damage = 1) =>
         updateActors(
           actorsRef.current.map((a) => {
-            if (a.id !== id || a.diedAt !== null) return a;
+            if (a.id !== id || a.diedAt !== null || ACTOR_TYPES[a.type]?.ambient) return a;
             const hp = Math.max(0, a.hp - damage);
             return { ...a, hp, hitAt: gameClock.now(), provokedAt: gameClock.now(), diedAt: hp ? null : gameClock.now() };
           }),

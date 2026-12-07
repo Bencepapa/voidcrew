@@ -11,6 +11,7 @@ import { flightLift, flyingPassage } from "./flight";
 import { neutralCalm } from "./neutralActors";
 import { canOccupy } from "./cellSlots";
 import { restGoal, restHolds, type CreatureRest } from "./perchedCreatures";
+import { BUILTIN_CREATURES } from "./builtinCreatures";
 import type { ActorSpec, Direction, GameMap, Vec2, ActorWake } from "./types";
 
 // Moving actors (robots, NPCs, enemies): each stands in a cell, walks cell
@@ -126,6 +127,7 @@ export interface ActorType extends ActorSheetLayout {
   // a decor creature (a butterfly, see perchedCreatures.ts): nobody aims at it, it blocks nobody and never fights
   // (it behaves as a harmless one: set with passive)
   ambient?: boolean;
+  restCall?: string;
 }
 
 // A type's size as it's now, with the Asset Manager's size factor on it (see
@@ -220,6 +222,7 @@ export function critAt(type: ActorType, col: number, u: number, v: number): Crit
 }
 
 export const ACTOR_TYPES: Record<string, ActorType> = withTestStoryActors({
+  ...BUILTIN_CREATURES,
   robot1: {
     name: "A combat robot",
     sheet: "robot1",

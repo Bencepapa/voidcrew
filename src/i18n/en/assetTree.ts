@@ -35,6 +35,8 @@
 "assetTree.name.A goblin": "A goblin",
 "assetTree.name.A goblin raider": "A goblin raider",
 "assetTree.name.A necromancer": "A necromancer",
+"assetTree.name.A raven": "A raven",
+"assetTree.name.A butterfly": "A butterfly",
 "assetTree.name.A wolf": "A wolf",
 "assetTree.name.A hooded mage": "A hooded mage",
 "assetTree.name.A thief": "A thief",

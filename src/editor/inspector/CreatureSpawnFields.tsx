@@ -4,7 +4,7 @@ import { MAX_CREATURE_COUNT, type CreatureSpawnSpec } from "../../game/creatureS
 import type { AttachmentWhen } from "../../game/propAttachments";
 import { PROP_TYPES } from "../../game/props";
 import { assetInWorld, type WorldId } from "../../game/worlds";
-import { t } from "../../i18n";
+import { dictionaryText, getLang, t } from "../../i18n";
 import { TEXTURE_SETS } from "../../render/textureSets";
 import { NumberField } from "../NumberField";
 import { useSharedPropVersion } from "../sharedProps";
@@ -15,6 +15,10 @@ import { BUTTON, CommitContext, idle } from "./parts";
 const button = `${BUTTON} ${idle}`;
 const input = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-800 px-1 py-0.5";
 const conditions = ["night", "dusk", "day", "rain", "snow", "flag"] as const;
+const actorName = (id: string) => {
+  const name = ACTOR_TYPES[id]?.name ?? id;
+  return dictionaryText(`assetTree.name.${name}`, getLang()) ?? name;
+};
 type Modifier = NonNullable<CreatureSpawnSpec["chance"]["mods"]>[number];
 
 function tagSuggestions(world: WorldId): string[] {
@@ -112,7 +116,7 @@ export function CreatureSpawnFields({ rows = [], world, onChange }: {
   const propVersion = useSharedPropVersion();
   const textureVersion = useTextureVersion();
   const actors = Object.keys(ACTOR_TYPES).filter(id => assetInWorld(id, world))
-    .sort((a, b) => ACTOR_TYPES[a].name.localeCompare(ACTOR_TYPES[b].name));
+    .sort((a, b) => actorName(a).localeCompare(actorName(b), getLang()));
   const suggestions = useMemo(() => tagSuggestions(world), [world, propVersion, textureVersion]);
   const [selection, setSelection] = useState(0);
   const index = Math.min(selection, rows.length - 1);
@@ -126,7 +130,7 @@ export function CreatureSpawnFields({ rows = [], world, onChange }: {
     {!!rows.length && <label>{t("inspector.creature.rows")}
       <select aria-label={t("inspector.creature.rows")} value={index} onChange={event => setSelection(Number(event.currentTarget.value))}>
         {rows.map(({ actor }, i) => <option key={i} value={i}>
-          {t("inspector.creature.row", { n: i + 1, actor: ACTOR_TYPES[actor]?.name ?? actor })}
+          {t("inspector.creature.row", { n: i + 1, actor: actorName(actor) })}
         </option>)}
       </select>
     </label>}
@@ -147,7 +151,7 @@ export function CreatureSpawnFields({ rows = [], world, onChange }: {
       <label>{t("inspector.creature.actor")}
         <select aria-label={t("inspector.creature.actor")} value={row.actor} onChange={event => edit({ actor: event.currentTarget.value })}>
           {(actors.includes(row.actor) ? actors : [row.actor, ...actors]).map(id =>
-            <option key={id} value={id}>{ACTOR_TYPES[id]?.name ?? id}</option>)}
+            <option key={id} value={id}>{actorName(id)}</option>)}
         </select>
       </label>
       <CreatureTags tags={row.tags} suggestions={suggestions} onChange={tags => edit({ tags })}/>

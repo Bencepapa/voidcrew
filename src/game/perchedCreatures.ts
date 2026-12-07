@@ -6,6 +6,7 @@
 //
 // Pure: the actor types come in through `typeOf` (actors.ts can't load in a plain test).
 import type { ActorState, ActorType } from "./actors";
+import { tickRestCall, type RestCall } from "./creatureCalls";
 import type { CreatureSpawnSpec } from "./creatureSpawns";
 import type { AttachmentContext } from "./mapEnvironment";
 import { neutralProvoked } from "./neutralActors";
@@ -46,6 +47,7 @@ export interface CreatureRest {
   from?: Vec2;
   // flying with nowhere to go: when it looks again
   lookAt?: number;
+  call?: RestCall;
 }
 
 // how long the take-off and the landing take (drawn: from the perch to the air and back)
@@ -69,7 +71,7 @@ export const SLOT_SPACING = 0.18;
 export interface Noise { x: number; y: number; radius: number }
 export const NOISE_RADIUS = { shot: 6, combat: 5, door: 3, drop: DROP_NOISE } as const;
 
-export type RestType = Pick<ActorType, "passive" | "neutral" | "ambient" | "hangRow" | "ceiling" | "stationary" | "crawler">;
+export type RestType = Pick<ActorType, "passive" | "neutral" | "ambient" | "hangRow" | "callRow" | "restCall" | "ceiling" | "stationary" | "crawler">;
 
 // the poses an NPC type can rest in: hanging if its sheet has a hanging row (a bat), else sitting (a bird, an
 // insect); none for a fixture or a crawler
@@ -167,6 +169,7 @@ export interface RestWorld {
   perches: readonly ResolvedPerch[];
   typeOf: (name: string) => RestType | undefined;
   spotOf: (perch: ResolvedPerch, slot: number) => RestSpot;
+  random?: () => number;
 }
 
 // What startles a perched creature now, if anything: where it came from (a hit: the party)
@@ -238,9 +241,13 @@ export function tickRest(actors: readonly ActorState[], world: RestWorld): reado
     };
     if (rest.mode === "perched") {
       const from = startledBy(a, actors, world);
-      if (!from) return a;
+      if (!from) {
+        if (!type.restCall || type.callRow === undefined || !rest.spot || now - rest.since < LAND_MS) return a;
+        const call = tickRestCall(rest.call, now, world.random ?? Math.random);
+        return call === rest.call ? a : set({ rest: { ...rest, call } });
+      }
       return set({
-        rest: { ...rest, mode: "startled", since: now, from },
+        rest: { ...rest, mode: "startled", since: now, from, call: undefined },
         waitUntil: now + TAKEOFF_MS,
         moveStart: now - 1e6,
       });

@@ -3072,7 +3072,21 @@
           "elevation": 0,
           "relief": 1,
           "blocks": false,
-          "wall": false
+          "wall": false,
+          "perches": [
+            {
+              "id": "top",
+              "pose": "sit",
+              "tags": [
+                "grave"
+              ],
+              "capacity": 1,
+              "anchor": {
+                "u": 0.5,
+                "v": 0.95
+              }
+            }
+          ]
         }
       },
       "fantasy_prop_22ae75c6-6d0e-4f3d-af26-77399d1380ae": {
@@ -3293,7 +3307,21 @@
           "elevation": 0,
           "relief": 1,
           "blocks": false,
-          "wall": false
+          "wall": false,
+          "perches": [
+            {
+              "id": "top",
+              "pose": "sit",
+              "tags": [
+                "grave"
+              ],
+              "capacity": 1,
+              "anchor": {
+                "u": 0.5,
+                "v": 0.95
+              }
+            }
+          ]
         }
       },
       "fantasy_prop_b4eff72a-e37a-4db3-a195-86f273a81321": {
@@ -3378,7 +3406,21 @@
           "elevation": 0,
           "relief": 1,
           "blocks": false,
-          "wall": false
+          "wall": false,
+          "perches": [
+            {
+              "id": "top",
+              "pose": "sit",
+              "tags": [
+                "grave"
+              ],
+              "capacity": 1,
+              "anchor": {
+                "u": 0.5,
+                "v": 0.95
+              }
+            }
+          ]
         }
       },
       "fantasy_prop_d961b0de-d355-4fc3-9695-c98041bc7329": {
@@ -3429,7 +3471,21 @@
           "elevation": 0,
           "relief": 1,
           "blocks": false,
-          "wall": false
+          "wall": false,
+          "perches": [
+            {
+              "id": "top",
+              "pose": "sit",
+              "tags": [
+                "grave"
+              ],
+              "capacity": 1,
+              "anchor": {
+                "u": 0.5,
+                "v": 0.95
+              }
+            }
+          ]
         }
       },
       "fantasy_prop_f2a47f5c-2756-4a6f-bd79-1999dd63263f": {
@@ -3446,7 +3502,21 @@
           "elevation": 0,
           "relief": 1,
           "blocks": false,
-          "wall": false
+          "wall": false,
+          "perches": [
+            {
+              "id": "top",
+              "pose": "sit",
+              "tags": [
+                "grave"
+              ],
+              "capacity": 1,
+              "anchor": {
+                "u": 0.5,
+                "v": 0.95
+              }
+            }
+          ]
         }
       },
       "fantasy_prop_ff7b7182-98f5-4422-a940-3fe9b7b21268": {

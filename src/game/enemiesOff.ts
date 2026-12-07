@@ -28,12 +28,12 @@ export const isEnemy = (a: Pick<ActorState, "friendly" | "ally">): boolean => !a
 // (one that was walking finishes its step, it never starts another); the others are as stepped. The
 // same array if nothing differs. `stepped` is never longer than `before` plus new arrivals (those
 // have no earlier state: they are held where they appear).
-export function holdEnemies(before: readonly ActorState[], stepped: ActorState[]): ActorState[] {
+export function holdEnemies(before: readonly ActorState[], stepped: ActorState[], enemy: (actor: ActorState) => boolean = isEnemy): ActorState[] {
   const was = new Map(before.map((a) => [a.id, a]));
   let changed = false;
   const held = stepped.map((a) => {
     const old = was.get(a.id);
-    if (!old || !isEnemy(a) || old === a) return a;
+    if (!old || !enemy(a) || old === a) return a;
     changed = true;
     return old;
   });

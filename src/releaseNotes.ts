@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
+      { title: "Hollók és pillangók", text: "A Forest pályán károgó hollók ülnek a fákon és pillangók pihennek a bokrokon, közeledésre felrepülnek, a megsebzett holló pedig visszatámad." },
       { title: "Lények megjelenése térképenként", text: "A térkép tulajdonságainál NPC-típusonként megadhatod az ülőhelycímkéket, a megjelenés esélyét és feltételeit, a létszámhatárt és az újramegjelenési időt." },
       { title: "Díszek és felvehető termések a billboardokon", text: "Az Eszközkezelőben díszt vagy felvehető tárgyat rögzíthetsz a billboardokra, a megjelenés esélyét napszakhoz és időjáráshoz kötheted, az újranövést pedig pályabetöltéskor ellenőrzi a játék." },
       { title: "Harmadik nyitójelenet állóképekkel", text: "Ugyanaz a szöveg és hang, de a párbeszédek alatt a csontváz szemszögéből festett állóképek látszanak, a 3D nézet csak a végén jön (?intro=3); a történetben új @image, @clear, @hide és @show parancs van (a @clear eltünteti a kiírt sort, a @move egy mezőt előre lépteti a csapatot); a csapathoz csatlakozásról és kilépésről üzenet jön a naplóban és fehér felirat a játéktérben (jelenetben a megfelelő pillanatban)." },

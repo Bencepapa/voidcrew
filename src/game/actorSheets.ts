@@ -19,6 +19,7 @@ export interface ActorSheetLayout {
   wreckRow?: number;
   // hanging upside down at rest (a bat on a beam): it may take "hang" perches (see perchedCreatures.ts)
   hangRow?: number;
+  callRow?: number;
   directions?: ActorView[];
 }
 

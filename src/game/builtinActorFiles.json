@@ -1,4 +1,12 @@
 {
+  "raven": {
+    "diffuse": "actors/raven/diffuse.png",
+    "normal": "actors/raven/normal.png"
+  },
+  "butterfly": {
+    "diffuse": "actors/butterfly/diffuse.png",
+    "normal": "actors/butterfly/normal.png"
+  },
   "robot1": {
     "diffuse": "actors/robot1/diffuse.png",
     "normal": "actors/robot1/normal.png",

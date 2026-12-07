@@ -44,6 +44,7 @@ export const imageAssetsEn = {
   "assetManager.npcSheet.role.hit": "Hit",
   "assetManager.npcSheet.role.die": "Death",
   "assetManager.npcSheet.role.wreck": "Remains",
+  "assetManager.npcSheet.role.call": "Perched call",
   "assetManager.npcSheet.role.hang": "Hanging (at rest)",
   "assetManager.npcSheet.direction.front": "Front",
   "assetManager.npcSheet.direction.frontLeft": "Front left",

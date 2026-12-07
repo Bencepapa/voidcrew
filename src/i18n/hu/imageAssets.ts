@@ -44,6 +44,7 @@ export const imageAssetsHu = {
   "assetManager.npcSheet.role.hit": "Találat",
   "assetManager.npcSheet.role.die": "Halál",
   "assetManager.npcSheet.role.wreck": "Tetem",
+  "assetManager.npcSheet.role.call": "Hangadás ülőhelyen",
   "assetManager.npcSheet.role.hang": "Lógás (pihenő)",
   "assetManager.npcSheet.direction.front": "Elöl",
   "assetManager.npcSheet.direction.frontLeft": "Bal elöl",

@@ -1,4 +1,5 @@
 export const appEn = {
+  "aim.part.WING": "WING",
   "app.mapLinkLoading": "Loading map…",
   "app.mapLinkMissing": "Map not found: {id}",
   "app.mapLinkFailed": "Could not load map: {id}",
