@@ -3,6 +3,8 @@ import {
   optionalPropTexture, propAppearanceSized, propAppearanceTextures, type PropAppearance,
 } from "../game/builtinPropAppearance";
 import { defaultPropShadow } from "../game/propShadow";
+import { SwitchSoundFields } from "./DoorSoundFields";
+import { isSwitchModel } from "../game/switchSounds";
 import { isFloorOperableModel, readFloorOperableAppearance } from "../game/floorOperableAppearance";
 import type { AttachmentContext } from "../game/mapEnvironment";
 import { PROP_TYPES } from "../game/props";
@@ -70,6 +72,8 @@ export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, dif
         value={fields.floorAppearance} onChange={patch => change({
           floorAppearance: readFloorOperableAppearance({ ...fields.floorAppearance, ...patch }),
         })}/>}
+      {type.kind === "operable" && isSwitchModel(type.model) && <SwitchSoundFields sounds={fields.sounds} world={world}
+        onChange={sounds => change({ sounds })}/>}
       {propAppearanceTextures(type.kind).map(key => {
         const ids = key === "views" ? Object.keys(TEXTURE_SETS).flatMap(id => {
           if (!id.endsWith("_side") || !assetInWorld(id, world)) return [];

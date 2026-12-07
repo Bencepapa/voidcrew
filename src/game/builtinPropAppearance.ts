@@ -2,6 +2,7 @@ import { readPropAttachments, type PropAttachment } from "./propAttachments";
 import type { PropPart, PropType, PropView } from "./props";
 import { record } from "./builtinMediaIndex";
 import { isFloorOperableModel, readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
+import { isSwitchModel, readSwitchSounds, type SwitchSounds } from "./switchSounds";
 import { isSharedImageId } from "./mapSharedRefs";
 
 const views = ["front", "side", "top"] as const;
@@ -11,7 +12,7 @@ const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "ins
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
 export type PropAppearance = Partial<Pick<PropType, "name" | typeof look[number]> &
-  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance }>;
+  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance; sounds: SwitchSounds }>;
 
 export function propAppearanceTextures(kind: PropType["kind"]): readonly TextureKey[] {
   switch (kind) {
@@ -38,6 +39,7 @@ const appearanceKeys = ({ kind, ...type }: PropType) => [
   ...(kind === "views" ? ["parts", "px"] as const : []),
   ...(kind === "billboard" ? ["attachments"] as const : []),
   ...("model" in type && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
+  ...("model" in type && isSwitchModel(type.model) ? ["sounds"] as const : []),
 ];
 
 const finite = (raw: unknown): raw is number => typeof raw === "number" && Number.isFinite(raw);
@@ -117,6 +119,8 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
   if (attachments !== undefined) result.attachments = attachments;
   const floorAppearance = readFloorOperableAppearance(row.floorAppearance);
   if (floorAppearance) result.floorAppearance = floorAppearance;
+  const sounds = readSwitchSounds(row.sounds);
+  if (sounds) result.sounds = sounds;
   return result;
 }
 

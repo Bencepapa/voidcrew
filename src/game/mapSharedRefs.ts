@@ -9,6 +9,7 @@
 import type { GameMap, PropSpec } from "./types";
 import { isSharedSampleId } from "../audio/soundDefinition";
 import { DOOR_SOUND_KINDS } from "./doorSounds";
+import { switchSoundIds } from "./switchSounds";
 
 export interface SharedRefs {
   textures: Set<string>;
@@ -84,6 +85,7 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
     texture(tile);
     image(tile);
     for (const loot of spec.loot ?? []) image(loot.item);
+    for (const id of switchSoundIds(spec.operable?.sounds)) sound(id);
     interaction(spec.interaction);
   }
   for (const spec of map.doors ?? []) {
