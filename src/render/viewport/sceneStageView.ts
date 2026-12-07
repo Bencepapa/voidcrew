@@ -5,7 +5,7 @@ import type { CameraPose, SceneGlow } from "../../game/story/storyScene";
 import type { GameMap } from "../../game/types";
 import { PROP_TYPES } from "../../game/props";
 import { verticalFov } from "./camera";
-import { updateStaticPropTransforms } from "./staticPropTransforms";
+import { refreshStaticPropPlacement, setStaticPropMoving } from "./staticSceneMatrices";
 import type { SceneLight } from "./sceneLight";
 
 /** the party's cell center and facing (unit), and its standing eye's height */
@@ -125,6 +125,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
         // (a prop that moves leaves its instanced batch)
         moved.set(obj, home = { position: obj.position.clone(), quaternion: obj.quaternion.clone(), index, marked: kept.get(obj)?.marked ?? markedProps.has(index) });
         markedProps.add(index);
+        setStaticPropMoving(obj, true);
       }
       live.add(obj);
       obj.position.copy(home.position).add(at(base, move.forward, move.side));
@@ -132,14 +133,14 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       obj.quaternion.copy(home.quaternion);
       obj.rotateOnWorldAxis(up, -THREE.MathUtils.degToRad(move.turn));
       obj.rotateOnWorldAxis(new THREE.Vector3(base.fx, 0, base.fz), THREE.MathUtils.degToRad(move.tilt));
-      if (!obj.matrixAutoUpdate) updateStaticPropTransforms(obj);
+      refreshStaticPropPlacement(obj);
     }
     // the scene over: everything back where the map has it
     for (const [obj, home] of moved) {
       if (live.has(obj)) continue;
       obj.position.copy(home.position);
       obj.quaternion.copy(home.quaternion);
-      if (!obj.matrixAutoUpdate) updateStaticPropTransforms(obj);
+      setStaticPropMoving(obj, false);
       if (!home.marked && !kept.has(obj)) markedProps.delete(home.index);
       moved.delete(obj);
     }

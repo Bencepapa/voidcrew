@@ -19,6 +19,7 @@ import type { DoorCell } from "./structuralDoors";
 import type { BackingPanel } from "./wallBacking";
 import type { WallEdges, WallSeam } from "../reliefSeams";
 import { textureTuning } from "../textureTuning";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 interface StructuralSurfacesContext {
   settings: ViewportSettings;
@@ -52,7 +53,7 @@ interface StructuralSurfacesContext {
   floorMat: THREE.MeshStandardMaterial;
   ceilMat: THREE.MeshStandardMaterial;
   backingPanels: BackingPanel[];
-  sky: Pick<ReturnType<typeof createSkySurface>, "skySurface" | "getTexture">;
+  sky: Pick<ReturnType<typeof createSkySurface>, "skySurface" | "getTexture" | "isSkySurface">;
   decals: DecalLibrary;
   geometries: THREE.BufferGeometry[];
   floorGeo: THREE.PlaneGeometry;
@@ -78,13 +79,8 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   const facingSurfaces: THREE.Object3D[] = [];
   function markSurface(obj: THREE.Object3D) {
     // The layout fixes these transforms until the surface is rebuilt.
-    obj.updateMatrix();
-    obj.matrixAutoUpdate = false;
-    if (obj instanceof THREE.LOD) for (const { object } of obj.levels) {
-      object.updateMatrix();
-      object.matrixAutoUpdate = false;
-    }
-    obj.updateMatrixWorld(true);
+    if (obj instanceof THREE.Mesh && sky.isSkySurface(obj.material)) obj.updateWorldMatrix(true, false);
+    else registerStaticMatrices(obj);
     const n = new THREE.Vector3(0, 0, 1).applyQuaternion(obj.quaternion);
     obj.userData.cullCell = cellKey(Math.round(obj.position.x + n.x * 0.5), Math.round(obj.position.z + n.z * 0.5));
     // (and the cell behind its plane - see applyStructure)
@@ -202,11 +198,17 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
       for (const { object, geometry } of levels) {
         if (bounds.bottom) {
           const skirt = apron(geometry, -1, floorClearance + 0.02);
-          if (skirt) object.add(skirt);
+          if (skirt) {
+            object.add(skirt);
+            registerStaticMatrices(skirt);
+          }
         }
         if (coverTop) {
           const skirt = apron(geometry, 1, ceilingDepth + 0.02);
-          if (skirt) object.add(skirt);
+          if (skirt) {
+            object.add(skirt);
+            registerStaticMatrices(skirt);
+          }
         }
       }
     }

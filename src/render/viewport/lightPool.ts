@@ -8,6 +8,7 @@ import { effectiveViewDistance } from "../graphics";
 import { createLightReach, POOL_DECAY, POOL_DECAY_TAG, type LightGridUniforms } from "../lightGrid";
 import type { ActorEntry } from "./actorRendering";
 import { CAMERA_ALARM_LIGHT, CAMERA_WATCH_LIGHT } from "./constants";
+import { profBegin, profEnd } from "./frameProfiler";
 import type { createMapLightState } from "./lightFixtures";
 import { LIGHT_POOL_SIZE, LIGHT_FADE_SPAN, LIGHT_BEHIND_PENALTY, LIGHT_BEHIND_SLACK,
   LIGHT_KEEP_BIAS, LIGHT_SLOT_FADE, FIRE_LIGHT_INTENSITY, FIRE_LIGHT_RANGE, FIRE_LIGHT_LIFT, fireFlicker } from "./lighting";
@@ -216,7 +217,9 @@ export function createLightPool(deps: {
     const range = effectiveViewDistance(settingsRef.current);
     const fadeEnd = range;
     const fadeStart = range - LIGHT_FADE_SPAN;
+    profBegin("sightVisibility");
     const sightCells = refreshSight(party, range);
+    profEnd("sightVisibility");
 
     const sources = poolSources(lightGrid.scale.value > 0, gameClock.now());
     // (ranked with reused candidates, map and lists: this runs every frame)

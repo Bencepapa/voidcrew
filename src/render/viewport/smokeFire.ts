@@ -20,6 +20,7 @@ import { createSmoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from 
 import type { SpriteEmitter } from "../spriteCloud";
 import { createWeather } from "../weather";
 import { createLightning } from "../lightning";
+import { profBegin, profEnd } from "./frameProfiler";
 import { SMOKE_COLOR } from "./constants";
 import { FIRE_SMOKE_COLOR, FIRE_SMOKE_DENSITY, FIRE_SMOKE_LIFT, FIRE_SMOKE_SIZE } from "./lighting";
 import type { ViewportSettings } from "./settings";
@@ -374,12 +375,14 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     ctx.sunBeams.stir(movers, gameDt);
     placed.stir(movers, gameDt);
     placed.setLook(PLAIN_LOOK);
+    profBegin("weatherLightning");
     weather.update(gameDt, t, camera, weatherMap.weather, (x, z) => {
       const cell = cellAt(weatherMap,x,z);
       const open = (weatherMap.ceilingTextureAt?.(x,z) ?? weatherMap.textures?.ceiling) === "sky";
       return { floor:floorY(x,z), ceiling:open ? Infinity : ceilingY(x,z), valid:cell!==undefined && cell!=="wall", open };
     }, weatherMap);
     lightning.update(gameDt, weatherMap.lightning?.frequency);
+    profEnd("weatherLightning");
     const every = Math.max(1, Math.round(s.particleEvery));
     if (every === 1 || particleFrame % every === 0) {
       const pdt = gameDt * every;

@@ -3,6 +3,8 @@ import { copyScenePreviewFrame } from "./scenePreviewFrame";
 import { ACCENT_UNIFORMS } from "../accent";
 import { editorFrameRendered, editorFrameStarted, isMeasuringEditorFrame, timeEditorDraw } from "../../editor/editPerformance";
 import { timeRoomCapturePresentation } from "./roomCaptureTiming";
+import { profBegin, profEnd, profFrameEnd, profFrameStart } from "./frameProfiler";
+import { createStaticMatrixSync } from "./staticSceneMatrices";
 import { actorHeight } from "../../game/actors";
 import {
   AIM_CAMERA_TAU, AIM_FRAMING, AIM_MIN_FOV, type CamTarget, DOWN_EYE, DOWN_FALL_MS, DOWN_LOOK_UP, DOWN_ROLL,
@@ -107,6 +109,7 @@ interface FrameLoopDeps {
   reflectionTest?: ReturnType<typeof import("./reflectionTestSphere").addReflectionTestSphere>;
   puddles: Pick<ReturnType<typeof import("./puddleProps").createPuddleProps>, "update" | "showCubeAt" | "invalidateDoor" | "frameStats">;
   renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
   rideRef: RefObject<LiftRide | null | undefined>;
   selectionBox: Pick<ReturnType<typeof import("./selectionBox").createSelectionBox>, "updateEditHighlight">;
   settings: ViewportSettings;
@@ -137,7 +140,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
-    pointLight, postPipeline, propObjects, propInstances, markedProps, applySceneStage, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, selectionBox, settings, settingsRef,
+    pointLight, postPipeline, propObjects, propInstances, markedProps, applySceneStage, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, scene, selectionBox, settings, settingsRef,
     setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, topdown, topdownControls, transitRef,
     updateActors, updateAimFrame, updateEventMarkers, updateLightPool, updateLockMarkers, updateLoot,
     updatePartyCover, updateTracers, wallHeight } = deps;
@@ -167,18 +170,24 @@ export function createFrameLoop(deps: FrameLoopDeps) {
   let instancePlacementRevision = -1;
   let instanceMarkedCount = -1;
   let wasPreviewStaged = false;
+  const syncStaticMatrices = createStaticMatrixSync(scene, propObjects);
   function renderFrame() {
+    profFrameStart(renderer.info);
+    syncStaticMatrices();
     const previewStaged = isScenePreviewStaged();
     const overhead = topdown.on && !previewStaged;
     editorFrameStarted();
+    profBegin("actorsAndEditor");
     bakeRuntime.updateProbeDebug();
     updateEventMarkers();
     updateLockMarkers();
+    profEnd("actorsAndEditor");
     const s = settingsRef.current;
     const now = performance.now();
     const t = (now - startedAt) / 1000;
     // standing water: its ripples' clock, and the few lights nearest the eye
     // it glints with (the map's, and the fires')
+    profBegin("waterLights");
     decals.waterUniforms.uTime.value = t;
     if (now - waterLightsAt > 250) {
       waterLightsAt = now;
@@ -195,6 +204,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       lights.sort((a, b) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2 - ((b.x - eye.x) ** 2 + (b.z - eye.z) ** 2));
       decals.setWaterLights(lights);
     }
+    profEnd("waterLights");
+    profBegin("camera");
     // capped so a stall (tab switch, breakpoint) doesn't teleport the
     // free-moving player through a wall
     const dt = Math.min(0.05, (now - lastFrameAt) / 1000);
@@ -438,8 +449,14 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     }
     if (overhead) billboardView.value.set(-Math.sin(topdown.yaw), Math.cos(topdown.yaw), 1);
     else billboardView.value.z = 0;
-    vegetationImpostors?.update(camera, overhead);
+    profEnd("camera");
+    if (vegetationImpostors) {
+      profBegin("vegetationImpostors");
+      vegetationImpostors.update(camera, overhead);
+      profEnd("vegetationImpostors");
+    }
 
+    profBegin("materials");
     ambient.intensity = s.ambientIntensity;
     backingMat.visible = s.wallBacking || s.backingInspect;
     backingMat.color.setHex(s.backingInspect ? 0xffffff : 0x000000);
@@ -537,6 +554,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       own.uniforms.uAccentWidth.value = own.range / 360;
       own.uniforms.uAccentMinSat.value = s.accentMinSat;
     }
+    profEnd("materials");
     // the headlamp: just above the eyes, where they are - it used to circle
     // the camera (an early experiment), which read as a light wandering
     // about the walls; at the eye it also never slips behind a wall plane
@@ -550,10 +568,15 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       Math.min(eyeY - bobY + 0.3, ceilingHere - 0.08),
       camZ,
     );
+    profBegin("actorsAndEditor");
     updateActors(camX, camZ);
     updateLoot(camX, camZ, cam.y * wallHeight);
+    profEnd("actorsAndEditor");
+    profBegin("particlesSmoke");
     smokeFire.updateParticles(gameDt, t, s, getSightCells(), smokeBodies);
     smokeFire.updateMarkers();
+    profEnd("particlesSmoke");
+    profBegin("actorsAndEditor");
     editorMarkers.updateSoundMarkers();
     fences.syncFenceMarkers();
     editorMarkers.updateLinkPlates(gameNow);
@@ -563,15 +586,19 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     updatePartyCover(camX, cam.y * wallHeight, camZ, s.eyeHeight);
     if (aimWeapon) updateAimFrame(aimWeapon, camX, camZ, aimZoom);
     else if (aimFrameRef.current) aimFrameRef.current = null;
+    profEnd("actorsAndEditor");
     // (the ears: where the party's eye is and which way it looks - see audio/soundSystem.ts)
     // (in the editor's top-down view it is the spot looked at: the camera floats high above the map)
     if (!doorPreview) {
+      profBegin("audio");
       gameSound.frame(
         overhead
           ? { x: topdown.x, y: floorY(Math.round(topdown.x), Math.round(topdown.z)) + s.eyeHeight, z: topdown.z, fx: Math.sin(topdown.yaw), fz: -Math.cos(topdown.yaw) }
           : { x: camX, y: eyeY, z: camZ, fx: fwdX / fwdLen, fz: fwdZ / fwdLen },
       );
+      profEnd("audio");
     }
+    profBegin("lightPool");
     updateLightPool(
       overhead ? { x: topdown.x, z: topdown.z } : { x: cam.x, z: cam.z },
       overhead
@@ -580,8 +607,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       s.mapLightIntensity * rideDip * (editModeRef.current && hiddenLayersRef.current.has("light") ? 0 : 1),
       dt,
     );
+    profEnd("lightPool");
+    profBegin("sightVisibility");
     cullFacing();
     lightFixtures.updateVisibility(editModeRef.current, hiddenLayersRef.current.has("light"));
+    profEnd("sightVisibility");
 
     const liftDoor = ride ? liftDoorOf(map, { x: Math.round(cam.x), y: Math.round(cam.z) }) : undefined;
     if (ride && liftDoor) {
@@ -611,8 +641,13 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       }
       hiddenApplied = hidden.size > 0;
     }
+    profBegin("propsLod");
     layFlatSprites();
+    profEnd("propsLod");
+    profBegin("materials");
     applyMaterialViews(s);
+    profEnd("materials");
+    profBegin("reflections");
     const textured = s.geometryView === "textured";
     const canRenderReflections = isReady() && textured;
     const liveMap = getLiveMap();
@@ -630,12 +665,14 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       canRenderReflections, renderer, pointLight, facingSurfaces);
     if (reflectionStats.roomCapture && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
+    profEnd("reflections");
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
     const finishRoomPresentation = timeRoomCapturePresentation();
     const programsBeforePresentation = finishRoomPresentation ? renderer.info.programs?.length ?? 0 : 0;
     let instanceStats: ReturnType<NonNullable<typeof propInstances>["prepare"]> | undefined;
     try {
       if (propInstances && !editModeRef.current && textured && !s.backingInspect && !hasPendingSceneWork()) {
+        profBegin("propsLod");
         const revision = getPlacementRevision();
         if (revision !== instancePlacementRevision || markedProps.size !== instanceMarkedCount) {
           propInstances.invalidate();
@@ -643,20 +680,32 @@ export function createFrameLoop(deps: FrameLoopDeps) {
           instanceMarkedCount = markedProps.size;
         }
         instanceStats = propInstances.prepare(camera, getVisibleProps().values());
+        profEnd("propsLod");
       }
       postPipeline.renderGeometryView(s.geometryView);
+      profBegin("actorsAndEditor");
       copyScenePreviewFrame(renderer.domElement);
+      profEnd("actorsAndEditor");
     }
     finally {
-      propInstances?.restore();
+      if (propInstances) {
+        profBegin("propsLod");
+        propInstances.restore();
+        profEnd("propsLod");
+      }
       finishRoomPresentation?.({ programsAdded: (renderer.info.programs?.length ?? 0) - programsBeforePresentation });
       finishDrawTiming?.();
-      restoreRoomMaterials?.();
+      if (restoreRoomMaterials) {
+        profBegin("reflections");
+        restoreRoomMaterials();
+        profEnd("reflections");
+      }
     }
     editorFrameRendered();
 
     fpsFrames++;
     if (now - lastStatsAt > 500) {
+      profBegin("statsCallback");
       lastStatsAt = now;
       const elapsed = now - fpsSince;
       const fps = elapsed > 0 ? (fpsFrames * 1000) / elapsed : 0;
@@ -673,7 +722,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         frameMs: fps > 0 ? 1000 / fps : 0,
         relief: getReliefStats(),
       });
+      profEnd("statsCallback");
     }
+    profFrameEnd();
   }
 
   function animate() {

@@ -19,7 +19,7 @@ function addProp(x: number, freeze = true) {
   const shadow = new Mesh(geometry, blended);
   root.add(lod, shadow);
   scene.add(root);
-  if (freeze) updateStaticPropTransforms(root);
+  if (freeze) freezeStaticProp(root, "billboard");
   props.set(props.size, root);
   return { root, lod, shadow };
 }

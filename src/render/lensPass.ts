@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Pass } from "three/addons/postprocessing/Pass.js";
 import { screenToCamera } from "./lens";
+import { renderMainScene } from "./viewport/mainSceneRender";
 
 // The fisheye lens as a composer pass (see lens.ts), standing in for the RenderPass: the scene into a target of
 // its own, then that picture drawn on a fine grid whose texture coordinates carry the distortion. Built-in
@@ -49,7 +50,7 @@ export class LensPass extends Pass {
     } else if (this.target.width !== width || this.target.height !== height) this.target.setSize(width, height);
     this.shape(this.camera.aspect);
     renderer.setRenderTarget(this.target);
-    renderer.render(this.scene, this.camera);
+    renderMainScene(this.scene, () => renderer.render(this.scene, this.camera));
     renderer.setRenderTarget(read);
     renderer.render(this.grid, this.view);
   }

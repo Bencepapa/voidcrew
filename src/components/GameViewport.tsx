@@ -1509,7 +1509,7 @@ export function GameViewport({
       fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
-      reflectionTest, puddles, renderer, rideRef,
+      reflectionTest, puddles, renderer, rideRef, scene,
       selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,

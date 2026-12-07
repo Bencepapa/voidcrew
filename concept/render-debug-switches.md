@@ -17,6 +17,15 @@ scripts set that option in their own browser contexts.
 | `crateInstances=always-upload` | Batch crates and upload their instance matrices every frame. Comparison for the matrix-reuse trial. |
 | `grassInstances=1` | Batch visible static prop meshes across the map by geometry, material and selected LOD, including bushes, fences and crates. Supports room material reflections in the textured game view. Editing uses individual objects. |
 | `earlyGrassLod=1` | Multiply the existing medium and tall grass LOD distances by 0.65. |
+| `oldFenceLod=0`, `oldFenceLod=1` | Build both fence meshes on smooth-relief maps. Start with the new or old LOD respectively. Development builds support the live switch by default. |
+
+For a same-session fence comparison, keep the camera and settings fixed and
+assign `window.__voidcrewOldFenceLod` in the browser console in this order:
+`true`, `false`, `false`, `true`. In development, call
+`window.__voidcrewRenderInfo()` to report submitted triangles after each
+switch. For per-form triangle counts with the side-wall contribution, run
+`npx tsx scripts/measure-fence-lod.ts`. The script estimates fence geometry
+only and also accepts a smooth-relief map JSON plus `--wd` and `--lodScale`.
 
 [Crate fixture](http://localhost:3000/voidcrew/?world=scifi&map=instancing-test&play=off&shared=none&crateInstances=1) ·
 [Grass fixture with early LOD](http://localhost:3000/voidcrew/?world=fantasy&map=grass-instancing-test&play=off&shared=none&earlyGrassLod=1)
@@ -55,6 +64,14 @@ The reflection test and mode overrides also work in regular builds.
 | `roomCapturePrepareFilter=0` | Disable PMREM conversion and filtering shader precompilation. |
 
 ## Editor profiling
+
+Set `window.__voidcrewStaticMatrices` to `false` in the browser console to
+restore automatic matrix updates for static scene content on the next frame.
+Set it to `true` to freeze the placed transforms again. The default is `true`.
+Use `window.__voidcrewFrameProf.reset()` after each switch and compare
+`summary()` at the same camera position. `matrixWorld` measures the main
+scene's matrix update, while `mainRender` measures its draw. `sceneObjects`
+counts the scene root and attached descendants, sampled once per second.
 
 Use `editorPerf=1` to record edit phases and enable the browser benchmark's
 edit hook. To disable sight culling temporarily in a development viewport, set

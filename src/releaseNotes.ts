@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
+      { title: "Gyorsabb képkockák: álló díszlet", text: "A falak, padló, mennyezet, díszítések, álló tárgyak, kerítések és növények helyzetét a játék nem számolja újra minden képkockán; a sűrű pályák közepén ez kb. 3-4 ms processzoridőt takaríthat meg képkockánként." },
       { title: "Távoli növénycsoportok egy képként", text: "A sűrűn beültetett növénycsoportok (legfeljebb 3×3 cella) a távolban egyetlen, négy irányból előre lefényképezett képként jelennek meg, a valódi növények pedig kikerülnek a képkockánkénti feldolgozásból; ez a sűrű pályákon kb. 15-20%-kal csökkenti a processzoridőt. A váltás távolsága a grafikai beállítástól függ: alacsonyon 2, közepesen 4, magason 6, ultrán 9 cella." },
       { title: "Hollók és pillangók", text: "A Forest pályán károgó hollók ülnek a fákon és pillangók pihennek a bokrokon, közeledésre felrepülnek, a megsebzett holló pedig visszatámad. A grafikai beállításokban csúszkával korlátozható, legfeljebb hány díszlény (pillangó) jelenjen meg egy pályán (Alacsony 10, Közepes 30, Magas 50, Ultra 100)." },
       { title: "Lények megjelenése térképenként", text: "A térkép tulajdonságainál NPC-típusonként megadhatod az ülőhelycímkéket, a megjelenés esélyét és feltételeit, a létszámhatárt és az újramegjelenési időt." },

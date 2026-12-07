@@ -1,5 +1,11 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **Statikus mátrixok.** Nyiss meg Vite alatt egy növényes pályát, és állítsd a `window.__voidcrewStaticMatrices` értékét `false`-ra, majd `true`-ra. Mindkét módban várj néhány képkockát, és ellenőrizd a `window.__voidcrewFrameProf.summary()` eredményét. A `matrixWorld` és a `mainRender` külön sorban jelenjen meg, a `sceneObjects` értéke legyen pozitív, és váltáskor ne ugorjanak el a modellek. Ellenőrizve Edge-ben a `grass-instancing-test` pályán.
+
+- [x] **Képkocka-profilozó.** Nyiss meg egy pályát Vite alatt, és hívd meg a böngésző konzoljában a `window.__voidcrewFrameProf.reset()` függvényt. Várj néhány képkockát, majd hívd meg a `summary()` és a `spikes(0)` függvényt ugyanazon az objektumon. Az összesítőben jelenjen meg a teljes idő és a szakaszok medián szerint rendezve. A második hívás legfeljebb 20 képkockát adjon vissza, a legújabbal kezdve, a szakaszidőkkel és a renderelési számlálókkal együtt.
+
+- [x] **Kerítések távoli részletessége.** Nyisd meg a Temető és erdő pályát Vite alatt, és nézz végig a vaskerítéseken. Azonos nézetben állítsd a `window.__voidcrewOldFenceLod` értékét `true`, `false`, `false`, majd `true` értékre. A `window.__voidcrewRenderInfo()` kevesebb háromszöget jelezzen az új módban, a kerítés kivágásai maradjanak láthatók. Alacsony és Ultra profilon távolodj a kerítéstől. Alacsony profilon közelebb váltson egyszerűbb geometriára.
+
 - [ ] **Holló és pillangó a Forest pályán.** Játék módban figyeld meg a fán ülő hollót és a bokron pihenő pillangót, majd közelíts hozzájuk. Mindkettő riadjon fel és váltogassa a két repülő képkockát. Távolodj el, és várd meg, amíg leszállnak egy szabad ülőhelyre. Maradj hallótávolságban fél percig. A holló károgás közben nyissa ki a csőrét. Sebezd meg, majd győzd le. Találatra váljon ellenségessé, halálakor essen le és maradjon a földön. A pillangó ne jelenjen meg a célpontok között, és a támadásoktól maradjon sértetlen.
 
 - [x] **Lények megjelenési táblája.** A térkép tulajdonságainál nyisd meg a Lények megjelenése szakaszt. Adj hozzá két sort, válassz NPC-t, adj hozzá egy ülőhelycímkét a javaslatból, állíts alapesélyt, módosítót, létszámhatárt és újramegjelenési időt. Töröld a második sort, mentsd és töltsd újra a térképet. Az első sor minden mezője egyezzen a mentett értékekkel.

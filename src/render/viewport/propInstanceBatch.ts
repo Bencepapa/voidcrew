@@ -1,4 +1,5 @@
 import { InstancedMesh, Matrix4, Sphere, type Material, type Mesh, type Scene } from "three";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 export type PropInstanceStats = { draws: number; instances: number };
 
@@ -60,8 +61,6 @@ export class PropInstanceBatch {
       draw.customDistanceMaterial = mesh.customDistanceMaterial;
       // three.js reverses winding at the draw level, so instance matrices stay positive.
       if (this.mirrored) draw.scale.x = -1;
-      draw.updateMatrix();
-      draw.matrixAutoUpdate = false;
       draw.layers.mask = mesh.layers.mask;
       draw.renderOrder = mesh.renderOrder;
       // The members have already passed culling for the presentation camera.
@@ -80,6 +79,7 @@ export class PropInstanceBatch {
         }
       };
       this.scene.add(draw);
+      registerStaticMatrices(draw);
       this.draw = draw;
       this.changed = true;
     }

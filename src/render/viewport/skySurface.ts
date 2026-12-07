@@ -80,5 +80,10 @@ export function createSkySurface({ map, loader, bust, setWaterSky, isDisposed }:
     skyMat?.dispose();
   }
 
-  return { skySurface, getTexture: (): THREE.Texture | null => skyMat?.uniforms.map.value ?? null, stopWaiting, dispose };
+  return {
+    skySurface,
+    isSkySurface: (material: THREE.Material | THREE.Material[]) => material === skyMat,
+    getTexture: (): THREE.Texture | null => skyMat?.uniforms.map.value ?? null,
+    stopWaiting, dispose,
+  };
 }

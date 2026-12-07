@@ -5,6 +5,7 @@ import type { DecalSpec, Vec2 } from "../game/types";
 import { surfaceAlphaMaterial, type SurfaceAlpha } from "../game/surfaceAlpha";
 import { coplanarSurfaces, surfaceFrame, surfaceKey } from "./surfaces";
 import type { CellLevels } from "./surfaces";
+import { registerStaticMatrices } from "./viewport/staticSceneMatrices";
 
 // Projected decals: each decal's texture is projected along the surface
 // normal onto the actual (relief) geometry with three.js DecalGeometry, so
@@ -607,6 +608,7 @@ if (uDecalPull.y > 0.0) {
       sheet.userData.decalHost = true;
       sheet.visible = this.visibleNow;
       this.opts.parent.add(sheet);
+      registerStaticMatrices(sheet);
       this.meshes.push(sheet);
       const piece = { mesh: sheet, hosts: [this.hostOf(mesh)], lod: null, levels: [], projection: p };
       this.pieces.push(piece);
@@ -626,6 +628,7 @@ if (uDecalPull.y > 0.0) {
     decal.userData.decalHost = true;
     decal.visible = this.visibleNow;
     this.opts.parent.add(decal);
+    registerStaticMatrices(decal);
     this.meshes.push(decal);
     // (the detailed surface is a LOD's level 0: its distant levels get
     // their own cut of the decal as they're first shown)

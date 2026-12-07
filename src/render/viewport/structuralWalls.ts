@@ -10,6 +10,7 @@ import type { createReliefGeometry } from "./reliefGeometry";
 import type { ReliefSeamSettings } from "../../game/reliefSeamSettings";
 import type { WallSeam } from "../reliefSeams";
 import { planWallSeams } from "./wallSeamPlan";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 interface StructuralWallsContext {
   settings: ViewportSettings;
@@ -195,6 +196,7 @@ export function createStructuralWalls(context: StructuralWallsContext) {
         joinedStrips.push(strips);
         geometries.push(strips.mesh.geometry);
         group.add(strips.mesh);
+        registerStaticMatrices(strips.mesh);
         triangles += strips.triangles;
       }
       // (drawn from the next sight pass on)

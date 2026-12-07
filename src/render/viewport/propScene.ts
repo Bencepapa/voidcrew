@@ -17,7 +17,8 @@ import { placePropShadow, propShadowMesh } from "./propShadows";
 import { retextured } from "./propRetexture";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { createStructuralProps } from "./structuralProps";
-import { freezeStaticProp, updateStaticPropTransforms } from "./staticPropTransforms";
+import { freezeStaticProp } from "./staticPropTransforms";
+import { refreshStaticPropPlacement } from "./staticSceneMatrices";
 import type { WallKit } from "./walls";
 import type { createFloorOpenings, FloorOpening } from "./floorOperableGeometry";
 import type { FloorOperableInput } from "./operableFloorSurface";
@@ -112,7 +113,10 @@ export function createPropScene(deps: {
     const prop = propObjects.get(index);
     if (!prop) return;
     if (far) group.remove(prop);
-    else if (!prop.parent) group.add(prop);
+    else if (!prop.parent) {
+      group.add(prop);
+      refreshStaticPropPlacement(prop);
+    }
   }
 
   function setAttachmentPresence(present: ReadonlySet<string> | null) {
@@ -220,7 +224,7 @@ export function createPropScene(deps: {
       // (a fence's floor mark: shown while editing)
       fences.syncFenceMarker(index, prop);
       addCurrentPropWires(prop);
-      freezeStaticProp(prop, PROP_TYPES[now.prop].kind);
+      freezeStaticProp(prop, PROP_TYPES[now.prop].kind, group);
       placementRevision++;
     }).catch((err) => console.error("Prop build failed:", err));
   }
@@ -288,7 +292,7 @@ export function createPropScene(deps: {
         const material = alphaMaterials.get(obj);
         if (material && obj.userData.propKey === key) updatePropAlphaMaterial(material, spec);
         placeProp(obj, spec, obj.userData.propKey === key ? fencePose : undefined);
-        if (!obj.matrixAutoUpdate) updateStaticPropTransforms(obj);
+        refreshStaticPropPlacement(obj);
       }
       if (obj?.userData.propKey !== key) buildProp(next, i);
     });
@@ -338,7 +342,7 @@ export function createPropScene(deps: {
     wires.add(box([-length / 2, 0, -depth / 2], [length / 2, height, depth / 2], wireMats.extent));
     if (type.kind === "views") type.parts.forEach((p, i) => wires.add(box(p.min, p.max, i === part ? wireMats.picked : wireMats.part)));
     prop.add(wires);
-    if (!prop.matrixAutoUpdate) updateStaticPropTransforms(wires);
+    freezeStaticProp(wires, type.kind);
   }
   propWiresRef.current = refreshPropWires;
 

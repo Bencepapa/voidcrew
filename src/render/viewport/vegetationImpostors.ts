@@ -6,6 +6,7 @@ import { findVegetationClusters, type VegetationCluster } from "../../game/veget
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { PropBillboard } from "./propBillboard";
 import { propShadowMesh } from "./propShadows";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 // Vegetation impostor LOD (see concept/vegetation-impostor-lod-plan.md, L2-L3).
 // The props of each plant cluster (game/vegetationClusters.ts) with at least
@@ -209,10 +210,8 @@ export function createVegetationImpostors(deps: {
     // (never picked, and left alone by the sight pass: the clusters are placed here each frame)
     mesh.raycast = () => {};
     mesh.userData.noSightCull = true;
-    mesh.matrixAutoUpdate = false;
-    mesh.matrixWorldAutoUpdate = false;
     group.add(mesh);
-    mesh.updateMatrixWorld(true);
+    registerStaticMatrices(mesh);
     return { target, mesh, rects, fades };
   }
 

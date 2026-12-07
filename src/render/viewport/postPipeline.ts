@@ -18,6 +18,8 @@ import { skySun } from "./sky";
 import { LensPass } from "../lensPass";
 import { geometryViewMaterial } from "./materials";
 import { copyPropBillboardShader, PropBillboard } from "./propBillboard";
+import { profBegin, profEnd } from "./frameProfiler";
+import { renderMainScene } from "./mainSceneRender";
 import type { GeometryViewId, ViewportSettings } from "./settings";
 
 interface PostPipelineContext {
@@ -28,7 +30,18 @@ interface PostPipelineContext {
   latestMapRef: { readonly current: GameMap };
 }
 
+// Time the composer's scene pass separately from its effects.
+class ProfiledScenePass extends RenderPass {
+  override render(renderer: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget,
+    deltaTime: number, maskActive: boolean) {
+    renderMainScene(this.scene, () => super.render(renderer, write, read, deltaTime, maskActive));
+  }
+}
+
 export function createPostPipeline({ renderer, scene, camera, settingsRef, latestMapRef }: PostPipelineContext) {
+  function renderScene() {
+    renderMainScene(scene, () => renderer.render(scene, camera));
+  }
   const cutoutFaceMaterials = new Map<THREE.Material, THREE.MeshNormalMaterial>();
   const billboardWireMaterials = new Map<THREE.Material, THREE.Material>();
   function billboardWireMaterial(material: THREE.Material): THREE.Material {
@@ -87,7 +100,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       const composer = new EffectComposer(renderer, target);
       composer.setPixelRatio(ratio);
       composer.setSize(size.x, size.y);
-      const scenePass = new RenderPass(scene, camera);
+      const scenePass = new ProfiledScenePass(scene, camera);
       composer.addPass(scenePass);
       const lens = new LensPass(scene, camera, s.antialias ? 4 : 0);
       composer.addPass(lens);
@@ -160,14 +173,17 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     if (view === "textured") {
       const look = currentLook(settingsRef.current);
       if (settingsRef.current.postDark || look || cameraLens(camera) || hazeSheets(settingsRef.current) || glowing(settingsRef.current)) {
+        profBegin("postProcessing");
         renderPost(settingsRef.current, look);
+        profEnd("postProcessing");
         return;
       }
     }
     if (view !== "faces" && view !== "wireframe") {
-      renderer.render(scene, camera);
+      renderScene();
       return;
     }
+    profBegin("materials");
     const originals: { mesh: THREE.Mesh; material: THREE.Mesh["material"] }[] = [];
     scene.traverseVisible((object) => {
       const mesh = object as THREE.Mesh;
@@ -182,10 +198,13 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
       originals.push({ mesh, material });
       mesh.material = replacement;
     });
+    profEnd("materials");
     try {
-      renderer.render(scene, camera);
+      renderScene();
     } finally {
+      profBegin("materials");
       for (const { mesh, material } of originals) mesh.material = material;
+      profEnd("materials");
     }
   }
 

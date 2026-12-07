@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { foliageFloorMark } from "../../game/fenceLayers";
 import { fenceFloorMark, isFoliageSpec, type FenceModelSpec } from "../../game/fences";
-import { updateStaticPropTransforms } from "./staticPropTransforms";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 // the kinds of floor mark: the three forms, and the foliage pieces (layered, an X)
 type MarkKind = "block" | "edge" | "mid" | "layered" | "cross";
@@ -57,7 +57,7 @@ export function createFenceMarkers({ geometries, reliefDepth, editModeRef }: Fen
   function syncMarker(marker: THREE.Object3D, owner: THREE.Object3D, want: boolean) {
     if (want && marker.parent !== owner) {
       owner.add(marker);
-      updateStaticPropTransforms(marker);
+      registerStaticMatrices(marker);
     }
     else if (!want && marker.parent) marker.parent.remove(marker);
   }

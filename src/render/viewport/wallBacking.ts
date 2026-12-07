@@ -5,6 +5,7 @@ import type { WallKit } from "./walls";
 import { WINDOW_DEPTH } from "./constants";
 import type { SceneCache } from "./sceneCache";
 import { textureTuning } from "../textureTuning";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 export interface BackingPanel {
   x: number;
@@ -109,6 +110,7 @@ export function createWallBacking(context: WallBackingContext) {
       geometries.push(backingGeo);
       context.backingObject = new THREE.Mesh(backingGeo, backingMat);
       group.add(context.backingObject);
+      registerStaticMatrices(context.backingObject);
     }
   };
 

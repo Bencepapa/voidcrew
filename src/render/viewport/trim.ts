@@ -11,6 +11,7 @@ import { RUNG_SPACING } from "./poses";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { ViewportSettings } from "./settings";
 import { createBandPlane, type WallKit } from "./walls";
+import { registerStaticMatrices } from "./staticSceneMatrices";
 
 export function createTrim(deps: {
   map: GameMap;
@@ -117,6 +118,7 @@ export function createTrim(deps: {
       bar(LADDER_HALF_WIDTH * 2, LADDER_RUNG, LADDER_RUNG, 0, ry, z);
     }
     group.add(ladderGroup);
+    registerStaticMatrices(ladderGroup);
   }
 
   // --- bridges: a strip of the cell's floor texture as the deck, with a
@@ -157,6 +159,7 @@ export function createTrim(deps: {
       bridgeGroup.add(kick);
     }
     group.add(bridgeGroup);
+    registerStaticMatrices(bridgeGroup);
     if (stoneBridge) {
       box(1, BRIDGE_THICKNESS, BRIDGE_WIDTH, 0, -BRIDGE_THICKNESS / 2, 0, bridgeMat);
       continue;
@@ -201,6 +204,7 @@ export function createTrim(deps: {
         // laid flat facing up; local X (the band's length) along the bridge
         deck.rotation.x = -Math.PI / 2;
         bridgeGroup.add(deck);
+        registerStaticMatrices(deck);
       })
       .catch((err) => console.error("Bridge build failed:", err));
   }
