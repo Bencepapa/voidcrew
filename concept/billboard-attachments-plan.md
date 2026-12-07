@@ -165,12 +165,13 @@ Elfogadás: régi térkép változatlanul tölt (napszak hiányzik → „nappal
 - Ugyanaz az asset más lakót kap térképenként: falusi sír → pillangó, temetői sír a kripta mellett → holló; kazamata csontváza → holló; búzamező → seregély; hídpillér → sirály.
 - A lény illik a helyre, ha a `pose` egyezik a lény képességével (denevér: `hang`, madár/rovar: `sit`) és a címkék metszik egymást.
 
-**Viselkedés (repülő NPC-re építve, `elevation > 0`)**
+**Viselkedés: a lény mindig NPC (döntés: 2026-12-07)**
+- A pihenés az NPC egyik állapota, nem csatolmány: ugyanaz a példány ül, felriad, repül, ugyanazzal az életerővel és provokáltsággal. Az ülőhely csak pozíció.
 - Állapotok: `perched` → `startled` (felrepül, eltávolodik) → `flying` (kering, `calmMs` után új szabad helyet keres) → `perched`.
-- Felriasztja: hang/zaj (lövés, harc, ajtó, robbanás – hangforrás-sugár), eldobott tárgy a közelben, a csapat X cellán belül, egy NPC (ellenség vagy más lény) a közelben, találat.
-- Díszlény (holló, pillangó, seregély, sirály): harcon kívüli, nem blokkol cellát, célozhatósága lényenként (alap: nem célozható). Denevér: a meglévő `neutral` logika; a találat ellenségessé teszi, a felriasztás csak elrepülteti.
-- A pihenő lény nem foglal földi/légi cellahelyet (a helyén ül); repülés közben a légi réteg szabályai érvényesek.
-- Rajzolás: a `hang` póz sprite-sort kér (lógás); ha a lapon nincs, a lény csak `sit` helyekre mehet.
+- Felriasztja: hang/zaj (lövés, harc, ajtó, robbanás – hangforrás-sugár), eldobott tárgy a közelben, a csapat X cellán belül, egy NPC a közelben, találat.
+- Lényenként a meglévő kapcsolók: denevér `neutral` (találattól ellenséges, riasztástól csak elrepül); holló, sirály `neutral` vagy `passive`; seregély `passive`. Új kapcsoló: `ambient` (díszlény: nem célozható, nem blokkol, nem harcol) – pl. pillangó; jelölőnégyzet az NPC-szerkesztőkben.
+- A pihenő lény nem foglal földi/légi cellahelyet; repülés közben a légi réteg szabályai érvényesek.
+- Rajzolás: billboard-ülőhelyen a szülő síkjában (csatolmány-matek), máshol a világponton. A `hang` póz sprite-sort kér (lógás); ha a lapon nincs, a lény csak `sit` helyekre mehet.
 
 **Fázisok**
 - **F9 – Ülőhely-séma és Asset Manager UI [SZ, F5 mintájára]** – Codex: `PerchSpec` reader + tesztek; egységes „Ülőhelyek” panel billboardhoz (UV), 3D prophoz (pont a modellen), textúrához (pont / terület + sűrűség). Erős review a UX-re.
