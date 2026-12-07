@@ -1,4 +1,5 @@
 import type { GameMap, PropAnchor, PropSpec, Vec2 } from "./types";
+import type { PropAttachment } from "./propAttachments";
 import { propsAtCell } from "./propCellIndex";
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
@@ -116,6 +117,7 @@ export type PropType = {
       // --key ff00ff --trim); `size`: its width, height and (for the footprint)
       // depth
       kind: "billboard";
+      attachments?: PropAttachment[];
       texture: string;
     }
   | {

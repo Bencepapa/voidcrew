@@ -148,6 +148,8 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   terminals?: Record<string, Terminal>;
   triggers?: Trigger[];
   wallInteractions?: (Omit<WallInteractionTarget, "kind"> & { interaction: Interaction })[];
+  // set by the map author (the light alone can't tell sun from moon); unset: day
+  timeOfDay?: "day" | "dusk" | "night";
   weather?: Weather;
   smokes?: SmokeSpec[];
   // generated sounds placed in cells (see sounds.ts), cleaned by parseMap; heard in the game, not in the editor
@@ -263,6 +265,8 @@ export interface PropSpec extends Linked, SurfaceAlpha {
   // the chance (0..1) it's there in a variation of the deck (see
   // variation.ts); unset: always
   chance?: number;
+  // multiplies its billboard attachments' chances (see propAttachments.ts); unset: 1
+  chanceMul?: number;
   // a texture set to wear instead of its type's (a box's sides - and its
   // top, if there's a <texture>_top set); unset: its type's (a pillar's:
   // the deck's walls, a chamfer's: its cell's, a roof's: the deck's walls -

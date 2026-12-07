@@ -151,8 +151,9 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   pickup?: "auto" | "click";
   // the cells where the crew mustn't be (see GameMap.restricted)
   restricted?: [number, number][];
-  // smoke emitters (see SmokeSpec)
+  timeOfDay?: GameMap["timeOfDay"];
   weather?: GameMap["weather"];
+  // smoke emitters (see SmokeSpec)
   smokes?: (ParticleTuning & {
     effect?: import("./types").AmbientEffect;
     beam?: Partial<import("./beams").BeamSpec>;
