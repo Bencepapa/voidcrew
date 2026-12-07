@@ -96,7 +96,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       const index = indexOf(target);
       const obj = propObjects.get(index);
       if (!obj) continue;
-      if (!kept.has(obj)) kept.set(obj, { index, marked: markedProps.has(index) });
+      if (!kept.has(obj)) kept.set(obj, { index, marked: moved.get(obj)?.marked ?? markedProps.has(index) });
       markedProps.add(index);
       obj.userData.offStage = true;
       obj.visible = false;
@@ -104,9 +104,11 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
     }
     for (const [obj, home] of kept) {
       if (away.has(obj)) continue;
-      obj.userData.offStage = false;
-      obj.visible = true;
-      if (!home.marked) markedProps.delete(home.index);
+      const spec = getLiveMap().props?.[home.index];
+      const sceneOnly = spec && PROP_TYPES[spec.prop]?.sceneOnly;
+      obj.userData.offStage = !!sceneOnly && !staged;
+      obj.visible = !obj.userData.offStage;
+      if (!home.marked && !moved.has(obj)) markedProps.delete(home.index);
       kept.delete(obj);
     }
     const live = new Set<THREE.Object3D>();
@@ -121,7 +123,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       let home = moved.get(obj);
       if (!home) {
         // (a prop that moves leaves its instanced batch)
-        moved.set(obj, home = { position: obj.position.clone(), quaternion: obj.quaternion.clone(), index, marked: markedProps.has(index) });
+        moved.set(obj, home = { position: obj.position.clone(), quaternion: obj.quaternion.clone(), index, marked: kept.get(obj)?.marked ?? markedProps.has(index) });
         markedProps.add(index);
       }
       live.add(obj);
@@ -138,7 +140,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       obj.position.copy(home.position);
       obj.quaternion.copy(home.quaternion);
       if (!obj.matrixAutoUpdate) updateStaticPropTransforms(obj);
-      if (!home.marked) markedProps.delete(home.index);
+      if (!home.marked && !kept.has(obj)) markedProps.delete(home.index);
       moved.delete(obj);
     }
   };

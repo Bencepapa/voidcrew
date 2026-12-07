@@ -1,4 +1,4 @@
-import type { SceneBeat } from "./storyScene";
+import { sceneBeatTimes, type SceneBeat } from "./storyScene";
 
 export { applyEdit, type StoryTimelineEdit } from "./storyTimelineSource";
 
@@ -23,11 +23,13 @@ export function buildTimeline(passage: { scene?: readonly SceneBeat[] }) {
   const tracks: Record<TimelineTrack, TimelineItem[]> = {
     text: [], image: [], sound: [], camera: [], props: [], system: [],
   };
-  let atMs = 0;
+  const beats = passage.scene ?? [];
+  const times = sceneBeatTimes(beats);
   let durationMs = 0;
-  for (const beat of passage.scene ?? []) {
+  for (const [index, beat] of beats.entries()) {
+    const atMs = times[index];
     if (beat.k === "wait") {
-      atMs += beat.ms;
+      durationMs = Math.max(durationMs, atMs + beat.ms);
       continue;
     }
     const track = trackFor[beat.k];
@@ -35,5 +37,5 @@ export function buildTimeline(passage: { scene?: readonly SceneBeat[] }) {
     tracks[track].push({ track, atMs, ...(durMs !== undefined && { durMs }), beat });
     durationMs = Math.max(durationMs, atMs + (durMs ?? 0));
   }
-  return { tracks, durationMs: Math.max(durationMs, atMs) };
+  return { tracks, durationMs };
 }

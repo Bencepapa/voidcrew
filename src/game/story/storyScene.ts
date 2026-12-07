@@ -46,7 +46,7 @@ export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "
 export function resolveSceneImage(id: string, lookup: (id: string) => { url: string } | undefined, baseUrl: string): string {
   return lookup(id)?.url ?? `${baseUrl}story/${id}.webp`;
 }
-const isMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur" || beat.k === "hide";
+export const isSceneMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur" || beat.k === "hide";
 
 export interface SceneCursor {
   /** the beat the player stopped at (a line or a wait); beats.length at the end */
@@ -68,20 +68,72 @@ export interface SceneCursor {
   ambient?: string;
 }
 
+export function sceneLineAtCursor(beats: readonly SceneBeat[], index: number) {
+  const current = beats[index];
+  if (current?.k === "line") return current;
+  for (let i = Math.min(index, beats.length) - 1; i >= 0; i--) {
+    const beat = beats[i];
+    if (beat.k === "clear") return;
+    if (beat.k === "line" && (beat.auto || !current)) return beat;
+  }
+}
+
+export type ScenePreviewCursor = SceneCursor & {
+  line?: Extract<SceneBeat, { k: "line" }>;
+  preview: true;
+};
+
+function applySceneBeat(cursor: SceneCursor, beat: SceneBeat) {
+  switch (beat.k) {
+    case "ambient": if (beat.id) cursor.ambient = beat.id; else delete cursor.ambient; break;
+    case "image":
+      if (beat.src) cursor.image = beat.src; else delete cursor.image;
+      cursor.imageMs = beat.ms;
+      break;
+    case "notice": (cursor.notices ??= []).push({ action: beat.action, who: beat.who }); break;
+    case "walk": cursor.walk = (cursor.walk ?? 0) + beat.cells; break;
+    case "sfx": cursor.sounds.push(beat.id); break;
+    case "black": cursor.black = beat.on; cursor.fadeMs = beat.ms; break;
+    default: if (isSceneMove(beat)) cursor.moves.push(beat);
+  }
+}
+
+export function sceneBeatTimes(beats: readonly SceneBeat[]): number[] {
+  let atMs = 0;
+  return beats.map(beat => {
+    const start = atMs;
+    if (beat.k === "wait") atMs += beat.ms;
+    return start;
+  });
+}
+
+/** Sample from the beginning of the scene. When supplied, `from` is the inclusive sound playback boundary in ms. */
+export function sceneStateAt(beats: readonly SceneBeat[], ms: number, from = Infinity): ScenePreviewCursor {
+  const cursor: SceneCursor = { index: 0, black: false, fadeMs: 0, imageMs: 0, sounds: [], moves: [] };
+  const time = Math.max(0, ms);
+  let atMs = 0;
+  for (; cursor.index < beats.length && atMs <= time; cursor.index++) {
+    const beat = beats[cursor.index];
+    if (beat.k === "wait") {
+      atMs += beat.ms;
+      if (atMs > time) break;
+    } else if (beat.k !== "sfx" || (atMs >= from && time !== Infinity)) applySceneBeat(cursor, beat);
+  }
+  if (time === Infinity) {
+    cursor.fadeMs = cursor.imageMs = 0;
+    cursor.moves = cursor.moves.map(move => ({ ...move, ms: 0 }));
+  }
+  const line = sceneLineAtCursor(beats, cursor.index);
+  return { ...cursor, preview: true, ...(line && { line }) };
+}
+
 /** Play from `from` up to the next beat that takes time: a line (waits for the player) or a wait. */
 export function runScene(beats: readonly SceneBeat[], from: number, black: boolean, ambient?: string, image?: string): SceneCursor {
   const cursor: SceneCursor = { index: from, black, fadeMs: 0, imageMs: 0, sounds: [], moves: [], ...(ambient && { ambient }), ...(image && { image }) };
   for (; cursor.index < beats.length; cursor.index++) {
     const beat = beats[cursor.index];
     if ((beat.k === "line" && !beat.auto) || beat.k === "wait") break;
-    if (beat.k === "line" || beat.k === "clear") continue;
-    if (beat.k === "ambient") { if (beat.id) cursor.ambient = beat.id; else delete cursor.ambient; }
-    else if (beat.k === "image") { if (beat.src) cursor.image = beat.src; else delete cursor.image; cursor.imageMs = beat.ms; }
-    else if (isMove(beat)) cursor.moves.push(beat);
-    else if (beat.k === "notice") (cursor.notices ??= []).push({ action: beat.action, who: beat.who });
-    else if (beat.k === "walk") cursor.walk = (cursor.walk ?? 0) + beat.cells;
-    else if (beat.k === "sfx") cursor.sounds.push(beat.id);
-    else { cursor.black = beat.on; cursor.fadeMs = beat.ms; }
+    applySceneBeat(cursor, beat);
   }
   return cursor;
 }
@@ -97,7 +149,7 @@ export function skipScene(beats: readonly SceneBeat[], from: number, black: bool
     else if (beat.k === "notice") notices.push({ action: beat.action, who: beat.who });
     else if (beat.k === "walk") walk += beat.cells;
     else if (beat.k === "ambient") ambient = beat.id;
-    else if (isMove(beat)) moves.push({ ...beat, ms: 0 });
+    else if (isSceneMove(beat)) moves.push({ ...beat, ms: 0 });
   }
   return { index: beats.length, black, fadeMs: 0, imageMs: 0, sounds: [], moves, ...(image && { image }), ...(ambient && { ambient }), ...(walk && { walk }), ...(notices.length && { notices }) };
 }
