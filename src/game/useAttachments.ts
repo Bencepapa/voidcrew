@@ -107,8 +107,8 @@ export function useAttachments(env: AttachmentEnv) {
     const att = entries.get(key)?.att;
     if (!spec || type?.kind !== "billboard" || !att?.pickup || !Object.hasOwn(ITEM_TYPES, att.pickup)) return;
 
-    const height = floorHeight(map, spec.cell.x, spec.cell.y) + (spec.elevation ?? 0)
-      + ((type.elevation ?? 0) + att.anchor.v * type.size[1]) * (spec.scale ?? 1);
+    // the level the prop stands on (not the attachment's height on it): what the party must reach
+    const height = floorHeight(map, spec.cell.x, spec.cell.y) + (spec.elevation ?? 0);
     const outcome = clickPickup({
       taken: false,
       busy: e.busy(),
