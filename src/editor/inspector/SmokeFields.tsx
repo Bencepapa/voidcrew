@@ -7,7 +7,7 @@ import type { EditorBarProps } from "../EditorBar";
 import { CommitContext, Section, slider, chanceSlider, linkFields, BUTTON, idle, smokeBlow } from "./parts";
 
 import { EffectFields } from "../EffectFields";
-import { PARTICLE_DEFAULTS, PARTICLE_LIMITS, type ParticleTuning } from "../../game/particleTuning";
+import { PARTICLE_DEFAULTS, PARTICLE_LIMITS, PETAL_OWN_LIGHT_DEFAULT, type ParticleTuning } from "../../game/particleTuning";
 import { BEAM_DEFAULTS, BEAM_LIMITS, type BeamSpec } from "../../game/beams";
 import { SmokeTrapFields } from "./SmokeTrapFields";
 // a shaft of light put down by hand: which way it points, how big it is and what it does
@@ -44,7 +44,8 @@ function TuningFields({ smoke, onChange }: { smoke: NonNullable<EditorBarProps["
     slider(label, smoke[key] ?? PARTICLE_DEFAULTS[key], PARTICLE_LIMITS[key][0], PARTICLE_LIMITS[key][1], step,
       (v) => onChange({ [key]: v }), PARTICLE_DEFAULTS[key]);
   if (smoke.effect === "motes") return field("ownLight", t("effects.ownLight"), 0.05);
-  if (smoke.effect === "petals") return <>{field("ownLight", t("effects.ownLight"), 0.05)}{field("petalRest", t("effects.petalRest"), 0.5)}</>;
+  if (smoke.effect === "petals") return <>{slider(t("effects.ownLight"), smoke.ownLight ?? PETAL_OWN_LIGHT_DEFAULT, PARTICLE_LIMITS.ownLight[0], PARTICLE_LIMITS.ownLight[1], 0.05,
+    (v) => onChange({ ownLight: v }), PETAL_OWN_LIGHT_DEFAULT)}{field("petalRest", t("effects.petalRest"), 0.5)}</>;
   if (smoke.effect !== "fireflies") return null;
   return <>
     {field("flySpeed", t("effects.flySpeed"), 0.05)}

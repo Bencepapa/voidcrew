@@ -34,9 +34,12 @@ export function startWarmupCompilation(
     // Three polls each material's current program. A second pass or a
     // double-sided material can replace it before every variant is ready.
     while (outstanding.size && !isDisposed()) {
+      // a program released meanwhile (material disposed, map swapped) must not be
+      // queried: GL reports "Program object expected" for a deleted program
+      const live = new Set(renderer.info.programs ?? []);
       for (const program of outstanding) {
         const status = program as typeof program & { isReady?: () => boolean };
-        if (!status.program || (status.isReady?.() ?? true)) outstanding.delete(program);
+        if (!live.has(program) || !status.program || (status.isReady?.() ?? true)) outstanding.delete(program);
       }
       if (outstanding.size) await new Promise<void>(resolve => setTimeout(resolve, 10));
     }

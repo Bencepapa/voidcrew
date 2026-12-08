@@ -94,7 +94,8 @@ export async function warmScene({
   // first uniform/attribute query also performs Three's first-use setup and
   // forces completion on drivers without the extension.
   const finalizeMs = await runWork(programs(), profWork("shaderCompile", program => {
-    if (program.program) program.getUniforms();
+    // skip programs released since they were listed (querying a deleted one is a GL error)
+    if (program.program && renderer.info.programs?.includes(program)) program.getUniforms();
   }));
   const compileLeadMs = earlyCompilation ? compilation.start - earlyCompilation.start : 0;
   const earlyCompileMs = earlyCompilation && earlyLinkedAt !== undefined

@@ -18,6 +18,8 @@ export const PARTICLE_LIMITS = {
   ownLight: [0, 1], petalRest: [0, 20], flySpeed: [0, 4], flyBlink: [0, 4], flyBrightness: [0.1, 3], flyArea: [0.2, 8], flyHeight: [0.1, 2],
 } as const satisfies Record<keyof ParticleTuning, readonly [number, number]>;
 
+// petals are lit by their surroundings unless set otherwise (motes still glow by default)
+export const PETAL_OWN_LIGHT_DEFAULT = 0;
 export const PARTICLE_DEFAULTS = { ownLight: 1, petalRest: 4, flySpeed: 1, flyBlink: 1, flyBrightness: 1, flyArea: 0.9, flyHeight: 0.5 };
 
 // a file's values, within their limits (those not given stay unset)

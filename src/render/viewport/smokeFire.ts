@@ -1,5 +1,6 @@
 import { createHeatHaze, type PlacedHaze } from "../heatHaze";
 import { hazeOf } from "../../game/haze";
+import { PETAL_OWN_LIGHT_DEFAULT } from "../../game/particleTuning";
 import { forceOf, type Force } from "../../game/forces";
 import * as THREE from "three";
 import { emittersShown } from "../../game/emitterStore";
@@ -220,7 +221,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
           floor: emitter.floor,
           rest: spec.petalRest,
           spread: effect === "petals" ? spec.spread ?? .9 : effect === "groundfog" ? spec.spread ?? 3 : effect === "fireflies" ? spec.flyArea ?? .9 : .9,
-          ownLight: spec.ownLight,
+          ownLight: spec.ownLight ?? (effect === "petals" ? PETAL_OWN_LIGHT_DEFAULT : undefined),
           speed: spec.flySpeed, blink: spec.flyBlink, brightness: spec.flyBrightness,
           flyHeight: spec.flyHeight === undefined ? undefined : spec.flyHeight * wallHeight,
           density: emitter.density,
