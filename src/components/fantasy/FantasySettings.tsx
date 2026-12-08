@@ -1,43 +1,181 @@
 // The fantasy Settings window: a dark panel over the game (the world stands still while it is open, see
-// App.tsx), tabs Graphics / Audio / Gameplay, Esc or Done closes it. The footer opens the Debug panel.
-import { useEffect, useState, type ReactNode } from "react";
-import { t } from "../../i18n";
+// App.tsx), tabs Graphics / Audio / Gameplay, each with a folding Advanced part; Esc or Done closes it.
+// Every control works on the game's real settings: the device's graphics (render/graphics.ts, saved by
+// App.tsx), the player's view choices (game/playerViewPrefs.ts), the sound (audio/engine.ts,
+// audio/mapMusic.ts), the screen's own choices (game/fantasyUiPrefs.ts). The footer opens the Debug panel.
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { LANGS, setLang, t, useLang } from "../../i18n";
 import { setFantasyUiPrefs, useFantasyUiPrefs, FANTASY_UI_DEFAULTS, type MobileGui, type PanelMode } from "../../game/fantasyUiPrefs";
+import { clearPlayerView, PLAYER_VIEW_KEYS, savePlayerView, type PlayerView, type PlayerViewKey } from "../../game/playerViewPrefs";
+import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, deviceGraphics, presetOf } from "../../render/graphics";
+import { REFLECTION_MODES, isReflectionMode } from "../../render/reflectionMode";
+import { LENS_MAX_STRENGTH } from "../../render/lens";
+import { getSoundSettings, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
+import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../../audio/mapMusic";
+import { setStoredPickupMode, useStoredPickupMode } from "../../game/playPrefs";
+import type { ViewportSettings } from "../GameViewport";
 import { setFantasyUiState } from "./fantasyUiState";
 
 const TABS = ["graphics", "audio", "gameplay"] as const;
 type Tab = (typeof TABS)[number];
 
-export function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return <label className="fui-row"><span>{label}</span>{children}</label>;
 }
+function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return <Row label={label}><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /></Row>;
+}
+function Slider({ label, value, min, max, step, show, onChange }: { label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; onChange: (v: number) => void }) {
+  return (
+    <Row label={label}>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <output>{show(value)}</output>
+    </Row>
+  );
+}
+function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <Row label={label}>
+      <select value={String(value)} onChange={(e) => {
+        const picked = options.find(([v]) => String(v) === e.target.value);
+        if (picked) onChange(picked[0]);
+      }}>
+        {options.map(([v, text]) => <option key={String(v)} value={String(v)}>{text}</option>)}
+      </select>
+    </Row>
+  );
+}
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const cells = (v: number) => t("fantasyUi.cells", { n: v });
 
-function Gameplay() {
-  const prefs = useFantasyUiPrefs();
+function Advanced({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <Row label={t("fantasyUi.arrows")}>
-        <input type="checkbox" checked={prefs.arrows} onChange={(e) => setFantasyUiPrefs({ arrows: e.target.checked })} />
-      </Row>
-      <Row label={t("fantasyUi.panels")}>
-        <select value={prefs.panels} onChange={(e) => setFantasyUiPrefs({ panels: e.target.value as PanelMode })}>
-          <option value="full">{t("fantasyUi.panels.full")}</option>
-          <option value="dock">{t("fantasyUi.panels.dock")}</option>
-          <option value="compact">{t("fantasyUi.panels.compact")}</option>
-        </select>
-      </Row>
-      <Row label={t("fantasyUi.mobileGui")}>
-        <select value={prefs.mobileGui} onChange={(e) => setFantasyUiPrefs({ mobileGui: e.target.value as MobileGui })}>
-          <option value="auto">{t("fantasyUi.mobileGui.auto")}</option>
-          <option value="on">{t("fantasyUi.on")}</option>
-          <option value="off">{t("fantasyUi.off")}</option>
-        </select>
-      </Row>
+      <button type="button" className="fui-advanced" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? "▾" : "▸"} {t("fantasyUi.advanced")}
+      </button>
+      {open && children}
     </>
   );
 }
 
-export function FantasySettings({ stageW }: { stageW: number }) {
+function useFullscreen() {
+  const [on, setOn] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const update = () => setOn(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+  const set = (want: boolean) => {
+    const done = want ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.();
+    done?.catch(() => setOn(!!document.fullscreenElement));
+  };
+  return [on, set] as const;
+}
+
+interface ViewProps {
+  settings: ViewportSettings;
+  set: (patch: Partial<ViewportSettings>) => void;
+}
+
+function Graphics({ settings: s, set }: ViewProps) {
+  const [fullscreen, setFullscreen] = useFullscreen();
+  const preset = presetOf(s);
+  const presetNames = Object.keys(GRAPHICS_PRESETS);
+  return (
+    <>
+      <Choice label={t("fantasyUi.quality")} value={preset}
+        options={[...(preset === "Custom" ? [["Custom", t("debug.preset.Custom")] as [string, string]] : []), ...presetNames.map((n) => [n, t(`debug.preset.${n}` as "debug.preset.Low")] as [string, string])]}
+        onChange={(name) => {
+          const p = GRAPHICS_PRESETS[name];
+          if (p) set({ ...p, viewDistance: p.viewDistanceCap });
+        }} />
+      <Slider label={t("fantasyUi.brightness")} value={s.brightness} min={0.5} max={1.8} step={0.05} show={pct} onChange={(v) => set({ brightness: v })} />
+      <Slider label={t("fantasyUi.viewDistance")} value={s.viewDistance} min={5} max={Math.max(VIEW_DISTANCE_HIGH, s.viewDistanceCap)} step={0.5} show={cells} onChange={(v) => set({ viewDistance: v })} />
+      <Slider label={t("fantasyUi.ao")} value={s.aoIntensity} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ aoIntensity: v })} />
+      <Choice label={t("fantasyUi.reflections")} value={s.reflectionMode}
+        options={REFLECTION_MODES.map((m) => [m, t(`fantasyUi.reflections.${m}`)])}
+        onChange={(m) => { if (isReflectionMode(m)) set({ reflectionMode: m }); }} />
+      <Check label={t("fantasyUi.surfaceSsr")} value={s.surfaceSsr && s.reflectionMode !== "off"} onChange={(v) => set({ surfaceSsr: v })} />
+      <Check label={t("fantasyUi.fullscreen")} value={fullscreen} onChange={setFullscreen} />
+      <Advanced>
+        <Choice label={t("fantasyUi.viewDistanceCap")} value={s.viewDistanceCap}
+          options={[5, 6, 7, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX].map((n) => [n, n === VIEW_DISTANCE_MAX ? t("fantasyUi.noLimit") : cells(n)])}
+          onChange={(v) => set({ viewDistanceCap: v })} />
+        <Choice label={t("fantasyUi.resolution")} value={s.pixelRatioCap} options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((n) => [n, `${n}×`])} onChange={(v) => set({ pixelRatioCap: v })} />
+        <Check label={t("fantasyUi.antialias")} value={s.antialias === 1} onChange={(v) => set({ antialias: v ? 1 : 0 })} />
+        <Choice label={t("fantasyUi.lightPool")} value={s.lightPool} options={[2, 4, 6, 8].map((n) => [n, String(n)])} onChange={(v) => set({ lightPool: v })} />
+        <Check label={t("fantasyUi.normalMaps")} value={s.normalMaps === 1} onChange={(v) => set({ normalMaps: v ? 1 : 0 })} />
+        <Choice label={t("fantasyUi.wallDetail")} value={s.wallDetail}
+          options={[[16, t("debug.preset.Low")], [32, t("debug.preset.Medium")], [64, t("debug.preset.High")]]} onChange={(v) => set({ wallDetail: v })} />
+        <Choice label={t("fantasyUi.lod")} value={s.lodScale}
+          options={[[1, t("fantasyUi.lod.normal")], [3, t("fantasyUi.lod.far")], [0, t("fantasyUi.lod.full")]]} onChange={(v) => set({ lodScale: v })} />
+        <Slider label={t("fantasyUi.particles")} value={s.particleQuality} min={0.1} max={1} step={0.05} show={pct} onChange={(v) => set({ particleQuality: v })} />
+        <Slider label={t("fantasyUi.creatures")} value={s.ambientCreatures} min={0} max={100} step={5} show={String} onChange={(v) => set({ ambientCreatures: v })} />
+        <Check label={t("fantasyUi.impostors")} value={s.vegetationImpostors} onChange={(v) => set({ vegetationImpostors: v })} />
+        <Check label={t("fantasyUi.decals")} value={s.decalsEnabled} onChange={(v) => set({ decalsEnabled: v })} />
+        <Check label={t("fantasyUi.sunBeams")} value={s.sunBeams} onChange={(v) => set({ sunBeams: v })} />
+        <Slider label={t("fantasyUi.fov")} value={s.fov} min={40} max={100} step={1} show={(v) => `${v}°`} onChange={(v) => set({ fov: v })} />
+        <Slider label={t("fantasyUi.fisheye")} value={s.fisheye} min={0} max={LENS_MAX_STRENGTH} step={0.05} show={(v) => v.toFixed(2)} onChange={(v) => set({ fisheye: v })} />
+        <Check label={t("fantasyUi.bob")} value={s.bobEnabled} onChange={(v) => set({ bobEnabled: v })} />
+      </Advanced>
+    </>
+  );
+}
+
+function Audio() {
+  const sound = useSyncExternalStore(subscribeSoundSettings, getSoundSettings);
+  const music = useSyncExternalStore(subscribeMusicSettings, getMusicSettings);
+  return (
+    <>
+      <Slider label={t("fantasyUi.effects")} value={sound.volume} min={0} max={1} step={0.05} show={pct} onChange={setMasterVolume} />
+      <Slider label={t("fantasyUi.music")} value={music.volume} min={0} max={1} step={0.05} show={pct} onChange={setMusicVolume} />
+      <Check label={t("fantasyUi.mute")} value={sound.muted && music.muted} onChange={(v) => { setMuted(v); setMusicMuted(v); }} />
+      <Advanced>
+        <Check label={t("fantasyUi.reverb")} value={sound.reverbOn} onChange={setReverbOn} />
+        <Slider label={t("fantasyUi.reverbAmount")} value={sound.reverbAmount} min={0} max={1} step={0.05} show={pct} onChange={setReverbAmount} />
+        <Slider label={t("fantasyUi.rear")} value={sound.rearStrength} min={0} max={1} step={0.05} show={pct} onChange={setRearStrength} />
+      </Advanced>
+    </>
+  );
+}
+
+function Gameplay({ settings: s, set }: ViewProps) {
+  const prefs = useFantasyUiPrefs();
+  const lang = useLang();
+  const pickup = useStoredPickupMode();
+  return (
+    <>
+      <Check label={t("fantasyUi.arrows")} value={prefs.arrows} onChange={(v) => setFantasyUiPrefs({ arrows: v })} />
+      <Choice<PanelMode> label={t("fantasyUi.panels")} value={prefs.panels}
+        options={[["full", t("fantasyUi.panels.full")], ["dock", t("fantasyUi.panels.dock")], ["compact", t("fantasyUi.panels.compact")]]}
+        onChange={(v) => setFantasyUiPrefs({ panels: v })} />
+      <Choice<MobileGui> label={t("fantasyUi.mobileGui")} value={prefs.mobileGui}
+        options={[["auto", t("fantasyUi.mobileGui.auto")], ["on", t("fantasyUi.on")], ["off", t("fantasyUi.off")]]}
+        onChange={(v) => setFantasyUiPrefs({ mobileGui: v })} />
+      <Choice label={t("fantasyUi.language")} value={lang} options={LANGS.map((l) => [l, t(l === "hu" ? "common.lang.hu" : "common.lang.en")])} onChange={setLang} />
+      <Choice label={t("fantasyUi.pickup")} value={pickup ?? "default"}
+        options={[["default", t("fantasyUi.pickup.default")], ["click", t("fantasyUi.pickup.click")], ["auto", t("fantasyUi.pickup.auto")]]}
+        onChange={(v) => setStoredPickupMode(v === "default" ? null : v)} />
+      <Advanced>
+        <Check label={t("fantasyUi.gridMovement")} value={s.gridMovement} onChange={(v) => set({ gridMovement: v })} />
+        <Check label={t("fantasyUi.aimMiniGame")} value={s.aimMiniGame} onChange={(v) => set({ aimMiniGame: v })} />
+        <Slider label={t("fantasyUi.stepTime")} value={s.moveDurationMs} min={60} max={600} step={10} show={(v) => `${v} ms`} onChange={(v) => set({ moveDurationMs: v })} />
+      </Advanced>
+    </>
+  );
+}
+
+export interface FantasySettingsProps {
+  stageW: number;
+  settings: ViewportSettings;
+  onSettings: (next: ViewportSettings) => void;
+  // the world's and the map's own values, what Defaults goes back to
+  viewBase: ViewportSettings;
+}
+
+export function FantasySettings({ stageW, settings, onSettings, viewBase }: FantasySettingsProps) {
   const [tab, setTab] = useState<Tab>("graphics");
   const close = () => setFantasyUiState({ settingsOpen: false });
   useEffect(() => {
@@ -49,6 +187,28 @@ export function FantasySettings({ stageW }: { stageW: number }) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
+  const set = (patch: Partial<ViewportSettings>) => {
+    onSettings({ ...settings, ...patch });
+    const player = Object.fromEntries(Object.entries(patch).filter(([k]) => (PLAYER_VIEW_KEYS as readonly string[]).includes(k))) as PlayerView;
+    if (Object.keys(player).length) savePlayerView(player);
+  };
+  const defaults = () => {
+    if (tab === "gameplay") {
+      setFantasyUiPrefs(FANTASY_UI_DEFAULTS);
+      setStoredPickupMode(null);
+    }
+    if (tab === "audio") {
+      setMasterVolume(0.8);
+      setMusicVolume(0.7);
+      setMuted(false);
+      setMusicMuted(false);
+      return;
+    }
+    clearPlayerView();
+    const base = Object.fromEntries(PLAYER_VIEW_KEYS.map((k: PlayerViewKey) => [k, viewBase[k]]));
+    const device = deviceGraphics();
+    onSettings({ ...settings, ...base, ...(tab === "graphics" ? { ...device, viewDistance: device.viewDistanceCap, fisheye: 0 } : {}) });
+  };
   const x = (stageW - 1100) / 2;
   return (
     <>
@@ -64,10 +224,12 @@ export function FantasySettings({ stageW }: { stageW: number }) {
           ))}
         </div>
         <div className="fui-form">
-          {tab === "gameplay" ? <Gameplay /> : <div className="fui-note">{t("fantasyUi.comingSoon")}</div>}
+          {tab === "graphics" && <Graphics settings={settings} set={set} />}
+          {tab === "audio" && <Audio />}
+          {tab === "gameplay" && <Gameplay settings={settings} set={set} />}
         </div>
         <div className="fui-footer">
-          <button type="button" className="fui-btn" onClick={() => setFantasyUiPrefs(FANTASY_UI_DEFAULTS)}>{t("fantasyUi.defaults")}</button>
+          <button type="button" className="fui-btn" onClick={defaults}>{t("fantasyUi.defaults")}</button>
           <button type="button" className="fui-btn" onClick={() => setFantasyUiState({ settingsOpen: false, debugOpen: true })}>{t("fantasyUi.debug")}</button>
           <button type="button" className="fui-btn on" onClick={close}>{t("fantasyUi.done")}</button>
         </div>

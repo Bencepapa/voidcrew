@@ -2515,10 +2515,21 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     updateActorsRef.current(actorsRef.current.map((a) => (a.id === id ? faceParty(a, posRef.current, gameClock.now()) : a)));
   }, []);
 
+  // the fantasy screen's crew cards: a member dismissed (benched, as @party leave), or the same members in
+  // another order (dragged to another place: the first two are the front row)
+  const reorderParty = useCallback((ids: string[]) => {
+    const now = partyIdsRef.current;
+    if (ids.length !== now.length || !ids.every((id) => now.includes(id))) return false;
+    applyParty(ids);
+    return true;
+  }, [applyParty]);
+
   return {
     map,
     haul,
     faceActor,
+    leaveMember,
+    reorderParty,
     lootedProps,
     takenItems,
     attachmentPresenceRef,

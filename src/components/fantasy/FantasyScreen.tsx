@@ -10,6 +10,10 @@ import { useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
 import { setFantasyUiState, useFantasyUiState, type BookMode } from "./fantasyUiState";
 import { fantasyArt } from "./fantasyArt";
 import { FantasySettings } from "./FantasySettings";
+import { FantasyBook } from "./FantasyBook";
+import { FantasyItemSheet } from "./FantasyItemSheet";
+import { CharacterSheet, CrewCards, type CrewProps } from "./FantasyCrew";
+import type { ViewportSettings } from "../GameViewport";
 import "./fantasy.css";
 
 function useWindowSize() {
@@ -30,9 +34,12 @@ export interface FantasyScreenProps {
   viewLayer: ReactNode; // joysticks, overlays, fps: drawn inside the view's box
   viewInput: HTMLAttributes<HTMLDivElement>;
   minimap: ReactNode;
-  party: ReactNode;
+  crew: CrewProps;
   log: ReactNode;
   debugPanel: ReactNode;
+  settings: ViewportSettings;
+  onSettings: (next: ViewportSettings) => void;
+  viewBase: ViewportSettings;
   useLabel: string;
   onUse: () => void;
   onJumpDown?: () => void;
@@ -50,7 +57,8 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const win = useWindowSize();
   const prefs = useFantasyUiPrefs();
   const ui = useFantasyUiState();
-  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows });
+  const [sheet, setSheet] = useState<number | null>(null);
+  const [logBig, setLogBig] = useState(false);  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows });
   const view = toPx(l.view, l.scale);
   const arrows: [string, () => void, string][] = [
     ["s3-00", p.onTurnLeft, t("fantasyUi.turnLeft")],
@@ -74,9 +82,8 @@ export function FantasyScreen(p: FantasyScreenProps) {
         </button>
         <div className="fui-plaque" style={{ left: 64, top: 6, width: 330, height: 54 }}>{p.title}</div>
         <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
-        <div className="fui-panel fui-book" style={at(l.book)}>
-          <div className="fui-heading">{t(`fantasyUi.mode.${ui.mode}`)}</div>
-          <div className="fui-note">{t("fantasyUi.comingSoon")}</div>
+        <div className="fui-bookbox" style={at(l.book)}>
+          <FantasyBook mode={ui.mode} height={l.book.h} />
         </div>
         {MODES.map(([mode, icon], i) => (
           <button key={mode} type="button" className={`fui-btn${ui.mode === mode ? " on" : ""}`}
@@ -86,12 +93,23 @@ export function FantasyScreen(p: FantasyScreenProps) {
             <img src={fantasyArt(icon)} alt="" />
           </button>
         ))}
-        <div className="fui-panel fui-cards" style={at(l.cards)}>{p.party}</div>
-        <div className="fui-logbox" style={at(l.log)}>{p.log}</div>
+        <div className="fui-cards" style={at(l.cards)}><CrewCards {...p.crew} onSheet={setSheet} /></div>
+        {sheet !== null && (
+          <div className="fui-sheetbox" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })}>
+            <CharacterSheet {...p.crew} index={sheet} height={l.stageH} onSheet={setSheet} />
+          </div>
+        )}
+        <div className="fui-logbox" style={at(logBig ? { x: l.view.x, y: l.view.y + l.view.h * 0.35, w: l.view.w, h: l.view.h * 0.65 } : l.log)}>
+          {p.log}
+          <button type="button" className="fui-logsize" title={t(logBig ? "fantasyUi.logSmall" : "fantasyUi.logBig")} aria-label={t(logBig ? "fantasyUi.logSmall" : "fantasyUi.logBig")}
+            onClick={() => setLogBig(!logBig)}>{logBig ? "▾" : "▴"}</button>
+        </div>
+        {!logBig && <FantasyItemSheet view={l.view} />}
         {l.context && (
           <div className="fui-context" style={at(l.context)}>
             <button type="button" className="fui-btn context" onClick={p.onUse}>{p.useLabel}</button>
             {p.onJumpDown && <button type="button" className="fui-btn context" onClick={p.onJumpDown}>{t("fantasyUi.jumpDown")}</button>}
+            <button type="button" className="fui-btn context off" title={t("fantasyUi.notYet")} aria-disabled="true">{t("fantasyUi.rest")}</button>
           </div>
         )}
         {l.arrowPad && (
@@ -104,7 +122,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
             ))}
           </div>
         )}
-        {ui.settingsOpen && <FantasySettings stageW={l.stageW} />}
+        {ui.settingsOpen && <FantasySettings stageW={l.stageW} settings={p.settings} onSettings={p.onSettings} viewBase={p.viewBase} />}
       </div>
       {ui.debugOpen && (
         <div className="absolute right-2 top-2 bottom-2 z-50 w-[min(26rem,96vw)] overflow-auto border border-neutral-500 bg-neutral-950 p-2 font-sans shadow-xl">

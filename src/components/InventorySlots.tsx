@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
 import { itemInfo, type Texts } from "../game/itemInfo";
 import { itemName, itemRules, itemValue, weaponTypeOfItem } from "../game/itemRules";
+import { itemFrameKind } from "./fantasy/itemFrameKind";
 import { ITEM_TYPES } from "../game/items";
 import { WEAPON_TYPES } from "../game/weapons";
 import { moveItem, splitItem, useInventory } from "../game/inventoryStore";
@@ -114,7 +115,11 @@ export function SlotBox({
   onUse,
   onSplit,
   maxQtyOf,
+  skin,
 }: {
+  // another look (the fantasy screen's framed slot, see components/fantasy/fantasy.css): this class and
+  // `<skin>-<status>` replace the box's own size, border and background
+  skin?: string;
   slotKey: string;
   slot: Slot | null;
   ghost?: Slot | null;
@@ -189,7 +194,7 @@ export function SlotBox({
       onPointerLeave={() => hoverSlot(null)}
       onFocus={() => shown && hoverSlot(slotKey)}
       onBlur={() => hoverSlot(null)}
-      className={`relative shrink-0 select-none rounded-sm border bg-black/50 outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${SIZES[size]} ${ring[status]} ${shown ? `touch-none ${dragging ? "cursor-grabbing" : "cursor-pointer"}` : ""}`}
+      className={`relative shrink-0 select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${skin ? `${skin} ${skin}-${status}${shown ? ` fk-${itemFrameKind(shown.item)}` : ""}` : `rounded-sm border bg-black/50 ${SIZES[size]} ${ring[status]}`} ${shown ? `touch-none ${dragging ? "cursor-grabbing" : "cursor-pointer"}` : ""}`}
     >
       {shown && (
         <span className={`block h-full w-full ${slot ? "" : "opacity-35"}`}>
@@ -220,7 +225,12 @@ export function SlotGrid({
   onQuick,
   onSplit,
   maxQtyOf,
+  skin,
+  dimOf,
 }: {
+  skin?: string;
+  // cells shown faded (a filter that does not match them)
+  dimOf?: (index: number, slot: Slot | null) => boolean;
   slots: readonly (Slot | null)[];
   onSplit?: (slotKey: string, qty: number) => string | null;
   maxQtyOf?: (index: number, slot: Slot) => number | undefined;
@@ -240,6 +250,7 @@ export function SlotGrid({
       {slots.map((slot, i) => (
         <SlotBox
           key={i}
+          skin={skin && dimOf?.(i, slot) ? `fui-dim ${skin}` : skin}
           slotKey={keyOf(i)}
           slot={slot}
           onMove={onMove}
@@ -321,7 +332,9 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
 
 // A crewmate's two hands, left and right: what they hold, to drag to and
 // from. A two-handed item shows in the right box and dimmed in the left.
-export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", tabbable = true, tipOf, onQuick, onUse }: {
+export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", tabbable = true, tipOf, onQuick, onUse, skin, className = "flex gap-0.5" }: {
+  skin?: string;
+  className?: string;
   crew: string;
   name: string;
   onMove?: MoveFn;
@@ -335,8 +348,9 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
   const inventory = useInventory();
   const view = handView(inventory, crew, itemRules);
   return (
-    <div className="flex gap-0.5">
+    <div className={className}>
       <SlotBox
+        skin={skin}
         slotKey={locKey(handLoc(crew, LEFT))}
         slot={view.left}
         ghost={view.leftBlocked ? view.right : null}
@@ -350,6 +364,7 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
         onUse={onUse && (() => onUse(LEFT))}
       />
       <SlotBox
+        skin={skin}
         slotKey={locKey(handLoc(crew, RIGHT))}
         slot={view.right}
         onMove={onMove}

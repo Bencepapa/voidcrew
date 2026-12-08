@@ -1,0 +1,191 @@
+// The fantasy screen's crew: four places in 2×2 (top row = front row), a card each with portrait, name,
+// HP / MANA and the two hands (a click uses what a hand holds, dragging moves it; a darkening shrinks from
+// the left as the weapon cools down). A portrait dragged onto another place swaps the two (or moves to an
+// empty one); a click opens the character sheet over the right column.
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { t } from "../../i18n";
+import type { Crewmate } from "../../game/types";
+import { storyName, useStoryRevision } from "../../game/story/storyRuntime";
+import { gameClock } from "../../game/clock";
+import { LEFT, RIGHT, effectiveHand, type HandIndex } from "../../game/inventory";
+import { handWeapon, useInventory } from "../../game/inventoryStore";
+import { itemRules } from "../../game/itemRules";
+import { readyAtOf, type ReadyAt } from "../../game/handCooldown";
+import { HandBoxes, infoLine } from "../InventorySlots";
+import { useDropOverCrew } from "../slotDrag";
+import { Avatar, useCooldownTick } from "../PartyPanel";
+import { setFantasyUiState } from "./fantasyUiState";
+
+export interface CrewProps {
+  crew: Crewmate[];
+  readyAt: ReadyAt;
+  aiming: number | null;
+  onUseHand: (index: number, hand: HandIndex) => boolean;
+  onReorder: (ids: string[]) => void;
+  onDismiss: (id: string) => void;
+}
+
+const named = (crew: Crewmate[]) => crew.map((c) => { const name = storyName(c.id); return name ? { ...c, name } : c; });
+const rowName = (pos: number) => t(pos < 2 ? "fantasyUi.frontRow" : "fantasyUi.backRow");
+
+function Bars({ c, x, y, w, gap = 46 }: { c: Crewmate; x: number; y: number; w: number; gap?: number }) {
+  return (
+    <>
+      {([["HP", c.hp, c.maxHp, "#c8261f"], [t("fantasyUi.mana"), c.en, c.maxEn, "#2f55e0"]] as const).map(([label, v, max, color], k) => (
+        <div key={label} className="fui-bar" style={{ left: x, top: y + k * gap, width: w }}>
+          {label} {v}/{max}
+          <b><i style={{ width: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%`, background: color }} /></b>
+        </div>
+      ))}
+    </>
+  );
+}
+
+// the darkening over a cooling hand: how much of the wait is left
+function Cooling({ mate, readyAt }: { mate: Crewmate; readyAt: ReadyAt }) {
+  const inventory = useInventory();
+  const shade = (hand: HandIndex) => {
+    if (effectiveHand(inventory, mate.id, hand, itemRules) !== hand) return 0;
+    const weapon = handWeapon(mate.id, hand);
+    if (!weapon) return 0;
+    const left = Math.max(0, readyAtOf(readyAt, mate.id, hand) - gameClock.now());
+    return Math.min(1, left / weapon.cooldownMs);
+  };
+  return (
+    <>
+      {[LEFT, RIGHT].map((hand) => {
+        const part = shade(hand as HandIndex);
+        return part > 0 ? <div key={hand} className="fui-cooling" style={{ left: 16 + hand * 106 + 104 * (1 - part), top: 194, width: 104 * part, height: 136 }} /> : null;
+      })}
+    </>
+  );
+}
+
+// dragging a portrait to another place (after 8 px): returns the handlers and the place it is over
+function usePortraitDrag(crew: Crewmate[], onReorder: (ids: string[]) => void, onClick: (index: number) => void) {
+  const start = useRef<{ x: number; y: number; index: number; moved: boolean } | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const placeAt = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y)?.closest("[data-crew-pos]") as HTMLElement | null;
+    return el ? Number(el.dataset.crewPos) : null;
+  };
+  const down = (index: number) => (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
+    start.current = { x: e.clientX, y: e.clientY, index, moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const move = (e: ReactPointerEvent) => {
+    const s = start.current;
+    if (!s) return;
+    if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 8) return;
+    s.moved = true;
+    setOver(placeAt(e.clientX, e.clientY));
+  };
+  const up = (e: ReactPointerEvent) => {
+    const s = start.current;
+    start.current = null;
+    setOver(null);
+    if (!s) return;
+    if (!s.moved) return onClick(s.index);
+    const to = placeAt(e.clientX, e.clientY);
+    if (to === null || to === s.index) return;
+    const ids = crew.map((c) => c.id);
+    if (to < ids.length) [ids[s.index], ids[to]] = [ids[to], ids[s.index]];
+    else ids.push(...ids.splice(s.index, 1));
+    onReorder(ids);
+  };
+  return { down, move, up, over, dragging: (i: number) => start.current?.moved && start.current.index === i };
+}
+
+export function CrewCards(p: CrewProps & { onSheet: (index: number) => void }) {
+  useCooldownTick(p.readyAt);
+  useStoryRevision();
+  const crew = named(p.crew);
+  const dropOver = useDropOverCrew();
+  const drag = usePortraitDrag(crew, p.onReorder, p.onSheet);
+  return (
+    <>
+      {[0, 1, 2, 3].map((pos) => {
+        const x = (pos % 2) * 300, y = Math.floor(pos / 2) * 350;
+        const c = crew[pos];
+        const lit = (c && dropOver === c.id) || drag.over === pos ? " lit" : "";
+        if (!c) {
+          return (
+            <div key={pos} data-crew-pos={pos} className={`fui-panel fui-card${lit}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
+              <div className="fui-label fui-empty">{t("fantasyUi.emptyPlace")}<br /><small>{rowName(pos).toLowerCase()}</small></div>
+            </div>
+          );
+        }
+        const down = c.hp <= 0;
+        return (
+          <div key={c.id} data-crew-pos={pos} data-drop-crew={c.id} className={`fui-panel fui-card${lit}${p.aiming === pos ? " aiming" : ""}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
+            <div className="fui-in" style={{ left: -20, top: -20 }}>
+              <div className={`fui-portrait${down ? " dead" : ""}`} style={{ left: 18, top: 20, width: 128, height: 164 }}
+                title={t("fantasyUi.portraitTip", { name: c.name })}
+                onPointerDown={drag.down(pos)} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}>
+                <Avatar mate={c} className="h-full w-full !border-0" />
+              </div>
+              <div className="fui-name" style={{ left: 154, top: 24, width: 136 }}>{c.name}</div>
+              <div className="fui-tiny" style={{ left: 154, top: 60, width: 136 }}>{rowName(pos)}</div>
+              <Bars c={c} x={154} y={84} w={130} />
+              <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(pos, hand)}
+                className={`fui-hands${down ? " off" : ""}`} />
+              <Cooling mate={c} readyAt={p.readyAt} />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function CharacterSheet(p: CrewProps & { index: number; height: number; onSheet: (index: number | null) => void }) {
+  useCooldownTick(p.readyAt);
+  useStoryRevision();
+  const crew = named(p.crew);
+  const [asking, setAsking] = useState(false);
+  const c = crew[p.index];
+  if (!c) return null;
+  const gear = ["head", "neck", "body", "belt", "ring", "feet"] as const;
+  return (
+    <div className="fui-panel fui-sheet" style={{ left: 2, top: 2, width: 596, height: p.height - 4 }}>
+      <div className="fui-in" style={{ left: -20, top: -20 }}>
+        {crew.map((m, i) => (
+          <button key={m.id} type="button" className={`fui-portrait small${i === p.index ? " chosen" : ""}${m.hp <= 0 ? " dead" : ""}`}
+            style={{ left: 24 + i * 84, top: 22, width: 74, height: 84 }} title={m.name} onClick={() => { setAsking(false); p.onSheet(i); }}>
+            <Avatar mate={m} className="h-full w-full !border-0" />
+          </button>
+        ))}
+        <button type="button" className="fui-btn" style={{ left: 368, top: 28, width: 118, height: 72, fontSize: 16 }} onClick={() => setFantasyUiState({ mode: "bag" })}>{t("fantasyUi.mode.bag")}</button>
+        <button type="button" className="fui-btn" style={{ left: 494, top: 28, width: 80, height: 72 }} aria-label={t("dialog.close")} onClick={() => p.onSheet(null)}>✕</button>
+        <div className={`fui-portrait${c.hp <= 0 ? " dead" : ""}`} style={{ left: 24, top: 120, width: 220, height: 270 }}>
+          <Avatar mate={c} className="h-full w-full !border-0" />
+        </div>
+        <div className="fui-title left" style={{ left: 262, top: 122, width: 310 }}>{c.name}</div>
+        <div className="fui-label left" style={{ left: 262, top: 172, width: 310 }}>{c.role.toLowerCase()} · {rowName(p.index).toLowerCase()}</div>
+        <Bars c={c} x={262} y={204} w={306} gap={52} />
+        <div className="fui-label" style={{ left: 20, top: 404, width: 560 }}>{t("fantasyUi.equipment")}</div>
+        {gear.map((g, i) => (
+          <div key={g} className="fui-slot fui-slot-off" style={{ position: "absolute", left: 26 + (i % 3) * 110, top: 440 + Math.floor(i / 3) * 100, width: 96, height: 76 }} title={t("fantasyUi.notYet")}>
+            <span className="fui-tiny" style={{ position: "static" }}>{t(`fantasyUi.gear.${g}`)}</span>
+          </div>
+        ))}
+        <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />
+        <div className="fui-tiny" style={{ left: 372, top: 560, width: 198 }}>{t("fantasyUi.hands")}</div>
+        <div className="fui-label" style={{ left: 20, top: 652, width: 560 }}>{t("fantasyUi.statusEffects")}</div>
+        <div className="fui-text" style={{ left: 34, top: 684, width: 530 }}>{t("fantasyUi.noEffects")}</div>
+        {crew.length > 1 && (
+          <button type="button" className="fui-btn" style={{ left: 400, top: Math.min(990, p.height - 90), width: 170, height: 62, fontSize: 16 }}
+            onClick={() => {
+              if (!asking) return setAsking(true);
+              setAsking(false);
+              p.onDismiss(c.id);
+              p.onSheet(null);
+            }}>
+            {asking ? t("fantasyUi.sure") : t("fantasyUi.dismiss")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

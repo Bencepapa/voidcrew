@@ -474,20 +474,22 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     }
 
     profBegin("materials");
-    ambient.intensity = s.ambientIntensity;
+    // (the player's brightness: every light of the scene scaled at once, see ViewportSettings.brightness)
+    const bright = s.brightness;
+    ambient.intensity = s.ambientIntensity * bright;
     backingMat.visible = s.wallBacking || s.backingInspect;
     backingMat.color.setHex(s.backingInspect ? 0xffffff : 0x000000);
     if (backingMat.fog === s.backingInspect) {
       backingMat.fog = !s.backingInspect;
       backingMat.needsUpdate = true;
     }
-    pointLight.intensity = s.headlamp ? s.pointLightIntensity * rideDip : 0;
+    pointLight.intensity = s.headlamp ? s.pointLightIntensity * rideDip * bright : 0;
     if (s.headlampColor !== headlampColorNow) {
       headlampColorNow = s.headlampColor;
       pointLight.color.set(s.headlampColor);
     }
     profBegin("lightGrid");
-    lightGrid.scale.value = s.bakedLights ? s.mapLightIntensity * rideDip : 0;
+    lightGrid.scale.value = s.bakedLights ? s.mapLightIntensity * rideDip * bright : 0;
     const reflectionsEnabled = s.reflectionMode !== "off";
     lightGrid.reflectionStrength.value = reflectionsEnabled && s.probeReflections && lightGrid.reflectionReady ? s.probeReflectionStrength : 0;
     profEnd("lightGrid");
@@ -626,7 +628,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       overhead
         ? { x: topdown.x, y: floorY(Math.round(topdown.x), Math.round(topdown.z)) + 1, z: topdown.z, fwdX: 0, fwdZ: 0 }
         : { x: camX, y: eyeY, z: camZ, fwdX: fwdX / fwdLen, fwdZ: fwdZ / fwdLen },
-      s.mapLightIntensity * rideDip * (editModeRef.current && hiddenLayersRef.current.has("light") ? 0 : 1),
+      s.mapLightIntensity * rideDip * bright * (editModeRef.current && hiddenLayersRef.current.has("light") ? 0 : 1),
       dt,
     );
     profEnd("lightPool");

@@ -20,7 +20,7 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 }
 
 // re-renders a few times a second while a weapon cools down
-function useCooldownTick(readyAt: ReadyAt) {
+export function useCooldownTick(readyAt: ReadyAt) {
   const [, setTick] = useState(0);
   const cooling = Object.values(readyAt).some((t) => t > gameClock.now());
   useEffect(() => {

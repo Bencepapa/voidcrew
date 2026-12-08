@@ -46,6 +46,7 @@ import { GameViewport, DEFAULT_SETTINGS } from "./components/GameViewport";
 import { pickRender, renderDefaults } from "./game/renderLook";
 import { WORLD_SETTING_KEYS, worldDefaults } from "./game/worldRenderDefaults";
 import { saveGraphics } from "./render/graphics";
+import { loadPlayerView } from "./game/playerViewPrefs";
 import { saveFisheye } from "./render/lens";
 import { savePostSaved } from "./render/postSettingsStore";
 import type { AimFocus, AimFrame, EditDrag, EditTarget, ViewportSettings, ViewportStats } from "./components/GameViewport";
@@ -243,6 +244,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     actors,
     readyAt,
     aim,
+    reorderParty,
+    leaveMember,
     hurtAt,
     partyCoverRef,
     partyStrikesRef,
@@ -306,7 +309,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       interactionBlocksMovement.current = false;
     };
   }, [fantasySettingsOpen]);
-  const [settings, setSettings] = useState<ViewportSettings>(() => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }));
+  const [settings, setSettings] = useState<ViewportSettings>(() => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, ...loadPlayerView() }));
   const [settingsMapId, setSettingsMapId] = useState(map.id);
   const [settingsWorld, setSettingsWorld] = useState(map.world);
   if (settingsMapId !== map.id) {
@@ -321,6 +324,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       ...renderDefaults(defaults),
       ...(worldChanged ? Object.fromEntries(WORLD_SETTING_KEYS.map((key) => [key, defaults[key]])) : {}),
       ...map.render,
+      // (and over them what the player chose in Settings)
+      ...loadPlayerView(),
     }));
   }
   // the map editor (see EDITOR.md): while it's on the world holds still,
@@ -3436,7 +3441,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}
           minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} />}
-          party={<PartyPanel crew={crew} readyAt={readyAt} aiming={aim?.crew ?? null} onUseHand={onUseHand} />}
+          crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onReorder: reorderParty, onDismiss: leaveMember }}
           log={<FantasyLog log={log} />}
           debugPanel={
             <DebugPanel
@@ -3461,6 +3466,9 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               compact
             />
           }
+          settings={settings}
+          onSettings={setSettings}
+          viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }}
           useLabel={useLabel}
           onUse={use}
           onJumpDown={jumpDown ?? undefined}

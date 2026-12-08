@@ -21,6 +21,7 @@ import {
   removeItem,
   settleOverflow,
   slotAt,
+  sortPack,
   swapHands,
   totals,
   usedCells,
@@ -331,6 +332,14 @@ const gun = (uid: number, item = "weapon:pistol") => ({ item, qty: 1, uid });
   assert.equal(itemRules.twoHanded("scrap"), false);
   // the party's two-weapon mage keeps both: neither staff takes two hands
   assert.equal(itemRules.twoHanded(weaponItemId("arcane_staff")) || itemRules.twoHanded(weaponItemId("healing_staff")), false);
+}
+
+{
+  // sortPack: stacks to the front, by rank then name; the hands stay
+  const inv: Inventory = { ...emptyInventory(5), pack: [null, { item: "b", qty: 1 }, null, { item: "a", qty: 2 }, { item: "z", qty: 1 }], hands: { x: [{ item: "w", qty: 1 }, null] } };
+  const sorted = sortPack(inv, (item) => (item === "z" ? 0 : 1), (item) => item);
+  assert.deepEqual(sorted.pack.map((s) => s?.item ?? null), ["z", "a", "b", null, null]);
+  assert.equal(sorted.hands, inv.hands);
 }
 
 console.log("inventory.test.ts: ok");

@@ -492,3 +492,10 @@ export function equipLoadout(
   }
   return cur;
 }
+
+// the backpack tidied: its stacks packed to the front, ordered by `rank` then by `name` (the empty cells last)
+export function sortPack(inv: Inventory, rank: (item: string) => number, name: (item: string) => string): Inventory {
+  const stacks = inv.pack.filter((s): s is Slot => !!s);
+  stacks.sort((a, b) => rank(a.item) - rank(b.item) || name(a.item).localeCompare(name(b.item)) || b.qty - a.qty);
+  return { ...inv, pack: inv.pack.map((_, i) => stacks[i] ?? null) };
+}
