@@ -6,7 +6,7 @@
 import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { fantasyLayout, toPx, type Rect } from "./fantasyLayout";
-import { useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
+import { resolveMobileGui, useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
 import { closePanels, panelsIn, pickMode, setFantasyUiState, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
 import { setViewShift } from "../../render/viewport/viewShift";
 import { fantasyArt } from "./fantasyArt";
@@ -63,6 +63,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const open = panelsIn(prefs.panels);
   const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: prefs.panels, open, floatArrows: prefs.floatArrows });
   const view = toPx(l.view, l.scale);
+  const mobile = resolveMobileGui(prefs.mobileGui, { coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, width: win.w, height: win.h });
   useEffect(() => setViewShift(l.shift * l.scale), [l.shift, l.scale]);
   useEffect(() => () => setViewShift(0), []);
   const arrows: [string, () => void, string][] = [
@@ -95,7 +96,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {p.viewport}
         {p.viewLayer}
       </div>
-      <div data-hud className="fui" style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
+      <div data-hud className={`fui${mobile ? " mobile" : ""}`} style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
         <div className="fui-viewframe" style={at(l.view)} />
         <div className="fui-logbox" style={at(logBig ? { x: l.view.x, y: l.view.y + l.view.h * 0.35, w: l.view.w, h: l.view.h * 0.65 } : l.log)}>
           {p.log}
@@ -109,7 +110,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
             <div className="fui-plaque" style={{ left: 64, top: 6, width: 330, height: 54 }}>{p.title}</div>
             <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
             <div className="fui-bookbox" style={at(l.book)}>
-              <FantasyBook mode={ui.mode} height={l.book.h} />
+              <FantasyBook mode={ui.mode} height={l.book.h} mobile={mobile} />
             </div>
             {MODES.map((m, i) => modeButton(m, { left: 4 + i * 99, top: l.modeButtons.y + 4, width: 96, height: 132 }))}
           </>
@@ -123,7 +124,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {l.rightOpen ? (
           <>
             {l.sliding && <div className="fui-drawer" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })} />}
-            <div className="fui-cards" style={at(l.cards)}><CrewCards {...p.crew} onSheet={setSheet} /></div>
+            <div className="fui-cards" style={at(l.cards)}><CrewCards {...p.crew} mobile={mobile} onSheet={setSheet} /></div>
           </>
         ) : (
           l.miniCrew && <MiniCrew {...p.crew} places={l.miniCrew} onOpen={showCrew} />
@@ -154,6 +155,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
         )}
         {ui.settingsOpen && <FantasySettings stageW={l.stageW} settings={p.settings} onSettings={p.onSettings} viewBase={p.viewBase} />}
       </div>
+      {mobile && win.h > win.w && <div className="fui-rotate" role="alert">{t("fantasyUi.rotate")}</div>}
       {ui.debugOpen && (
         <div className="absolute right-2 top-2 bottom-2 z-50 w-[min(26rem,96vw)] overflow-auto border border-neutral-500 bg-neutral-950 p-2 font-sans shadow-xl">
           <button type="button" className="mb-2 w-full rounded border border-neutral-600 px-2 py-1 text-neutral-200" onClick={() => setFantasyUiState({ debugOpen: false })}>

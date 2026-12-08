@@ -102,4 +102,5 @@ export const fantasyUiEn = {
   "fantasyUi.noWorkshop": "No workshop here. Mortars can be used at an alchemist or in your own lab.",  "fantasyUi.rest": "Rest",
   "fantasyUi.logBig": "Enlarge the log",
   "fantasyUi.logSmall": "Shrink the log",
+  "fantasyUi.rotate": "Turn the device to landscape.",
 } as const satisfies Record<string, string>;

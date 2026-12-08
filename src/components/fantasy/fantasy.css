@@ -128,3 +128,21 @@
 .fui-strip { background: #222; border: 1px solid #000; box-sizing: border-box; }
 .fui-strip i { display: block; height: 100%; }
 .fui-btn.arrow.float { padding: 6px; opacity: .88; }
+/* the mobile GUI (Settings → Gameplay; auto on touch and small screens): bigger lettering, the mockup's .mobile rules */
+.fui.mobile .fui-name { font-size: 26px; }
+.fui.mobile .fui-bar { font-size: 20px; }
+.fui.mobile .fui-bar b { height: 16px; }
+.fui.mobile .fui-plaque { font-size: 28px; }
+.fui.mobile .fui-heading { font-size: 23px; }
+.fui.mobile .fui-note { font-size: 24px; }
+.fui.mobile .fui-label { font-size: 21px; }
+.fui.mobile .fui-tiny { font-size: 17px; }
+.fui.mobile .fui-text { font-size: 22px; }
+.fui.mobile .fui-log { font-size: 25px; line-height: 1.5; }
+.fui.mobile .fui-btn { font-size: 24px !important; }
+.fui.mobile .fui-mark { height: 66px; width: 108px; font-size: 29px; }
+.fui.mobile .fui-mark.on { width: 134px; }
+.fui.mobile .fui-mark.small { font-size: 17px; }
+.fui.mobile .fui-slot span { font-size: 19px !important; }
+.fui.mobile .fui-window, .fui.mobile .fui-row { font-size: 26px; }
+.fui-rotate { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #120d09ee; color: #f1d58f; font: 22px Georgia, serif; }

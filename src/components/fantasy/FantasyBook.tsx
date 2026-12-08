@@ -16,12 +16,12 @@ import type { BookMode } from "./fantasyUiState";
 const MARKS = ["s5-00", "s5-01", "s5-03", "s5-05", "s5-07", "s5-09"];
 
 // the bookmarks on the book's right edge
-function Marks<K extends string>({ keys, label, on, onPick }: { keys: readonly K[]; label: (key: K) => string; on: K; onPick: (key: K) => void }) {
+function Marks<K extends string>({ keys, label, on, onPick, mobile }: { keys: readonly K[]; label: (key: K) => string; on: K; onPick: (key: K) => void; mobile?: boolean }) {
   return (
     <>
       {keys.map((key, i) => (
         <button key={key} type="button" className={`fui-mark small${key === on ? " on" : ""}`} aria-pressed={key === on}
-          style={{ left: 376, top: 36 + i * 70, backgroundImage: `url(${fantasyArt(key === on ? "s5-06" : MARKS[i])})` }} onClick={() => onPick(key)}>
+          style={{ left: 376, top: 36 + i * (mobile ? 80 : 70), backgroundImage: `url(${fantasyArt(key === on ? "s5-06" : MARKS[i])})` }} onClick={() => onPick(key)}>
           {label(key)}
         </button>
       ))}
@@ -32,7 +32,7 @@ function Marks<K extends string>({ keys, label, on, onPick }: { keys: readonly K
 // the stacks first by kind (weapons, armour, consumables, quest items, the rest), then by name
 const sortRank = (item: string) => itemFrameKind(item) || 9;
 
-function Bag({ height }: { height: number }) {
+function Bag({ height, mobile }: { height: number; mobile?: boolean }) {
   const inventory = useInventory();
   const overPack = useDropOverPack();
   const [filter, setFilter] = useState<BagFilter>("all");
@@ -54,14 +54,14 @@ function Bag({ height }: { height: number }) {
         onClick={() => changeInventory((inv) => sortPack(inv, sortRank, itemName))}>
         {t("fantasyUi.sort")}
       </button>
-      <Marks keys={BAG_FILTERS.map((f) => f.key)} on={filter} onPick={setFilter} label={(key) => t(`fantasyUi.filter.${key}`)} />
+      <Marks mobile={mobile} keys={BAG_FILTERS.map((f) => f.key)} on={filter} onPick={setFilter} label={(key) => t(`fantasyUi.filter.${key}`)} />
       <QtyPopover />
     </>
   );
 }
 
-export function FantasyBook({ mode, height }: { mode: BookMode; height: number }) {
-  if (mode === "bag") return <Bag height={height} />;
+export function FantasyBook({ mode, height, mobile }: { mode: BookMode; height: number; mobile?: boolean }) {
+  if (mode === "bag") return <Bag height={height} mobile={mobile} />;
   if (mode === "workshop") {
     return (
       <>

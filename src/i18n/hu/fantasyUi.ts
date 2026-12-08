@@ -102,4 +102,5 @@ export const fantasyUiHu = {
   "fantasyUi.noWorkshop": "Itt nincs műhely. Mozsarat az alkimistánál vagy a saját laborodban használhatsz.",  "fantasyUi.rest": "Pihenés",
   "fantasyUi.logBig": "Napló nagyítása",
   "fantasyUi.logSmall": "Napló kicsinyítése",
+  "fantasyUi.rotate": "Fordítsd el a készüléket fekvő helyzetbe.",
 } as const satisfies Record<string, string>;

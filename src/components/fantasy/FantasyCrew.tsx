@@ -28,11 +28,11 @@ export interface CrewProps {
 const named = (crew: Crewmate[]) => crew.map((c) => { const name = storyName(c.id); return name ? { ...c, name } : c; });
 const rowName = (pos: number) => t(pos < 2 ? "fantasyUi.frontRow" : "fantasyUi.backRow");
 
-function Bars({ c, x, y, w, gap = 46 }: { c: Crewmate; x: number; y: number; w: number; gap?: number }) {
+function Bars({ c, x, y, w, gap = 46, h }: { c: Crewmate; x: number; y: number; w: number; gap?: number; h?: number }) {
   return (
     <>
       {([["HP", c.hp, c.maxHp, "#c8261f"], [t("fantasyUi.mana"), c.en, c.maxEn, "#2f55e0"]] as const).map(([label, v, max, color], k) => (
-        <div key={label} className="fui-bar" style={{ left: x, top: y + k * gap, width: w }}>
+        <div key={label} className="fui-bar" style={{ left: x, top: y + k * gap, width: w, height: h }}>
           {label} {v}/{max}
           <b><i style={{ width: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%`, background: color }} /></b>
         </div>
@@ -97,12 +97,14 @@ function usePortraitDrag(crew: Crewmate[], onReorder: (ids: string[]) => void, o
   return { down, move, up, over, dragging: (i: number) => start.current?.moved && start.current.index === i };
 }
 
-export function CrewCards(p: CrewProps & { onSheet: (index: number) => void }) {
+export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: number) => void }) {
   useCooldownTick(p.readyAt);
   useStoryRevision();
   const crew = named(p.crew);
   const dropOver = useDropOverCrew();
   const drag = usePortraitDrag(crew, p.onReorder, p.onSheet);
+  // (the mobile GUI: a narrower portrait, bigger name and bars - concept/ui-review/mockup/mockup.js cards())
+  const pw = p.mobile ? 108 : 128, tx = 18 + pw + 8, tw = 296 - pw - 38;
   return (
     <>
       {[0, 1, 2, 3].map((pos) => {
@@ -120,14 +122,14 @@ export function CrewCards(p: CrewProps & { onSheet: (index: number) => void }) {
         return (
           <div key={c.id} data-crew-pos={pos} data-drop-crew={c.id} className={`fui-panel fui-card${lit}${p.aiming === pos ? " aiming" : ""}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
             <div className="fui-in" style={{ left: -20, top: -20 }}>
-              <div className={`fui-portrait${down ? " dead" : ""}`} style={{ left: 18, top: 20, width: 128, height: 164 }}
+              <div className={`fui-portrait${down ? " dead" : ""}`} style={{ left: 18, top: 20, width: pw, height: 164 }}
                 title={t("fantasyUi.portraitTip", { name: c.name })}
                 onPointerDown={drag.down(pos)} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}>
                 <Avatar mate={c} className="h-full w-full !border-0" />
               </div>
-              <div className="fui-name" style={{ left: 154, top: 24, width: 136 }}>{c.name}</div>
-              <div className="fui-tiny" style={{ left: 154, top: 60, width: 136 }}>{rowName(pos)}</div>
-              <Bars c={c} x={154} y={84} w={130} />
+              <div className="fui-name" style={{ left: tx, top: p.mobile ? 20 : 24, width: tw + 6 }}>{c.name}</div>
+              {!p.mobile && <div className="fui-tiny" style={{ left: tx, top: 60, width: tw + 6 }}>{rowName(pos)}</div>}
+              <Bars c={c} x={tx} y={p.mobile ? 62 : 84} w={tw} gap={p.mobile ? 62 : 46} h={p.mobile ? 56 : undefined} />
               <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(pos, hand)}
                 className={`fui-hands${down ? " off" : ""}`} />
               <Cooling mate={c} readyAt={p.readyAt} />
