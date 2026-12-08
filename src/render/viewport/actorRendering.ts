@@ -63,7 +63,8 @@ export function createActorRendering(deps: {
   smokeBodies: SmokeBody[];
   bust: string;
   busted: (url: string) => string;
-  kitTexture: (url: string) => THREE.Texture;
+  kitTexture: (url: string, onLoad?: (texture: THREE.Texture) => void) => THREE.Texture;
+  warmupLoader?: THREE.TextureLoader;
   textures: Map<string, THREE.Texture>;
   markSprite: (mat: THREE.MeshStandardMaterial, normalStrength: number, normalMap?: THREE.Texture) => void;
   ceilingY: (x: number, y: number) => number;
@@ -82,7 +83,7 @@ export function createActorRendering(deps: {
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
-    busted, kitTexture, textures, markSprite, ceilingY, getSightCells, isDisposed,
+    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
     addFlash, soundBlocked, creatureSoundMuted,
   } = deps;
@@ -104,7 +105,7 @@ export function createActorRendering(deps: {
   // writes it; it can be painted by hand) - else worked out here.
   const glowMaps = new Map<string, THREE.Texture | null>();
   const glowMissing = new Set<string>();
-  const glowLoader = new THREE.TextureLoader();
+  const glowLoader = warmupLoader ?? new THREE.TextureLoader();
   const glowMapOf = (typeName: string): THREE.Texture | null => {
     if (glowMaps.has(typeName)) return glowMaps.get(typeName)!;
     const type = ACTOR_TYPES[typeName];
@@ -173,10 +174,8 @@ export function createActorRendering(deps: {
     glowMaps.set(typeName, tex);
     return tex;
   };
-  // The actors' normal maps are the biggest files of a deck (1-3 MB each): the scene does not wait
-  // for them. They load on their own (outside the loading manager) and are put on the actors'
-  // materials - the one of the type and its clones, one for each actor in the scene - when they
-  // arrive; till then the actors are lit flat.
+  // Warmup waits for the map's actor normals. Actors introduced later can
+  // already be drawn flat while their sheets load.
   const actorNormals = new Map<string, { texture: THREE.Texture; materials: Set<THREE.MeshStandardMaterial> }>();
   const actorMaterial = (typeName: string) => {
     let mat = actorMaterials.get(typeName);
@@ -187,7 +186,22 @@ export function createActorRendering(deps: {
       const normalUrl = files.normal && busted(files.normal);
       let normalMap = normalUrl ? textures.get(normalUrl) : undefined;
       const materials = new Set<THREE.MeshStandardMaterial>();
-      if (normalUrl && !normalMap) {
+      if (normalUrl && warmupLoader && !isReady()) {
+        const applyNormal = (texture: THREE.Texture) => {
+          if (isDisposed()) return;
+          for (const m of materials) {
+            m.normalMap = texture;
+            m.needsUpdate = true;
+          }
+        };
+        if (normalMap && !normalMap.image) {
+          // A previous viewport may still own the cached request.
+          normalMap = warmupLoader.load(normalUrl, applyNormal);
+          textures.set(normalUrl, normalMap);
+        } else {
+          normalMap = kitTexture(normalUrl, applyNormal);
+        }
+      } else if (normalUrl && !normalMap) {
         // (the texture is there at once, its image comes later; the request itself waits for the scene to be shown)
         const texture = new THREE.Texture();
         normalMap = texture;

@@ -9,6 +9,19 @@ them. Each link below uses the default Vite port. Set **Debug → Graphics →
 Reflections** to **Off** for the crate and grass A/B trials. The benchmark
 scripts set that option in their own browser contexts.
 
+## Map load
+
+Use `noWarmup=1` and reload to skip GPU warmup in development. With warmup
+enabled, `window.__voidcrewWarmup` reports the final warmup gate (`ms`), new
+shader programs, and texture upload calls. `compileMs` covers submission,
+linking and shader reflection. `compileSubmitMs` measures submission alone and
+`compileLeadMs` shows how early the first submission began. `uploadMs` is active
+upload time, including `earlyUploadMs` during asset loading. Compile and upload
+times can overlap. `slices` and `sliceWaitMs` count the final pass's yields and
+time spent waiting to resume. `atlasMs` and `drawMs` time atlas baking and the
+initial draw. Compare `window.__voidcrewBuild.readyAt` across reloads for the
+effect on total load time.
+
 ## Props and vegetation
 
 | Parameter | Effect |
@@ -73,6 +86,12 @@ Use `window.__voidcrewFrameProf.reset()` after each switch and compare
 `summary()` at the same camera position. `matrixWorld` measures the main
 scene's matrix update, while `mainRender` measures its draw. `sceneObjects`
 counts the scene root and attached descendants, sampled once per second.
+
+`spikes(ms)` returns up to 30 frames since reset, longest first, with exclusive
+section times and the unassigned time in `other`. Program, texture and geometry
+deltas compare the start and end of the callback. Draw call and triangle deltas
+compare consecutive main draws on the same renderer. `tasks(minMs)` filters the
+last 200 recorded callbacks by their synchronous duration in milliseconds.
 
 Use `editorPerf=1` to record edit phases and enable the browser benchmark's
 edit hook. To disable sight culling temporarily in a development viewport, set

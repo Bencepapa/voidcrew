@@ -4,6 +4,7 @@ import { createReflectionCube, withReflectionScene, withReflectionTarget } from 
 import { timeRoomCapture } from "./roomCaptureTiming";
 import { startRoomShaderPrecompile } from "./roomShaderPrecompile";
 import { precompileRoomFilter } from "./roomFilterPrecompile";
+import { profWork } from "./frameProfiler";
 
 const MAX_PRECOMPILE_WAIT_MS = 5000;
 type PreparePresentation = (texture: WebGLRenderTarget["texture"]) => ReturnType<typeof startRoomShaderPrecompile>;
@@ -32,7 +33,7 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
     return { target, cube };
   }
 
-  function step(scene: Scene, surfaces: Iterable<Object3D>, headlamp: PointLight, grid: LightGridUniforms, filter: PMREMGenerator, preparePresentation?: PreparePresentation) {
+  const step = profWork("roomCapture", (scene: Scene, surfaces: Iterable<Object3D>, headlamp: PointLight, grid: LightGridUniforms, filter: PMREMGenerator, preparePresentation?: PreparePresentation) => {
     if (filtered) {
       if (preparePresentation && !presentationDeadline) {
         const finish = timeRoomCapture("presentation-compile", size);
@@ -98,7 +99,7 @@ export function createIncrementalRoomCapture(renderer: WebGLRenderer, origin: Ve
     if (!deferPublication) return publish(target);
     // Keep using the previous texture on the frame that runs PMREM.
     filtered = target;
-  }
+  });
 
   return { step, dispose() { filtered?.dispose(); cube.dispose(); } };
 }

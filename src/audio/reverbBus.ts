@@ -6,6 +6,7 @@
 //   input -> high cut (softness) -> [convolver A -> gain A] + [convolver B -> gain B] -> out -> destination
 //                                                                                        \-> analyser (the wet level)
 import { IMPULSE_MAX_DECAY, impulseParams, makeImpulse, softnessCutoff } from "./impulse";
+import { profTask } from "../render/viewport/frameProfiler";
 
 export const CROSSFADE = 0.5;
 // a change that comes sooner than this after the last one waits (a slider being dragged must not pile up cross-fades)
@@ -95,10 +96,10 @@ export function createReverbBus(ctx: BaseAudioContext, destination: AudioNode): 
       fade(slots[next].gain.gain, 0, 1, t);
       fade(slots[active].gain.gain, 1, 0, t);
       const old = slots[active];
-      setTimeout(() => {
+      setTimeout(profTask("audioReverbRelease", () => {
         // (only if it was not taken up again meanwhile)
         if (old !== slots[active]) old.convolver.buffer = null;
-      }, (CROSSFADE + 0.1) * 1000);
+      }), (CROSSFADE + 0.1) * 1000);
     }
     active = next;
     playing = params;
@@ -113,12 +114,12 @@ export function createReverbBus(ctx: BaseAudioContext, destination: AudioNode): 
     if (ctx.currentTime - lastSwitch < MIN_GAP && playing) {
       pending = { decay, softness };
       if (timer === null) {
-        timer = setTimeout(() => {
+        timer = setTimeout(profTask("audioReverbUpdate", () => {
           timer = null;
           const p = pending;
           pending = null;
           if (p) apply(p.decay, p.softness);
-        }, Math.ceil((MIN_GAP - (ctx.currentTime - lastSwitch)) * 1000) + 20);
+        }), Math.ceil((MIN_GAP - (ctx.currentTime - lastSwitch)) * 1000) + 20);
       }
       return;
     }

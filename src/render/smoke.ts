@@ -263,8 +263,15 @@ function solid(): THREE.Texture {
   return solidTexture;
 }
 let paintedTexture: THREE.Texture | null = null;
+const paintedPuffUrl = () => `${import.meta.env.BASE_URL}textures/smoke1/puffs.png`;
+
+export function preparePaintedPuffs(loader: THREE.TextureLoader) {
+  if (!paintedTexture?.image) paintedTexture = loader.load(paintedPuffUrl());
+  return paintedTexture;
+}
+
 function paintedPuffs(): THREE.Texture {
-  paintedTexture ??= new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/smoke1/puffs.png`);
+  paintedTexture ??= new THREE.TextureLoader().load(paintedPuffUrl());
   return paintedTexture;
 }
 

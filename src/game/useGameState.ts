@@ -239,7 +239,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // the height the party stands at: the cell's floor, or a bridge above it
   const [elevation, setElevation] = useState(() => floorHeight(map, map.start.cell.x, map.start.cell.y));
   // EXPERIMENT (measurement): __voidcrewTeleport(x, y, facing) jumps the party, dev console only
-  (globalThis as unknown as { __voidcrewTeleport?: unknown }).__voidcrewTeleport = (x: number, y: number, facing?: Direction) => { if (x < 0) return { w: map.width, h: map.height, start: map.start }; setPos({ x, y }); if (facing) setDir(facing); setElevation(floorHeight(map, x, y)); };
+  (globalThis as unknown as { __voidcrewTeleport?: unknown }).__voidcrewTeleport = (x: number, y: number, facing?: Direction) => { if (x < 0) return { w: map.width, h: map.height, start: map.start, props: (map.props ?? []).map((p) => [p.cell.x, p.cell.y]) }; setPos({ x, y }); if (facing) setDir(facing); setElevation(floorHeight(map, x, y)); };
   // Party membership is the story's @party join/leave (persisted in the meta); a benched member keeps its stats here.
   const benchedRef = useRef<Record<string, Crewmate>>({});
   const partyIdsRef = useRef<string[]>([]);

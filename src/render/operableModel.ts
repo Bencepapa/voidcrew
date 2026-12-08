@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { OperableModel } from "../game/props";
 import type { ResolvedFloorOperableAppearance } from "../game/floorOperableAppearance";
 import type { FloorOpening } from "./viewport/floorOperableGeometry";
+import { profTask } from "./viewport/frameProfiler";
 
 // The operable props' models (see game/operables.ts, props.ts kind "operable"): a lever, a button, a pressure plate, a
 // hidden trap cell and two wall traps, built from plain boxes - no artwork files. Each has a pose that follows its state
@@ -180,7 +181,8 @@ function editLine(group: THREE.Group, geometries: THREE.BufferGeometry[], color:
 // ---- the pose
 
 const POSE_MS = 180;
-const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn: FrameRequestCallback) => setTimeout(() => fn(Date.now()), 16) as unknown as number;
+const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn: FrameRequestCallback) =>
+  setTimeout(profTask("operableAnimationFallback", () => fn(Date.now())), 16) as unknown as number;
 const running = new WeakMap<object, { target: number; from: number; start: number }>();
 
 export function stopOperablePose(root: THREE.Object3D) {

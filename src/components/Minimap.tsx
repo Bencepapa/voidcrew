@@ -13,6 +13,7 @@ import { PROP_TYPES } from "../game/props";
 import { operableLinks, operableSources } from "../game/operables";
 import { fenceFormOf, fenceIndex, fenceMarks } from "../game/fences";
 import { useSightCells } from "../render/sightStore";
+import { profWork } from "../render/viewport/frameProfiler";
 import { MinimapMarker } from "./MinimapMarker";
 import { clipHasCell } from "../editor/areaClipboard";
 import { cellKey } from "../editor/cellSet";
@@ -591,4 +592,5 @@ function sameChart(a: MinimapProps, b: MinimapProps): boolean {
   }
   return true;
 }
-export const Minimap = memo(MinimapImpl, sameChart);
+export const Minimap = memo(profWork("minimapRender", MinimapImpl), sameChart);
+Minimap.displayName = "Minimap";

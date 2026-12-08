@@ -8,7 +8,8 @@ import type { GameMap } from "../../game/types";
 import { WORLDS } from "../../game/worlds";
 import { createColorLookPass, type ColorLookPass } from "../colorLookPass";
 import { DarkFantasyShader, updateDarkFantasyUniforms } from "../darkFantasyShader";
-import { cameraLens } from "../lens";
+import { cameraLens, lensK } from "../lens";
+import { stageBlur, stageGlow } from "../../game/story/sceneStage";
 import { GlowPass } from "../glowPass";
 import { HeatHazeShader } from "../heatHaze";
 import { pointOnScreen, sunOnScreen } from "../sunOnScreen";
@@ -167,6 +168,19 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     const group = scene.userData.heatHaze as THREE.Object3D | undefined;
     return s.particleQuality >= 0.5 && group?.userData.count ? group : undefined;
   }
+  function warmupOutputs(reflections: boolean): readonly ("screen" | "linear")[] {
+    const s = settingsRef.current;
+    const map = latestMapRef.current;
+    if (s.geometryView !== "textured") return ["screen"];
+    if (s.postDark || currentLook(s) || s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0)) {
+      return ["linear"];
+    }
+    const now = performance.now();
+    const haze = s.particleQuality >= 0.5 && map.smokes?.some(spec => spec.effect === "haze");
+    // The lens can turn off overhead, and a staged effect can end during play.
+    return reflections || lensK(s.fisheye) || haze || map.triggers?.length || stageGlow(now) || stageBlur(now)
+      ? ["screen", "linear"] : ["screen"];
+  }
   function renderGeometryView(view: GeometryViewId) {
     scene.overrideMaterial = geometryViewMaterial(view);
     showSun(settingsRef.current);
@@ -223,5 +237,5 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     billboardWireMaterials.clear();
   }
 
-  return { renderGeometryView, dispose, disposeFaceMaterials };
+  return { renderGeometryView, warmupOutputs, dispose, disposeFaceMaterials };
 }

@@ -1,6 +1,8 @@
-import { Frustum, Group, LOD, Matrix4, Mesh, NoBlending, NormalBlending, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Scene } from "three";
+import { Frustum, Group, InstancedMesh, LOD, Matrix4, Mesh, NoBlending, NormalBlending, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Scene } from "three";
+import { profBegin, profEnd } from "./frameProfiler";
 import { PropInstanceBatch, type PropInstanceStats } from "./propInstanceBatch";
 import { PropBillboard } from "./propBillboard";
+import { createWarmupMeshSet } from "./warmupVariants";
 
 type GroupKey = { size: number; batches: Set<PropInstanceBatch> };
 type Level = { mesh: Mesh; bounds: Sphere; group: GroupKey; mirrored: boolean; batch?: PropInstanceBatch };
@@ -96,7 +98,11 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
   }
 
   function prepare(camera: PerspectiveCamera, visibleRoots: Iterable<Object3D> = props.values()) {
-    if (rebuildNeeded) rebuild();
+    if (rebuildNeeded) {
+      profBegin("propInstanceRebuild");
+      rebuild();
+      profEnd("propInstanceRebuild");
+    }
     frame++;
     stats.draws = stats.instances = 0;
     eye.setFromMatrixPosition(camera.matrixWorld);
@@ -165,8 +171,22 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
     for (const { batch } of batches) batch.restore();
   }
 
+  function* warmupMeshes() {
+    if (rebuildNeeded) rebuild();
+    const add = createWarmupMeshSet();
+    for (const collected of members.values()) {
+      for (const member of collected) for (const { mesh, group } of member.levels) {
+        if (group.size < 2) continue;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        if (!materials.every(canInstanceMaterial)) continue;
+        const fresh = materials.filter(material => add(material, mesh.geometry));
+        if (fresh.length) yield new InstancedMesh(mesh.geometry, fresh, 0);
+      }
+    }
+  }
+
   return {
-    prepare, restore,
+    prepare, restore, warmupMeshes,
     invalidate() { rebuildNeeded = true; },
     dispose() { restore(); clear(); rebuildNeeded = true; },
   };

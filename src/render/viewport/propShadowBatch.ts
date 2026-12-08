@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { compactPropShadows, writePropShadowInstance } from "./propShadowInstances";
 import { getPlacedPropShadow, useOldPropShadows, type createPropShadows } from "./propShadows";
+import { profWork } from "./frameProfiler";
 
 type ShadowMesh = THREE.InstancedMesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 const reflectionBatches = new WeakMap<THREE.Scene, () => () => void>();
@@ -56,7 +57,7 @@ export function createPropShadowBatch(
     return draw;
   }
 
-  function rebuild() {
+  const rebuild = profWork("propShadowBatchRebuild", () => {
     // Both the sight pass and reflection capture set visibility on the prop
     // root. Detached vegetation has no parent and never enters either list.
     let mesh = draw;
@@ -85,13 +86,13 @@ export function createPropShadowBatch(
     // black regardless of their order. Three.js sorts the batch as one item
     // against other transparent geometry, using this sphere's center.
     mesh.computeBoundingSphere();
-  }
+  });
 
   function invalidate() {
     dirty = true;
   }
 
-  function sync() {
+  const sync = profWork("propShadowSync", () => {
     const useOld = useOldPropShadows();
     if (useOld !== old) {
       old = useOld;
@@ -107,7 +108,7 @@ export function createPropShadowBatch(
       rebuild();
       dirty = false;
     }
-  }
+  });
 
   reflectionBatches.set(scene, () => {
     if (old) return () => {};
@@ -118,6 +119,13 @@ export function createPropShadowBatch(
 
   return {
     sync, invalidate,
+    prepareWarmup() {
+      if (!draw && [...props.values()].some(root => getPlacedPropShadow(root)?.opacity)) {
+        const mesh = resize(props.size);
+        mesh.count = 0;
+        mesh.visible = false;
+      }
+    },
     dispose() {
       reflectionBatches.delete(scene);
       removeDraw();

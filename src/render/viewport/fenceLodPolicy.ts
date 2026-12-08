@@ -10,10 +10,12 @@ const FENCE_FAR_LEVELS = [
 
 export function fenceFarLevelSpecs(wallDetail: number, lodScale: number, nearDivisor = 1) {
   if (!lodScale) return [];
-  // (the flat card shows from ~3 cells on Low, ~4.5 on Medium, ~7 on High, ~21 on Ultra)
-  const presetScale = wallDetail <= 16 ? 0.7 : wallDetail <= 32 ? 1 : 1.6;
+  // pushed out so simplified fences rarely show up close: the flat card shows
+  // from ~4 cells on Low, ~5.5 on Medium, ~10 on High, ~30 on Ultra
+  const presetScale = wallDetail <= 16 ? 0.7 : wallDetail <= 32 ? 1 : 2.2;
+  const extraCells = wallDetail <= 32 ? 1 : 0;
   return FENCE_FAR_LEVELS.filter((level) => level.divisor > nearDivisor).map((level) => ({
     ...level,
-    distance: level.distance * lodScale * presetScale,
+    distance: level.distance * lodScale * presetScale + extraCells,
   }));
 }

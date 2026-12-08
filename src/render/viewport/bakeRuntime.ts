@@ -19,6 +19,7 @@ import { occludersOf } from "../bakeOccluders";
 import type { SunBeams } from "../sunBeams";
 import { sunBeamsOf } from "../sunBeamSpecs";
 import { wallVariantRoll } from "./walls";
+import { profTask, profWork } from "./frameProfiler";
 
 function skyWallOf(map: GameMap, settings: ViewportSettings): SkyWall {
   const deckWall = isTextureSetId(map.textures?.wall) ? map.textures.wall : undefined;
@@ -82,7 +83,7 @@ export function createBakeRuntime({
       sun?.color ?? 0, (sun?.intensity ?? 0) / 3,
     );
     const request: LightBakeRequest = { map: bakeMap, lights, wallHeight, options, ambientDensity, reflectionDensity };
-    const applyBake = ({ data, ambient, reflection, timing }: LightBakeResult) => {
+    const applyBake = profWork("lightGrid", ({ data, ambient, reflection, timing }: LightBakeResult) => {
       bakeCache.set(cacheKey, { data, ambient, reflection });
       const applyFrom = performance.now();
       if (timing) {
@@ -98,8 +99,8 @@ export function createBakeRuntime({
       tick("light grid texture setup", applyFrom);
       tick("light bake", bakeFrom);
       finishTiming?.();
-    };
-    const fallback = () => applyBake({ ...computeLightBake(request), timing: undefined });
+    });
+    const fallback = profTask("lightBakeFallback", () => applyBake({ ...computeLightBake(request), timing: undefined }));
     // the same inputs as a bake before (a rebuild for a texture change, say): its result, at once
     const cached = bakeCache.get(cacheKey);
     if (cached) {
@@ -162,7 +163,7 @@ export function createBakeRuntime({
       // (only the rough one holds the scene back; the real one is not tracked)
       const rough = bake(map, true);
       track(rough);
-      void rough.then(() => { if (!isDisposed()) void bake(map); });
+      void rough.then(profTask("lightBakeFollowup", () => { if (!isDisposed()) void bake(map); }));
     } else {
       track(bake(map));
     }
@@ -192,21 +193,23 @@ export function createBakeRuntime({
       void bake(m);
       return;
     }
-    void bake(m, true).then(() => {
+    void bake(m, true).then(profTask("lightBakeFollowup", () => {
       if (!isDisposed() && run === bakeRun) void bake(latestMapRef.current);
-    });
+    }));
   };
   const bakeSoon = () => {
     markEditorPerformance("bake-queued");
     clearTimeout(bakeTimer);
-    bakeTimer = setTimeout(bakeLatest, EDIT_SETTLE_MS);
+    bakeTimer = setTimeout(bakeAfterEditTask, EDIT_SETTLE_MS);
   };
   const bakeAfterLightEdit = () => {
     markEditorPerformance("bake-queued");
     // A dragged light or slider restarts its own idle window.
     clearBakeTimers();
-    lightEditTimer = setTimeout(bakeLatest, LIGHT_EDIT_SETTLE_MS);
+    lightEditTimer = setTimeout(bakeAfterLightEditTask, LIGHT_EDIT_SETTLE_MS);
   };
+  const bakeAfterEditTask = profTask("lightBakeAfterEdit", bakeLatest);
+  const bakeAfterLightEditTask = profTask("lightBakeAfterLightEdit", bakeLatest);
 
   function bindRebake() {
     // baked again when its settings change (see the effect on them)

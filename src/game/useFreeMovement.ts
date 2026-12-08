@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { profBegin, profEnd } from "../render/viewport/frameProfiler";
 import { nearestDirection, poseCell, stepFreePose, yawOf } from "./freeMovement";
 import type { FreeInput, FreePose } from "./freeMovement";
 import { keysFor } from "./controls";
@@ -105,7 +106,11 @@ export function useFreeMovement(opts: FreeMovementOptions) {
     poseRef.current = pose;
     // dev-only: inspect from the console (e.g. while testing with a hidden tab)
     if (import.meta.env.DEV) Object.assign(window, { __voidcrewPose: pose, __voidcrewInput: input });
-    if (bumpedDoor) o.openDoorAt(bumpedDoor);
+    if (bumpedDoor) {
+      profBegin("reactCallbacks");
+      o.openDoorAt(bumpedDoor);
+      profEnd("reactCallbacks");
+    }
 
     const cell = poseCell(pose);
     const facing = nearestDirection(pose.yaw);
@@ -113,7 +118,9 @@ export function useFreeMovement(opts: FreeMovementOptions) {
     const sync = `${cell.x},${cell.y},${facing},${standing}`;
     if (sync !== lastSyncRef.current) {
       lastSyncRef.current = sync;
+      profBegin("reactCallbacks");
       o.syncPose(cell, facing, standing);
+      profEnd("reactCallbacks");
     }
     return pose;
   }, []);

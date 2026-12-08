@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { FENCE_FLAT_NEAR_LOD, fenceFarLevelSpecs } from "./fenceLodPolicy";
 
 const high = fenceFarLevelSpecs(64, 1);
-assert.deepEqual(high.map(({ distance }) => distance), [1.8 * 1.6, 3 * 1.6, 4.5 * 1.6]);
+assert.deepEqual(high.map(({ distance }) => distance), [1.8 * 2.2, 3 * 2.2, 4.5 * 2.2]);
 assert.deepEqual(high.map(({ planar }) => planar), [false, false, true]);
 const low = fenceFarLevelSpecs(16, 1);
 const medium = fenceFarLevelSpecs(32, 1);

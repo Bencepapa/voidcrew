@@ -3,6 +3,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { ColorLookShader } from "./colorLookShader";
 import { LUT_SIZE, buildLut, gradeKey, type ColorGrade } from "./colorGrade";
 import type { ResolvedLook } from "../game/look";
+import { profTask } from "./viewport/frameProfiler";
 
 // The colour look as a composer pass: owns the lookup texture, builds it again (at most every
 // REBUILD_MS, so a slider drag stays smooth) when the grade changes, and sets the strength live.
@@ -53,6 +54,10 @@ export function createColorLookPass(): ColorLookPass {
     builtKey = gradeKey(grade);
     builtAt = performance.now();
   }
+  const rebuild = profTask("colorLookLutRebuild", () => {
+    timer = undefined;
+    if (wanted && gradeKey(wanted) !== builtKey) build(wanted);
+  });
 
   return {
     pass,
@@ -71,10 +76,7 @@ export function createColorLookPass(): ColorLookPass {
       } else if (key !== builtKey && timer === undefined) {
         // the next table once the last one is REBUILD_MS old (the newest grade by then)
         const wait = Math.max(0, REBUILD_MS - (performance.now() - builtAt));
-        timer = setTimeout(() => {
-          timer = undefined;
-          if (wanted && gradeKey(wanted) !== builtKey) build(wanted);
-        }, wait);
+        timer = setTimeout(rebuild, wait);
       }
       pass.enabled = true;
       return true;

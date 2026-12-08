@@ -172,14 +172,19 @@ export function createFrameLoop(deps: FrameLoopDeps) {
   let instanceMarkedCount = -1;
   let wasPreviewStaged = false;
   const syncStaticMatrices = createStaticMatrixSync(scene, propObjects);
-  function renderFrame() {
-    profFrameStart(renderer.info);
+  function renderFrame(warmup = false) {
+    profBegin("staticMatrices");
     syncStaticMatrices();
+    profEnd("staticMatrices");
+    profBegin("frameSetup");
     const previewStaged = isScenePreviewStaged();
     const overhead = topdown.on && !previewStaged;
     editorFrameStarted();
-    profBegin("actorsAndEditor");
+    profEnd("frameSetup");
+    profBegin("lightProbes");
     bakeRuntime.updateProbeDebug();
+    profEnd("lightProbes");
+    profBegin("actorsAndEditor");
     updateEventMarkers();
     updateLockMarkers();
     profEnd("actorsAndEditor");
@@ -218,13 +223,15 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const gameDt = dt * gameClock.rate();
 
     const anim = animRef.current;
-    const freeTick = freeTickRef.current;
+    const freeTick = warmup ? undefined : freeTickRef.current;
     let cam: CamTarget;
     // free movement puts the eye right at the pose; grid movement pulls it
     // back from the cell center
     let pullback = s.cameraPullback;
     if (freeTick) {
+      profBegin("freeMovement");
       const pose = freeTick(dt);
+      profEnd("freeMovement");
       const f = forwardOf(pose.yaw);
       cam = { x: pose.x, z: pose.z, tx: pose.x + f.x, tz: pose.z + f.z, y: pose.y };
       animRef.current = null;
@@ -279,6 +286,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       if (stairsRide.spiral) stairsYaw = (stairsRide.up ? 1 : -1) * Math.PI * e;
     }
 
+    profBegin("doorAnimation");
     for (const [key, anim] of doorAnimsRef.current) {
       if (!reflectedDoorAnimations.has(anim)) {
         reflectedDoorAnimations.add(anim);
@@ -286,7 +294,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         if (cell) {
           puddles.invalidateDoor(cell.x, cell.y);
           if (!doorPreview && !editModeRef.current) {
+            profBegin("audio");
             playDoorMotion(cell, anim.leaves[0].panel.userData.open, DOOR_OPEN_MS);
+            profEnd("audio");
           }
         }
       }
@@ -301,6 +311,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         doorAnimsRef.current.delete(key);
       }
     }
+    profEnd("doorAnimation");
 
     // A lift ride: the cabin shakes (easing in and out), its lights dip
     // while the next deck is swapped in, and shaft lights sweep past
@@ -413,7 +424,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ + lookZ + (aimLookAt.z - camZ - lookZ) * aimBlend,
     );
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
-    if (!overhead || wasPreviewStaged) applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
+    if (!overhead || wasPreviewStaged) {
+      profBegin("sceneStage");
+      applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
+      profEnd("sceneStage");
+    }
     wasPreviewStaged = previewStaged;
     if (overhead && !editModeRef.current) setTopdown(false);
     if (overhead) {
@@ -470,9 +485,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       headlampColorNow = s.headlampColor;
       pointLight.color.set(s.headlampColor);
     }
+    profBegin("lightGrid");
     lightGrid.scale.value = s.bakedLights ? s.mapLightIntensity * rideDip : 0;
     const reflectionsEnabled = s.reflectionMode !== "off";
     lightGrid.reflectionStrength.value = reflectionsEnabled && s.probeReflections && lightGrid.reflectionReady ? s.probeReflectionStrength : 0;
+    profEnd("lightGrid");
     const viewReach = overhead ? TOPDOWN_REACH : effectiveViewDistance(s);
     const fogSpan = fogRange(viewReach, s.fogStart, s.fogEnd);
     if (fog.far !== fogSpan.far || fog.near !== fogSpan.near) {
@@ -611,10 +628,13 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("lightPool");
     profBegin("sightVisibility");
     cullFacing();
+    profEnd("sightVisibility");
     syncPropShadows();
+    profBegin("sightVisibility");
     lightFixtures.updateVisibility(editModeRef.current, hiddenLayersRef.current.has("light"));
     profEnd("sightVisibility");
 
+    profBegin("lightFixtures");
     const liftDoor = ride ? liftDoorOf(map, { x: Math.round(cam.x), y: Math.round(cam.z) }) : undefined;
     if (ride && liftDoor) {
       const v = DIR_VECTOR[liftDoor.facing];
@@ -625,8 +645,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     } else {
       shaftLight.intensity = 0;
     }
+    profEnd("lightFixtures");
 
     // the layers the editor hides (only while editing)
+    profBegin("layerVisibility");
     const hidden = editModeRef.current ? hiddenLayersRef.current : NO_LAYERS;
     if (hidden.size || hiddenApplied) {
       // Surfaces already restore their visibility in the culling pass above.
@@ -643,9 +665,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       }
       hiddenApplied = hidden.size > 0;
     }
-    profBegin("propsLod");
+    profEnd("layerVisibility");
+    profBegin("topdownSprites");
     layFlatSprites();
-    profEnd("propsLod");
+    profEnd("topdownSprites");
     profBegin("materials");
     applyMaterialViews(s);
     profEnd("materials");
@@ -668,13 +691,15 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     if (reflectionStats.roomCapture && s.showRoomReflectionCube) puddles.showCubeAt(cam.x, cam.z);
     else puddles.showCubeAt();
     profEnd("reflections");
+    profBegin("frameTiming");
     const finishDrawTiming = isMeasuringEditorFrame() ? timeEditorDraw(renderer.getContext()) : undefined;
     const finishRoomPresentation = timeRoomCapturePresentation();
     const programsBeforePresentation = finishRoomPresentation ? renderer.info.programs?.length ?? 0 : 0;
+    profEnd("frameTiming");
     let instanceStats: ReturnType<NonNullable<typeof propInstances>["prepare"]> | undefined;
     try {
       if (propInstances && !editModeRef.current && textured && !s.backingInspect && !hasPendingSceneWork()) {
-        profBegin("propsLod");
+        profBegin("propInstances");
         const revision = getPlacementRevision();
         if (revision !== instancePlacementRevision || markedProps.size !== instanceMarkedCount) {
           propInstances.invalidate();
@@ -682,28 +707,34 @@ export function createFrameLoop(deps: FrameLoopDeps) {
           instanceMarkedCount = markedProps.size;
         }
         instanceStats = propInstances.prepare(camera, getVisibleProps().values());
-        profEnd("propsLod");
+        profEnd("propInstances");
       }
+      profBegin("renderSetup");
       postPipeline.renderGeometryView(s.geometryView);
-      profBegin("actorsAndEditor");
+      profEnd("renderSetup");
+      profBegin("scenePreviewCopy");
       copyScenePreviewFrame(renderer.domElement);
-      profEnd("actorsAndEditor");
+      profEnd("scenePreviewCopy");
     }
     finally {
       if (propInstances) {
-        profBegin("propsLod");
+        profBegin("propInstances");
         propInstances.restore();
-        profEnd("propsLod");
+        profEnd("propInstances");
       }
+      profBegin("frameTiming");
       finishRoomPresentation?.({ programsAdded: (renderer.info.programs?.length ?? 0) - programsBeforePresentation });
       finishDrawTiming?.();
+      profEnd("frameTiming");
       if (restoreRoomMaterials) {
         profBegin("reflections");
         restoreRoomMaterials();
         profEnd("reflections");
       }
     }
+    profBegin("frameTiming");
     editorFrameRendered();
+    profEnd("frameTiming");
 
     fpsFrames++;
     if (now - lastStatsAt > 500) {
@@ -713,6 +744,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       const fps = elapsed > 0 ? (fpsFrames * 1000) / elapsed : 0;
       fpsFrames = 0;
       fpsSince = now;
+      profBegin("reactCallbacks");
       onStatsRef.current?.({
         renderedTriangles: renderer.info.render.triangles,
         drawCalls: renderer.info.render.calls,
@@ -724,17 +756,34 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         frameMs: fps > 0 ? 1000 / fps : 0,
         relief: getReliefStats(),
       });
+      profEnd("reactCallbacks");
       profEnd("statsCallback");
     }
-    profFrameEnd();
   }
 
   function animate() {
-    if (isDisposed()) return;
-    // The loading screen covers a new map completely. Let its assets
-    // and worker results reach the main thread before drawing the scene.
-    if (!newMap || isReady()) renderFrame();
-    raf = requestAnimationFrame(animate);
+    profFrameStart(renderer.info);
+    try {
+      if (isDisposed()) return;
+      // The loading screen covers a new map completely. Let its assets
+      // and worker results reach the main thread before drawing the scene.
+      if (!newMap || isReady()) renderFrame();
+      raf = requestAnimationFrame(animate);
+    } finally {
+      profFrameEnd();
+    }
   }
-  return { renderFrame, start: animate, dispose: () => cancelAnimationFrame(raf) };
+
+  function renderDebugFrame() {
+    profFrameStart(renderer.info);
+    try {
+      renderFrame();
+    } finally {
+      profFrameEnd();
+    }
+  }
+  return {
+    renderFrame: renderDebugFrame, renderWarmupFrame: () => renderFrame(true),
+    start: animate, dispose: () => cancelAnimationFrame(raf),
+  };
 }

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { profTask } from "./frameProfiler";
+import { PropLod } from "./profiledPropLod";
 import { foliagePlanes } from "../../game/fenceLayers";
 import type { FenceModelSpec } from "../../game/fences";
 import type { FarLevel, WallKit } from "./walls";
@@ -97,6 +99,8 @@ export interface FoliageContext {
 }
 
 // The piece's model: its planes' panels merged (see above), or null if a panel couldn't be built.
+const mergeFoliageFaces = profTask("foliageGeometryBuild", mergeFaceParts);
+
 export async function buildFoliage(ctx: FoliageContext, kit: WallKit, spec: FenceModelSpec): Promise<THREE.Object3D | null> {
   const height = spec.height * ctx.wallHeight;
   const materials: THREE.Material[] = [kit.wallMat, kit.sideMat];
@@ -151,17 +155,17 @@ export async function buildFoliage(ctx: FoliageContext, kit: WallKit, spec: Fenc
       }
     }
   }
-  const near = mergeFaceParts(parts.map((p) => ({ geometry: p.near, matrix: p.matrix })));
+  const near = mergeFoliageFaces(parts.map((p) => ({ geometry: p.near, matrix: p.matrix })));
   if (!near) return null;
   ctx.geometries.push(near);
   const nearMesh = new THREE.Mesh(near, materials);
   // distant versions: at each distance any part has one, every part is at its coarsest version up to that distance
   const distances = [...new Set(parts.flatMap((p) => p.far.map((level) => level.distance)))].sort((a, b) => a - b);
   if (!distances.length) return nearMesh;
-  const lod = new THREE.LOD();
+  const lod = new PropLod();
   lod.addLevel(nearMesh, 0);
   for (const distance of distances) {
-    const geometry = mergeFaceParts(
+    const geometry = mergeFoliageFaces(
       parts.map((p) => ({ geometry: [...p.far].reverse().find((level) => level.distance <= distance)?.geometry ?? p.near, matrix: p.matrix })),
     );
     if (!geometry) continue;

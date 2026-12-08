@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { profWork } from "./frameProfiler";
 import { PROP_TYPES } from "../../game/props";
 import type { PropSpec } from "../../game/types";
 import { cellKey } from "../../game/visibility";
@@ -154,6 +155,7 @@ export function createVegetationImpostors(deps: {
   let dirty = true;
   const tileUniforms: TileUniforms = { uTileA: { value: 0 }, uTileB: { value: 0 }, uMix: { value: 0 } };
   const bakeScene = new THREE.Scene();
+  const bakeMaterials = new Map<THREE.Material, THREE.MeshBasicMaterial>();
   const bakeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
   const clearColor = new THREE.Color();
   const forward = new THREE.Vector3();
@@ -226,6 +228,8 @@ export function createVegetationImpostors(deps: {
 
   function findClusters() {
     clear();
+    for (const material of bakeMaterials.values()) material.dispose();
+    bakeMaterials.clear();
     if (pageTile !== tileSize) {
       disposePages();
       pageTile = tileSize;
@@ -249,7 +253,7 @@ export function createVegetationImpostors(deps: {
 
   // The four views of one cluster into its strip; false: not ready yet (a
   // prop still building, a texture still loading)
-  function bake(impostor: Impostor): boolean {
+  const bake = profWork("vegetationImpostorBake", (impostor: Impostor): boolean => {
     const parts: BakePart[] = [];
     for (const index of impostor.cluster.props) {
       const root = propObjects.get(index);
@@ -294,13 +298,20 @@ export function createVegetationImpostors(deps: {
 
     // bake copies: plain unlit cutouts (the impostor is lit where it stands)
     const copies: THREE.Mesh[] = [];
-    const materials: THREE.Material[] = [];
     for (const { mesh, billboard } of parts) {
       const source = mesh.material as THREE.MeshStandardMaterial;
-      const material = new THREE.MeshBasicMaterial({
-        map: source.map, color: source.color, alphaTest: Math.max(0.5, source.alphaTest), side: THREE.DoubleSide,
-      });
-      materials.push(material);
+      let material = bakeMaterials.get(source);
+      if (!material) {
+        material = new THREE.MeshBasicMaterial({
+          map: source.map, alphaTest: Math.max(0.5, source.alphaTest), side: THREE.DoubleSide,
+        });
+        bakeMaterials.set(source, material);
+      }
+      if (material.map !== source.map) {
+        material.map = source.map;
+        material.needsUpdate = true;
+      }
+      material.color.copy(source.color);
       const copy = new THREE.Mesh(mesh.geometry, material);
       copy.matrixAutoUpdate = false;
       copy.userData.billboard = billboard;
@@ -361,11 +372,10 @@ export function createVegetationImpostors(deps: {
       renderer.setClearColor(clearColor, savedAlpha);
       renderer.autoClear = savedAutoClear;
       for (const copy of copies) bakeScene.remove(copy);
-      for (const material of materials) material.dispose();
     }
     impostor.baked = true;
     return true;
-  }
+  });
 
   function setFar(impostor: Impostor, far: boolean) {
     if (impostor.far === far) return;
@@ -464,9 +474,25 @@ export function createVegetationImpostors(deps: {
   function dispose() {
     clear();
     disposePages();
+    for (const material of bakeMaterials.values()) material.dispose();
+    bakeMaterials.clear();
     const w = typeof window !== "undefined" ? (window as unknown as { __vegetationLod?: typeof debugInfo }) : undefined;
     if (w?.__vegetationLod === debugInfo) delete w.__vegetationLod;
   }
 
-  return { update, dispose };
+  function prepareWarmup() {
+    if (settingsRef.current.vegetationImpostors === false || editModeRef.current) return;
+    revision = getPlacementRevision();
+    tileSize = Math.max(32, Math.round(finite(settingsRef.current.vegetationImpostorTile, 256)));
+    dirty = false;
+    findClusters();
+    const pageCount = Math.ceil(impostors.length / perPage());
+    while (pages.length < pageCount) pages.push(makePage());
+  }
+
+  function* warmAtlases() {
+    for (const impostor of impostors) if (!impostor.baked) yield () => { bake(impostor); };
+  }
+
+  return { update, dispose, prepareWarmup, warmAtlases };
 }

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { profWork } from "./frameProfiler";
 import { propShadowAppearance } from "../../game/propShadow";
 import type { PropType } from "../../game/props";
 import { PropBillboard } from "./propBillboard";
@@ -95,7 +96,7 @@ export function createPropShadows() {
 
 const shadowScale = new THREE.Vector3();
 
-export function placePropShadow(root: THREE.Object3D, type: PropType, elevation: number, floorOffset: number) {
+export const placePropShadow = profWork("shadowPlacement", (root: THREE.Object3D, type: PropType, elevation: number, floorOffset: number) => {
   const shadow = placedShadows.get(root);
   if (!shadow) return;
   const appearance = propShadowAppearance(type, elevation, root.scale.y);
@@ -114,4 +115,4 @@ export function placePropShadow(root: THREE.Object3D, type: PropType, elevation:
     legacy.scale.copy(shadowScale);
     legacy.material.opacity = appearance.opacity;
   }
-}
+});

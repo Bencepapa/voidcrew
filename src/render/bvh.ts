@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from "three-mesh-bvh";
+import { profBegin, profEnd, profTask } from "./viewport/frameProfiler";
 
 // Faster raycasts (aiming, shots, cover, the map editor's picking): a mesh
 // with many triangles - a relief wall has thousands - gets a bounding volume
@@ -15,7 +16,11 @@ THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 function ensureBoundsTree(geometry: THREE.BufferGeometry) {
   if (geometry.boundsTree || !geometry.attributes.position) return;
   const triangles = (geometry.index?.count ?? geometry.attributes.position.count) / 3;
-  if (triangles >= BVH_MIN_TRIANGLES) geometry.computeBoundsTree();
+  if (triangles >= BVH_MIN_TRIANGLES) {
+    profBegin("raycastBvhBuild");
+    geometry.computeBoundsTree();
+    profEnd("raycastBvhBuild");
+  }
 }
 
 THREE.Mesh.prototype.raycast = function (raycaster: THREE.Raycaster, intersects: THREE.Intersection[]) {
@@ -43,12 +48,12 @@ export function prepareRaycastsGradually(root: THREE.Object3D): () => void {
   let stopped = false;
   let next = 0;
   const SLICE_MS = 6;
-  const step = () => {
+  const step = profTask("raycastBvhSlice", () => {
     if (stopped) return;
     const until = performance.now() + SLICE_MS;
     while (next < meshes.length && performance.now() < until) ensureBoundsTree(meshes[next++].geometry as THREE.BufferGeometry);
     if (next < meshes.length) setTimeout(step, 0);
-  };
+  });
   setTimeout(step, 0);
   return () => {
     stopped = true;

@@ -10,6 +10,33 @@ import { type WallKit, kitMaterials, LOD_DISTANCE, LOD_FACTOR, SMOOTH_LODS, SMOO
 import type { SceneCache } from "./sceneCache";
 import type { WallSeam } from "../reliefSeams";
 import { fenceFarLevelSpecs } from "./fenceLodPolicy";
+import { profTask } from "./frameProfiler";
+import { PropLod } from "./profiledPropLod";
+
+const buildReliefMesh = profTask("reliefGeometryBuild", createReliefWallGeometry);
+const buildReliefLod = profTask("reliefLodGeometryBuild", createReliefWallGeometry);
+const buildCoarseGrid = profTask("reliefCoarseGrid", downsampleHeightGrid);
+
+const installPropLod = profTask("propLodCreate", (mesh: THREE.Mesh, parent: THREE.Object3D, far: FarLevel[]) => {
+  const lod = new PropLod();
+  lod.position.copy(mesh.position);
+  lod.quaternion.copy(mesh.quaternion);
+  lod.scale.copy(mesh.scale);
+  // Keep the face in the same sibling slot (a box's lid is its last).
+  const index = parent.children.indexOf(mesh);
+  parent.remove(mesh);
+  mesh.position.set(0, 0, 0);
+  mesh.quaternion.identity();
+  mesh.scale.set(1, 1, 1);
+  lod.addLevel(mesh, 0);
+  for (const level of far) {
+    const distant = mesh instanceof PropBillboard ? mesh.cloneLevel(level.geometry) : new THREE.Mesh(level.geometry, mesh.material);
+    lod.addLevel(distant, level.distance);
+  }
+  parent.add(lod);
+  parent.children.splice(parent.children.length - 1, 1);
+  parent.children.splice(index, 0, lod);
+});
 
 interface ReliefGeometryContext {
   settings: ViewportSettings;
@@ -31,7 +58,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
       return await loadHeightGrid(url);
     } catch (err) {
       if (attempts <= 1 || context.disposed) throw err;
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise<void>((resolve) => setTimeout(profTask("heightMapRetryDelay", resolve), 400));
       return loadWithRetry(url, attempts - 1);
     }
   };
@@ -130,7 +157,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
           let coarse = coarseGrids.get(coarseKey);
           if (!coarse) {
             const coarseFrom = performance.now();
-            coarse = downsampleHeightGrid(grid, shape.coarse);
+            coarse = buildCoarseGrid(grid, shape.coarse);
             tick("coarse height grids", coarseFrom);
             coarseGrids.set(coarseKey, coarse);
           }
@@ -147,7 +174,8 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
           }
         }
         const reliefFrom = performance.now();
-        const made = createReliefWallGeometry(grid, {
+        const buildGeometry = shape.lodOnly ? buildReliefLod : buildReliefMesh;
+        const made = buildGeometry(grid, {
           wallWidth: shape.width ?? 1,
           wallHeight: shape.height,
           // (the texture's own relief tuning on top)
@@ -282,24 +310,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
         : farReliefLevels(source.kit, source.shape));
       const parent = mesh.parent;
       if (!far.length || !parent) continue;
-      const lod = new THREE.LOD();
-      lod.position.copy(mesh.position);
-      lod.quaternion.copy(mesh.quaternion);
-      lod.scale.copy(mesh.scale);
-      // (in the face's place among its siblings: a box's lid is its last)
-      const index = parent.children.indexOf(mesh);
-      parent.remove(mesh);
-      mesh.position.set(0, 0, 0);
-      mesh.quaternion.identity();
-      mesh.scale.set(1, 1, 1);
-      lod.addLevel(mesh, 0);
-      for (const level of far) {
-        const distant = mesh instanceof PropBillboard ? mesh.cloneLevel(level.geometry) : new THREE.Mesh(level.geometry, mesh.material);
-        lod.addLevel(distant, level.distance);
-      }
-      parent.add(lod);
-      parent.children.splice(parent.children.length - 1, 1);
-      parent.children.splice(index, 0, lod);
+      installPropLod(mesh, parent, far);
     }
   }
 

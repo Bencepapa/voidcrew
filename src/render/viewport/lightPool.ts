@@ -284,7 +284,9 @@ export function createLightPool(deps: {
         placed.set(slot.key, fading);
       }
     }
+    profBegin("lightGrid");
     updateLightReach(placed);
+    profEnd("lightGrid");
   }
 
   return { addFlash, updateLightPool };

@@ -99,6 +99,21 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     captureInProgress = undefined;
   }
 
+  function needsLinearWarmup(
+    map: GameMap, graphics: Parameters<typeof effectiveReflectionModes>[2], surfaces: readonly Object3D[],
+    objects: ReadonlyMap<number, Object3D>,
+  ) {
+    if (graphics.reflectionMode === "off") return false;
+    const { surfaceSsr } = effectiveReflectionModes(map, false, graphics, ssrOverride, surfaceOverride);
+    // The frame loop tunes material roughness and metalness before its first scan.
+    const receivers = createReflectionReceivers().update(map, surfaces, objects, 0, "",
+      map.roomReflections !== false, Boolean(surfaceSsr), polishSurfaces);
+    const modes = effectiveReflectionModes(map, receivers.hasRoomReceiver, graphics, ssrOverride, surfaceOverride);
+    return modes.roomCapture || Boolean(
+      (modes.puddleSsr && receivers.puddles.length) || (surfaceSsr && receivers.surfaces.some(surface => surface.screen.length)),
+    );
+  }
+
   function update(
     map: GameMap, renderer: WebGLRenderer, headlamp: PointLight, camera: PerspectiveCamera, now: number, elapsed: number,
     canRender: boolean, surfaces: readonly Object3D[], objects: ReadonlyMap<number, Object3D>,
@@ -385,7 +400,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
     }
   }
 
-  return { build, update, showCubeAt, invalidateDoor, frameStats: () => frameStats, dispose() {
+  return { build, update, needsLinearWarmup, showCubeAt, invalidateDoor, frameStats: () => frameStats, dispose() {
     debug.dispose();
     cancelCapture();
     ssr?.dispose();

@@ -7,6 +7,7 @@ import { PROP_TYPES, propHeight, propPlacement } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
 import { setOperablePose, stopOperablePose } from "../operableModel";
 import type { LightGridUniforms } from "../lightGrid";
+import { profTask, profWork } from "./frameProfiler";
 import { isTextureSetId, type TextureSetId } from "../textureSets";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { lightObjectMaterials } from "./materials";
@@ -39,6 +40,7 @@ export function createPropScene(deps: {
   bindPropShadow: ReturnType<typeof createPropModels>["shadows"]["bind"];
   onPropFarChanged: () => void;
   addPropLods: ReturnType<typeof createReliefGeometry>["addPropLods"];
+  onModelReady?: (model: THREE.Group) => void;
   lightGrid: LightGridUniforms;
   track: <T>(work: Promise<T> | (() => Promise<T>)) => Promise<T>;
   fences: Pick<ReturnType<typeof createFenceMarkers>, "clear" | "syncFenceMarker">;
@@ -72,12 +74,11 @@ export function createPropScene(deps: {
     if (model) {
       await addPropLods(model);
       lightObjectMaterials(model, lightGrid);
+      deps.onModelReady?.(model);
     }
     return model;
   }
-  function propModel(key: string, floor?: FloorOperableInput): Promise<THREE.Group | null> {
-    let made = propModels.get(key);
-    if (made) return made;
+  const buildModel = profTask("propModelBuild", (key: string, floor?: FloorOperableInput): Promise<THREE.Group | null> => {
     if (key.startsWith("fence|")) {
       const fenceMade = buildFence(JSON.parse(key.slice(6)) as FenceModelSpec).then(finishModel);
       propModels.set(key, fenceMade);
@@ -91,10 +92,10 @@ export function createPropScene(deps: {
         : type.kind === "chamfer"
           ? buildChamfer(type, wallKitFor(setId as TextureSetId), Number(h))
           : buildPropTemplate(type, h === "alpha", floor);
-    made = build.then(finishModel);
-    propModels.set(key, made);
-    return made;
-  }
+    const model = build.then(finishModel);
+    propModels.set(key, model);
+    return model;
+  });
   function updateAttachmentVisibility(index: number, meshes: THREE.Object3D[]) {
     const far = farProps.has(index);
     for (const mesh of meshes) {
@@ -108,7 +109,7 @@ export function createPropScene(deps: {
   // render-list walk, no sight pass, no matrix walk (their matrices are frozen,
   // see staticPropTransforms.ts, and stay right while they're out)
   const farProps = new Set<number>();
-  function setPropFar(index: number, far: boolean) {
+  const setPropFar = profWork("propLodSwap", (index: number, far: boolean) => {
     if (far === farProps.has(index)) return;
     if (far) farProps.add(index);
     else farProps.delete(index);
@@ -120,7 +121,7 @@ export function createPropScene(deps: {
       refreshStaticPropPlacement(prop);
     }
     deps.onPropFarChanged();
-  }
+  });
 
   function setAttachmentPresence(present: ReadonlySet<string> | null) {
     attachmentPresence = present;
@@ -178,8 +179,7 @@ export function createPropScene(deps: {
     if (definition.kind === "fence" && [spec.fence?.top, spec.fence?.deco?.texture].some((id) => id && /^(scifi|fantasy)_shared_/.test(id) && !isTextureSetId(id))) return;
     const version = propsVersion;
     const { key, floor } = propBuildInput(m, spec, index, modelInputs);
-    track(async () => {
-      const made = await propModel(key, floor);
+    const install = profTask("propModelInstall", (made: THREE.Group | null) => {
       if (!made || version !== propsVersion) return;
       const now = propSpecs[index];
       // (changed again meanwhile into something else: that build places it)
@@ -227,7 +227,8 @@ export function createPropScene(deps: {
       addCurrentPropWires(prop);
       freezeStaticProp(prop, PROP_TYPES[now.prop].kind, group);
       placementRevision++;
-    }).catch((err) => console.error("Prop build failed:", err));
+    });
+    track(async () => install(await (propModels.get(key) ?? buildModel(key, floor)))).catch((err) => console.error("Prop build failed:", err));
   }
   function buildProps(m: GameMap) {
     propSpecs = m.props ?? [];

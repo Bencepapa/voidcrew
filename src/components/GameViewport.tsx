@@ -7,6 +7,10 @@ import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
 import { createPropShadowBatch } from "../render/viewport/propShadowBatch";
 import { createVegetationImpostors } from "../render/viewport/vegetationImpostors";
+import { sceneWarmupEnabled, warmScene } from "../render/viewport/sceneWarmup";
+import { ceilingWarmupMeshes } from "../render/viewport/warmupVariants";
+import { startEarlyWarmupCompilation } from "../render/viewport/warmupCompilation";
+import { createEarlyTextureWarmup, warmupTextures } from "../render/viewport/warmupTextures";
 import { createCrateInstances } from "../render/viewport/crateInstances";
 import { createGrassInstances } from "../render/viewport/grassInstances";
 import { createLootChalk } from "../render/viewport/lootChalk";
@@ -15,6 +19,8 @@ import { createSightView } from "../render/viewport/sightView";
 import { createLiveEdits } from "../render/viewport/liveEdits";
 import { createFrameLoop } from "../render/viewport/frameLoop";
 import { createFrameDebug } from "../render/viewport/frameDebug";
+import { profBegin, profEnd, profEnabled, profTask } from "../render/viewport/frameProfiler";
+import { profileViewportRenderer } from "../render/viewport/frameProfilerRenderer";
 import { createLightFixtures, createMapLightState } from "../render/viewport/lightFixtures";
 import { createLightPool } from "../render/viewport/lightPool";
 import { createActorRendering } from "../render/viewport/actorRendering";
@@ -29,7 +35,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { experimentMode, renderExperimentVersion, subscribeRenderExperiments } from "../render/renderExperiments";
 import * as THREE from "three";
 import { prepareRaycastsGradually } from "../render/bvh";
-import type { SmokeBody } from "../render/smoke";
+import { preparePaintedPuffs, type SmokeBody } from "../render/smoke";
 import { effectiveViewDistance } from "../render/graphics";
 import { ownAccentUniforms, type AccentUniforms } from "../render/accent";
 import { propEdit } from "../editor/propEditState";
@@ -292,7 +298,7 @@ export function GameViewport({
         return type?.leaf === id || type?.frame === id;
       }))) return;
       clearTimeout(timer);
-      timer = setTimeout(() => setTextureVersion((v) => v + 1), 800);
+      timer = setTimeout(profTask("sharedTextureRefresh", () => setTextureVersion((v) => v + 1)), 800);
     });
     return () => { off(); clearTimeout(timer); };
   }, []);
@@ -307,7 +313,7 @@ export function GameViewport({
       if (propEdit.get().version === version) return;
       version = propEdit.get().version;
       clearTimeout(timer);
-      timer = setTimeout(() => setTextureVersion((v) => v + 1), 600);
+      timer = setTimeout(profTask("propEditRefresh", () => setTextureVersion((v) => v + 1)), 600);
     });
     return () => {
       unsubscribe();
@@ -489,7 +495,7 @@ export function GameViewport({
   const sceneMap = sceneMapRef.current;
   useEffect(() => {
     if (!editMode || map.structureKey === sceneMap.structureKey) return;
-    const timer = setTimeout(() => setSettleTick((n) => n + 1), EDIT_SETTLE_MS);
+    const timer = setTimeout(profTask("editSettle", () => setSettleTick((n) => n + 1)), EDIT_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [map, sceneMap, editMode]);
   const applyLightsRef = useRef<((next: GameMap) => void) | null>(null);
@@ -611,6 +617,7 @@ export function GameViewport({
     }
     cache.antialias = antialias;
     const renderer = cache.renderer ?? (cache.renderer = new THREE.WebGLRenderer({ antialias }));
+    if (profEnabled) profileViewportRenderer(renderer);
     // phones (touch screens) render at most 1.5 device pixels per CSS pixel:
     // their 3x screens cost 4x the pixels of 1.5x, for no pixel-art detail
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, settings.pixelRatioCap));
@@ -662,26 +669,76 @@ export function GameViewport({
     let buildsPending = 0;
     let buildsTotal = 0;
     let ready = false;
+    let warming = false;
+    let earlyCompilation: ReturnType<typeof startEarlyWarmupCompilation> | undefined;
+    let earlyUploads: ReturnType<typeof createEarlyTextureWarmup> | undefined;
     let stopRaycastPrep: (() => void) | null = null;
     // loads that start only once the scene is shown (so they do not take the loading's connections)
     const afterReady: (() => void)[] = [];
     const newMap = shownMapRef.current !== map.id;
+    const warmup = newMap && !doorPreview && sceneWarmupEnabled();
+    if (newMap && !doorPreview) delete window.__voidcrewWarmup;
     if (newMap) setLoading({ title: map.name, progress: 0 });
     const checkReady = () => {
-      if (disposed || ready) return;
+      if (disposed || ready || warming) return;
       const progress = (texturesLoaded + buildsTotal - buildsPending) / Math.max(1, texturesTotal + buildsTotal);
       if (newMap) setLoading({ title: map.name, progress });
       if (texturesTotal > 0 && texturesLoaded >= texturesTotal) milestones["textures loaded"] ??= performance.now() - buildStart;
       if (buildsTotal > 0 && buildsPending === 0) milestones["geometry builds done"] ??= performance.now() - buildStart;
       if (buildsPending > 0 || texturesLoaded < texturesTotal) return;
       // let the builds' own .then()s (placing the meshes) run first
-      setTimeout(() => {
-        if (disposed || ready || buildsPending > 0 || texturesLoaded < texturesTotal) return;
-        ready = true;
+      setTimeout(async () => {
+        if (disposed || ready || warming || buildsPending > 0 || texturesLoaded < texturesTotal) return;
+        if (warmup) {
+          // Instantiate even out-of-sight actors before waiting for their sheets.
+          const { x, z } = liveRef.current;
+          updateActors(x, z);
+          if (buildsPending > 0 || texturesLoaded < texturesTotal) return;
+        }
         lightObjectMaterials(group, lightGrid);
         const compileFrom = performance.now();
-        renderer.compile(scene, camera);
-        tick("shader compile", compileFrom);
+        if (warmup) {
+          warming = true;
+          try {
+            const s = settingsRef.current;
+            applyMaterialViews(s);
+            profTask("warmupCullBounds", sightView.prepareCullBounds)();
+            propShadowBatch.prepareWarmup();
+            vegetationImpostors?.prepareWarmup();
+            const report = await warmScene({
+              renderer, scene, camera, detachedProps: propObjects.values(),
+              variants: [
+                ...ceilingWarmupMeshes(ceilingTiles, mapLightState.litCells),
+                ...(!editModeRef.current && s.geometryView === "textured" && !s.backingInspect
+                  ? propInstances?.warmupMeshes() ?? [] : []),
+              ],
+              outputs: postPipeline.warmupOutputs(puddles.needsLinearWarmup(
+                latestMapRef.current, s, facingSurfaces, propObjects,
+              )),
+              earlyCompilation: earlyCompilation?.finish(),
+              earlyUploads: earlyUploads?.finish(),
+              extraTextures: paintedPuffs ? [paintedPuffs] : [],
+              isDisposed: () => disposed,
+              prepareAtlases: vegetationImpostors?.warmAtlases,
+              draw: profTask("warmupInitialDraw", frameLoop.renderWarmupFrame),
+            });
+            if (!disposed) window.__voidcrewWarmup = report;
+          } catch (error) {
+            if (!disposed) console.warn("[voidcrew] scene warmup failed", error);
+          } finally {
+            warming = false;
+          }
+          tick("GPU warmup", compileFrom);
+          if (disposed) return;
+          if (buildsPending > 0 || texturesLoaded < texturesTotal) {
+            checkReady();
+            return;
+          }
+        } else {
+          profTask("sceneReady", () => renderer.compile(scene, camera))();
+          tick("shader compile", compileFrom);
+        }
+        ready = true;
         // (the raycast hierarchies: built a little at a time once the deck is shown, not before it -
         // they were a tenth to a sixth of the load)
         stopRaycastPrep = prepareRaycastsGradually(group);
@@ -710,9 +767,11 @@ export function GameViewport({
     manager.onStart = manager.onProgress = (_url, loaded, total) => {
       texturesLoaded = loaded;
       texturesTotal = total;
+      earlyUploads?.schedule();
       checkReady();
     };
     manager.onLoad = checkReady;
+    const paintedPuffs = warmup ? preparePaintedPuffs(loader) : undefined;
     function track<T>(work: Promise<T> | (() => Promise<T>)): Promise<T> {
       const promise = typeof work === "function" ? work() : work;
       buildsPending++;
@@ -1281,6 +1340,10 @@ export function GameViewport({
       buildFence: propModels.buildFence, buildPropTemplate: propModels.buildPropTemplate,
       bindPropShadow: propModels.shadows.bind, onPropFarChanged: () => invalidateCulling(),
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
+      onModelReady: model => {
+        earlyCompilation?.include(model);
+        earlyUploads?.include(model);
+      },
       floorOpenings, floorSetAt: (m, x, z) => floorKitAt(x, z, m)?.id,
     });
     const { propObjects, markedProps, applyProps, getPlacementRevision } = propScene;
@@ -1421,7 +1484,12 @@ export function GameViewport({
       map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
       getActorMeshes: () => actorMeshes, smokeFire, actorsRef,
       refreshSight: (party, range) => {
-        if (applySight(updateSight(party, range))) propShadowBatch.invalidate();
+        profBegin("sightRecompute");
+        const changed = updateSight(party, range);
+        profEnd("sightRecompute");
+        profBegin("sightApply");
+        if (applySight(changed)) propShadowBatch.invalidate();
+        profEnd("sightApply");
         return getSightCells();
       },
     });
@@ -1443,6 +1511,7 @@ export function GameViewport({
     const actorRendering = createActorRendering({
       map, group, wallHeight, reliefDepth, lightGrid, smokeBodies, bust, busted, kitTexture,
       textures: cache.textures, markSprite, ceilingY, getSightCells,
+      warmupLoader: warmup ? loader : undefined,
       isDisposed: () => disposed, isReady: () => ready, afterReady, liveRef, aimFocusRef, aimingRef,
       settingsRef, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
     });
@@ -1534,6 +1603,19 @@ export function GameViewport({
       scene, latestMapRef, editModeRef, hiddenLayersRef, decals, floorY, ceilingY, wallHeight, interactionWallCenter,
     });
     const { eventMarkers, updateEventMarkers, updateLockMarkers } = events;
+    if (warmup && (buildsPending > 0 || texturesLoaded < texturesTotal) &&
+      renderer.extensions.has("KHR_parallel_shader_compile")) {
+      // Start linking whatever is already assembled while the remaining
+      // assets load. The final pass includes async geometry and map variants.
+      lightObjectMaterials(group, lightGrid);
+      applyMaterialViews(settingsRef.current);
+      const { x, z } = liveRef.current;
+      updateActors(x, z);
+      const detached = [...propObjects.values()].filter(prop => !prop.parent);
+      earlyCompilation = startEarlyWarmupCompilation(renderer, scene, camera, postPipeline.warmupOutputs(false), detached, () => disposed);
+      earlyUploads = createEarlyTextureWarmup(renderer, warmupTextures(renderer, [scene, ...detached]), () => disposed);
+      earlyUploads.schedule();
+    }
     frameLoop.start();
 
     const frameDebug = createFrameDebug({

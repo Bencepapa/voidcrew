@@ -3,6 +3,7 @@ import { cellKey, visibleCells } from "../../game/visibility";
 import { CULL_MAX_SIZE } from "./constants";
 import { type JoinedStrips } from "../cornerJoins";
 import { publishSight } from "../sightStore";
+import { profBegin, profEnd } from "./frameProfiler";
 import { SIGHT_POINTS } from "./lighting";
 import * as THREE from "three";
 import type { RefObject } from "react";
@@ -89,12 +90,16 @@ export function createSightView(deps: SightViewDeps) {
         scene.remove(topCaps);
         topCaps = null;
       }
+      profBegin("reactCallbacks");
       onTopdownExitRef.current?.({ x: Math.round(topdown.x), y: Math.round(topdown.z) });
+      profEnd("reactCallbacks");
     }
     for (const obj of group.children) if (obj.userData.skyCeiling) obj.traverse((o) => o.layers.set(on ? 1 : 0));
     // (every surface is judged again: all in sight up here, back to the party's own sight down there)
     invalidateSight();
+    profBegin("reactCallbacks");
     setTopdownOn(on);
+    profEnd("reactCallbacks");
   }
   const toggle = (on?: boolean) => setTopdown(on ?? !topdown.on);
   topdownToggleRef.current = toggle;
@@ -209,6 +214,15 @@ export function createSightView(deps: SightViewDeps) {
   let cullingOff = false;
   let propsWereHidden = false;
   let lastPlacementRevision = -1;
+  const cullCandidate = (obj: THREE.Object3D) => {
+    const data = obj.userData;
+    return !data.actor && !data.item && !data.decalHost && !data.noSightCull;
+  };
+  function prepareCullBounds() {
+    for (const obj of group.children) {
+      if (cullCandidate(obj) && !obj.userData.joinStrips && cellOf(obj) === null) bigPropSeen(obj);
+    }
+  }
   function applySight(changed: boolean) {
     const off = import.meta.env.DEV && !!(window as { __voidcrewNoCull?: boolean }).__voidcrewNoCull;
     const hideProps = propsHidden();
@@ -223,7 +237,7 @@ export function createSightView(deps: SightViewDeps) {
     visibleProps.clear();
     for (const obj of group.children) {
       // (a decal is culled with the surface it lies on - see cullFacing)
-      if (obj.userData.actor || obj.userData.item || obj.userData.decalHost || obj.userData.noSightCull) continue;
+      if (!cullCandidate(obj)) continue;
       // (the corner joins: each point's strip is in sight with any of the
       // cells round it; which are drawn is picked in cullFacing)
       if (obj.userData.joinStrips) {
@@ -293,5 +307,5 @@ export function createSightView(deps: SightViewDeps) {
   }
 
   return { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells: () => sight.cells,
-    getVisibleProps: () => visibleProps, invalidateSight, invalidateCulling, dispose };
+    getVisibleProps: () => visibleProps, prepareCullBounds, invalidateSight, invalidateCulling, dispose };
 }
