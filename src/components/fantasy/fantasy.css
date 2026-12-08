@@ -1,0 +1,52 @@
+/* The fantasy game screen (FantasyScreen.tsx). Sizes are the mockup's logical pixels (1080 tall stage);
+   .fui is zoomed as one. Frames are 9-slice images from public/fantasy-ui (scripts/fantasy-ui-assets.mjs). */
+.fui-root { background: #120d09 url(/fantasy-ui/s2-00.webp) 0 0; color: #ecd9a8; font-family: Georgia, "Times New Roman", serif; user-select: none; }
+.fui-view { position: absolute; overflow: hidden; background: #000; contain: layout paint; }
+.fui { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 10; }
+.fui > * { position: absolute; pointer-events: auto; box-sizing: border-box; }
+.fui img { display: block; -webkit-user-drag: none; }
+
+.fui-viewframe { pointer-events: none !important; border-style: solid; border-width: 20px; border-image: url(/fantasy-ui/s1-00.webp) 60 / 20px stretch; margin: 0 2px; }
+.fui-panel { border-style: solid; border-width: 18px; border-image: url(/fantasy-ui/s1-00.webp) 60 fill / 18px stretch; }
+.fui-logbox { border-style: solid; border-width: 22px; border-image: url(/fantasy-ui/s1-05.webp) 55 fill / 22px stretch; overflow: hidden; }
+.fui-plaque { border-style: solid; border-width: 14px 26px; border-image: url(/fantasy-ui/s1-06.webp) 35 55 fill / 14px 26px stretch; display: flex; align-items: center; justify-content: center; font-size: 25px; white-space: nowrap; overflow: hidden; }
+.fui-map { overflow: hidden; }
+
+.fui-btn { position: absolute; border-style: solid; border-width: 16px; border-image: url(/fantasy-ui/s3-11.webp) 55 fill / 16px stretch; display: flex; align-items: center; justify-content: center; cursor: pointer; color: inherit; font: 20px Georgia, serif; text-align: center; background: none; padding: 0; }
+.fui-btn.on { border-image-source: url(/fantasy-ui/s3-12.webp); }
+.fui-btn:hover { filter: brightness(1.2); }
+.fui-btn:active { transform: translateY(2px); }
+.fui-btn img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.fui-gear { border-width: 9px; }
+.fui-btn.arrow { padding: 16px; }
+.fui-btn.context { position: relative; width: 200px; height: 150px; font-size: 21px; }
+.fui-btn.context:hover { border-image-source: url(/fantasy-ui/s3-12.webp); color: #000; filter: none; }
+.fui-context { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+.fui-heading { font-size: 20px; font-weight: bold; text-align: center; line-height: 40px; white-space: nowrap; }
+.fui-note { font-size: 19px; text-align: center; line-height: 1.5; opacity: .8; }
+
+/* the log */
+.fui-log { height: 100%; overflow-y: auto; font: 19px/1.55 Consolas, monospace; color: #ecd9a8; scrollbar-color: #b58a35 transparent; }
+.fui-log .warn { color: #ffcf6a; } .fui-log .error, .fui-log .danger { color: #ff6a55; } .fui-log .success, .fui-log .heal { color: #8fe08a; } .fui-log .damage { color: #ff9d4a; }
+
+/* windows */
+.fui-shade { left: 0; top: 0; right: 0; bottom: 0; background: #000b; }
+.fui-window { display: flex; flex-direction: column; padding: 10px 40px; gap: 18px; }
+.fui-title { font-size: 34px; text-align: center; padding-top: 12px; }
+.fui-close { width: 76px; height: 68px; right: 18px; top: 10px; }
+.fui-tabs { display: flex; gap: 10px; }
+.fui-tabs .fui-btn { position: relative; flex: 1; height: 74px; }
+.fui-form { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 0 30px; }
+.fui-footer { display: flex; justify-content: center; gap: 30px; padding-bottom: 20px; }
+.fui-footer .fui-btn { position: relative; width: 260px; height: 76px; }
+.fui-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 52px; border-bottom: 1px solid #6d542655; cursor: pointer; }
+.fui-row > span { flex: 1; }
+.fui-row output { width: 80px; text-align: right; }
+.fui-row select { font: 21px Georgia, serif; background: #1b120b; color: #ecd9a8; border: 2px solid #b58a35; border-radius: 6px; padding: 6px 12px; min-width: 260px; }
+.fui-row input[type=checkbox] { appearance: none; width: 40px; height: 40px; border: 3px solid #c99b3c; border-radius: 8px; background: #1b120b; box-shadow: inset 0 0 8px #000; cursor: pointer; }
+.fui-row input[type=checkbox]:checked { background: radial-gradient(circle, #ffc54a, #8a5510); }
+.fui-row input[type=checkbox]:checked::after { content: "✔"; display: block; text-align: center; font: bold 25px/34px system-ui; color: #241405; }
+.fui-row input[type=range] { appearance: none; width: 380px; height: 14px; border-radius: 8px; border: 2px solid #8f6b28; background: linear-gradient(#0d0805, #3a2814); }
+.fui-row input[type=range]::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; transform: rotate(45deg); border-radius: 7px; border: 3px solid #ffd87a; background: radial-gradient(circle, #e0452f, #5a120a); cursor: pointer; }
+.fui-row input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 3px solid #ffd87a; background: #8a2216; }

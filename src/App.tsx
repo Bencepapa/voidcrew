@@ -150,6 +150,9 @@ import { ActionMenu } from "./components/ActionMenu";
 import { InventoryPanel } from "./components/InventoryPanel";
 import { worldPause } from "./game/worldPause";
 import { DragGhost } from "./components/InventorySlots";
+import { FantasyScreen } from "./components/fantasy/FantasyScreen";
+import { FantasyLog } from "./components/fantasy/FantasyLog";
+import { toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
 import { setInventoryDropHandler } from "./game/worldDropHandler";
 import { TerminalPanel } from "./components/TerminalPanel";
 import { KeypadPanel } from "./components/KeypadPanel";
@@ -278,7 +281,11 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // world stands still and the game's keys are the panel's - so it opens only
   // while the party is free to act.
   const [inventoryOpen, setInventoryOpen] = useState(false);
-  const inventoryShown = inventoryOpen && !editMode && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
+  // the fantasy world's own screen (components/fantasy): its backpack is a side panel, not this window
+  const fantasyUi = map.world === "fantasy" && !editMode;
+  const fantasyState = useFantasyUiState();
+  const fantasySettingsOpen = fantasyUi && fantasyState.settingsOpen;
+  const inventoryShown = inventoryOpen && !fantasyUi && !editMode && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
   useEffect(() => {
     if (inventoryOpen && !inventoryShown) setInventoryOpen(false);
   }, [inventoryOpen, inventoryShown]);
@@ -290,6 +297,15 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       interactionBlocksMovement.current = false;
     };
   }, [inventoryShown]);
+  // (the fantasy Settings window holds the party still too)
+  useLayoutEffect(() => {
+    if (!fantasySettingsOpen) return;
+    interactionBlocksMovement.current = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    return () => {
+      interactionBlocksMovement.current = false;
+    };
+  }, [fantasySettingsOpen]);
   const [settings, setSettings] = useState<ViewportSettings>(() => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }));
   const [settingsMapId, setSettingsMapId] = useState(map.id);
   const [settingsWorld, setSettingsWorld] = useState(map.world);
@@ -426,7 +442,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useStoryRevision();
   const storyWindowOpen = storyCurrentWindow() !== null;
   const worldPaused = worldPause(activeInteraction, inventoryShown);
-  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen;
+  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || fantasySettingsOpen;
   useLayoutEffect(() => {
     setWorldFrozen(editMode || !!runEnd || phase !== "run" || interactionPausesWorld);
     gameClock.setPaused(interactionPausesWorld);
@@ -649,7 +665,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const free = useFreeMovement({
     enabled: !grid,
     levelRevision,
-    frozen: inLift || aim !== null || worldPaused.blocksParty || storyWindowOpen,
+    frozen: inLift || aim !== null || worldPaused.blocksParty || storyWindowOpen || fantasySettingsOpen,
     noclip: viewSettings.noclip,
     map,
     pos,
@@ -662,7 +678,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   });
   const view = useViewControls({
     grid,
-    blocked: worldPaused.blocksView || storyWindowOpen,
+    blocked: worldPaused.blocksView || storyWindowOpen || fantasySettingsOpen,
     onForward: moveForward,
     onBack: moveBackward,
     onTurnLeft: turnL,
@@ -2958,7 +2974,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   };
 
   // the inventory (I, or the Inventory action; the panel closes itself on I and Esc)
-  const toggleInventory = () => setInventoryOpen((o) => !o && phase === "run" && !activeInteractionRef.current);
+  const toggleInventory = () => {
+    if (fantasyUi) toggleBag();
+    else setInventoryOpen((o) => !o && phase === "run" && !activeInteractionRef.current);
+  };
 
   // Use (Space or Enter) works in both movement modes
   useEffect(() => {
@@ -3052,7 +3071,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       {inventoryShown && <InventoryPanel partyDock={partyDock} onClose={() => setInventoryOpen(false)} />}
       <LoadingImagePreloader ids={loadingImageIds} />
       {linkPrompt && !editMode && !runEnd && !activeInteraction && !inventoryShown && <GatePrompt prompt={linkPrompt} onGo={confirmLink} onStay={declineLink} />}
-      {!editMode && <DragGhost />}
       {!editMode && phase === "run" && !runEnd && WORLDS[map.world].loop === "ship" && <AlertMeter alert={alert} compact={compact} powerOn={powerOn} />}
       {terminal && !editMode && <TerminalPanel title={terminal.title} text={terminal.text} onClose={closeTerminal} />}
       {keypad && !editMode && (
@@ -3409,6 +3427,56 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     />
   );
 
+  if (fantasyUi) {
+    return (
+      <>
+        <FantasyScreen
+          title={map.name}
+          viewport={phase === "run" && viewport}
+          viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
+          viewInput={viewInput}
+          minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} />}
+          party={<PartyPanel crew={crew} readyAt={readyAt} aiming={aim?.crew ?? null} onUseHand={onUseHand} />}
+          log={<FantasyLog log={log} />}
+          debugPanel={
+            <DebugPanel
+              onReleaseNotes={releaseNotes.openArchive}
+              onRestartLevel={restartLevel}
+              restartLevelDisabled={inLift || transit !== null}
+              resetEditorActors={resetEditorActors}
+              onResetEditorActorsChange={changeResetEditorActors}
+              settings={settings}
+              onChange={setSettings}
+              stats={stats}
+              mapId={map.id}
+              onEditMap={() => setEditMode(true)}
+              seed={seed}
+              onReroll={reroll}
+              mood={mood}
+              moodOverride={moodOverride}
+              onMood={setMoodOverride}
+              world={map.world}
+              mapTextures={map.textures}
+              onMapTexture={changeMapTexture}
+              compact
+            />
+          }
+          useLabel={useLabel}
+          onUse={use}
+          onJumpDown={jumpDown ?? undefined}
+          onTurnLeft={turnL}
+          onForward={moveForward}
+          onTurnRight={turnR}
+          onStrafeLeft={strafeLeft}
+          onBack={moveBackward}
+          onStrafeRight={strafeRight}
+        />
+        <ReleaseNotes {...releaseNotes} />
+        <DragGhost />
+      </>
+    );
+  }
+
   if (compact && !editMode) {
     // The game fills the screen; panels float on top with translucent
     // backgrounds. The left column and party strip ignore pointer events so
@@ -3471,6 +3539,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           )}
         </div>
         <ReleaseNotes {...releaseNotes} />
+        {!editMode && <DragGhost />}
       </div>
     );
   }
@@ -3478,6 +3547,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   return (
     <div className="relative h-[100dvh] w-screen flex flex-col p-2 gap-2 overflow-hidden bg-neutral-950 font-sans">
       <ReleaseNotes {...releaseNotes} />
+        {!editMode && <DragGhost />}
       <div className="flex-1 flex gap-2 min-h-0">
         <div data-hud className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
           {editMode && editorSearch.assetRequest && <button type="button" className="hidden shrink-0 self-end rounded border border-neutral-600 px-2 text-neutral-200 max-md:block" aria-label={t("dialog.close")} onClick={editorSearch.closeAssetTree}>×</button>}

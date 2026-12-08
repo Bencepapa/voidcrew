@@ -1,0 +1,119 @@
+// The fantasy world's game screen (concept/fantasy-ui-implementation-plan.md): left column (title, map,
+// book, mode buttons), the 3D view, the crew cards on the right, the log and the context buttons or the
+// movement arrows. The panels are drawn in the mockup's logical pixels and scaled as one (CSS zoom); the
+// view is a real-pixel box with `contain`, so the popups' fixed boxes stay inside it and the canvas is
+// never CSS-scaled.
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
+import { t } from "../../i18n";
+import { fantasyLayout, toPx, type Rect } from "./fantasyLayout";
+import { useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
+import { setFantasyUiState, useFantasyUiState, type BookMode } from "./fantasyUiState";
+import { fantasyArt } from "./fantasyArt";
+import { FantasySettings } from "./FantasySettings";
+import "./fantasy.css";
+
+function useWindowSize() {
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => {
+    const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return size;
+}
+
+const at = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
+
+export interface FantasyScreenProps {
+  title: string;
+  viewport: ReactNode; // the GameViewport
+  viewLayer: ReactNode; // joysticks, overlays, fps: drawn inside the view's box
+  viewInput: HTMLAttributes<HTMLDivElement>;
+  minimap: ReactNode;
+  party: ReactNode;
+  log: ReactNode;
+  debugPanel: ReactNode;
+  useLabel: string;
+  onUse: () => void;
+  onJumpDown?: () => void;
+  onTurnLeft: () => void;
+  onForward: () => void;
+  onTurnRight: () => void;
+  onStrafeLeft: () => void;
+  onBack: () => void;
+  onStrafeRight: () => void;
+}
+
+const MODES: [BookMode, string][] = [["spells", "s3-06"], ["journal", "s3-07"], ["bag", "s3-08"], ["workshop", "s3-09"]];
+
+export function FantasyScreen(p: FantasyScreenProps) {
+  const win = useWindowSize();
+  const prefs = useFantasyUiPrefs();
+  const ui = useFantasyUiState();
+  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows });
+  const view = toPx(l.view, l.scale);
+  const arrows: [string, () => void, string][] = [
+    ["s3-00", p.onTurnLeft, t("fantasyUi.turnLeft")],
+    ["s3-01", p.onForward, t("fantasyUi.forward")],
+    ["s3-02", p.onTurnRight, t("fantasyUi.turnRight")],
+    ["s3-03", p.onStrafeLeft, t("fantasyUi.strafeLeft")],
+    ["s3-04", p.onBack, t("fantasyUi.back")],
+    ["s3-05", p.onStrafeRight, t("fantasyUi.strafeRight")],
+  ];
+  return (
+    <div className="fui-root fixed inset-0 overflow-hidden" style={{ backgroundSize: `${420 * l.scale}px` }}>
+      <div className="fui-view" style={{ left: view.x, top: view.y, width: view.w, height: view.h }} {...p.viewInput}>
+        {p.viewport}
+        {p.viewLayer}
+      </div>
+      <div data-hud className="fui" style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
+        <div className="fui-viewframe" style={at(l.view)} />
+        <button type="button" className="fui-btn fui-gear" style={{ left: 4, top: 4, width: 56, height: 56 }}
+          title={t("fantasyUi.settings")} aria-label={t("fantasyUi.settings")} onClick={() => setFantasyUiState({ settingsOpen: true })}>
+          <img src={fantasyArt("s3-10")} alt="" />
+        </button>
+        <div className="fui-plaque" style={{ left: 64, top: 6, width: 330, height: 54 }}>{p.title}</div>
+        <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
+        <div className="fui-panel fui-book" style={at(l.book)}>
+          <div className="fui-heading">{t(`fantasyUi.mode.${ui.mode}`)}</div>
+          <div className="fui-note">{t("fantasyUi.comingSoon")}</div>
+        </div>
+        {MODES.map(([mode, icon], i) => (
+          <button key={mode} type="button" className={`fui-btn${ui.mode === mode ? " on" : ""}`}
+            style={{ left: 4 + i * 99, top: l.modeButtons.y + 4, width: 96, height: 132 }}
+            title={t(`fantasyUi.mode.${mode}`)} aria-label={t(`fantasyUi.mode.${mode}`)}
+            aria-pressed={ui.mode === mode} onClick={() => setFantasyUiState({ mode })}>
+            <img src={fantasyArt(icon)} alt="" />
+          </button>
+        ))}
+        <div className="fui-panel fui-cards" style={at(l.cards)}>{p.party}</div>
+        <div className="fui-logbox" style={at(l.log)}>{p.log}</div>
+        {l.context && (
+          <div className="fui-context" style={at(l.context)}>
+            <button type="button" className="fui-btn context" onClick={p.onUse}>{p.useLabel}</button>
+            {p.onJumpDown && <button type="button" className="fui-btn context" onClick={p.onJumpDown}>{t("fantasyUi.jumpDown")}</button>}
+          </div>
+        )}
+        {l.arrowPad && (
+          <div className="fui-arrows" style={at(l.arrowPad)}>
+            {arrows.map(([icon, act, label], i) => (
+              <button key={icon} type="button" className="fui-btn arrow" title={label} aria-label={label} onClick={act}
+                style={{ left: 59 + (i % 3) * 161, top: 32 + Math.floor(i / 3) * 160, width: 158, height: 154 }}>
+                <img src={fantasyArt(icon)} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
+        {ui.settingsOpen && <FantasySettings stageW={l.stageW} />}
+      </div>
+      {ui.debugOpen && (
+        <div className="absolute right-2 top-2 bottom-2 z-50 w-[min(26rem,96vw)] overflow-auto border border-neutral-500 bg-neutral-950 p-2 font-sans shadow-xl">
+          <button type="button" className="mb-2 w-full rounded border border-neutral-600 px-2 py-1 text-neutral-200" onClick={() => setFantasyUiState({ debugOpen: false })}>
+            {t("editorShell.closeDebug")} ×
+          </button>
+          {p.debugPanel}
+        </div>
+      )}
+    </div>
+  );
+}
