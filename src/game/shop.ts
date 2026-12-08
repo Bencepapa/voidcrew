@@ -29,6 +29,8 @@ export interface ShopDef {
   // what the party pays, and what the shop pays, as a share of an item's value
   buyRate: number;
   sellRate: number;
+  // an alchemist: the workshop's mortars can be used while the shop is open (the fantasy screen)
+  mortars?: boolean;
 }
 
 export interface ShopRules extends ItemRules {
@@ -66,6 +68,7 @@ export function parseShop(raw: unknown, fallbackId: string): ShopDef | null {
     sellRate: cleanRate(r.sellRate, DEFAULT_SELL_RATE),
   };
   if (typeof r.portrait === "string" && r.portrait) shop.portrait = r.portrait;
+  if (r.mortars === true) shop.mortars = true;
   return shop;
 }
 

@@ -13,6 +13,7 @@ export interface ShopDraft {
   portrait?: string;
   buyRate: number;
   sellRate: number;
+  mortars?: boolean;
   stock: ShopStockEntry[];
   updated: number;
   builtin?: CommonDraftBase;
@@ -46,6 +47,7 @@ export function draftFromShop(shop: ShopDef, now = Date.now()): ShopDraft {
     ...(shop.portrait ? { portrait: shop.portrait } : {}),
     buyRate: shop.buyRate,
     sellRate: shop.sellRate,
+    ...(shop.mortars ? { mortars: true } : {}),
     stock: shop.stock.map(entry => ({ ...entry })),
     updated: now,
   };
@@ -59,6 +61,7 @@ const looseShop = (draft: ShopDraft) => ({
   stock: draft.stock,
   buyRate: draft.buyRate,
   sellRate: draft.sellRate,
+  mortars: draft.mortars,
 });
 
 /** The shop the game gets from a draft: parseShop's cleaning (empty items dropped, wrong numbers fixed, a blank name = the id). */
@@ -92,6 +95,7 @@ export function normalizeShopDraft(raw: unknown): ShopDraft | null {
     ...(typeof r.portrait === "string" && r.portrait ? { portrait: r.portrait } : {}),
     buyRate: num(r.buyRate, DEFAULT_BUY_RATE),
     sellRate: num(r.sellRate, DEFAULT_SELL_RATE),
+    ...(r.mortars === true ? { mortars: true } : {}),
     stock,
     updated: num(r.updated, 0),
     ...(builtin && { builtin }),

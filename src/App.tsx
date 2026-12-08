@@ -449,7 +449,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useLayoutEffect(() => setEditing(editMode), [editMode, setEditing]);
   useStoryRevision();
   const storyWindowOpen = storyCurrentWindow() !== null;
-  const worldPaused = worldPause(activeInteraction, inventoryShown);
+  const worldPaused = worldPause(activeInteraction, inventoryShown, fantasyUi);
   const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || fantasySettingsOpen;
   useLayoutEffect(() => {
     setWorldFrozen(editMode || !!runEnd || phase !== "run" || interactionPausesWorld);

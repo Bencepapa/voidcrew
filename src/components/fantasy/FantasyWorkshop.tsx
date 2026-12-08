@@ -28,7 +28,7 @@ function Stack({ slot, x, y, size, title, on, dim, onClick }: { slot: Slot | nul
 
 export function FantasyWorkshop({ height }: { height: number }) {
   const inventory = useInventory();
-  const { ws } = useWorkshop();
+  const { ws, shopMortars } = useWorkshop();
   const tier = mortarTier();
   const [pick, setPick] = useState<number | null>(null);
   const [notice, setNotice] = useState<Key | null>(null);
@@ -92,7 +92,7 @@ export function FantasyWorkshop({ height }: { height: number }) {
         {t("fantasyUi.sort")}
       </button>
       <div className="fui-label" style={{ left: 12, top: by + 54, width: 360, whiteSpace: "normal", lineHeight: 1.2 }}>
-        {notice ? <span className="fui-warn">{t(notice)}</span> : <>{t("fantasyUi.noShopHere")}<br /><small>{t("fantasyUi.ownMortarOnly")}</small></>}
+        {notice ? <span className="fui-warn">{t(notice)}</span> : shopMortars ? t("fantasyUi.alchemistMortars") : <>{t("fantasyUi.noShopHere")}<br /><small>{t("fantasyUi.ownMortarOnly")}</small></>}
       </div>
       {tier === 0 && (
         <div className="fui-note fui-locked" style={{ left: 30, top: 120, width: 340 }}>{t("fantasyUi.noWorkshop")}</div>

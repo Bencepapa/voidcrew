@@ -280,6 +280,11 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
             <NumInput label={t("shopEditor.buyRate")} title={t("shopEditor.rateHint")} step={0.05} value={view.buyRate} onChange={v => update({ buyRate: v ?? NaN })}/>
             <span className="text-neutral-400">{t("shopEditor.sellRate")}</span>
             <NumInput label={t("shopEditor.sellRate")} title={t("shopEditor.rateHint")} step={0.05} value={view.sellRate} onChange={v => update({ sellRate: v ?? NaN })}/>
+            <span className="text-neutral-400">{t("shopEditor.mortars")}</span>
+            <label className="flex items-center gap-2" title={t("shopEditor.mortarsHint")}>
+              <input type="checkbox" disabled={readOnly} checked={!!view.mortars} onChange={e => update({ mortars: e.target.checked || undefined })}/>
+              <span className="text-neutral-500">{t("shopEditor.mortarsHint")}</span>
+            </label>
           </div>
           <p className="text-[11px] text-neutral-500">{t("shopEditor.rateHint")}{example && <> {t("shopEditor.example", { value: 20, buy: example.buy, sell: example.sell })}</>}</p>
 

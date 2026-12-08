@@ -14,9 +14,11 @@ export interface FantasyUiState {
   // the sliding layouts' open panels, for the layout they were opened in (another layout starts afresh)
   panels: Panels;
   panelsLayout: PanelMode;
+  // a shop is open (ShopPanel draws itself beside the backpack, into the screen's shop box)
+  shopOpen: boolean;
 }
 
-let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full" };
+let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false };
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -37,6 +39,13 @@ export function pickMode(mode: BookMode) {
   const layout = layoutNow();
   setFantasyUiState({ mode, panels: openLeft(panelsIn(layout), layout, mode, state.mode), panelsLayout: layout });
 }
+// that mode in the book, opening the left panel but never closing it (a shop shows the backpack)
+export function showMode(mode: BookMode) {
+  const layout = layoutNow();
+  const now = panelsIn(layout);
+  if (state.mode === mode && (layout === "full" || now.left)) return;
+  setFantasyUiState({ mode, panels: openLeft({ ...now, left: false }, layout, mode, state.mode), panelsLayout: layout });
+}
 // a small portrait (the sliding layouts): the crew panel
 export function showCrew() {
   const layout = layoutNow();
@@ -55,3 +64,17 @@ export const toggleBag = () => {
   setFantasyUiState({ mode: state.mode === "bag" ? "spells" : "bag" });
 };
 export const useFantasyUiState = () => useSyncExternalStore(subscribe, fantasyUiState);
+
+// the fantasy screen's shop box (beside the backpack): ShopPanel draws itself there while the screen is up
+let shopHost: HTMLElement | null = null;
+const hostListeners = new Set<() => void>();
+export function setShopHost(el: HTMLElement | null) {
+  if (shopHost === el) return;
+  shopHost = el;
+  for (const listener of hostListeners) listener();
+}
+export const useShopHost = () =>
+  useSyncExternalStore((l) => {
+    hostListeners.add(l);
+    return () => void hostListeners.delete(l);
+  }, () => shopHost);

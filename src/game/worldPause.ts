@@ -15,12 +15,14 @@ export interface WorldPause {
   blocksView: boolean;
 }
 
-export function worldPause(interaction: Interaction | null | undefined, inventoryShown: boolean): WorldPause {
-  const talking = interaction?.kind === "dialogue" || interaction?.kind === "shop";
+// The fantasy screen's simple shop opens beside the backpack and lets the world run on (the party still waits).
+export function worldPause(interaction: Interaction | null | undefined, inventoryShown: boolean, fantasyShop = false): WorldPause {
+  const shop = interaction?.kind === "shop";
+  const talking = interaction?.kind === "dialogue" || shop;
   const modalMessage = interaction?.kind === "message" && interaction.modal;
   const image = interaction?.kind === "image";
   return {
-    pausesWorld: inventoryShown || talking || modalMessage || image,
+    pausesWorld: inventoryShown || (talking && !(shop && fantasyShop)) || modalMessage || image,
     blocksParty: inventoryShown || talking || modalMessage,
     blocksView: inventoryShown || !!interaction,
   };

@@ -7,7 +7,7 @@ import { useEffect, useState, type CSSProperties, type HTMLAttributes, type Reac
 import { t } from "../../i18n";
 import { fantasyLayout, toPx, type Rect } from "./fantasyLayout";
 import { resolveMobileGui, useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
-import { closePanels, panelsIn, pickMode, setFantasyUiState, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
+import { closePanels, panelsIn, pickMode, setFantasyUiState, setShopHost, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
 import { setViewShift } from "../../render/viewport/viewShift";
 import { fantasyArt } from "./fantasyArt";
 import { FantasySettings } from "./FantasySettings";
@@ -144,6 +144,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
           </div>
         )}
         {!logBig && <FantasyItemSheet view={l.view} />}
+        <div className="fui-shophost" ref={setShopHost} style={{ left: 408, top: 8, width: 470, height: Math.min(l.view.h - 16, 780) }} />
         {l.floating && <div className="fui-backdrop" style={at(l.floating)} />}
         {l.context && (
           <div className="fui-context" style={at(l.context)}>

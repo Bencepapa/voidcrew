@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { PACK_COLS, parseLoc, slotAt, type Slot } from "../game/inventory";
 import { getInventory, changeInventory, moveItem, useInventory } from "../game/inventoryStore";
 import { itemName, itemRules, itemValue } from "../game/itemRules";
@@ -10,6 +11,8 @@ import { t } from "../i18n";
 import { useSharedImages } from "../render/sharedImages";
 import { HelpTip, InfoArea, QtyPopover, SlotGrid, setMover, slotOfKey } from "./InventorySlots";
 import { focusNeighbor } from "./InventoryPanel";
+import { setFantasyUiState, showMode, useShopHost } from "./fantasy/fantasyUiState";
+import { setShopMortars } from "../game/workshopStore";
 import { cancelDrag, cancelQty, clearInfo, clearSelection, useInfoSlot, useSelectedSlot, useSlotNotice } from "./slotDrag";
 
 const rules: ShopRules = { ...itemRules, value: itemValue };
@@ -50,6 +53,23 @@ export function ShopPanel({ shopId, partyDock, onClose, intro }: {
   const [bottomInset, setBottomInset] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
   const rates = { buyRate: def?.buyRate ?? 1, sellRate: def?.sellRate ?? 0.5 };
+  // the fantasy screen: the shop opens beside its backpack (the bag is the backpack; an alchemist's mortars work)
+  const host = useShopHost();
+  const fantasy = host !== null;
+  const mortars = fantasy && !!def?.mortars;
+  // the fantasy world pays in gold, not credits
+  const tm = (key: "shop.bought" | "shop.sold" | "shop.buyTip" | "shop.pickedBuy" | "shop.pickedSell" | "shop.priceBuy" | "shop.priceSell", vars: Record<string, string | number>) =>
+    t(fantasy ? (`fantasyUi.${key}` as "fantasyUi.shop.bought") : key, vars);
+  useEffect(() => {
+    if (!fantasy) return;
+    setFantasyUiState({ shopOpen: true });
+    showMode("bag");
+    return () => setFantasyUiState({ shopOpen: false });
+  }, [fantasy]);
+  useEffect(() => {
+    setShopMortars(mortars);
+    return () => setShopMortars(false);
+  }, [mortars]);
 
   useLayoutEffect(() => {
     if (!partyDock) {
@@ -75,7 +95,7 @@ export function ShopPanel({ shopId, partyDock, onClose, intro }: {
     changeInventory(() => deal.inv);
     setCredits(deal.credits);
     setShopStock(shopId, deal.stock);
-    setMsg({ text: t(bought ? "shop.bought" : "shop.sold", { item: itemName(deal.item), qty: deal.qty, n: deal.amount }), bad: false });
+    setMsg({ text: tm(bought ? "shop.bought" : "shop.sold", { item: itemName(deal.item), qty: deal.qty, n: deal.amount }), bad: false });
     return null;
   };
   // (`qty`: how many - buying defaults to one, selling to the whole stack)
@@ -185,12 +205,12 @@ export function ShopPanel({ shopId, partyDock, onClose, intro }: {
   if (infoKey && isShopKey(infoKey)) {
     infoSlot = shopSlots[Number(infoKey.slice(SHOP_PREFIX.length))] ?? null;
     const entry = stock[Number(infoKey.slice(SHOP_PREFIX.length))];
-    if (entry) infoPrice = t("shop.priceBuy", { n: buyPrice(rates, entry, rules) });
+    if (entry) infoPrice = tm("shop.priceBuy", { n: buyPrice(rates, entry, rules) });
   } else if (infoKey) {
     infoSlot = slotOfKey(inventory, infoKey);
     if (infoSlot) {
       const each = sellPrice(rates, infoSlot.item, rules);
-      infoPrice = each > 0 ? t("shop.priceSell", { n: each * infoSlot.qty }) : t("shop.noSale");
+      infoPrice = each > 0 ? tm("shop.priceSell", { n: each * infoSlot.qty }) : t("shop.noSale");
     }
   }
 
@@ -202,7 +222,7 @@ export function ShopPanel({ shopId, partyDock, onClose, intro }: {
       const entry = stock[Number(selected.slice(SHOP_PREFIX.length))];
       if (entry) {
         const price = buyPrice(rates, entry, rules);
-        hint = t("shop.pickedBuy", { item: itemName(entry.item), n: price });
+        hint = tm("shop.pickedBuy", { item: itemName(entry.item), n: price });
         after = credits - price;
       }
     } else {
@@ -210,10 +230,55 @@ export function ShopPanel({ shopId, partyDock, onClose, intro }: {
       const slot = loc ? slotAt(inventory, loc) : null;
       if (slot) {
         const gain = sellPrice(rates, slot.item, rules) * slot.qty;
-        hint = gain > 0 ? t("shop.pickedSell", { item: itemName(slot.item), n: gain }) : t("shop.pickedNoSale", { item: itemName(slot.item) });
+        hint = gain > 0 ? tm("shop.pickedSell", { item: itemName(slot.item), n: gain }) : t("shop.pickedNoSale", { item: itemName(slot.item) });
         after = gain > 0 ? credits + gain : null;
       }
     }
+  }
+
+  if (host) {
+    const tip = infoSlot ? [itemName(infoSlot.item), infoPrice].filter(Boolean).join(" · ") : null;
+    return createPortal(
+      <section ref={root} role="dialog" aria-label={t("shop.title")} className="fui-panel fui-shop"
+        onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+        <header>
+          {(portrait ?? introPortrait) && <img src={(portrait ?? introPortrait)!.url} alt="" />}
+          <div>
+            <div className="fui-label left">{def?.name ?? shopId}</div>
+            <div className="fui-tiny" aria-live="polite">
+              {t("fantasyUi.gold")}: <b>{credits}</b>
+              {after !== null && after !== credits && <span className={after < 0 ? "fui-warn" : "fui-good"}> → {after}</span>}
+            </div>
+          </div>
+          <button type="button" className="fui-shopclose" onClick={onClose} title={t("shop.close")} aria-label={t("shop.close")}>×</button>
+        </header>
+        {intro && <p className="fui-shopintro">{intro.npc && <b>{intro.npc}: </b>}{intro.text}</p>}
+        {!def ? (
+          <p className="fui-warn">{t("shop.missing", { id: shopId || t("dialogue.popup.ownShop") })}</p>
+        ) : (
+          <div className="fui-baggrid fui-shopgrid">
+            <SlotGrid slots={shopSlots} cols={SHOP_COLS} keyOf={shopKey} onMove={onMove} skin="fui-slot"
+              title={(i) => t("shop.cell", { n: i + 1 })}
+              labelOf={(i) => (stock[i] ? String(buyPrice(rates, stock[i], rules)) : undefined)}
+              tipOf={(i) => (stock[i] ? tm("shop.buyTip", { n: buyPrice(rates, stock[i], rules) }) : undefined)}
+              badgeOf={(i) => (stock[i]?.qty === UNLIMITED ? "∞" : undefined)}
+              onQuick={(key) => void quick(key)} onSplit={quick} maxQtyOf={(i) => (stock[i] ? maxBuy(stock[i]) : undefined)} />
+          </div>
+        )}
+        {mortars && (
+          <button type="button" className="fui-btn fui-shopmortars" title={t("fantasyUi.shopMortarsTip")} onClick={() => showMode("workshop")}>
+            {t("fantasyUi.shopMortars")}
+          </button>
+        )}
+        <QtyPopover />
+        <p className="fui-tiny fui-shopline" aria-live="polite">
+          {notice ? <span className="fui-warn">{t(`shop.fail.${notice}` as "shop.fail.full")}</span>
+            : msg ? <span className={msg.bad ? "fui-warn" : "fui-good"}>{msg.text}</span>
+            : hint ?? tip ?? t("fantasyUi.shopHint")}
+        </p>
+      </section>,
+      host,
+    );
   }
 
   return (

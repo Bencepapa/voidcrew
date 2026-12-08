@@ -1,6 +1,6 @@
-// The workshop's live state (see workshop.ts), kept in the save, and which mortars work here. For now the
-// only way to a mortar is the debug switch (Debug → "Mortars without a shop": all three, gold); the alchemist's
-// shop and your own lab will set the tier when they come.
+// The workshop's live state (see workshop.ts), kept in the save, and which mortars work here. A mortar is at
+// hand while an alchemist's shop is open (ShopDef.mortars: all three, gold) or with the debug switch (Debug →
+// "Mortars without a shop"); your own lab will set the tier when it comes.
 import { useSyncExternalStore } from "react";
 import { allToMortars, craft, fromMortar, parseWorkshop, toMortar, type Rarity, type Workshop, type WorkshopFailure } from "./workshop";
 import { changeInventory, getInventory } from "./inventoryStore";
@@ -16,7 +16,8 @@ const readDebug = () => {
   }
 };
 
-let state = { ws: parseWorkshop(getMeta().workshop), debugMortars: typeof localStorage !== "undefined" && readDebug() };
+// shopMortars: an alchemist's shop is open (its mortars are the best, gold)
+let state = { ws: parseWorkshop(getMeta().workshop), debugMortars: typeof localStorage !== "undefined" && readDebug(), shopMortars: false };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => {
@@ -26,7 +27,13 @@ const subscribe = (l: () => void) => {
 
 export const useWorkshop = () => useSyncExternalStore(subscribe, () => state);
 // the best mortar at hand: 0 none, 1 bronze, 2 silver, 3 gold
-export const mortarTier = () => (state.debugMortars ? 3 : 0);
+export const mortarTier = () => (state.debugMortars || state.shopMortars ? 3 : 0);
+
+export function setShopMortars(on: boolean) {
+  if (state.shopMortars === on) return;
+  state = { ...state, shopMortars: on };
+  emit();
+}
 
 export function setDebugMortars(on: boolean) {
   try {
