@@ -633,5 +633,5 @@ export function createPropModels(deps: {
     roundMaterials.clear();
   }
 
-  return { buildFence, buildPropTemplate, billboardView, dispose };
+  return { buildFence, buildPropTemplate, billboardView, shadows, dispose };
 }

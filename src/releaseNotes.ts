@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
+      { title: "Gyorsabb talajárnyékok", text: "A játék egyetlen rajzolási hívással jeleníti meg a látható kellékek talajárnyékait, így sűrű növényzetnél kevesebb processzoridő jut egy képkockára." },
       { title: "Gyorsabb képkockák: álló díszlet", text: "A falak, padló, mennyezet, díszítések, álló tárgyak, kerítések és növények helyzetét a játék nem számolja újra minden képkockán; a sűrű pályák közepén ez kb. 3-4 ms processzoridőt takaríthat meg képkockánként." },
       { title: "Villám az égen", text: "Minden villámcsapásnál a villanás irányában egy véletlen alakú, cikázó villám is felvillan az égen (1-3 rövid elágazással, alacsony grafikán elágazás nélkül), ami csak ott látszik, ahol az égbolt is, és a villanással együtt vibrál, majd elhalványul." },
       { title: "Távoli növénycsoportok egy képként", text: "A sűrűn beültetett növénycsoportok (legfeljebb 3×3 cella) a távolban egyetlen, négy irányból előre lefényképezett képként jelennek meg, a valódi növények pedig kikerülnek a képkockánkénti feldolgozásból; ez a sűrű pályákon kb. 15-20%-kal csökkenti a processzoridőt. A váltás távolsága a grafikai beállítástól függ: alacsonyon 2, közepesen 4, magason 6, ultrán 9 cella." },

@@ -1,6 +1,7 @@
 import { CubeCamera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, PMREMGenerator, UnsignedByteType, WebGLCubeRenderTarget, type Vector3, type Object3D, type PointLight, type Scene, type WebGLRenderer } from "three";
 import type { LightGridUniforms } from "../lightGrid";
 import { timeRoomCapture } from "./roomCaptureTiming";
+import { preparePropShadowReflection } from "./propShadowBatch";
 
 export function createReflectionCube(renderer: WebGLRenderer, faceSize: number) {
   return new WebGLCubeRenderTarget(faceSize, {
@@ -72,6 +73,7 @@ export function withReflectionScene<T>(
   const reflection = lightGrid.reflectionStrength.value;
   const visibility = new Map<Object3D, boolean>();
   const doorPoses: { leaf: Object3D; position: Vector3; yaw: number }[] = [];
+  let restorePropShadows: (() => void) | undefined;
   try {
     for (const surface of surfaces) {
       if (surface.visible || surface.userData.editHidden) continue;
@@ -105,6 +107,7 @@ export function withReflectionScene<T>(
     });
     headlamp.intensity = 0;
     lightGrid.reflectionStrength.value = 0;
+    restorePropShadows = preparePropShadowReflection(scene);
     return render();
   } finally {
     for (const [object, visible] of visibility) object.visible = visible;
@@ -115,6 +118,7 @@ export function withReflectionScene<T>(
     }
     lightGrid.reflectionStrength.value = reflection;
     headlamp.intensity = intensity;
+    restorePropShadows?.();
   }
 }
 

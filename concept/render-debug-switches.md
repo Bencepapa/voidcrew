@@ -18,6 +18,7 @@ scripts set that option in their own browser contexts.
 | `grassInstances=1` | Batch visible static prop meshes across the map by geometry, material and selected LOD, including bushes, fences and crates. Supports room material reflections in the textured game view. Editing uses individual objects. |
 | `earlyGrassLod=1` | Multiply the existing medium and tall grass LOD distances by 0.65. |
 | `oldFenceLod=0`, `oldFenceLod=1` | Build both fence meshes on smooth-relief maps. Start with the new or old LOD respectively. Development builds support the live switch by default. |
+| `oldPropShadows` | Start with the original individual prop contact shadows. In development, set `window.__voidcrewOldPropShadows` to `true` for the original path or `false` for the instanced path without reloading. |
 
 For a same-session fence comparison, keep the camera and settings fixed and
 assign `window.__voidcrewOldFenceLod` in the browser console in this order:

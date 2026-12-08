@@ -13,7 +13,7 @@ import { lightObjectMaterials } from "./materials";
 import { createPropAlphaMaterial, updatePropAlphaMaterial } from "./propAlpha";
 import { propBuildInput } from "./propModelInputs";
 import type { createPropModels } from "./propModels";
-import { placePropShadow, propShadowMesh } from "./propShadows";
+import { getPlacedPropShadow, placePropShadow } from "./propShadows";
 import { retextured } from "./propRetexture";
 import type { createReliefGeometry } from "./reliefGeometry";
 import type { createStructuralProps } from "./structuralProps";
@@ -36,6 +36,8 @@ export function createPropScene(deps: {
   buildChamfer: ReturnType<typeof createStructuralProps>["buildChamfer"];
   buildFence: ReturnType<typeof createPropModels>["buildFence"];
   buildPropTemplate: ReturnType<typeof createPropModels>["buildPropTemplate"];
+  bindPropShadow: ReturnType<typeof createPropModels>["shadows"]["bind"];
+  onPropFarChanged: () => void;
   addPropLods: ReturnType<typeof createReliefGeometry>["addPropLods"];
   lightGrid: LightGridUniforms;
   track: <T>(work: Promise<T> | (() => Promise<T>)) => Promise<T>;
@@ -117,6 +119,7 @@ export function createPropScene(deps: {
       group.add(prop);
       refreshStaticPropPlacement(prop);
     }
+    deps.onPropFarChanged();
   }
 
   function setAttachmentPresence(present: ReadonlySet<string> | null) {
@@ -185,15 +188,13 @@ export function createPropScene(deps: {
       if (placement.key !== key) return;
       const clone = made.clone();
       const prop = placement.fencePose ? new THREE.Group().add(clone) : clone;
-      const shadow = propShadowMesh(prop);
       if (key.endsWith("|alpha") && !placement.fencePose) {
-        shadow?.removeFromParent();
         const material = createPropAlphaMaterial(prop.getObjectByName("propBillboard") ?? prop, lightGrid);
         if (material) {
           alphaMaterials.set(prop, material);
           updatePropAlphaMaterial(material, now);
         }
-      } else if (shadow) shadow.material = shadow.material.clone();
+      } else deps.bindPropShadow(prop);
       prop.userData.prop = true;
       // the editor picks it by this (its index in the map's props)
       prop.userData.propIndex = index;
@@ -204,7 +205,7 @@ export function createPropScene(deps: {
       if (old) {
         stopOperablePose(old);
         alphaMaterials.get(old)?.dispose();
-        propShadowMesh(old)?.material.dispose();
+        getPlacedPropShadow(old)?.legacy?.material.dispose();
         removePropWires(old);
         group.remove(old);
         markedProps.delete(index);
@@ -251,7 +252,7 @@ export function createPropScene(deps: {
     for (const obj of propObjects.values()) {
       stopOperablePose(obj);
       alphaMaterials.get(obj)?.dispose();
-      propShadowMesh(obj)?.material.dispose();
+      getPlacedPropShadow(obj)?.legacy?.material.dispose();
       removePropWires(obj);
       group.remove(obj);
     }
@@ -353,7 +354,7 @@ export function createPropScene(deps: {
     if (propWiresRef.current === refreshPropWires) propWiresRef.current = null;
     for (const prop of propObjects.values()) {
       stopOperablePose(prop);
-      propShadowMesh(prop)?.material.dispose();
+      getPlacedPropShadow(prop)?.legacy?.material.dispose();
       removePropWires(prop);
     }
     for (const mat of Object.values(wireMats)) mat.dispose();

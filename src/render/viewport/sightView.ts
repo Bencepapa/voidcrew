@@ -8,7 +8,7 @@ import * as THREE from "three";
 import type { RefObject } from "react";
 import type { GameMap, Vec2 } from "../../game/types";
 import type { DecalLibrary } from "../decals";
-import { expandByPropModel } from "./propShadows";
+import { expandByPropModel, expandByPropShadow } from "./propShadows";
 
 export interface TopdownState {
   on: boolean;
@@ -152,7 +152,10 @@ export function createSightView(deps: SightViewDeps) {
   let culledCount = -1;
   function setCullBox(obj: THREE.Object3D) {
     if (obj.userData.propBillboard) expandByPropModel(cullBox.makeEmpty(), obj);
-    else cullBox.setFromObject(obj);
+    else {
+      cullBox.setFromObject(obj);
+      expandByPropShadow(cullBox, obj);
+    }
   }
   function cellOf(obj: THREE.Object3D): string | null {
     const revision = obj.userData.propPlacementRevision as number | undefined;

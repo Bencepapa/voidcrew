@@ -1,5 +1,7 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [ ] **Kellékek talajárnyéka.** Nyiss meg Vite alatt egy sűrű növényzetű pályát. Ugyanabból a nézetből állítsd a `window.__voidcrewOldPropShadows` értékét `true`-ra, majd `false`-ra. A talajárnyékok helye és erőssége egyezzen, az új mód kevesebb rajzolási hívást használjon. Szerkesztőben tegyél le, mozgass, emelj meg és törölj egy árnyékot vető kelléket. Az árnyék kövesse a kelléket, emeléskor halványodjon, törléskor tűnjön el. Játékban ellenőrizd az ajtó mögötti és a távoli növényképre váltó kellékeket is. A kellék eltűnésekor az árnyéka is tűnjön el.
+
 - [x] **Statikus mátrixok.** Nyiss meg Vite alatt egy növényes pályát, és állítsd a `window.__voidcrewStaticMatrices` értékét `false`-ra, majd `true`-ra. Mindkét módban várj néhány képkockát, és ellenőrizd a `window.__voidcrewFrameProf.summary()` eredményét. A `matrixWorld` és a `mainRender` külön sorban jelenjen meg, a `sceneObjects` értéke legyen pozitív, és váltáskor ne ugorjanak el a modellek. Ellenőrizve Edge-ben a `grass-instancing-test` pályán.
 
 - [x] **Képkocka-profilozó.** Nyiss meg egy pályát Vite alatt, és hívd meg a böngésző konzoljában a `window.__voidcrewFrameProf.reset()` függvényt. Várj néhány képkockát, majd hívd meg a `summary()` és a `spikes(0)` függvényt ugyanazon az objektumon. Az összesítőben jelenjen meg a teljes idő és a szakaszok medián szerint rendezve. A második hívás legfeljebb 20 képkockát adjon vissza, a legújabbal kezdve, a szakaszidőkkel és a renderelési számlálókkal együtt.

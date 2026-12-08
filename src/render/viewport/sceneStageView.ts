@@ -11,12 +11,13 @@ import type { SceneLight } from "./sceneLight";
 /** the party's cell center and facing (unit), and its standing eye's height */
 export interface StageBase { x: number; z: number; fx: number; fz: number; eye: number }
 
-export function createSceneStageView({ camera, propObjects, markedProps, getLiveMap, wallHeight }: {
+export function createSceneStageView({ camera, propObjects, markedProps, getLiveMap, wallHeight, onPropChanged }: {
   camera: THREE.PerspectiveCamera;
   propObjects: ReadonlyMap<number, THREE.Object3D>;
   markedProps: Set<number>;
   getLiveMap(): GameMap;
   wallHeight: number;
+  onPropChanged: () => void;
 }) {
   const moved = new Map<THREE.Object3D, { position: THREE.Vector3; quaternion: THREE.Quaternion; index: number; marked: boolean }>();
   const kept = new Map<THREE.Object3D, { index: number; marked: boolean }>();
@@ -88,6 +89,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       markedProps.add(index);
       // (the culling pass runs later in the frame and must not show it again)
       obj.userData.offStage = !staged;
+      if (obj.visible !== staged) onPropChanged();
       obj.visible = staged;
     });
     // props the story keeps out of sight (the culling pass must not show them again either)
@@ -99,6 +101,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       if (!kept.has(obj)) kept.set(obj, { index, marked: moved.get(obj)?.marked ?? markedProps.has(index) });
       markedProps.add(index);
       obj.userData.offStage = true;
+      if (obj.visible) onPropChanged();
       obj.visible = false;
       away.add(obj);
     }
@@ -108,6 +111,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       const sceneOnly = spec && PROP_TYPES[spec.prop]?.sceneOnly;
       obj.userData.offStage = !!sceneOnly && !staged;
       obj.visible = !obj.userData.offStage;
+      onPropChanged();
       if (!home.marked && !moved.has(obj)) markedProps.delete(home.index);
       kept.delete(obj);
     }
@@ -134,6 +138,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       obj.rotateOnWorldAxis(up, -THREE.MathUtils.degToRad(move.turn));
       obj.rotateOnWorldAxis(new THREE.Vector3(base.fx, 0, base.fz), THREE.MathUtils.degToRad(move.tilt));
       refreshStaticPropPlacement(obj);
+      onPropChanged();
     }
     // the scene over: everything back where the map has it
     for (const [obj, home] of moved) {
@@ -141,6 +146,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       obj.position.copy(home.position);
       obj.quaternion.copy(home.quaternion);
       setStaticPropMoving(obj, false);
+      onPropChanged();
       if (!home.marked && !kept.has(obj)) markedProps.delete(home.index);
       moved.delete(obj);
     }

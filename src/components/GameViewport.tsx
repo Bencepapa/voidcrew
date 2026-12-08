@@ -5,6 +5,7 @@ import { PROP_TYPES, floorOperableTexture } from "../game/props";
 import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
+import { createPropShadowBatch } from "../render/viewport/propShadowBatch";
 import { createVegetationImpostors } from "../render/viewport/vegetationImpostors";
 import { createCrateInstances } from "../render/viewport/crateInstances";
 import { createGrassInstances } from "../render/viewport/grassInstances";
@@ -1278,10 +1279,12 @@ export function GameViewport({
     const propScene = createPropScene({
       map, group, wallHeight, reliefDepth, primarySet, floorY, wallKitFor, buildPillar, buildChamfer, puddleLift: floorDepth + 0.004,
       buildFence: propModels.buildFence, buildPropTemplate: propModels.buildPropTemplate,
+      bindPropShadow: propModels.shadows.bind, onPropFarChanged: () => invalidateCulling(),
       addPropLods, lightGrid, track, fences, editModeRef, propWiresRef,
       floorOpenings, floorSetAt: (m, x, z) => floorKitAt(x, z, m)?.id,
     });
     const { propObjects, markedProps, applyProps, getPlacementRevision } = propScene;
+    const propShadowBatch = createPropShadowBatch(scene, group, propObjects, propModels.shadows);
     const vegetationImpostors = doorPreview ? undefined : createVegetationImpostors({
       renderer, group, lightGrid, propObjects, getPropSpecs: propScene.getPropSpecs, getPlacementRevision,
       setPropFar: propScene.setPropFar, editModeRef, settingsRef,
@@ -1418,7 +1421,7 @@ export function GameViewport({
       map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
       getActorMeshes: () => actorMeshes, smokeFire, actorsRef,
       refreshSight: (party, range) => {
-        applySight(updateSight(party, range));
+        if (applySight(updateSight(party, range))) propShadowBatch.invalidate();
         return getSightCells();
       },
     });
@@ -1486,7 +1489,9 @@ export function GameViewport({
       selectedLightRef, selectedEventRef,
     });
 
-    const applySceneStage = createSceneStageView({ camera, propObjects, markedProps, getLiveMap: () => liveMap, wallHeight });
+    const applySceneStage = createSceneStageView({
+      camera, propObjects, markedProps, getLiveMap: () => liveMap, wallHeight, onPropChanged: propShadowBatch.invalidate,
+    });
     const doorSounds = createDoorSoundPlayer({
       doorAt: cell => latestMapRef.current.doors?.find(spec => spec.cell.x === cell.x && spec.cell.y === cell.y),
       typeOf: doorType,
@@ -1510,6 +1515,7 @@ export function GameViewport({
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef, scene,
+      syncPropShadows: propShadowBatch.sync,
       selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,
@@ -1558,6 +1564,7 @@ export function GameViewport({
       lootChalk.dispose();
       offEmitters();
       propScene.dispose();
+      propShadowBatch.dispose();
       propInstances?.dispose();
       propModels.dispose();
       fences.dispose();

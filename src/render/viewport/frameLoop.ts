@@ -69,6 +69,7 @@ interface FrameLoopDeps {
   cavity: { value: number };
   ceilingY: (x: number, y: number) => number;
   cullFacing: () => void;
+  syncPropShadows: () => void;
   decals: DecalLibrary;
   doorAnimsRef: RefObject<Map<string, DoorAnimation>>;
   playDoorMotion: (cell: { x: number; y: number }, open: boolean, duration: number) => void;
@@ -136,7 +137,7 @@ interface FrameLoopDeps {
 export function createFrameLoop(deps: FrameLoopDeps) {
   const { getLiveMap, getSightCells, getVisibleProps, isDisposed, isReady, hasPendingSceneWork, actorMeshes, actorsRef,
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
-    bakeRuntime, billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing, decals, doorAnimsRef, doorPreview, playDoorMotion,
+    bakeRuntime, billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing, syncPropShadows, decals, doorAnimsRef, doorPreview, playDoorMotion,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
@@ -610,6 +611,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("lightPool");
     profBegin("sightVisibility");
     cullFacing();
+    syncPropShadows();
     lightFixtures.updateVisibility(editModeRef.current, hiddenLayersRef.current.has("light"));
     profEnd("sightVisibility");
 
