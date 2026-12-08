@@ -46,6 +46,7 @@ import { GameViewport, DEFAULT_SETTINGS } from "./components/GameViewport";
 import { pickRender, renderDefaults } from "./game/renderLook";
 import { WORLD_SETTING_KEYS, worldDefaults } from "./game/worldRenderDefaults";
 import { saveGraphics } from "./render/graphics";
+import { useAutomap } from "./game/useAutomap";
 import { loadPlayerView } from "./game/playerViewPrefs";
 import { saveFisheye } from "./render/lens";
 import { savePostSaved } from "./render/postSettingsStore";
@@ -286,6 +287,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   // the fantasy world's own screen (components/fantasy): its backpack is a side panel, not this window
   const fantasyUi = map.world === "fantasy" && !editMode;
+  // the cells the party has seen (the fantasy screen's minimap shows only those)
+  const explored = useAutomap(map, pos, openDoors, fantasyUi);
   const fantasyState = useFantasyUiState();
   const fantasySettingsOpen = fantasyUi && fantasyState.settingsOpen;
   const inventoryShown = inventoryOpen && !fantasyUi && !editMode && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
@@ -3440,7 +3443,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           viewport={phase === "run" && viewport}
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}
-          minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} />}
+          minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} />}
           crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onReorder: reorderParty, onDismiss: leaveMember }}
           log={<FantasyLog log={log} />}
           debugPanel={

@@ -42,6 +42,8 @@ export interface Meta {
   storyStates?: Partial<Record<WorldId, StoryState>>;
   // The party the story's @party join/leave left (crew ids); an older save has none and starts with the whole crew.
   party?: Partial<Record<WorldId, string[]>>;
+  // The automap: per map id, the cells the party has seen ("WxH:base64" bits, see automap.ts).
+  automap?: Record<string, string>;
 }
 
 export interface SavedInventory {
@@ -158,6 +160,16 @@ export const getParty = (world: WorldId): string[] | undefined => meta.party?.[w
 // Kept like the story state: no re-render of the meta screens.
 export function saveParty(world: WorldId, ids: readonly string[]) {
   meta = { ...meta, party: { ...meta.party, [world]: [...ids] } };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(meta));
+  } catch {
+    // (no storage: it lasts as long as the page)
+  }
+}
+
+// Kept like the party (no re-render of the meta screens).
+export function saveAutomap(mapId: string, value: string) {
+  meta = { ...meta, automap: { ...meta.automap, [mapId]: value } };
   try {
     localStorage.setItem(KEY, JSON.stringify(meta));
   } catch {
