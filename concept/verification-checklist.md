@@ -1,5 +1,9 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **Sűrű pálya megjelenítése.** Nyisd meg a `?map=megosztott-temeto-es-erdo&world=fantasy&noclip=1&framePerf=1` címet, ugorj a `__voidcrewTeleport(16,16,"E")` paranccsal, és sétálj közelre és távolra a növényektől. A terep és a kellékek a helyükön maradjanak részletességváltáskor is, a profilozóban csökkenjen a `matrixWorld` ideje. Szerkesztőben mozgass egy kelléket, játékban nyiss ki egy ajtót, használj egy liftet, és figyelj meg egy mozgó szereplőt. Minden elem a mozgásának megfelelő helyen jelenjen meg.
+
+- [x] **Minitérkép újrarajzolása.** A Temető és erdő pályán sétálj és fordulj. A térkép kövesse a csapatot, a kerítések maradjanak a helyükön, a `__voidcrewFrameProf.tasks()` rövid `minimapRender` feladatokat mutasson. Szerkesztőben kapcsold be a látómezőt, majd jelölj ki egy kelléket a térképen. A látómező jelenjen meg, a jelölő nyissa meg a megfelelő kelléket.
+
 - [x] **Gyorsabb grafikai előkészítés.** Chrome-ban nyisd meg a `?map=megosztott-temeto-es-erdo&world=fantasy` címet. A `window.__voidcrewWarmup` mutassa a fordítás, a feltöltés és a szünetek idejét. A `__voidcrewFrameProf.reset()` után ugorj a `__voidcrewTeleport(15,1,"S")` paranccsal és sétálj tovább. A `spikes(0)` ne mutasson új shaderfordítást vagy textúrafeltöltést a bejárt területen. Ellenőrizve Chrome-ban.
 
 - [x] **Grafika előkészítése pályabetöltéskor.** Vite alatt nyisd meg a `?map=megosztott-temeto-es-erdo&world=fantasy` címet. Betöltés után a `window.__voidcrewWarmup` mutassa az eltelt időt, a programok és a textúrák számát. A `__voidcrewFrameProf.reset()` után ugorj a `__voidcrewTeleport(15,1,"S")` paranccsal, és sétálj új területekre. A `__voidcrewFrameProf.spikes()` adatai szerint a pálya meglévő anyagainak és textúráinak első használata ne okozzon fordítási vagy feltöltési tüskét. Ismételd meg teljes újratöltéssel, a `noWarmup=1` paraméterrel is. Ellenőrizve Edge-ben.

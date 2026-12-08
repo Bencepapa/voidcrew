@@ -114,6 +114,7 @@ import { ITEM_TOPDOWN_GROW } from "../render/viewport/loot";
 import { addDirectLightOcclusion, lightObjectMaterials } from "../render/viewport/materials";
 import { addReflectionTestSphere } from "../render/viewport/reflectionTestSphere";
 import { createPostPipeline } from "../render/viewport/postPipeline";
+import { trackViewportMatrixChildren } from "../render/viewport/staticSceneMatrices";
 import { createBakeRuntime } from "../render/viewport/bakeRuntime";
 import { createSkySurface } from "../render/viewport/skySurface";
 import { createSmokeFire } from "../render/viewport/smokeFire";
@@ -1213,6 +1214,7 @@ export function GameViewport({
 
     const group = new THREE.Group();
     scene.add(group);
+    trackViewportMatrixChildren(scene, group);
     doorPanelsRef.current.clear();
     doorAnimsRef.current.clear();
 

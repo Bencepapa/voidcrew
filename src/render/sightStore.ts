@@ -4,7 +4,8 @@
 import { useSyncExternalStore } from "react";
 import { profBegin, profEnd } from "./viewport/frameProfiler";
 
-let current: ReadonlySet<string> = new Set();
+const emptySight: ReadonlySet<string> = new Set();
+let current = emptySight;
 const listeners = new Set<() => void>();
 
 export function publishSight(cells: ReadonlySet<string>) {
@@ -18,8 +19,11 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
+const subscribeInactive = () => () => {};
+const getSight = () => current;
+const getEmptySight = () => emptySight;
 
 /** The cells ("x,y") in sight now. */
-export function useSightCells(): ReadonlySet<string> {
-  return useSyncExternalStore(subscribe, () => current);
+export function useSightCells(active: boolean): ReadonlySet<string> {
+  return useSyncExternalStore(active ? subscribe : subscribeInactive, active ? getSight : getEmptySight);
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Group, LOD, Scene, Vector3, type Object3D } from "three";
 import { freezeStaticProp } from "./staticPropTransforms";
-import { createStaticMatrixSync, isStaticProp, refreshStaticPropPlacement, registerStaticMatrices, setStaticPropMoving } from "./staticSceneMatrices";
+import { createStaticMatrixSync, isStaticProp, refreshStaticPropPlacement, registerStaticMatrices, setStaticPropMoving, trackViewportMatrixChildren, updateViewportMatrixWorld } from "./staticSceneMatrices";
 
 const browser = { __voidcrewStaticMatrices: true };
 const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -27,6 +27,7 @@ try {
   registerStaticMatrices(wall);
   freezeStaticProp(tree, "billboard", deck);
   freezeStaticProp(button, "operable");
+  trackViewportMatrixChildren(scene, deck);
   const sync = createStaticMatrixSync(scene, new Map([[0, tree], [1, button]]));
   const position = (object: Group) => new Vector3().setFromMatrixPosition(object.matrixWorld).toArray();
   const assertAutomatic = (automatic: boolean, ...objects: Object3D[]) => {
@@ -62,13 +63,43 @@ try {
   assertAutomatic(true, tree, branches, door, button);
   assertAutomatic(false, wall, near, far, rebuilt);
   tree.position.x = 7;
-  scene.updateMatrixWorld();
+  let staticVisits = 0;
+  const updateNear = near.updateMatrixWorld.bind(near);
+  near.updateMatrixWorld = (force) => {
+    staticVisits++;
+    updateNear(force);
+  };
+  const slider = new Group();
+  door.add(slider);
+  door.position.x = 2;
+  slider.position.x = 1;
+  updateViewportMatrixWorld(scene);
+  assert.equal(staticVisits, 0);
   assert.deepEqual(position(branches), [9, 4, 0]);
+  assert.deepEqual(position(slider), [5, 0, 0]);
   setStaticPropMoving(tree, false);
   assertAutomatic(false, tree, branches);
   tree.position.x = 10;
   refreshStaticPropPlacement(tree);
   assert.deepEqual(position(branches), [12, 4, 0]);
+
+  const impostor = new Group();
+  impostor.position.x = 8;
+  deck.add(impostor);
+  registerStaticMatrices(impostor);
+  slider.position.x = 3;
+  door.removeFromParent();
+  updateViewportMatrixWorld(scene);
+  assert.deepEqual(position(impostor), [10, 0, 0]);
+  assert.deepEqual(position(slider), [5, 0, 0]);
+  deck.add(door);
+  updateViewportMatrixWorld(scene);
+  assert.deepEqual(position(slider), [7, 0, 0]);
+
+  browser.__voidcrewStaticMatrices = false;
+  sync();
+  updateViewportMatrixWorld(scene);
+  assert.equal(staticVisits, 1);
 } finally {
   if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
   else Reflect.deleteProperty(globalThis, "window");

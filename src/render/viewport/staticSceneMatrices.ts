@@ -1,4 +1,5 @@
 import type { Object3D } from "three";
+import { setMatrixChildStatic, trackMatrixChildren, updateDynamicMatrixWorld } from "./dynamicMatrixChildren";
 
 declare global {
   interface Window {
@@ -40,6 +41,7 @@ export function registerStaticMatrices(root: Object3D, placementParent?: Object3
     automatic = movingRoots.has(ancestor);
   }
   updateMatrices(root, automatic);
+  setMatrixChildStatic(root, isStaticProp(root));
 }
 
 export function setStaticPropMoving(root: Object3D, moving: boolean) {
@@ -47,6 +49,7 @@ export function setStaticPropMoving(root: Object3D, moving: boolean) {
   if (moving) movingRoots.add(root);
   else movingRoots.delete(root);
   updateMatrices(root, moving || !enabled());
+  setMatrixChildStatic(root, !moving);
 }
 
 export function refreshStaticPropPlacement(root: Object3D) {
@@ -55,6 +58,16 @@ export function refreshStaticPropPlacement(root: Object3D) {
 
 export function isStaticProp(root: Object3D) {
   return staticRoots.has(root) && !movingRoots.has(root);
+}
+
+export function trackViewportMatrixChildren(scene: Object3D, group: Object3D) {
+  trackMatrixChildren(scene, isStaticProp);
+  trackMatrixChildren(group, isStaticProp);
+}
+
+export function updateViewportMatrixWorld(scene: Object3D) {
+  if (enabled()) updateDynamicMatrixWorld(scene);
+  else scene.updateMatrixWorld();
 }
 
 export function createStaticMatrixSync(scene: Object3D, props: ReadonlyMap<number, Object3D>) {

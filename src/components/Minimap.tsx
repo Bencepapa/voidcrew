@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { memo, useCallback, useId, useMemo, useState, useRef } from "react";
 import type { ReactElement } from "react";
-import { windowPanels } from "../game/map";
+import { buildMinimapStaticMarks } from "./minimapStaticMarks";
 import { buildMinimapTerrain } from "./minimapTerrain";
 import { useTextureVersion } from "../editor/textureLibrary";
 import type { Direction, GameMap, Vec2 } from "../game/types";
@@ -11,7 +11,7 @@ import type { MinimapZones } from "../editor/acousticsPanel";
 import { CATEGORY_COLORS, type Category } from "../editor/categoryColors";
 import { PROP_TYPES } from "../game/props";
 import { operableLinks, operableSources } from "../game/operables";
-import { fenceFormOf, fenceIndex, fenceMarks } from "../game/fences";
+import { fenceFormOf } from "../game/fences";
 import { useSightCells } from "../render/sightStore";
 import { profWork } from "../render/viewport/frameProfiler";
 import { MinimapMarker } from "./MinimapMarker";
@@ -76,16 +76,6 @@ const RADIUS = 5;
 const RADIUS_COMPACT = 4;
 
 const FACING_DEGREES: Record<Direction, number> = { N: 0, E: 90, S: 180, W: 270 };
-// a side of a cell as a line, in cell units from its top-left corner
-const EDGE: Record<Direction, [number, number, number, number]> = {
-  N: [0.08, 0.1, 0.92, 0.1],
-  S: [0.08, 0.9, 0.92, 0.9],
-  E: [0.9, 0.08, 0.9, 0.92],
-  W: [0.1, 0.08, 0.1, 0.92],
-};
-const LADDER_COLOR = "#d4a72c";
-const WINDOW_COLOR = "#9fc4ff";
-const BRIDGE_COLOR = "rgba(120, 190, 130, 0.85)";
 const PLAYER_COLOR = "#7dffa8";
 
 // A window onto the map around the player (who stays in its middle, the
@@ -100,7 +90,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
   const [showSight, setShowSight] = useState(false);
   // the sound zones' tint (the picked cells show whatever this is)
   const [showZones, setShowZones] = useState(true);
-  const sightCells = useSightCells();
+  const sightCells = useSightCells(showSight);
   const texturesVersion = useTextureVersion();
   const textured = !!edit?.zoomed && textures;
   const visible = (category: Category) => !edit?.hiddenCategories?.has(selectionLayer(category));
@@ -134,7 +124,6 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
     [map.id, map.world, terrainKey, uid, editing, surface, textured, terrainTexturesVersion, doorVisible, lockedDoorKey],
   );
 
-  const markers: ReactElement[] = [];
   const markerEdit = useRef(edit);
   markerEdit.current = edit;
   const activateMarker = useCallback((event: React.MouseEvent<SVGGElement>, category: Category, index: number, alt: boolean) => {
@@ -145,97 +134,37 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
     event.stopPropagation();
     edit.onMarker(category, index, alt);
   }, []);
-  const marker = (category: Category, index: number, cell: Vec2, dx = 0, dy = 0, facing?: Direction) => {
-    if (!edit || !visible(category)) return;
-    markers.push(<MinimapMarker key={`${category}-${index}`} category={category} index={index}
-      x={cell.x + 0.5 + dx} y={cell.y + 0.5 + dy} facing={facing && FACING_DEGREES[facing]}
-      onActivate={edit.onMarker ? activateMarker : undefined} />);
-  };
-  const anchor = (side: string): [number, number] => [side.includes("E") ? 0.38 : side.includes("W") ? -0.38 : 0, side.includes("S") ? 0.38 : side.includes("N") ? -0.38 : 0];
-  map.props?.forEach((p, i) => { const a = PROP_TYPES[p.prop]?.wall ? anchor(p.at) : [0, 0]; marker("prop", i, p.cell, a[0] + (p.offset?.[0] ?? 0), a[1] + (p.offset?.[1] ?? 0)); });
-  map.decals?.forEach((d, i) => { const a = anchor(d.surface); marker("decal", i, d.cell, a[0], a[1]); });
-  map.actors?.forEach((a, i) => marker("npc", i, a.cell, 0, 0, a.facing));
-  map.items?.forEach((a, i) => marker("item", i, a.cell, a.offset?.[0] ?? 0.2, a.offset?.[1] ?? 0.2));
-  map.lights?.forEach((a, i) => marker("light", i, a, a.pos?.[0] ?? 0, a.pos?.[2] ?? 0));
-  map.smokes?.forEach((a, i) => marker("smoke", i, a.cell, a.pos[0], a.pos[2]));
-  map.sounds?.forEach((a, i) => marker("sound", i, a, a.pos?.[0] ?? 0, a.pos?.[2] ?? 0));
-  map.exits?.forEach((a, i) => marker("exit", i, a.cell));
-  // (stairs wear the exits' marker - the same layer toggle)
-  map.stairs?.forEach((a, i) => marker("exit", (map.exits?.length ?? 0) + i, a.cell));
-  map.chanceWalls?.forEach((a, i) => marker("chanceWall", i, a.cell));
-  const restricted = showRestricted && visible("restricted")
-    ? (map.restricted ?? []).map((c) => (
-        <rect key={`r${c.x},${c.y}`} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} fill="rgba(220, 40, 40, 0.45)" />
-      ))
-    : [];
-  const bridges = (visible("bridge") ? map.bridges ?? [] : []).map((b) => (
-    <rect
-      key={`b${b.cell.x},${b.cell.y}`}
-      x={b.cell.x + (b.axis === "EW" ? 0 : 0.3)}
-      y={b.cell.y + (b.axis === "EW" ? 0.3 : 0)}
-      width={b.axis === "EW" ? 1 : 0.4}
-      height={b.axis === "EW" ? 0.4 : 1}
-      fill={edit ? CATEGORY_COLORS.bridge : BRIDGE_COLOR}
-    />
-  ));
-  const edge = (key: string, cell: Vec2, side: Direction, color: string) => {
-    const [x1, y1, x2, y2] = EDGE[side];
-    return (
-      <line
-        key={key}
-        x1={cell.x + x1}
-        y1={cell.y + y1}
-        x2={cell.x + x2}
-        y2={cell.y + y2}
-        stroke={color}
-        strokeWidth={0.14}
-        strokeLinecap="round"
-      />
-    );
-  };
-  const ladders = (visible("ladder") ? map.ladders ?? [] : []).map((l) => edge(`l${l.cell.x},${l.cell.y},${l.wall}`, l.cell, l.wall, edit ? CATEGORY_COLORS.ladder : LADDER_COLOR));
-  const windows = windowPanels(map).map((p) => edge(`w${p.cell.x},${p.cell.y},${p.wall}`, p.cell, p.wall, WINDOW_COLOR));
-  // the fences and blocks (see game/fences.ts), in play too: a block is an amber square with a cross (dashed when it is
-  // see-through), a fence a line - cyan along an edge, green through the middle - each on a dark underline
-  const fenceMarkElements = fenceMarks(fenceIndex(map.props)).map((m, i) =>
-    m.kind === "block" ? (
-      <g key={`fb${i}`} pointerEvents="none">
-        <rect x={m.x + 0.1} y={m.y + 0.1} width={0.8} height={0.8} fill="#d9a441" fillOpacity={m.opaque ? 0.95 : 0.55} stroke="#151515" strokeWidth={0.08} strokeDasharray={m.opaque ? undefined : "0.18 0.1"} />
-        <path d={`M ${m.x + 0.2} ${m.y + 0.2} L ${m.x + 0.8} ${m.y + 0.8} M ${m.x + 0.8} ${m.y + 0.2} L ${m.x + 0.2} ${m.y + 0.8}`} stroke="#151515" strokeWidth={0.1} />
-      </g>
-    ) : m.kind === "cross" ? (
-      // foliage: an X in the cell (magenta; one more dashed X behind it for each layer, up to three)
-      <g key={`fx${i}`} pointerEvents="none" fill="none" strokeLinecap="round" strokeDasharray={m.opaque ? undefined : "0.16 0.1"}>
-        {Array.from({ length: Math.min(3, m.layers) }, (_, k) => {
-          const o = (k - (Math.min(3, m.layers) - 1) / 2) * 0.16;
-          const d = m.diagonal
-            ? `M ${m.x + 0.15 + o} ${m.y + 0.15 - o} L ${m.x + 0.85 + o} ${m.y + 0.85 - o} M ${m.x + 0.85 + o} ${m.y + 0.15 + o} L ${m.x + 0.15 + o} ${m.y + 0.85 + o}`
-            : `M ${m.x + 0.1} ${m.y + 0.5 + o} L ${m.x + 0.9} ${m.y + 0.5 + o} M ${m.x + 0.5 + o} ${m.y + 0.1} L ${m.x + 0.5 + o} ${m.y + 0.9}`;
-          return (
-            <g key={k}>
-              <path d={d} stroke="#151515" strokeWidth={0.2} strokeDasharray="none" />
-              <path d={d} stroke="#ff7de0" strokeWidth={0.1} />
-            </g>
-          );
-        })}
-      </g>
-    ) : (
-      <g key={`fl${i}`} pointerEvents="none">
-        {/* (layered: that many parallel bands, up to three, lime; a plain fence is one band) */}
-        {Array.from({ length: Math.min(3, m.layers) }, (_, k) => {
-          const n = Math.min(3, m.layers);
-          const dx = m.y1 === m.y2 ? 0 : (k - (n - 1) / 2) * 0.2;
-          const dy = m.y1 === m.y2 ? (k - (n - 1) / 2) * 0.2 : 0;
-          const base = { x1: m.x1 + 0.5 + dx, y1: m.y1 + 0.5 + dy, x2: m.x2 + 0.5 + dx, y2: m.y2 + 0.5 + dy };
-          return (
-            <g key={k}>
-              <line {...base} stroke="#151515" strokeWidth={n > 1 ? 0.2 : 0.26} strokeLinecap="butt" />
-              <line {...base} stroke={n > 1 ? "#d4ff3f" : m.form === "edge" ? "#4fd1ff" : "#7dff9a"} strokeWidth={n > 1 ? 0.08 : 0.14} strokeLinecap="butt" strokeDasharray={m.opaque ? undefined : "0.2 0.12"} />
-            </g>
-          );
-        })}
-      </g>
-    ),
+  const hiddenCategories = edit?.hiddenCategories;
+  const canActivateMarker = !!edit?.onMarker;
+  const markers = useMemo(() => {
+    const markers: ReactElement[] = [];
+    if (!editing) return markers;
+    const marker = (category: Category, index: number, cell: Vec2, dx = 0, dy = 0, facing?: Direction) => {
+      if (hiddenCategories?.has(selectionLayer(category))) return;
+      markers.push(<MinimapMarker key={`${category}-${index}`} category={category} index={index}
+        x={cell.x + 0.5 + dx} y={cell.y + 0.5 + dy} facing={facing && FACING_DEGREES[facing]}
+        onActivate={canActivateMarker ? activateMarker : undefined} />);
+    };
+    const anchor = (side: string): [number, number] => [side.includes("E") ? 0.38 : side.includes("W") ? -0.38 : 0, side.includes("S") ? 0.38 : side.includes("N") ? -0.38 : 0];
+    map.props?.forEach((p, i) => { const a = PROP_TYPES[p.prop]?.wall ? anchor(p.at) : [0, 0]; marker("prop", i, p.cell, a[0] + (p.offset?.[0] ?? 0), a[1] + (p.offset?.[1] ?? 0)); });
+    map.decals?.forEach((d, i) => { const a = anchor(d.surface); marker("decal", i, d.cell, a[0], a[1]); });
+    map.actors?.forEach((a, i) => marker("npc", i, a.cell, 0, 0, a.facing));
+    map.items?.forEach((a, i) => marker("item", i, a.cell, a.offset?.[0] ?? 0.2, a.offset?.[1] ?? 0.2));
+    map.lights?.forEach((a, i) => marker("light", i, a, a.pos?.[0] ?? 0, a.pos?.[2] ?? 0));
+    map.smokes?.forEach((a, i) => marker("smoke", i, a.cell, a.pos[0], a.pos[2]));
+    map.sounds?.forEach((a, i) => marker("sound", i, a, a.pos?.[0] ?? 0, a.pos?.[2] ?? 0));
+    map.exits?.forEach((a, i) => marker("exit", i, a.cell));
+    // (stairs wear the exits' marker - the same layer toggle)
+    map.stairs?.forEach((a, i) => marker("exit", (map.exits?.length ?? 0) + i, a.cell));
+    map.chanceWalls?.forEach((a, i) => marker("chanceWall", i, a.cell));
+    return markers;
+  }, [map, editing, hiddenCategories, canActivateMarker, activateMarker]);
+  const restrictedVisible = !!showRestricted && visible("restricted");
+  const bridgesVisible = visible("bridge");
+  const laddersVisible = visible("ladder");
+  const { restricted, bridges, ladders, windows, fenceMarkElements } = useMemo(
+    () => buildMinimapStaticMarks(map, editing, restrictedVisible, bridgesVisible, laddersVisible),
+    [map, editing, restrictedVisible, bridgesVisible, laddersVisible],
   );
   // loot: a dot for a little, a glowing diamond for a lot (one mark a cell,
   // the bigger)
@@ -259,6 +188,20 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
       <circle key={`loot${m.x},${m.y}`} cx={m.x + 0.5} cy={m.y + 0.5} r={0.17} fill="#ffffff" stroke="#000000" strokeWidth={0.09} />
     ),
   );
+
+  const showOperables = editing && visible("prop");
+  const operableMarks = useMemo(() => {
+    if (!showOperables) return [];
+    // the operable props' links (a lever to its doors and traps) and their floor marks: a plate's frame, a trap cell's cross
+    return [
+      ...operableLinks(map).map((l, i) => (
+        <line key={`ol${i}`} x1={l.from.x + 0.5} y1={l.from.y + 0.5} x2={l.to.x + 0.5} y2={l.to.y + 0.5} stroke={LINK_COLORS[l.kind] ?? "#ff5a3c"} strokeWidth={0.07} strokeDasharray="0.25 0.15" pointerEvents="none" />
+      )),
+      ...operableSources(map).filter((s) => s.kind === "plate" || s.kind === "trapcell").map((s) => (
+        <rect key={`op${s.key}`} x={s.cell.x + 0.12} y={s.cell.y + 0.12} width={0.76} height={0.76} fill="none" stroke={s.kind === "plate" ? "#3fd0ff" : "#ff4d4d"} strokeWidth={0.09} pointerEvents="none" />
+      )),
+    ];
+  }, [map, showOperables]);
 
   if (edit) {
     // the whole map, at one scale: bounds drawn, clickable
@@ -329,15 +272,6 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
       const to = cellOf(e, true);
       if (to) edit.onSelect?.(blockOf(drag.from, to), drag.additive ? "add" : "replace");
     };
-    // the operable props' links (a lever to its doors and traps) and their floor marks: a plate's frame, a trap cell's cross
-    const operableMarks = !visible("prop") ? [] : [
-      ...operableLinks(map).map((l, i) => (
-        <line key={`ol${i}`} x1={l.from.x + 0.5} y1={l.from.y + 0.5} x2={l.to.x + 0.5} y2={l.to.y + 0.5} stroke={LINK_COLORS[l.kind] ?? "#ff5a3c"} strokeWidth={0.07} strokeDasharray="0.25 0.15" pointerEvents="none" />
-      )),
-      ...operableSources(map).filter((s) => s.kind === "plate" || s.kind === "trapcell").map((s) => (
-        <rect key={`op${s.key}`} x={s.cell.x + 0.12} y={s.cell.y + 0.12} width={0.76} height={0.76} fill="none" stroke={s.kind === "plate" ? "#3fd0ff" : "#ff4d4d"} strokeWidth={0.09} pointerEvents="none" />
-      )),
-    ];
     // the sound zones: a tint over each one's cells (the selected one stronger), and the picked cells lit pink; one rect a run
     const zoneLayer = edit.zones ? (
       <g pointerEvents="none">
