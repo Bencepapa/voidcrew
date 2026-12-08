@@ -5,7 +5,8 @@
 import { Howler } from "howler";
 import { SAMPLE_RATE } from "./synth";
 
-const RUMBLE_SECONDS = 4.5;
+// long enough for the longest rumble (sustain + fade, ~14 s) even at the slowest playback rate
+const RUMBLE_SECONDS = 18;
 let noise: AudioBuffer | null = null;
 
 // brown-ish noise (integrated white), a few seconds, made once
@@ -43,18 +44,28 @@ export function playThunder(closeness: number, volume = 1) {
   low.frequency.value = 180 + 520 * near;
   low.Q.value = 0.7;
   const gain = ctx.createGain();
-  const length = 2.5 + 2 * (1 - near) * Math.random() + 1.2;
+  // rolls hold for a while, then the rumble dies away slowly instead of stopping
+  const sustain = 4 + 2.5 * Math.random() + 1.5 * (1 - near);
+  const fade = 4 + 2 * Math.random();
+  const length = sustain + fade;
   gain.gain.setValueAtTime(0, now);
   gain.gain.linearRampToValueAtTime(level * 0.9, now + 0.08 + 0.5 * (1 - near));
   let t = now + 0.3 + 0.5 * (1 - near);
-  while (t < now + length - 0.6) {
-    gain.gain.linearRampToValueAtTime(level * (0.35 + 0.6 * Math.random()), t);
-    t += 0.25 + Math.random() * 0.5;
+  let last = level * 0.9;
+  while (t < now + sustain) {
+    // later rolls get gradually weaker, so the fade starts from a natural level
+    const decay = 1 - 0.45 * ((t - now) / sustain);
+    last = level * decay * (0.4 + 0.55 * Math.random());
+    gain.gain.linearRampToValueAtTime(last, t);
+    t += 0.3 + Math.random() * 0.6;
   }
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  // slow exponential tail (time constant ~fade/5, inaudible at the end)
+  gain.gain.setTargetAtTime(0, now + sustain, fade / 5);
+  low.frequency.setValueAtTime(low.frequency.value, now + sustain);
+  low.frequency.linearRampToValueAtTime(low.frequency.value * 0.5, now + length);
   rumble.connect(low).connect(gain).connect(out);
   rumble.start(now);
-  rumble.stop(now + length + 0.05);
+  rumble.stop(now + length + 0.1);
 
   // the crack: a short burst of high-passed noise, only when the strike is near
   if (near > 0.35) {
