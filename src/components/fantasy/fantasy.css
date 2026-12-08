@@ -117,3 +117,14 @@
 .fui-logsize { position: absolute; right: 10px; top: 6px; width: 34px; height: 30px; border: 1px solid #6d5426; border-radius: 4px; background: #1a120bcc; color: #f1d58f; font-size: 18px; cursor: pointer; z-index: 2; }
 .fui-itemsheet { position: absolute; z-index: 15; }
 .fui-btn.off { filter: grayscale(.8) brightness(.6); cursor: default; }.fui-logbox { z-index: 4; }
+
+/* the sliding layouts (fantasyPanels.ts) */
+.fui-drawer { background: url(/fantasy-ui/s2-00.webp) 0 0 / 420px; box-shadow: 0 0 30px 8px #000c; }
+.fui-backdrop { background: #0008; pointer-events: none !important; }
+.fui-mini { background: none; border: 0; padding: 0; cursor: pointer; }
+.fui-mini > * { position: absolute; display: block; }
+.fui-mini.lit { filter: brightness(1.25) drop-shadow(0 0 8px #7fd36a); }
+.fui-mini.aiming { filter: drop-shadow(0 0 10px #ffc95e); }
+.fui-strip { background: #222; border: 1px solid #000; box-sizing: border-box; }
+.fui-strip i { display: block; height: 100%; }
+.fui-btn.arrow.float { padding: 6px; opacity: .88; }

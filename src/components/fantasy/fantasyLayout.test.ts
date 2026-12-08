@@ -50,4 +50,30 @@ for (const [winW, winH] of [[844, 390], [1280, 800], [3840, 1080]]) {
 
 assert.deepEqual(toPx({ x: 400, y: 0, w: 920, h: 856 }, 0.5), { x: 200, y: 0, w: 460, h: 428 });
 
+// compact: a full-width view; the picture shifts toward the uncovered part; the context floats bottom right
+{
+  const closed = fantasyLayout({ winW: 1920, winH: 1080, arrows: false, panels: "compact", open: { left: false, right: false, side: "right" } });
+  assert.deepEqual(closed.view, { x: 0, y: 0, w: 1920, h: 856 });
+  assert.equal(closed.shift, 0);
+  assert.deepEqual(closed.context, { x: 1428, y: 874, w: 492, h: 206 });
+  assert.deepEqual(closed.log, { x: 0, y: 856, w: 1428, h: 224 });
+  assert.equal(closed.miniCrew?.length, 4);
+  const crew = fantasyLayout({ winW: 1920, winH: 1080, arrows: true, panels: "compact", open: { left: false, right: true, side: "right" } });
+  assert.equal(crew.shift, -300);
+  assert.deepEqual(crew.arrowPad, { x: 1320, y: 704, w: 600, h: 376 });
+  assert.equal(crew.miniCrew, null);
+  assert.deepEqual(crew.log, { x: 0, y: 856, w: 1320, h: 224 });
+  const book = fantasyLayout({ winW: 1920, winH: 1080, arrows: true, panels: "compact", open: { left: true, right: false, side: "left" } });
+  assert.equal(book.shift, 200);
+  assert.deepEqual(book.arrowPad, { x: 1428, y: 754, w: 492, h: 326 });
+}
+
+// dock: the view is narrower by the docked panel, on the other side of it
+{
+  const l = fantasyLayout({ winW: 1920, winH: 1080, arrows: false, panels: "dock", open: { left: true, right: false, side: "left" } });
+  assert.deepEqual(l.view, { x: 400, y: 0, w: 1320, h: 856 });
+  assert.equal(l.shift, 0);
+  assert.deepEqual(l.miniCrew?.[1], { x: 1756, y: 192 });
+}
+
 console.log("fantasyLayout: ok");

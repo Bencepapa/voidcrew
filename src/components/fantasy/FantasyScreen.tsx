@@ -3,16 +3,17 @@
 // movement arrows. The panels are drawn in the mockup's logical pixels and scaled as one (CSS zoom); the
 // view is a real-pixel box with `contain`, so the popups' fixed boxes stay inside it and the canvas is
 // never CSS-scaled.
-import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { fantasyLayout, toPx, type Rect } from "./fantasyLayout";
 import { useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
-import { setFantasyUiState, useFantasyUiState, type BookMode } from "./fantasyUiState";
+import { closePanels, panelsIn, pickMode, setFantasyUiState, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
+import { setViewShift } from "../../render/viewport/viewShift";
 import { fantasyArt } from "./fantasyArt";
 import { FantasySettings } from "./FantasySettings";
 import { FantasyBook } from "./FantasyBook";
 import { FantasyItemSheet } from "./FantasyItemSheet";
-import { CharacterSheet, CrewCards, type CrewProps } from "./FantasyCrew";
+import { CharacterSheet, CrewCards, MiniCrew, type CrewProps } from "./FantasyCrew";
 import type { ViewportSettings } from "../GameViewport";
 import "./fantasy.css";
 
@@ -58,8 +59,12 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const prefs = useFantasyUiPrefs();
   const ui = useFantasyUiState();
   const [sheet, setSheet] = useState<number | null>(null);
-  const [logBig, setLogBig] = useState(false);  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows });
+  const [logBig, setLogBig] = useState(false);
+  const open = panelsIn(prefs.panels);
+  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: prefs.panels, open, floatArrows: prefs.floatArrows });
   const view = toPx(l.view, l.scale);
+  useEffect(() => setViewShift(l.shift * l.scale), [l.shift, l.scale]);
+  useEffect(() => () => setViewShift(0), []);
   const arrows: [string, () => void, string][] = [
     ["s3-00", p.onTurnLeft, t("fantasyUi.turnLeft")],
     ["s3-01", p.onForward, t("fantasyUi.forward")],
@@ -68,43 +73,68 @@ export function FantasyScreen(p: FantasyScreenProps) {
     ["s3-04", p.onBack, t("fantasyUi.back")],
     ["s3-05", p.onStrafeRight, t("fantasyUi.strafeRight")],
   ];
+  const gear = (x: number, y: number, s: number) => (
+    <button type="button" className="fui-btn fui-gear" style={{ left: x, top: y, width: s, height: s }}
+      title={t("fantasyUi.settings")} aria-label={t("fantasyUi.settings")} onClick={() => setFantasyUiState({ settingsOpen: true })}>
+      <img src={fantasyArt("s3-10")} alt="" />
+    </button>
+  );
+  const modeButton = ([mode, icon]: [BookMode, string], style: CSSProperties) => (
+    <button key={mode} type="button" className={`fui-btn${ui.mode === mode && l.leftOpen ? " on" : ""}`} style={style}
+      title={t(`fantasyUi.mode.${mode}`)} aria-label={t(`fantasyUi.mode.${mode}`)}
+      aria-pressed={ui.mode === mode && l.leftOpen} onClick={() => pickMode(mode)}>
+      <img src={fantasyArt(icon)} alt="" />
+    </button>
+  );
+  // (the sliding layouts: the sheet only with the crew panel)
+  const sheetShown = sheet !== null && l.rightOpen;
   return (
     <div className="fui-root fixed inset-0 overflow-hidden" style={{ backgroundSize: `${420 * l.scale}px` }}>
-      <div className="fui-view" style={{ left: view.x, top: view.y, width: view.w, height: view.h }} {...p.viewInput}>
+      <div className="fui-view" style={{ left: view.x, top: view.y, width: view.w, height: view.h }} {...p.viewInput}
+        onPointerDownCapture={l.sliding ? () => closePanels() : undefined}>
         {p.viewport}
         {p.viewLayer}
       </div>
       <div data-hud className="fui" style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
         <div className="fui-viewframe" style={at(l.view)} />
-        <button type="button" className="fui-btn fui-gear" style={{ left: 4, top: 4, width: 56, height: 56 }}
-          title={t("fantasyUi.settings")} aria-label={t("fantasyUi.settings")} onClick={() => setFantasyUiState({ settingsOpen: true })}>
-          <img src={fantasyArt("s3-10")} alt="" />
-        </button>
-        <div className="fui-plaque" style={{ left: 64, top: 6, width: 330, height: 54 }}>{p.title}</div>
-        <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
-        <div className="fui-bookbox" style={at(l.book)}>
-          <FantasyBook mode={ui.mode} height={l.book.h} />
-        </div>
-        {MODES.map(([mode, icon], i) => (
-          <button key={mode} type="button" className={`fui-btn${ui.mode === mode ? " on" : ""}`}
-            style={{ left: 4 + i * 99, top: l.modeButtons.y + 4, width: 96, height: 132 }}
-            title={t(`fantasyUi.mode.${mode}`)} aria-label={t(`fantasyUi.mode.${mode}`)}
-            aria-pressed={ui.mode === mode} onClick={() => setFantasyUiState({ mode })}>
-            <img src={fantasyArt(icon)} alt="" />
-          </button>
-        ))}
-        <div className="fui-cards" style={at(l.cards)}><CrewCards {...p.crew} onSheet={setSheet} /></div>
-        {sheet !== null && (
-          <div className="fui-sheetbox" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })}>
-            <CharacterSheet {...p.crew} index={sheet} height={l.stageH} onSheet={setSheet} />
-          </div>
-        )}
         <div className="fui-logbox" style={at(logBig ? { x: l.view.x, y: l.view.y + l.view.h * 0.35, w: l.view.w, h: l.view.h * 0.65 } : l.log)}>
           {p.log}
           <button type="button" className="fui-logsize" title={t(logBig ? "fantasyUi.logSmall" : "fantasyUi.logBig")} aria-label={t(logBig ? "fantasyUi.logSmall" : "fantasyUi.logBig")}
             onClick={() => setLogBig(!logBig)}>{logBig ? "▾" : "▴"}</button>
         </div>
+        {l.leftOpen ? (
+          <>
+            {l.sliding && <div className="fui-drawer" style={at(l.left)} />}
+            {gear(4, 4, 56)}
+            <div className="fui-plaque" style={{ left: 64, top: 6, width: 330, height: 54 }}>{p.title}</div>
+            <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
+            <div className="fui-bookbox" style={at(l.book)}>
+              <FantasyBook mode={ui.mode} height={l.book.h} />
+            </div>
+            {MODES.map((m, i) => modeButton(m, { left: 4 + i * 99, top: l.modeButtons.y + 4, width: 96, height: 132 }))}
+          </>
+        ) : (
+          <>
+            <div className="fui-map" style={{ left: 10, top: 10, width: 300, height: 224 }}>{p.minimap}</div>
+            {gear(320, 14, 70)}
+            {MODES.map((m, i) => modeButton(m, { left: 10, top: 250 + i * 126, width: 112, height: 122 }))}
+          </>
+        )}
+        {l.rightOpen ? (
+          <>
+            {l.sliding && <div className="fui-drawer" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })} />}
+            <div className="fui-cards" style={at(l.cards)}><CrewCards {...p.crew} onSheet={setSheet} /></div>
+          </>
+        ) : (
+          l.miniCrew && <MiniCrew {...p.crew} places={l.miniCrew} onOpen={showCrew} />
+        )}
+        {sheetShown && (
+          <div className="fui-sheetbox" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })}>
+            <CharacterSheet {...p.crew} index={sheet} height={l.stageH} onSheet={setSheet} />
+          </div>
+        )}
         {!logBig && <FantasyItemSheet view={l.view} />}
+        {l.floating && <div className="fui-backdrop" style={at(l.floating)} />}
         {l.context && (
           <div className="fui-context" style={at(l.context)}>
             <button type="button" className="fui-btn context" onClick={p.onUse}>{p.useLabel}</button>
@@ -115,8 +145,8 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {l.arrowPad && (
           <div className="fui-arrows" style={at(l.arrowPad)}>
             {arrows.map(([icon, act, label], i) => (
-              <button key={icon} type="button" className="fui-btn arrow" title={label} aria-label={label} onClick={act}
-                style={{ left: 59 + (i % 3) * 161, top: 32 + Math.floor(i / 3) * 160, width: 158, height: 154 }}>
+              <button key={icon} type="button" className={`fui-btn arrow${l.floating ? " float" : ""}`} title={label} aria-label={label} onClick={act}
+                style={{ left: (l.arrowPad!.w - 483) / 2 + (i % 3) * 161, top: (l.arrowPad!.h - 314) / 2 + Math.floor(i / 3) * 160, width: 158, height: 154 }}>
                 <img src={fantasyArt(icon)} alt="" />
               </button>
             ))}

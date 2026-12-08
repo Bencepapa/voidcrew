@@ -189,3 +189,30 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
     </div>
   );
 }
+
+// the sliding layouts' small portraits (the crew panel closed): HP and MANA strips; a click opens the crew panel
+export function MiniCrew(p: CrewProps & { places: { x: number; y: number }[]; onOpen: () => void }) {
+  useStoryRevision();
+  const crew = named(p.crew);
+  const dropOver = useDropOverCrew();
+  return (
+    <>
+      {crew.slice(0, 4).map((c, pos) => {
+        const { x, y } = p.places[pos];
+        return (
+          <button key={c.id} type="button" data-drop-crew={c.id} className={`fui-mini${dropOver === c.id ? " lit" : ""}${p.aiming === pos ? " aiming" : ""}`}
+            style={{ left: x, top: y, width: 128, height: 175 }} title={c.name} aria-label={c.name} onClick={p.onOpen}>
+            <span className={`fui-portrait${c.hp <= 0 ? " dead" : ""}`} style={{ left: 0, top: 0, width: 128, height: 150 }}>
+              <Avatar mate={c} className="h-full w-full !border-0" />
+            </span>
+            {([[c.hp, c.maxHp, "#c8261f"], [c.en, c.maxEn, "#2f55e0"]] as const).map(([v, max, color], k) => (
+              <span key={k} className="fui-strip" style={{ left: 0, top: 153 + k * 11, width: 128, height: 9 }}>
+                <i style={{ width: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%`, background: color }} />
+              </span>
+            ))}
+          </button>
+        );
+      })}
+    </>
+  );
+}

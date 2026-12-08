@@ -1,3 +1,4 @@
+import { applyViewShift } from "./viewShift";
 import { isScenePreviewStaged } from "../../game/story/sceneStage";
 import { copyScenePreviewFrame } from "./scenePreviewFrame";
 import { ACCENT_UNIFORMS } from "../accent";
@@ -414,6 +415,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camera.fov = viewFov;
       camera.updateProjectionMatrix();
     }
+    // the fantasy screen's sliding panels: the picture shifted toward the free part (see viewShift.ts)
+    applyViewShift(camera, renderer.domElement.clientWidth || 1, renderer.domElement.clientHeight || 1, dt);
     aimZoom = Math.tan(THREE.MathUtils.degToRad(fov) / 2) / Math.tan(THREE.MathUtils.degToRad(plainFov) / 2);
     // editing: the view looks up or down as dragged (the look target is a
     // unit ahead, so the lift is the pitch's tangent)
