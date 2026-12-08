@@ -41,6 +41,8 @@ export type PropType = {
   elevation?: number;
   // Floor contact shadow strength (0–1).
   shadow?: number;
+  // casts no shadow at all (set in the Asset Manager)
+  noShadow?: boolean;
   // a billboard that shines by itself (a lantern: lit by its own picture this many times over, for the bloom), or
   // one darkened (a figure against the light: its colours times this)
   glow?: number;

@@ -119,6 +119,7 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
         defaultValue={DEFAULT_PROP_SHADOW} onChange={shadow => edit({ shadow })}/>
       {definition.kind !== "billboard" && definition.kind !== "prism" && <NumberField disabled={readOnly} anchor={searchAnchor("assetManager.prop.relief")} label={t("assetManager.reliefDepth")} value={definition.relief ?? 1}
         min={0} max={3} step={.05} defaultValue={1} onChange={relief => edit({ relief })}/>}
+      <label><input {...searchAnchor("assetManager.prop.noShadow")} type="checkbox" checked={definition.noShadow ?? false} onChange={event => edit({ noShadow: event.target.checked || undefined })}/> {t("assetManager.propDraft.noShadow")}</label>
       <label><input {...searchAnchor("assetManager.prop.wall")} type="checkbox" checked={definition.wall ?? false} onChange={event => edit({ wall: event.target.checked })}/> {t("assetManager.propDraft.wall")}</label>
       <label><input {...searchAnchor("assetManager.prop.blocks")} type="checkbox" checked={definition.blocks ?? false} onChange={event => edit({ blocks: event.target.checked })}/> {t("assetManager.propDraft.blocks")}</label>
       {!readOnly && <div className="flex flex-wrap gap-1">

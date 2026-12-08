@@ -50,6 +50,7 @@ function readDefinition(raw: Partial<EditableProp> | null | undefined): Editable
     ...(raw.shadow === undefined ? {} : { shadow: propShadowStrength(raw.shadow) }),
     relief: bound(raw.relief, 0, 3, 1),
     blocks: raw.blocks === true,
+    ...(raw.noShadow === true ? { noShadow: true } : {}),
     wall: raw.wall === true,
     ...(raw.kind === "prism" ? {
       sides: prismSides(raw.sides),

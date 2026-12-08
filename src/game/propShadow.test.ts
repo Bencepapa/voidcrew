@@ -11,6 +11,7 @@ for (const kind of ["box", "views", "cabin"] as const) {
   assert.deepEqual(propShadowAppearance({ ...type, kind, shadow: 0.8 }), { width: 1, depth: 0.5, opacity: 0.8 });
 }
 assert.equal(propShadowAppearance({ ...type, shadow: 0 }), undefined);
+assert.equal(propShadowAppearance({ ...type, shadow: 0.8, noShadow: true }), undefined);
 assert.equal(propShadowStrength(-1), 0);
 assert.equal(propShadowStrength(2), 1);
 assert.equal(propShadowStrength(Number.NaN), DEFAULT_PROP_SHADOW);

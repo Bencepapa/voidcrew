@@ -35,6 +35,7 @@ const numberAnchors = {
 const booleanAnchors = {
   blocks: searchAnchor("assetManager.prop.blocks"),
   wall: searchAnchor("assetManager.prop.wall"),
+  noShadow: searchAnchor("assetManager.prop.noShadow"),
 };
 const textureLabels = {
   texture: "assetManager.builtin.propTexture", textureB: "assetManager.builtin.propTextureB", side: "assetManager.builtin.propSide",
@@ -110,7 +111,7 @@ export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, dif
               if (Number.isFinite(value) && event.target.validity.valid) change({ [key]: value });
             }}/>
         </label>)}
-        {(["blocks", "wall"] as const).map(key => <label key={key} className="flex items-center gap-2">
+        {(["blocks", "wall", "noShadow"] as const).map(key => <label key={key} className="flex items-center gap-2">
           <input {...booleanAnchors[key]} type="checkbox" checked={fields[key] === true} onChange={event => change({ [key]: event.target.checked })}/>
           {t(`assetManager.propDraft.${key}`)}
         </label>)}

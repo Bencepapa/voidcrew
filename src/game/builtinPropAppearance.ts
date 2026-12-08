@@ -8,7 +8,7 @@ import { isSharedImageId } from "./mapSharedRefs";
 
 const views = ["front", "side", "top"] as const;
 const faces = ["front", "back", "right", "left", "top"] as const;
-const look = ["size", "elevation", "relief", "smoothRelief", "normal", "shadow", "blocks", "wall"] as const;
+const look = ["size", "elevation", "relief", "smoothRelief", "normal", "shadow", "noShadow", "blocks", "wall"] as const;
 const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "inside"] as const;
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
@@ -96,7 +96,7 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
     if (!finite(value) || (key !== "elevation" && value < 0) || (key === "shadow" && value > 1)) return;
     result[key] = value;
   }
-  for (const key of ["blocks", "wall"] as const) {
+  for (const key of ["blocks", "wall", "noShadow"] as const) {
     if (row[key] === undefined) continue;
     if (typeof row[key] !== "boolean") return;
     result[key] = row[key];

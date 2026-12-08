@@ -11,6 +11,7 @@ const fields = {
   elevation: ["assetManager.propDraft.elevation", "prop emelés", "prop elevation"],
   shadow: ["assetManager.propDraft.shadow", "árnyék", "talajárnyék", "shadow", "shadow strength"],
   relief: ["assetManager.reliefDepth", "prop domborzat", "prop relief"],
+  noShadow: ["assetManager.propDraft.noShadow", "nincs árnyék", "árnyék ki", "no shadow", "cast shadow"],
   wall: ["assetManager.propDraft.wall", "falra szerelt", "wall mounted"],
   blocks: ["assetManager.propDraft.blocks", "ütközés", "collision"],
   sides: ["assetManager.propDraft.prismSides", "sokszög", "csillag", "polygon", "star", "prism sides"],
