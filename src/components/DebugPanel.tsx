@@ -1,3 +1,4 @@
+import { setDebugMortars, useWorkshop } from "../game/workshopStore";
 import { useEffect, useState } from "react";
 import { requestLightningStrike } from "../render/lightning";
 import type { ReactNode } from "react";
@@ -119,6 +120,7 @@ export function DebugPanel({
   onMapTexture,
 }: DebugPanelProps) {
   useStoryRevision();
+  const workshop = useWorkshop();
   function set<K extends keyof ViewportSettings>(key: K, value: ViewportSettings[K]) {
     onChange({ ...settings, [key]: value });
   }
@@ -750,6 +752,12 @@ export function DebugPanel({
             <input type="checkbox" {...searchAnchor("debug.play.resetEditorActors")} checked={resetEditorActors} onChange={(e) => onResetEditorActorsChange(e.target.checked)} />
             {t("debug.resetEditorActors")}
           </label>
+          {world === "fantasy" && (
+            <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+              <input type="checkbox" {...searchAnchor("debug.play.debugMortars")} checked={workshop.debugMortars} onChange={(e) => setDebugMortars(e.target.checked)} />
+              {t("fantasyUi.debugMortars")}
+            </label>
+          )}
           <button type="button" {...searchAnchor("debug.play.restartLevel")} onClick={onRestartLevel} disabled={restartLevelDisabled}
             className="self-start border border-neutral-600 rounded-sm px-2 py-0.5 text-[11px] hover:bg-neutral-800 disabled:opacity-50">
             {t("debug.restartLevel")}

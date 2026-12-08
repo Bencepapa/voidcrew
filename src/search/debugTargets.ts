@@ -109,6 +109,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.play.restartLevel", "debug.restartLevel", ["pálya újraindítása", "restart level", "reset map"]),
   d("debug.play.resetEditorActors", "debug.resetEditorActors", ["NPC kezdőhely", "reset editor NPCs"]),
   d("debug.play.enemiesInactive", "debug.enemiesInactive", ["ellenségek ki", "enemies off"]),
+  d("debug.play.debugMortars", "fantasyUi.debugMortars", ["mozsár", "mortar", "műhely", "workshop"]),
   d("debug.play.pickupMode", "pickup.mode", ["tárgyfelvétel", "pickup mode"]),
 
   d("debug.sound.volume", "sound.volume", ["hangerő", "volume", "master volume"]),

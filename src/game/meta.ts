@@ -44,6 +44,8 @@ export interface Meta {
   party?: Partial<Record<WorldId, string[]>>;
   // The automap: per map id, the cells the party has seen ("WxH:base64" bits, see automap.ts).
   automap?: Record<string, string>;
+  // the workshop's mortars and finished spell components (see workshop.ts; read through parseWorkshop)
+  workshop?: unknown;
 }
 
 export interface SavedInventory {
@@ -172,6 +174,16 @@ export function saveParty(world: WorldId, ids: readonly string[]) {
 // Kept like the party (no re-render of the meta screens).
 export function saveAutomap(mapId: string, value: string) {
   meta = { ...meta, automap: { ...meta.automap, [mapId]: value } };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(meta));
+  } catch {
+    // (no storage: it lasts as long as the page)
+  }
+}
+
+// Kept like the party (no re-render of the meta screens).
+export function saveWorkshop(value: unknown) {
+  meta = { ...meta, workshop: value };
   try {
     localStorage.setItem(KEY, JSON.stringify(meta));
   } catch {

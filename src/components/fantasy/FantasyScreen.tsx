@@ -12,6 +12,7 @@ import { setViewShift } from "../../render/viewport/viewShift";
 import { fantasyArt } from "./fantasyArt";
 import { FantasySettings } from "./FantasySettings";
 import { FantasyBook } from "./FantasyBook";
+import { FantasyWorkshop } from "./FantasyWorkshop";
 import { FantasyItemSheet } from "./FantasyItemSheet";
 import { CharacterSheet, CrewCards, MiniCrew, type CrewProps } from "./FantasyCrew";
 import type { ViewportSettings } from "../GameViewport";
@@ -108,10 +109,18 @@ export function FantasyScreen(p: FantasyScreenProps) {
             {l.sliding && <div className="fui-drawer" style={at(l.left)} />}
             {gear(4, 4, 56)}
             <div className="fui-plaque" style={{ left: 64, top: 6, width: 330, height: 54 }}>{p.title}</div>
-            <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
-            <div className="fui-bookbox" style={at(l.book)}>
-              <FantasyBook mode={ui.mode} height={l.book.h} mobile={mobile} />
-            </div>
+            {ui.mode === "workshop" ? (
+              <div className="fui-bookbox" style={at({ x: 0, y: l.map.y, w: l.book.w, h: l.book.y + l.book.h - l.map.y })}>
+                <FantasyWorkshop height={l.book.y + l.book.h - l.map.y} />
+              </div>
+            ) : (
+              <>
+                <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
+                <div className="fui-bookbox" style={at(l.book)}>
+                  <FantasyBook mode={ui.mode} height={l.book.h} mobile={mobile} />
+                </div>
+              </>
+            )}
             {MODES.map((m, i) => modeButton(m, { left: 4 + i * 99, top: l.modeButtons.y + 4, width: 96, height: 132 }))}
           </>
         ) : (

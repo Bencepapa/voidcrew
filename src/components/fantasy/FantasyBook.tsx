@@ -97,15 +97,8 @@ function Bag({ height, mobile }: { height: number; mobile?: boolean }) {
 
 export function FantasyBook({ mode, height, mobile }: { mode: BookMode; height: number; mobile?: boolean }) {
   if (mode === "bag") return <Bag height={height} mobile={mobile} />;
-  if (mode === "workshop") {
-    return (
-      <>
-        <div className="fui-panel" style={{ left: 2, top: 0, width: 396, height }} />
-        <div className="fui-heading" style={{ left: 40, top: 44, width: 320 }}>{t("fantasyUi.mode.workshop")}</div>
-        <div className="fui-note" style={{ left: 40, top: 100, width: 320 }}>{t("fantasyUi.noWorkshop")}</div>
-      </>
-    );
-  }
+  // (the workshop has a taller box of its own: FantasyWorkshop.tsx)
+  if (mode === "workshop") return null;
   return (
     <>
       <div className={`fui-bookart${mode === "spells" ? " grimoire" : ""}`} style={{ left: 2, top: 0, width: 398, height }} />
