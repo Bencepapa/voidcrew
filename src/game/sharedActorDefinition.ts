@@ -1,9 +1,8 @@
 // The definition a published (uploaded) NPC is stored as: what is written, and what is read back.
-import { ACTOR_ROW_ROLES, type ActorRowRole, type ActorView } from "./actorSheets";
+import { ACTOR_ROW_ROLES, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type ActorRowRole, type ActorView } from "./actorSheets";
 import type { Body } from "./heights";
 
-export const MAX_ACTOR_ROWS = 32;
-export const MAX_ACTOR_COLUMNS = 8;
+export { MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS } from "./actorSheets";
 // the sheet's world height (in wall heights): its size on the map
 export const ACTOR_HEIGHT_MIN = 0.1;
 export const ACTOR_HEIGHT_MAX = 4;

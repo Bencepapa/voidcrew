@@ -6,6 +6,7 @@ import { passage } from "./heights";
 import { lineOfSight } from "./visibility";
 import type { Body } from "./heights";
 import { isSharedActorId, type ActorSheetLayout } from "./actorSheets";
+import type { ActorAttachment, ActorEffect, ActorSocket } from "./actorAttachments";
 import { actorSize, sizedBody } from "./actorSize";
 import { flightLift, flyingPassage } from "./flight";
 import { neutralCalm } from "./neutralActors";
@@ -37,6 +38,9 @@ export interface ActorType extends ActorSheetLayout {
   // of `cols` directions x `rows` poses (see scripts/make-actor-sheet.ts)
   sheet: string;
   sheetFiles?: { diffuse: string; normal?: string; emissive?: string };
+  sockets?: ActorSocket[];
+  attachments?: ActorAttachment[];
+  effects?: ActorEffect[];
   // a sheet cell's width / height
   cellAspect: number;
   // how tall a sheet cell stands (wall heights)

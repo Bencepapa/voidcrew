@@ -21,11 +21,17 @@ export interface PropAttachment {
   respawn?: { min: number; max: number };
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const reference = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
-const object = (value: unknown): value is Record<string, unknown> =>
+export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+export const reference = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
+export const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
+export const isAttachmentId = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9_-]+$/i.test(id);
+
+export function readAttachmentUV(raw: unknown): PropAttachment["anchor"] | undefined {
+  if (!object(raw) || !finite(raw.u) || !finite(raw.v)) return;
+  return { u: clamp(raw.u, 0, 1), v: clamp(raw.v, 0, 1) };
+}
 
 function isWhen(value: unknown): value is AttachmentWhen {
   return value === "day" || value === "dusk" || value === "night" || value === "rain" || value === "snow" ||
@@ -50,24 +56,23 @@ export function readAttachmentRespawn(raw: unknown): PropAttachment["respawn"] {
   return { min: Math.max(0, Math.min(raw.min, raw.max)), max: Math.max(0, raw.min, raw.max) };
 }
 
-function readAttachment(raw: unknown): PropAttachment | undefined {
-  if (!object(raw)) return;
-  const { id, anchor, pickup, sprite, item, scale, offsetZ, flipX, count, chance, respawn } = raw;
-  if (typeof id !== "string" || !/^[a-z0-9_-]+$/i.test(id)) return;
-  if (!object(anchor) || !finite(anchor.u) || !finite(anchor.v)) return;
-  if (pickup !== null && !reference(pickup)) return;
+type AttachmentFields = Omit<PropAttachment, "anchor" | "offsetZ" | "respawn" | "pickup"> & { pickup?: string | null };
 
-  const att: PropAttachment = { id, anchor: { u: clamp(anchor.u, 0, 1), v: clamp(anchor.v, 0, 1) }, pickup };
+export function readAttachmentFields(raw: Record<string, unknown>): AttachmentFields | undefined {
+  const { id, pickup, sprite, item, scale, flipX, count, chance } = raw;
+  if (!isAttachmentId(id)) return;
+  if (pickup !== undefined && pickup !== null && !reference(pickup)) return;
   if (sprite !== undefined && !reference(sprite)) return;
   if (item !== undefined && !reference(item)) return;
   if (scale !== undefined && !finite(scale)) return;
-  if (offsetZ !== undefined && !finite(offsetZ)) return;
   if (flipX !== undefined && typeof flipX !== "boolean") return;
   if (count !== undefined && !finite(count)) return;
+
+  const att: AttachmentFields = { id };
+  if (pickup !== undefined) att.pickup = pickup;
   if (sprite !== undefined) att.sprite = sprite;
   if (item !== undefined) att.item = item;
   if (scale !== undefined) att.scale = clamp(scale, 0.05, 4);
-  if (offsetZ !== undefined) att.offsetZ = clamp(offsetZ, 0, 0.2);
   if (flipX !== undefined) att.flipX = flipX;
   if (count !== undefined) att.count = clamp(Math.floor(count), 1, Number.MAX_SAFE_INTEGER);
 
@@ -75,6 +80,17 @@ function readAttachment(raw: unknown): PropAttachment | undefined {
     att.chance = readAttachmentChance(chance);
     if (!att.chance) return;
   }
+  return att;
+}
+
+function readAttachment(raw: unknown): PropAttachment | undefined {
+  if (!object(raw)) return;
+  const fields = readAttachmentFields(raw);
+  const anchor = readAttachmentUV(raw.anchor);
+  const { offsetZ, respawn } = raw;
+  if (!fields || fields.pickup === undefined || !anchor || (offsetZ !== undefined && !finite(offsetZ))) return;
+  const att: PropAttachment = { ...fields, anchor, pickup: fields.pickup };
+  if (offsetZ !== undefined) att.offsetZ = clamp(offsetZ, 0, 0.2);
   if (respawn !== undefined) {
     att.respawn = readAttachmentRespawn(respawn);
     if (!att.respawn) return;
@@ -82,18 +98,24 @@ function readAttachment(raw: unknown): PropAttachment | undefined {
   return att;
 }
 
-export function readPropAttachments(raw: unknown): PropAttachment[] | undefined {
+export function readAttachmentRows<T extends { id: string }>(
+  raw: unknown, readRow: (row: unknown) => T | undefined, limit: number,
+): T[] | undefined {
   if (!Array.isArray(raw)) return;
-  const attachments: PropAttachment[] = [];
+  const attachments: T[] = [];
   const ids = new Set<string>();
   for (const row of raw) {
-    const att = readAttachment(row);
+    const att = readRow(row);
     if (!att || ids.has(att.id)) continue;
     attachments.push(att);
     ids.add(att.id);
-    if (attachments.length === 12) break;
+    if (attachments.length === limit) break;
   }
   return attachments;
+}
+
+export function readPropAttachments(raw: unknown): PropAttachment[] | undefined {
+  return readAttachmentRows(raw, readAttachment, 12);
 }
 
 function matches(when: AttachmentWhen, ctx: AttachmentContext): boolean {
