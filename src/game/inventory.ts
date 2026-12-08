@@ -18,6 +18,8 @@ export interface ItemRules {
   stackMax(item: string): number;
   // whether holding it takes both hands
   twoHanded(item: string): boolean;
+  // an ingredient's most in the pouch (undefined: not an ingredient - see ingredients.ts)
+  ingredientMax?(item: string): number | undefined;
 }
 
 // a stack: `qty` of an item. `uid` marks a single, one-of-a-kind item (an
@@ -38,6 +40,7 @@ export const EMPTY_HANDS: Hands = [null, null];
 export const PACK_COLS = 6;
 export const PACK_ROWS = 4;
 export const PACK_SIZE = PACK_COLS * PACK_ROWS;
+export const POUCH_SIZE = 24;
 
 export interface Inventory {
   pack: readonly (Slot | null)[];
@@ -45,6 +48,9 @@ export interface Inventory {
   // what didn't fit the backpack (plain items only): carried loosely, it
   // comes home all the same, and moves into the grid as room opens up
   overflow: Readonly<Record<string, number>>;
+  // the ingredient pouch (Void Fantasy, see ingredients.ts): one stack a kind, each up to its own most;
+  // ingredients only, they never go to the backpack or a hand. Missing in older saves: an empty one.
+  pouch?: readonly (Slot | null)[];
 }
 
 export function emptyInventory(size = PACK_SIZE): Inventory {
@@ -151,6 +157,7 @@ export function countOf(inv: Inventory, item: string): number {
   let n = inv.overflow[item] ?? 0;
   for (const s of inv.pack) if (s?.item === item) n += s.qty;
   for (const hands of Object.values(inv.hands)) for (const s of hands) if (s?.item === item) n += s.qty;
+  for (const s of inv.pouch ?? []) if (s?.item === item) n += s.qty;
   return n;
 }
 
@@ -185,7 +192,18 @@ export function removeItem(inv: Inventory, item: string, qty: number): { inv: In
     });
     hands = { ...hands, [crew]: next };
   }
-  return { inv: { ...inv, overflow, pack, hands }, removed: Math.max(0, Math.floor(qty)) - need };
+  let pouch = inv.pouch;
+  if (pouch && need > 0) {
+    const next = pouch.slice();
+    next.forEach((s, i) => {
+      if (!s || s.item !== item || need <= 0) return;
+      const take = Math.min(need, s.qty);
+      next[i] = take === s.qty ? null : { ...s, qty: s.qty - take };
+      need -= take;
+    });
+    pouch = next;
+  }
+  return { inv: { ...inv, overflow, pack, hands, ...(pouch ? { pouch } : {}) }, removed: Math.max(0, Math.floor(qty)) - need };
 }
 
 // how many of each item is carried, in all (what goes home as the haul):
@@ -198,6 +216,7 @@ export function totals(inv: Inventory, skip: (item: string) => boolean = () => f
   for (const s of inv.pack) if (s) add(s.item, s.qty);
   for (const hands of Object.values(inv.hands)) for (const s of hands) if (s) add(s.item, s.qty);
   for (const [item, qty] of Object.entries(inv.overflow)) add(item, qty);
+  for (const s of inv.pouch ?? []) if (s) add(s.item, s.qty);
   return out;
 }
 
@@ -411,6 +430,15 @@ export function parseInventory(raw: unknown, rules: ItemRules, known: (slot: Slo
     }
   }
   inv = { ...inv, overflow };
+  if (Array.isArray(r.pouch)) {
+    // (each kind once, each up to its most - read again through addToPouch)
+    for (const v of r.pouch) {
+      const { item, qty } = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+      const max = typeof item === "string" ? rules.ingredientMax?.(item) : undefined;
+      if (typeof item !== "string" || !max || typeof qty !== "number" || !(qty >= 1) || !known({ item, qty: 1 })) continue;
+      inv = addToPouch(inv, item, Math.floor(qty), max).inv;
+    }
+  }
   for (const s of extra) inv = addLoot(inv, s.item, s.qty, rules, s.uid).inv;
   return settleOverflow(inv, rules);
 }
@@ -498,4 +526,30 @@ export function sortPack(inv: Inventory, rank: (item: string) => number, name: (
   const stacks = inv.pack.filter((s): s is Slot => !!s);
   stacks.sort((a, b) => rank(a.item) - rank(b.item) || name(a.item).localeCompare(name(b.item)) || b.qty - a.qty);
   return { ...inv, pack: inv.pack.map((_, i) => stacks[i] ?? null) };
+}
+
+// --- the ingredient pouch ---
+
+export const pouchOf = (inv: Inventory): readonly (Slot | null)[] => inv.pouch ?? Array.from({ length: POUCH_SIZE }, () => null);
+
+// Puts `qty` of an ingredient into the pouch: onto its stack (one a kind), else into the first empty place;
+// a stack holds at most `max`. What is `refused` stays where it was (the floor, the giver).
+export function addToPouch(inv: Inventory, item: string, qty: number, max: number): { inv: Inventory; added: number; refused: number } {
+  const want = Math.max(0, Math.floor(qty));
+  const pouch = pouchOf(inv).slice();
+  let i = pouch.findIndex((s) => s?.item === item);
+  if (i < 0) i = pouch.findIndex((s) => !s);
+  if (i < 0 || want === 0) return { inv, added: 0, refused: want };
+  const have = pouch[i]?.qty ?? 0;
+  const added = Math.max(0, Math.min(want, Math.max(1, max) - have));
+  if (added === 0) return { inv, added: 0, refused: want };
+  pouch[i] = { item, qty: have + added };
+  return { inv: { ...inv, pouch }, added, refused: want - added };
+}
+
+// the pouch tidied: its stacks to the front, by `key` (rarity, name or count - see the Sort button)
+export function sortPouch(inv: Inventory, compare: (a: Slot, b: Slot) => number): Inventory {
+  const pouch = pouchOf(inv);
+  const stacks = pouch.filter((s): s is Slot => !!s).sort(compare);
+  return { ...inv, pouch: pouch.map((_, i) => stacks[i] ?? null) };
 }

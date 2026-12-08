@@ -103,4 +103,13 @@ export const fantasyUiHu = {
   "fantasyUi.logBig": "Napló nagyítása",
   "fantasyUi.logSmall": "Napló kicsinyítése",
   "fantasyUi.rotate": "Fordítsd el a készüléket fekvő helyzetbe.",
-} as const satisfies Record<string, string>;
+  "fantasyUi.filter.pouch": "Tarisznya",
+  "fantasyUi.pouchCount": "Tarisznya {used} / {total}",
+  "fantasyUi.pouchCell": "Tarisznya {n}. hely",
+  "fantasyUi.sortRarity": "Rendezés ritkaság szerint",
+  "fantasyUi.sortName": "Rendezés név szerint",
+  "fantasyUi.sortCount": "Rendezés darabszám szerint",
+  "fantasyUi.ingredient": "{rarity} összetevő · {per} db = 1 egység · legfeljebb {max}",
+  "fantasyUi.rarity.1": "Közönséges",
+  "fantasyUi.rarity.2": "Nem gyakori",
+  "fantasyUi.rarity.3": "Ritka",} as const satisfies Record<string, string>;

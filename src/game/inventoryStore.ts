@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Weapon } from "./combat";
 import {
   addLoot,
+  addToPouch,
   effectiveHand,
   emptyInventory,
   equipLoadout,
@@ -73,6 +74,7 @@ function set(next: Inventory) {
     pack: next.pack.slice(),
     hands: Object.fromEntries(Object.entries(next.hands).map(([crew, pair]) => [crew, [pair[0], pair[1]]])),
     overflow: { ...next.overflow },
+    ...(next.pouch ? { pouch: next.pouch.slice() } : {}),
   });
   listeners.forEach((l) => l());
 }
@@ -119,6 +121,14 @@ export function addToInventory(stacks: ItemStack[]): ItemStack[] {
   let inv = inventory;
   const overflowed: ItemStack[] = [];
   for (const s of stacks) {
+    // (an ingredient goes to the pouch; past its most it is not taken - reported like an overflow)
+    const max = itemRules.ingredientMax?.(s.item);
+    if (max) {
+      const p = addToPouch(inv, s.item, s.count, max);
+      inv = p.inv;
+      if (p.refused > 0) overflowed.push({ item: s.item, count: p.refused });
+      continue;
+    }
     const r = addLoot(inv, s.item, s.count, itemRules);
     inv = r.inv;
     if (r.overflowed > 0) overflowed.push({ item: s.item, count: r.overflowed });

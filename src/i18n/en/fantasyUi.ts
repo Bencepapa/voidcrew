@@ -103,4 +103,13 @@ export const fantasyUiEn = {
   "fantasyUi.logBig": "Enlarge the log",
   "fantasyUi.logSmall": "Shrink the log",
   "fantasyUi.rotate": "Turn the device to landscape.",
-} as const satisfies Record<string, string>;
+  "fantasyUi.filter.pouch": "Pouch",
+  "fantasyUi.pouchCount": "Pouch {used} / {total}",
+  "fantasyUi.pouchCell": "Pouch place {n}",
+  "fantasyUi.sortRarity": "Sort by rarity",
+  "fantasyUi.sortName": "Sort by name",
+  "fantasyUi.sortCount": "Sort by count",
+  "fantasyUi.ingredient": "{rarity} ingredient · {per} = 1 unit · at most {max}",
+  "fantasyUi.rarity.1": "Common",
+  "fantasyUi.rarity.2": "Uncommon",
+  "fantasyUi.rarity.3": "Rare",} as const satisfies Record<string, string>;

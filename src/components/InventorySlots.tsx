@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
+import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, pouchOf, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
+import { INGREDIENTS } from "../game/ingredients";
 import { itemInfo, type Texts } from "../game/itemInfo";
 import { itemName, itemRules, itemValue, weaponTypeOfItem } from "../game/itemRules";
 import { itemFrameKind } from "./fantasy/itemFrameKind";
@@ -61,7 +62,7 @@ export function ItemIcon({ item, uid, className = "" }: { item: string; uid?: nu
   const [broken, setBroken] = useState<string | null>(null);
   const weapon = weaponTypeOfItem(item);
   const level = weapon !== null ? (getMeta().weapons.find((w) => w.id === uid)?.level ?? 0) : 0;
-  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : undefined;
+  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : (INGREDIENTS[item] ? `fantasy-ui/${INGREDIENTS[item].icon}.webp` : undefined);
   if (weaponIcon && broken !== item) {
     return (
       <span className={`relative flex h-full w-full items-center justify-center ${className}`}>
@@ -386,6 +387,9 @@ export const infoTexts: Texts = { t: (key, values) => t(key as Key, values), has
 
 // the stack in the place a slot key names (the left hand shows a two-handed item the right holds)
 export function slotOfKey(inv: Inventory, key: string): Slot | null {
+  // (the ingredient pouch: "pouch:3" - not a place things move between)
+  const pouch = /^pouch:(\d+)$/.exec(key);
+  if (pouch) return pouchOf(inv)[Number(pouch[1])] ?? null;
   const loc = parseLoc(key);
   if (!loc) return null;
   if (loc.kind === "hand" && loc.hand === LEFT) {

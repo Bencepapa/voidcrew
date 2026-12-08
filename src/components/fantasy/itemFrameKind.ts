@@ -2,10 +2,12 @@
 // 1 weapon, 2 armour, 3 consumable, 4 quest item, 5 ingredient; 0: no kind (a plain frame).
 import { ITEM_TYPES } from "../../game/items";
 import { weaponTypeOfItem } from "../../game/itemRules";
+import { isIngredient } from "../../game/ingredients";
 
 export type FrameKind = 0 | 1 | 2 | 3 | 4 | 5;
 
 export function itemFrameKind(item: string): FrameKind {
+  if (isIngredient(item)) return 5;
   if (weaponTypeOfItem(item) !== null) return 1;
   const type = ITEM_TYPES[item];
   if (!type) return 0;

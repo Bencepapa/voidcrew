@@ -51,6 +51,8 @@ export interface SavedInventory {
   pack: (Slot | null)[];
   hands: Record<string, [Slot | null, Slot | null]>;
   overflow: Record<string, number>;
+  // the ingredient pouch (missing in older saves)
+  pouch?: (Slot | null)[];
 }
 
 // who starts with what: the crew member, their weapon, and (maybe) a second
