@@ -40,7 +40,30 @@ export function createFrameDebug(deps: FrameDebugDeps) {
     snapshot();
     const smoke = smokeFire.getSmoke().mesh.geometry;
     return { ...renderer.info.render, cellsInSight: getSightCells().size, objects: group.children.length,
-      smokePuffs: smoke instanceof THREE.InstancedBufferGeometry ? smoke.instanceCount : 0 };
+      smokePuffs: smoke instanceof THREE.InstancedBufferGeometry ? smoke.instanceCount : 0, nodes: nodeCount() };
+  };
+  // dev-only: the nodes renderer.render visits (projectObject walks the visible ones), by kind and by
+  // where they hang: under a prop (userData.propIndex on an ancestor) or elsewhere, named by the top child
+  const nodeCount = () => {
+    const root = group.parent ?? group;
+    const byKind: Record<string, number> = {};
+    const bySource: Record<string, number> = {};
+    let visited = 0, drawable = 0, emptyGroups = 0, singleChildGroups = 0;
+    const walk = (o: THREE.Object3D, source: string) => {
+      if (!o.visible) return;
+      visited++;
+      const kind = (o as THREE.LOD).isLOD ? "LOD" : (o as THREE.Light).isLight ? "Light" : o.type;
+      byKind[kind] = (byKind[kind] ?? 0) + 1;
+      if (o.userData.propIndex !== undefined && !source.startsWith("prop")) source = "prop";
+      else if (source === "?") source = o.name || (o.children.length ? `${o.type}+${o.children[0].name || o.children[0].type}` : o.type);
+      bySource[source] = (bySource[source] ?? 0) + 1;
+      if ((o as THREE.Mesh).isMesh || (o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite) drawable++;
+      else if (o.children.length === 0) emptyGroups++;
+      else if (o.children.length === 1 && !(o as THREE.LOD).isLOD) singleChildGroups++;
+      for (const c of o.children) walk(c, o === root || o === group ? "?" : source);
+    };
+    walk(root, "scene");
+    return { visited, drawable, emptyGroups, singleChildGroups, byKind, bySource };
   };
   // dev-only: how long a frame takes (ms; the median of `frames`, each
   // waited out on the graphics card) at a given size, with the smoke drawn

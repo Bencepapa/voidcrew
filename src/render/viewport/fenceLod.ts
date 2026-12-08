@@ -10,8 +10,9 @@ const browser = typeof window === "undefined" ? undefined : window;
 const param = browser ? new URLSearchParams(browser.location.search).get("oldFenceLod") : null;
 if (browser && param === "1") browser.__voidcrewOldFenceLod = true;
 
-// Keep both versions available in development or when a profiling URL opts in.
-export const BUILD_OLD_FENCE_LOD = !!browser && (param !== null || !!import.meta.env?.DEV);
+// Keep both versions only when a profiling URL opts in (?oldFenceLod=0|1): otherwise development builds
+// the same tree as the release (one version, no switching wrapper for renderer.render to walk)
+export const BUILD_OLD_FENCE_LOD = !!browser && param !== null;
 
 export class FenceLodVariant extends Group {
   private old: boolean;
