@@ -150,6 +150,7 @@ function Gameplay({ settings: s, set }: ViewProps) {
   return (
     <>
       <Check label={t("fantasyUi.showFps")} value={showFps} onChange={setFpsCounter} />
+      <Slider label={t("fantasyUi.uiScale")} value={Math.round(prefs.uiScale * 100)} min={60} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setFantasyUiPrefs({ uiScale: v / 100 })} />
       <Check label={t("fantasyUi.mergeHands")} value={prefs.mergeHands} onChange={(v) => setFantasyUiPrefs({ mergeHands: v })} />
       <Check label={t("fantasyUi.arrows")} value={prefs.arrows} onChange={(v) => setFantasyUiPrefs({ arrows: v })} />
       <Choice<PanelMode> label={t("fantasyUi.panels")} value={prefs.panels}

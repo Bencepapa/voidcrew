@@ -17,6 +17,8 @@ export interface FantasyLayoutInput {
   panels?: PanelMode;
   open?: Panels;
   floatArrows?: boolean;
+  // 0.6..1: the whole interface smaller than the window fits (the 3D view takes the room)
+  uiScale?: number;
 }
 
 export interface FantasyLayout {
@@ -53,9 +55,9 @@ const CARDS_H = 700;
 const BOTTOM_H = 224; // under the view: the log (arrows on) or the context buttons
 const ARROWS_H = 376;
 
-export function fantasyLayout({ winW, winH, arrows, panels = "full", open, floatArrows = true }: FantasyLayoutInput): FantasyLayout {
+export function fantasyLayout({ winW, winH, arrows, panels = "full", open, floatArrows = true, uiScale = 1 }: FantasyLayoutInput): FantasyLayout {
   const w = Math.max(1, winW), h = Math.max(1, winH);
-  const scale = Math.min(h / STAGE_H, w / MIN_STAGE_W);
+  const scale = Math.min(h / STAGE_H, w / MIN_STAGE_W) * uiScale;
   const stageW = w / scale, stageH = h / scale;
   const viewW = stageW - LEFT_W - RIGHT_W;
   const viewH = stageH - BOTTOM_H;

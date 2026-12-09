@@ -28,6 +28,8 @@ export interface FantasyScreenProps {
   viewLayer: ReactNode; // joysticks, overlays, fps: drawn inside the view's box
   viewInput: HTMLAttributes<HTMLDivElement>;
   minimap: ReactNode;
+  // the whole map (M, or a click on the minimap): drawn over the 3D view
+  bigMinimap: ReactNode;
   crew: CrewProps;
   log: ReactNode;
   debugPanel: ReactNode;
@@ -57,8 +59,20 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const ui = useFantasyUiState();
   const [sheet, setSheet] = useState<number | null>(null);
   const [logBig, setLogBig] = useState(false);
+  const [bigMap, setBigMap] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === "m" || e.key === "M") setBigMap((v) => !v);
+      else if (e.key === "Escape") setBigMap(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const open = panelsIn(prefs.panels);
-  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: prefs.panels, open, floatArrows: prefs.floatArrows });
+  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: prefs.panels, open, floatArrows: prefs.floatArrows, uiScale: prefs.uiScale });
   const view = toPx(l.view, l.scale);
   const mobile = resolveMobileGui(prefs.mobileGui, { coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, width: win.w, height: win.h });
   useEffect(() => setViewShift(l.shift * l.scale), [l.shift, l.scale]);
@@ -116,7 +130,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
               </div>
             ) : (
               <>
-                <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
+                <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })} onClick={() => setBigMap(true)}>{p.minimap}</div>
                 <div className="fui-bookbox" style={at(l.book)}>
                   <FantasyBook mode={ui.mode} height={l.book.h} mobile={mobile} crew={p.crew.crew} onCast={p.onCast} />
                 </div>
@@ -126,7 +140,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
           </>
         ) : (
           <>
-            <div className="fui-map" style={{ left: 10, top: 10, width: 300, height: 224 }}>{p.minimap}</div>
+            <div className="fui-map" style={{ left: 10, top: 10, width: 300, height: 224 }} onClick={() => setBigMap(true)}>{p.minimap}</div>
             {gear(320, 14, 70)}
             {MODES.map((m, i) => modeButton(m, { left: 10, top: 250 + i * 126, width: 112, height: 122 }))}
           </>
@@ -142,6 +156,12 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {sheetShown && (
           <div className="fui-sheetbox" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })}>
             <CharacterSheet {...p.crew} index={sheet} height={l.stageH} onSheet={setSheet} />
+          </div>
+        )}
+        {bigMap && (
+          <div className="fui-bigmap" style={at(l.view)} onClick={() => setBigMap(false)} role="dialog" aria-label={t("fantasyUi.bigMap")}>
+            <div className="fui-bigmap-chart" style={{ width: Math.min(l.view.w, l.view.h) - 70, height: Math.min(l.view.w, l.view.h) - 70 }}>{p.bigMinimap}</div>
+            <div className="fui-bigmap-hint">{p.title} · {t("fantasyUi.bigMapHint")}</div>
           </div>
         )}
         {!logBig && <FantasyItemSheet layout={l} />}
