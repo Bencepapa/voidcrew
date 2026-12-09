@@ -240,7 +240,6 @@ export function createSmokeFire(ctx: SmokeFireContext) {
         y: Math.min(emitter.ceiling - 0.1, emitter.y + FIRE_SMOKE_LIFT * wallHeight),
         blow: undefined,
         density: emitter.density * FIRE_SMOKE_DENSITY,
-        fireSource: true,
         size: emitter.size * FIRE_SMOKE_SIZE,
         color: new THREE.Color(FIRE_SMOKE_COLOR),
       }];

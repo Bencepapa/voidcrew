@@ -12,6 +12,8 @@ import { join } from "node:path";
 
 // Overlay historical source in Vite so both variants share the fixture,
 // dependencies and assets without altering the working tree.
+assert(!["--grass-lod", "--smoke", "--snow", "--fire-smoke-lod"].includes(process.argv[2]),
+  "This trial was removed from the game (see concept/performance-baseline.md)");
 const matrixReuse = process.argv[2] === "--crate-matrices";
 const combinedGrass = process.argv[2] === "--combined-fantasy";
 const combinedCrates = process.argv[2] === "--combined-crates";

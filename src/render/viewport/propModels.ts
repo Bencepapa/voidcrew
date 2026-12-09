@@ -10,7 +10,6 @@ import type { ReliefUvWindow } from "../reliefUvWindow";
 import { buildRoofGeometry } from "../roofMesh";
 import { isTextureSetId, TEXTURE_SETS, textureFolder, type TextureSetId } from "../textureSets";
 import { textureTuning } from "../textureTuning";
-import { experimentMode } from "../renderExperiments";
 import { PROP_COARSE } from "./constants";
 import { BUILD_OLD_FENCE_LOD, FenceLodVariant } from "./fenceLod";
 import { FENCE_FLAT_NEAR_LOD, FENCE_MIN_JAMB_DEPTH } from "./fenceLodPolicy";
@@ -87,7 +86,6 @@ export function createPropModels(deps: {
   buildOperableFloor: ReturnType<typeof createOperableFloorSurface>;
 }) {
   const { primarySet, sharedPropKitFor, roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPropRelief, farReliefLevels, fenceLevelsOf, geometries, fences, lightGrid, ownMaterials, kitTexture, busted, markSprite, propKits, createWallKit, cabinGlass, cavity } = deps;
-  const earlyGrassLod = experimentMode("earlyGrassLod") === "1";
 
   // A fence or block piece's model: its faces - upright relief cutouts, as the panels' (front and mirrored
   // back, so it looks the same from both sides; a block's outer sides only), and flat caps - laid out round
@@ -125,8 +123,7 @@ export function createPropModels(deps: {
       const foliage = await buildFoliage(
         { wallHeight, relief, coarse: PROP_COARSE, geometries,
           panel: (kit, shape) => buildPropRelief(kit, { ...shape, ...lodShape(kit) }),
-          far: lod ? (_kit, _shape, near) => fenceLevelsOf(near) : farReliefLevels,
-          lodDistanceScale: earlyGrassLod && (sets.main === "fantasygrass_mid" || sets.main === "fantasygrass_tall") ? 0.65 : 1 },
+          far: lod ? (_kit, _shape, near) => fenceLevelsOf(near) : farReliefLevels },
         kitOf(sets.main),
         spec,
       );
