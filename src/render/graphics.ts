@@ -74,10 +74,10 @@ const NUMERIC_GRAPHICS_KEYS: (keyof Omit<Graphics, "reflectionMode" | "surfaceSs
 // antialiasing, fewer real lights per pixel, Medium's resolution a step
 // below 1.5 (on a phone at 1.5 it was the biggest single cost)
 export const GRAPHICS_PRESETS: Record<string, Graphics> = {
-  Low: { particleQuality: 0.25, wallDetail: 16, pixelRatioCap: 1, particleEvery: 3, viewDistanceCap: 5, lodScale: 1, vegetationImpostorDistance: 2, antialias: 0, lightPool: 2, normalMaps: 0, ambientCreatures: 10, reflectionMode: "off", surfaceSsr: false, sunBeamMode: "slices" },
-  Medium: { particleQuality: 0.5, wallDetail: 32, pixelRatioCap: 1.25, particleEvery: 2, viewDistanceCap: 6, lodScale: 1, vegetationImpostorDistance: 4, antialias: 0, lightPool: 4, normalMaps: 1, ambientCreatures: 30, reflectionMode: "cubemap", surfaceSsr: false, sunBeamMode: "slices" },
-  High: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 1.5, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_HIGH, lodScale: 1, vegetationImpostorDistance: 6, antialias: 1, lightPool: 8, normalMaps: 1, ambientCreatures: 50, reflectionMode: "hybrid", surfaceSsr: true, sunBeamMode: "slices" },
-  Ultra: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 2, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_MAX, lodScale: 3, vegetationImpostorDistance: 9, antialias: 1, lightPool: 8, normalMaps: 1, ambientCreatures: 100, reflectionMode: "hybrid", surfaceSsr: true, sunBeamMode: "slices" },
+  Low: { particleQuality: 0.25, wallDetail: 16, pixelRatioCap: 1, particleEvery: 3, viewDistanceCap: 5, lodScale: 1, vegetationImpostorDistance: 2, antialias: 0, lightPool: 2, normalMaps: 0, ambientCreatures: 10, reflectionMode: "off", surfaceSsr: false, sunBeamMode: "raymarch" },
+  Medium: { particleQuality: 0.5, wallDetail: 32, pixelRatioCap: 1.25, particleEvery: 2, viewDistanceCap: 6, lodScale: 1, vegetationImpostorDistance: 4, antialias: 0, lightPool: 4, normalMaps: 1, ambientCreatures: 30, reflectionMode: "cubemap", surfaceSsr: false, sunBeamMode: "raymarch" },
+  High: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 1.5, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_HIGH, lodScale: 1, vegetationImpostorDistance: 6, antialias: 1, lightPool: 8, normalMaps: 1, ambientCreatures: 50, reflectionMode: "hybrid", surfaceSsr: true, sunBeamMode: "raymarch" },
+  Ultra: { particleQuality: 1, wallDetail: 64, pixelRatioCap: 2, particleEvery: 1, viewDistanceCap: VIEW_DISTANCE_MAX, lodScale: 3, vegetationImpostorDistance: 9, antialias: 1, lightPool: 8, normalMaps: 1, ambientCreatures: 100, reflectionMode: "hybrid", surfaceSsr: true, sunBeamMode: "raymarch" },
 };
 
 // how far the view reaches: the view distance setting, within the device's cap
@@ -116,7 +116,7 @@ export function resolveSavedGraphics(saved: Partial<Graphics>, defaults: Graphic
   }
   result.reflectionMode = isReflectionMode(saved.reflectionMode) ? saved.reflectionMode : (preset ?? defaults).reflectionMode;
   result.surfaceSsr = typeof saved.surfaceSsr === "boolean" ? saved.surfaceSsr : (preset?.surfaceSsr ?? false);
-  result.sunBeamMode = isSunBeamMode(saved.sunBeamMode) ? saved.sunBeamMode : "slices";
+  result.sunBeamMode = isSunBeamMode(saved.sunBeamMode) ? saved.sunBeamMode : "raymarch";
   return result;
 }
 

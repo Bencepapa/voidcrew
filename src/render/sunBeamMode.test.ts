@@ -7,7 +7,7 @@ assert.equal(isSunBeamMode("slices"), true);
 assert.equal(isSunBeamMode("volume"), false);
 assert.equal(effectiveSunBeamMode("slices", null), "slices");
 assert.equal(effectiveSunBeamMode("raymarch", null), "raymarch");
-assert.equal(effectiveSunBeamMode(undefined, null), "slices");
+assert.equal(effectiveSunBeamMode(undefined, null), "raymarch");
 assert.equal(effectiveSunBeamMode("slices", "raymarch"), "raymarch");
 assert.equal(effectiveSunBeamMode("raymarch", "slices"), "slices");
 assert.equal(effectiveSunBeamMode("raymarch", "nonsense"), "raymarch");

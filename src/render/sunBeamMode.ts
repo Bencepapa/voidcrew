@@ -10,7 +10,7 @@ export function isSunBeamMode(value: unknown): value is SunBeamMode {
 // the saved setting, unless the URL (?sunBeams=slices|raymarch) names one
 export function effectiveSunBeamMode(setting: unknown, override: string | null): SunBeamMode {
   if (isSunBeamMode(override)) return override;
-  return isSunBeamMode(setting) ? setting : "slices";
+  return isSunBeamMode(setting) ? setting : "raymarch";
 }
 
 // steps along each line of sight through a shaft's box: 16 on the light settings up to 24 on the full ones
