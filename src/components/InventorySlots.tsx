@@ -211,7 +211,7 @@ export function SlotBox({
         pinSlot(slotKey);
       }}
       onDoubleClick={onQuick && shown ? () => onQuick(slotKey) : undefined}
-      onPointerEnter={(e) => e.pointerType === "mouse" && shown && hoverSlot(slotKey)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && (shown || slotKey.startsWith("hand:gear:")) && hoverSlot(slotKey)}
       onPointerLeave={() => hoverSlot(null)}
       onFocus={() => shown && hoverSlot(slotKey)}
       onBlur={() => hoverSlot(null)}
@@ -430,7 +430,7 @@ export function QuickBoxes({ crew, name, skin, className = "flex gap-0.5", onUse
 }
 
 // A crewmate's worn armour: one box per place (head, neck, body, hands, belt, ring, feet), set around a figure.
-export function GearBoxes({ crew, name, skin, className = "fui-gear" }: { crew: string; name: string; skin?: string; className?: string }) {
+export function GearBoxes({ crew, name, skin, className = "fui-equip" }: { crew: string; name: string; skin?: string; className?: string }) {
   const inventory = useInventory();
   return (
     <div className={className}>
@@ -441,7 +441,6 @@ export function GearBoxes({ crew, name, skin, className = "fui-gear" }: { crew: 
             slotKey={locKey(handLoc(gearCrew(g, crew), 0))}
             slot={handsOf(inventory, gearCrew(g, crew))[0]}
             onMove={moveInInventory}
-            label={t(`fantasyUi.gear.${g}`)}
             title={`${name}: ${t(`fantasyUi.gear.${g}`)}`}
             tabIndex={-1}
           />
