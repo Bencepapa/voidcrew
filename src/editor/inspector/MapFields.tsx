@@ -120,7 +120,7 @@ return <>
 </div>
 ))}
 {p.mapLook.textures?.accent && <div {...searchAnchor("setting.textures.accentRatio")}>
-{slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onRenderSettings({ ...p.renderSettings, accentRatio }), 0.35)}
+{slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onMapRender({ ...p.renderSettings, accentRatio }, "accentRatio"), 0.35)}
 </div>}
 <div {...searchAnchor("setting.textures.sky")}><SkyFields value={p.mapLook.textures} onChange={(textures) => p.onMapLook({textures}, "sky")} /></div>
 <OptionalNumber label={t("editorBar.relief")} title={t("editorBar.howDeepTheWallsReliefIsRebuilds")} value={p.mapLook.reliefDepth} min={0.01} max={0.12} step={0.01} defaultValue={0.04} onChange={v=>p.onMapLook({reliefDepth:v})}/>
@@ -133,6 +133,6 @@ return <>
 <Section kind="map" section="acoustics" openWhen={p.acoustics.pickCount > 0}>
 <AcousticsFields panel={p.acoustics}/>
 </Section>
-<MapRenderSettings settings={p.renderSettings} onChange={p.onRenderSettings} mapId={p.mapId} mapHasRender={p.mapHasRender} onSaveRender={p.onSaveRender} onClearRender={p.onClearRender}/>
+<MapRenderSettings settings={p.renderSettings} onChange={p.onMapRender} mapId={p.mapId} mapHasRender={p.mapHasRender} onClearRender={p.onClearRender}/>
 </>;
 }

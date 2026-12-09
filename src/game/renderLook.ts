@@ -1,7 +1,7 @@
 // The render values a map can carry (MapFile.render): the viewer's debug
 // sliders that belong to a deck's look rather than to the testing session.
-// Opening a map applies them over the viewer's defaults; "Save to map" in
-// the debug panel writes the current ones back. Kept free of React and
+// Opening a map applies them over the viewer's defaults; the map inspector's
+// controls edit them (undoable, saved with the map). Kept free of React and
 // three.js so the map format can use it.
 
 export const RENDER_NUMBER_KEYS = [
@@ -14,6 +14,8 @@ export const RENDER_NUMBER_KEYS = [
   "wallHeight",
   "ambientIntensity",
   "mapLightIntensity",
+  // the headlamp's strength
+  "pointLightIntensity",
   // where the distance fog starts to thicken and where it is fully thick (cells from the camera; 0: automatic, from the
   // view distance - see fogRange)
   "fogStart",
@@ -98,16 +100,29 @@ export function cleanRenderLook(raw: unknown): RenderLook | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-// the render values of the viewer's settings that differ from its defaults,
-// as a map's render block (undefined when none does)
-export function pickRender(settings: object, defaults: object): RenderLook | undefined {
-  const s = settings as Record<string, unknown>;
+// a map's render block after the viewer's settings changed from `before` to `after`: only the keys that changed are
+// touched, and one set back to the default leaves the block (undefined when nothing is left)
+export function editRender(render: RenderLook | undefined, before: object, after: object, defaults: object): RenderLook | undefined {
+  const b = before as Record<string, unknown>;
+  const a = after as Record<string, unknown>;
   const d = defaults as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = { ...render };
   for (const key of RENDER_KEYS) {
-    if (s[key] !== d[key]) out[key] = s[key];
+    if (a[key] === b[key]) continue;
+    if (a[key] === d[key]) delete out[key];
+    else out[key] = a[key];
   }
   return cleanRenderLook(out);
+}
+
+// the settings to apply when the open map's render block changes (an edit, undo, redo, clear)
+export function renderChanges(before: RenderLook | undefined, after: RenderLook | undefined, defaults: object): RenderLook {
+  const d = renderDefaults(defaults);
+  const out: Record<string, unknown> = {};
+  for (const key of RENDER_KEYS) {
+    if (before?.[key] !== after?.[key]) out[key] = after?.[key] ?? d[key];
+  }
+  return out as RenderLook;
 }
 
 // the viewer's defaults for the render keys (what a map without a render

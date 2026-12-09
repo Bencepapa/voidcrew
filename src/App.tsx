@@ -44,7 +44,7 @@ import { keyFlags } from "./game/keys";
 import { readResetEditorActors, saveResetEditorActors } from "./editor/resetEditorActorsPreference";
 import { useGameState } from "./game/useGameState";
 import { GameViewport, DEFAULT_SETTINGS } from "./components/GameViewport";
-import { pickRender, renderDefaults } from "./game/renderLook";
+import { editRender, renderChanges, renderDefaults } from "./game/renderLook";
 import { WORLD_SETTING_KEYS, worldDefaults } from "./game/worldRenderDefaults";
 import { saveGraphics } from "./render/graphics";
 import { useAutomap } from "./game/useAutomap";
@@ -319,7 +319,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const [settings, setSettings] = useState<ViewportSettings>(() => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, ...loadPlayerView() }));
   const [settingsMapId, setSettingsMapId] = useState(map.id);
   const [settingsWorld, setSettingsWorld] = useState(map.world);
+  // (the open map's render block, as last applied to the viewer)
+  const [settingsRender, setSettingsRender] = useState(map.render);
   if (settingsMapId !== map.id) {
+    setSettingsRender(map.render);
     // Resolve the destination's look before the viewport can build it. A map of another world also takes that
     // world's camera and light defaults (the render block alone only covers the saved look values).
     setSettingsMapId(map.id);
@@ -334,6 +337,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       // (and over them what the player chose in Settings)
       ...loadPlayerView(),
     }));
+  } else if (settingsRender !== map.render) {
+    setSettingsRender(map.render);
+    const patch = renderChanges(settingsRender, map.render, worldDefaults(map.world, DEFAULT_SETTINGS));
+    if (Object.keys(patch).length) setSettings((s) => ({ ...s, ...patch }));
   }
   // the map editor (see EDITOR.md): while it's on the world holds still,
   // walls don't stop the party and the headlamp is lit
@@ -1897,30 +1904,21 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       pushLog(t("app.editorError", { error: error instanceof Error ? error.message : String(error) }), "error");
     });
   };
-  const saveRender = (clear = false) => {
-    const render = clear ? undefined : pickRender(settings, worldDefaults(map.world, DEFAULT_SETTINGS));
-    // nothing differs from the defaults: say so instead of wiping what the map has
-    if (!clear && !render) {
-      pushLog(t("app.defaultRender"), "editor");
-      return;
-    }
+  // a control of the map inspector's render block: shown at once, and written into the map (one undo step per gesture)
+  const changeRender = (next: ViewportSettings, merge?: string) => {
+    setSettings(next);
+    const defaults = worldDefaults(map.world, DEFAULT_SETTINGS);
+    editRenderBlock((render) => editRender(render, settings, next, defaults), merge && `render ${merge}`);
+  };
+  const editRenderBlock = (change: (render: GameMap["render"]) => GameMap["render"], merge?: string) => {
     const result = applyEdit(map.id, (file) => {
+      const render = change(file.render);
       if (render) file.render = render;
       else delete file.render;
       return file;
-    });
+    }, merge);
     if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
-    else {
-      replaceMap(result.map);
-      // (in dev straight to disk too: it is meant to be kept)
-      const note = render ? "renderSaved" : "renderRemoved";
-      if (import.meta.env.DEV) {
-        saveMap(map.id)
-          .then((path) => pushLog(t(`app.${note}File`, { path }), "success"))
-          .catch((err) => pushLog(t(`app.${note}Error`, { error: err instanceof Error ? err.message : err }), "error"));
-      } else pushLog(t(`app.${note}Download`), "editor");
-    }
-    if (clear) setSettings((s) => ({ ...s, ...renderDefaults(worldDefaults(map.world, DEFAULT_SETTINGS)) }));
+    else replaceMap(result.map);
     setEdits((n) => n + 1);
   };
   // one of the map's default texture sets (wall, accent, floor, ceiling, doors...)
@@ -3239,8 +3237,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           renderSettings={settings}
           onRenderSettings={setSettings}
           mapHasRender={!!map.render}
-          onSaveRender={() => saveRender()}
-          onClearRender={() => saveRender(true)}
+          onMapRender={changeRender}
+          onClearRender={() => editRenderBlock(() => undefined)}
           decalChoice={decalChoice?.name ?? null}
           onDecalChoice={setDecalChoice}
           decalRotation={decalRotation}

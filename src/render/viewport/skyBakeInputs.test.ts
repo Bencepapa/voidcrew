@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cleanRenderLook, pickRender } from "../../game/renderLook";
+import { editRender } from "../../game/renderLook";
 import { createSkyRayTest, SKY_CEILING, SKY_FACE, type SkyOpening } from "../bakeOcclusion";
 import { skyLightOf, skyOpenings, skySurfaceMask, type SkyBakeMap } from "./skyBakeInputs";
 
@@ -20,7 +20,7 @@ assert.deepEqual(skyLightOf(settings, true), {
 });
 assert.equal(skyLightOf({ ...settings, skyDomeIntensity: 0 }, false), undefined);
 assert.equal(skyLightOf({ ...settings, skyLightIntensity: 1, skyDomeIntensity: 0 }, false)?.intensity, 3);
-assert.deepEqual(cleanRenderLook(pickRender({ ...settings, skyDomeIntensity: 0 }, settings)), { skyDomeIntensity: 0 });
+assert.deepEqual(editRender(undefined, settings, { ...settings, skyDomeIntensity: 0 }, settings), { skyDomeIntensity: 0 });
 
 // one storey of a two-storey face painted: only that part opens (or, on a sky side, closes)
 {

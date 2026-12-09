@@ -1,17 +1,17 @@
 import { BrickWall, CloudSun, Gamepad2, Grid2x2, Palette, Sun, type LucideIcon } from "lucide-react";
 import { toned, type Tone } from "../editor/groupTones";
 import { GroupSummary } from "../editor/inspector/parts";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { ViewportSettings, WallProfileId } from "./GameViewport";
 import { t, formatNumber, type Key } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
 
 interface MapRenderSettingsProps {
   settings: ViewportSettings;
-  onChange: (settings: ViewportSettings) => void;
+  // (`merge`: changes of one gesture share it, and undo in one step)
+  onChange: (settings: ViewportSettings, merge?: string) => void;
   mapId?: string;
   mapHasRender?: boolean;
-  onSaveRender?: () => void;
   onClearRender?: () => void;
 }
 
@@ -111,11 +111,14 @@ export function MapRenderSettings({
   onChange,
   mapId,
   mapHasRender,
-  onSaveRender,
   onClearRender,
 }: MapRenderSettingsProps) {
-  function set<K extends keyof ViewportSettings>(key: K, value: ViewportSettings[K]) {
-    onChange({ ...settings, [key]: value });
+  // (a new number each time a slider or colour field is taken hold of)
+  const gesture = useRef(0);
+  const grab = { onPointerDown: () => { gesture.current++; }, onFocus: () => { gesture.current++; } };
+
+  function set<K extends keyof ViewportSettings>(key: K, value: ViewportSettings[K], drag = false) {
+    onChange({ ...settings, [key]: value }, drag ? `${String(key)} ${gesture.current}` : undefined);
   }
 
   function slider(s: SliderConfig) {
@@ -133,7 +136,8 @@ export function MapRenderSettings({
           max={s.max}
           step={s.step}
           value={settings[s.key] as number}
-          onChange={(e) => set(s.key, parseFloat(e.target.value) as ViewportSettings[typeof s.key])}
+          {...grab}
+          onChange={(e) => set(s.key, parseFloat(e.target.value) as ViewportSettings[typeof s.key], true)}
           className="w-full"
         />
       </div>
@@ -227,7 +231,8 @@ export function MapRenderSettings({
               {...searchAnchor("setting.light.fogColor")}
               type="color"
               value={settings.fogColor}
-              onChange={(e) => set("fogColor", e.target.value)}
+              {...grab}
+              onChange={(e) => set("fogColor", e.target.value, true)}
               className="w-8 h-6 bg-transparent border border-neutral-600"
             />
           </label>
@@ -266,7 +271,8 @@ export function MapRenderSettings({
               {...searchAnchor("setting.sky.sunColor")}
               type="color"
               value={settings.skyLightColor}
-              onChange={(e) => set("skyLightColor", e.target.value)}
+              {...grab}
+              onChange={(e) => set("skyLightColor", e.target.value, true)}
               className="w-8 h-6 bg-transparent border border-neutral-600"
             />
           </label>
@@ -285,19 +291,17 @@ export function MapRenderSettings({
               {...searchAnchor("setting.gameplay.headlampColor")}
               type="color"
               value={settings.headlampColor}
-              onChange={(e) => set("headlampColor", e.target.value)}
+              {...grab}
+              onChange={(e) => set("headlampColor", e.target.value, true)}
               className="w-8 h-6 bg-transparent border border-neutral-600"
             />
           </label>
           {check("bobEnabled", t("debug.idleHeadBobSavedWithTheMap"), searchAnchor("setting.gameplay.bob"))}
         </>,
       )}
-      {onSaveRender && (
+      {mapHasRender && onClearRender && (
         <div className="flex gap-1 border-t border-neutral-700 px-2 py-2">
-          <button type="button" {...searchAnchor("setting.actions.save")} onClick={onSaveRender} className={`${button} flex-1 border-amber-500/60 text-amber-200`}>{t("debug.saveToMap")}</button>
-          {mapHasRender && onClearRender && (
-            <button type="button" {...searchAnchor("setting.actions.clear")} onClick={onClearRender} className={button} title={t("debug.removeTheMapSRenderValues")}>{t("debug.clear")}</button>
-          )}
+          <button type="button" {...searchAnchor("setting.actions.clear")} onClick={onClearRender} className={button} title={t("debug.removeTheMapSRenderValues")}>{t("debug.clear")}</button>
         </div>
       )}
     </>

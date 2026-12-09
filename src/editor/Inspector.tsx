@@ -54,6 +54,8 @@ export function Inspector(p: EditorBarProps & {inspected: Inspected | null; asse
   // Their patch types differ, but each wrapper forwards precisely its own patch.
   Object.assign(props,{[name]:(patch: never)=>p[name](patch,merge())});
  }
+ // (the accent share's number field ends its gestures like the others; the render block's own controls say theirs)
+ props.onMapRender=(next,own)=>p.onMapRender(next,own==="accentRatio"?`${own} ${merge()}`:own);
  const type=kind==="prop"?p.prop?.name:kind==="decal"?p.decal?.name:kind==="actor"?p.actor?.type:kind==="item"?p.item?.item:kind==="door"&&p.door?t("editorBar.doorFront", {v1:t(p.door.kind==="lift"?"editorBar.doorKindLift":"editorBar.doorKindStandard"),v2:p.door.facing}):undefined;
  const actor=kind==="actor"&&type?ACTOR_TYPES[type]:undefined;
  const prop=kind==="prop"&&type?PROP_TYPES[type]:undefined;

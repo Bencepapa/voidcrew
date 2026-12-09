@@ -62,7 +62,6 @@ export const debugEn = {
   "debug.skyLightColour": "Sun and sky colour",
   "debug.headlampOnLSavedWithTheMap": "Headlamp on (L) - saved with the map",
   "debug.idleHeadBobSavedWithTheMap": "Idle head-bob - saved with the map",
-  "debug.saveToMap": "Save to map",
   "debug.clear": "Clear",
   "debug.removeTheMapSRenderValues": "Remove the map's render values",
   "debug.editMapTab": "Edit map (Tab)",

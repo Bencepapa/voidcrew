@@ -156,7 +156,8 @@ export interface EditorBarProps {
   renderSettings: ViewportSettings;
   onRenderSettings: (settings: ViewportSettings) => void;
   mapHasRender: boolean;
-  onSaveRender: () => void;
+  // a change of those values (`merge`: one gesture, one undo step)
+  onMapRender: (settings: ViewportSettings, merge?: string) => void;
   onClearRender: () => void;
   // the Decal tool: the decal a click puts on, the turn it gets, and the
   // selected one

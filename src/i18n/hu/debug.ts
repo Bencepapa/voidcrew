@@ -62,7 +62,6 @@ export const debugHu = {
   "debug.skyLightColour": "Nap és égbolt színe",
   "debug.headlampOnLSavedWithTheMap": "Fejlámpa (L) - a pályával mentve",
   "debug.idleHeadBobSavedWithTheMap": "Nyugalmi fejmozgás - a pályával mentve",
-  "debug.saveToMap": "Mentés a pályába",
   "debug.clear": "Törlés",
   "debug.removeTheMapSRenderValues": "A pálya megjelenítési értékeinek eltávolítása",
   "debug.editMapTab": "Pályaszerkesztés (Tab)",

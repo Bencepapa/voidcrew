@@ -60,6 +60,5 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.gameplay.headlampColor", "debug.headlampColour", ["fejlámpa szín", "headlamp color"]),
   m("setting.gameplay.bob", "debug.idleHeadBobSavedWithTheMap", ["fej mozgás", "idle head bob"]),
 
-  m("setting.actions.save", "debug.saveToMap", ["mentés pályára", "save to map"]),
   m("setting.actions.clear", "debug.clear", ["törlés", "clear render"]),
 ];
