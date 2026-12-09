@@ -3,6 +3,7 @@ import { type SmokeStyle } from "../smoke";
 import { loadGraphics } from "../graphics";
 import { loadFisheye } from "../lens";
 import type { ReflectionMode } from "../reflectionMode";
+import type { SunBeamMode } from "../sunBeamMode";
 import type { LightGridMode } from "../lightGrid";
 import { loadPostSaved } from "../postSettingsStore";
 import type { TextureSetId } from "../textureSets";
@@ -142,6 +143,7 @@ export interface ViewportSettings extends PostProcessSettings {
   ambientCreatures: number;
   reflectionMode: ReflectionMode;
   surfaceSsr: boolean;
+  sunBeamMode: SunBeamMode;
   mapLightIntensity: number;
   // Directional sunlight and diffuse sky illumination in the bake.
   skyLightIntensity: number;

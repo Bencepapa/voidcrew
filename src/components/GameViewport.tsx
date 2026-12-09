@@ -38,6 +38,7 @@ import * as THREE from "three";
 import { prepareRaycastsGradually } from "../render/bvh";
 import { preparePaintedPuffs, type SmokeBody } from "../render/smoke";
 import { effectiveViewDistance } from "../render/graphics";
+import { effectiveSunBeamMode } from "../render/sunBeamMode";
 import { ownAccentUniforms, type AccentUniforms } from "../render/accent";
 import { propEdit } from "../editor/propEditState";
 import { ITEM_TYPES, isSharedPickupId } from "../game/items";
@@ -975,7 +976,7 @@ export function GameViewport({
     // the map as edited since the scene was built (see applyStructure): what the quick preview of an edit shows
     let liveMap = map;
     const gl = renderer.getContext();
-    const sunBeams = createSunBeams(scene, settings.particleQuality);
+    const sunBeams = createSunBeams(scene, settings.particleQuality, effectiveSunBeamMode(settings.sunBeamMode, new URLSearchParams(location.search).get("sunBeams")));
     const bakeRuntime = createBakeRuntime({
       scene, map, settingsRef, latestMapRef, rebakeRef, lightGrid, sunBeams, wallHeight, track, tick,
       max3DTextureSize: gl instanceof WebGL2RenderingContext ? gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) : 0,
@@ -1721,6 +1722,7 @@ export function GameViewport({
     settings.lightPool,
     settings.normalMaps,
     settings.particleQuality,
+    settings.sunBeamMode,
     experiments,
     settings.floorReliefDepth,
     settings.aoRadius,

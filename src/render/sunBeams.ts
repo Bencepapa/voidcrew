@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { createHalfShafts } from "./halfShafts";
 import { SKY_MASK } from "./skyHoles";
 import type { SmokeBody } from "./smoke";
+import { raymarchSteps, type SunBeamMode } from "./sunBeamMode";
 import type { SunBeam } from "./sunBeamSpecs";
 
 const SLICE_STEP = 0.05;
@@ -165,6 +166,109 @@ void main() {
   gl_FragColor = sRGBTransferOETF(gl_FragColor);
 }`;
 
+// RAY MARCH: the whole shaft is one box (the beam's own space, widest end's width, the opening's plane to its end); each
+// pixel of the box's far faces marches its line of sight through it in STEPS steps, adding up the same haze the slices
+// would have crossed: the sum of the density over the stretch of the beam (its 'at', or for a placed shaft the depth
+// ahead of the viewer) the ray passes, so the glow is the same however many steps. The start of the march is moved
+// by a per-pixel noise (and each sample's spot a little sideways), so what is left of the steps is a fine grain.
+const MARCH_VERTEX = `
+varying vec3 vWorld;
+// (VOLUME: as for the slices, how far apart ahead of the viewer they would come out)
+varying float vStep;
+uniform vec3 uCorners[8];
+uniform float uSlices;
+void main() {
+  vWorld = position;
+  vStep = 1.0;
+#ifdef VOLUME
+  float nearest = 1e9, farthest = -1e9;
+  for (int i = 0; i < 8; i++) {
+    float z = (viewMatrix * vec4(uCorners[i], 1.0)).z;
+    nearest = min(nearest, z);
+    farthest = max(farthest, z);
+  }
+  vStep = (max(nearest, min(farthest, -0.05)) - nearest) / uSlices;
+#endif
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}`;
+
+const MARCH_FRAGMENT = `${COMMON}
+uniform highp sampler2D uSceneDepth;
+uniform vec2 uHalfSize;
+uniform vec3 uColor;
+uniform float uAlpha, uStrength, uFloor, uBox, uSlices;
+varying float vStep;
+// (the vertex stage's own, read here for the depth's near and far)
+uniform mat4 projectionMatrix;
+uniform mat3 uToBeam;
+varying vec3 vWorld;
+uniform highp sampler3D uNoise;
+uniform float uSwirl, uSwirlLook;
+#include <fog_pars_fragment>
+void main() {
+  vec3 ray = normalize(vWorld - cameraPosition);
+  vec3 forward = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  float along = max(dot(ray, forward), 1e-3);
+  // the box in the beam's own space: across and down 0.5 +- uBox, along 0..1
+  vec3 o = uToBeam * (cameraPosition - uOrigin);
+  vec3 d = uToBeam * ray;
+  d = vec3(abs(d.x) < 1e-6 ? 1e-6 : d.x, abs(d.y) < 1e-6 ? 1e-6 : d.y, abs(d.z) < 1e-6 ? 1e-6 : d.z);
+  vec3 lo = vec3(0.5 - uBox, 0.5 - uBox, 0.0), hi = vec3(0.5 + uBox, 0.5 + uBox, 1.0);
+  vec3 ta = (lo - o) / d, tb = (hi - o) / d;
+  vec3 tmin = min(ta, tb), tmax = max(ta, tb);
+  float t0 = max(0.0, max(tmin.x, max(tmin.y, tmin.z)));
+  float t1 = min(tmax.x, min(tmax.y, tmax.z));
+  // (hidden behind what the scene has drawn: the march ends there)
+  float z = texture2D(uSceneDepth, gl_FragCoord.xy / uHalfSize).r;
+  float near = projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0), far = projectionMatrix[3][2] / (projectionMatrix[2][2] + 1.0);
+  t1 = min(t1, near * far / (far - z * (far - near)) / along);
+  if (t1 <= t0) discard;
+  float dt = (t1 - t0) / float(STEPS);
+  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // Each slice is encoded on its own before it is added (see halfShafts.ts), which lifts the faintest most: so the
+  // slices a step stands for are each encoded, and added up by their number.
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < STEPS; i++) {
+    float t = t0 + (float(i) + noise) * dt;
+    vec3 local = o + d * t;
+    float at = clamp(local.z, 0.0, 1.0);
+    vec3 p = cameraPosition + ray * t;
+    vec2 st = narrowed(local.xy, at);
+    #ifdef VOLUME
+      float open = openAt(st);
+    #else
+      // (softened as the slices' is, by one sample somewhere about the spot instead of four)
+      float angle = 6.2831853 * fract(noise + float(i) * 0.61803399);
+      vec2 blur = vec2(cos(angle), sin(angle)) * (0.02 + 0.08 * at) / max(vec2(length(uU), length(uV)), vec2(0.1));
+      float open = openAt(st + blur);
+    #endif
+    if (open < 0.004) continue;
+    float swirl = 0.85 + 0.15 * sin(p.x * 7.0 + uTime * 0.3) * sin(p.y * 9.0 - uTime * 0.23) * sin(p.z * 8.0 + uTime * 0.17);
+    #ifdef SWIRL
+      float bend = texture(uNoise, p * 0.55 + vec3(uTime * 0.011, -uTime * 0.017, uTime * 0.008)).r;
+      float curl = texture(uNoise, p * 1.15 + vec3(bend * 0.45) - vec3(uTime * 0.019, uTime * 0.006, -uTime * 0.013)).r;
+      swirl = mix(swirl, 2.1 * smoothstep(0.25, 0.8, curl), min(1.0, uSwirl * uSwirlLook));
+    #endif
+    float fade = (1.0 - at * at) * smoothstep(0.0, 0.06, at) * smoothstep(0.05, 0.35, t)
+      * smoothstep(0.0, 0.12, p.y - uFloor);
+    float alpha = uAlpha * uStrength * open * swirl * fade / (1.0 + uFlare * at);
+    #ifdef VOLUME
+      alpha *= vStep;
+    #endif
+    #ifdef USE_FOG
+      alpha *= 1.0 - smoothstep(fogNear, fogFar, t * along);
+    #endif
+    // (how many slices this step stands for: along the beam, or for a placed shaft ahead of the viewer)
+    #ifdef VOLUME
+      float count = dt * along / vStep;
+    #else
+      float count = dt * abs(d.z) * uSlices;
+    #endif
+    sum += count * sRGBTransferOETF(vec4(uColor * alpha, 1.0)).rgb;
+  }
+  gl_FragColor = vec4(sum, 1.0);
+}`;
+
 const DUST_VERTEX = `${COMMON}
 attribute vec3 aSpot;
 attribute vec4 aSeed;
@@ -248,7 +352,7 @@ interface Dust {
 }
 const probe = new THREE.Vector3();
 
-export function createSunBeams(scene: THREE.Scene, quality: number) {
+export function createSunBeams(scene: THREE.Scene, quality: number, mode: SunBeamMode = "slices") {
   // (the haze swirls only on the fuller settings: it reads the noise at every pixel of every slice)
   const swirling = quality >= 0.5;
   const noise = hazeNoise(), swirlLook = { value: 1 };
@@ -337,6 +441,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uBase: { value: 0 },
         uFloor: { value: beam.floor },
         uSlices: { value: slices },
+        uBox: { value: 0.5 * (1 + Math.max(0, flare)) },
         uCorners: { value: corners },
         uToBeam: { value: new THREE.Matrix3().set(
           beam.u[0], beam.v[0], beam.direction[0] * beam.length,
@@ -349,11 +454,11 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         uAlpha: { value: volume ? 0.6 * own : 0.16 * own * beam.clear * Math.min(1.5, beam.length) / slices },
         uDust: { value: 0.55 * (beam.strength === undefined ? bright : 1) * beam.clear },
       };
-      const material = (vertexShader: string, fragmentShader: string) => {
+      const material = (vertexShader: string, fragmentShader: string, side: THREE.Side = THREE.DoubleSide) => {
         const made = new THREE.ShaderMaterial({
           uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, fog: true,
-          blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: vertexShader !== SLICE_VERTEX,
-          defines: { ...(swirling ? { SWIRL: "" } : {}), ...(volume ? { VOLUME: "" } : {}) },
+          blending: THREE.AdditiveBlending, side, depthTest: vertexShader !== SLICE_VERTEX && vertexShader !== MARCH_VERTEX,
+          defines: { STEPS: raymarchSteps(quality), ...(swirling ? { SWIRL: "" } : {}), ...(volume ? { VOLUME: "" } : {}) },
         });
         owned.push(made);
         return made;
@@ -369,7 +474,17 @@ export function createSunBeams(scene: THREE.Scene, quality: number) {
         owned.push(geometry);
         return geometry;
       };
-      const shaft = new THREE.Mesh(
+      // (ray march: the box of the beam, in the world: its far faces are what is drawn, seen from in or out)
+      const marchBox = () => {
+        const reach = 0.5 * (1 + Math.max(0, flare));
+        const box = new THREE.BoxGeometry(2 * reach, 2 * reach, 1).translate(0.5, 0.5, 0.5);
+        const u = new THREE.Vector3(...beam.u), v = new THREE.Vector3(...beam.v), w = new THREE.Vector3(...beam.direction).multiplyScalar(beam.length);
+        box.applyMatrix4(new THREE.Matrix4().makeBasis(u, v, w).setPosition(new THREE.Vector3(...beam.origin)));
+        owned.push(box);
+        // (a mirrored space turns the faces inside out)
+        return new THREE.Mesh(box, material(MARCH_VERTEX, MARCH_FRAGMENT, u.clone().cross(v).dot(w) > 0 ? THREE.BackSide : THREE.FrontSide));
+      };
+      const shaft = mode === "raymarch" ? marchBox() : new THREE.Mesh(
         quad(0.5, { aAt: new THREE.InstancedBufferAttribute(Float32Array.from({ length: slices }, (_, i) => (i + 0.5) / slices), 1) }, slices),
         material(SLICE_VERTEX, SLICE_FRAGMENT),
       );
