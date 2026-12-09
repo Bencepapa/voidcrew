@@ -30,6 +30,7 @@ import { BUILTIN_INDEX_FOLDER } from "../src/game/builtinTextureIndex";
 // npm run pull:shared [outdir] [--list]
 //   --list (alias --dry-run): only says what would be bundled (and what is kept as it is, and which files and formats
 //   each asset would get); nothing is downloaded beyond the small meta.json / map-head reads, and nothing is written.
+//   A tombstone removes an existing map file only after interactive confirmation.
 //
 // Images in the bundle are LOSSLESS, always (the textures are pixel art): every image file the script writes goes
 // through scripts/imageEncode.ts, which keeps the smaller of an optimised PNG and a lossless WebP (PNG unless the WebP is

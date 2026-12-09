@@ -1,6 +1,7 @@
+import type { MapFile } from "../game/mapFormat";
 import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
-import { appendMapDeletion, isMissingMapTombstoneView, readMapTombstones } from "./mapTombstoneStore";
+import { appendBuiltinMapTombstone, appendMapDeletion, isMissingMapTombstoneView, readMapTombstones } from "./mapTombstoneStore";
 import { SharedHttpError, sharedConfigured, sharedRequest, sharedToken } from "./sharedAuth";
 import { readSharedCache, writeSharedCache } from "./sharedCache";
 import type { SharedMapHead } from "./sharedMapHeads";
@@ -32,4 +33,11 @@ export async function changeSharedMapDeletion(world: WorldId, from: SharedMapHea
   const next = await appendMapDeletion(sharedRequest, world, from, deleted);
   if (!next) throw new Error(t("editorShell.shared.mapVersionUnavailable"));
   return next;
+}
+
+export async function tombstoneBuiltinMap(world: WorldId, id: string, base: number, body: MapFile): Promise<SharedMapHead> {
+  if (!sharedToken()) throw new Error(t("mapManager.deleteSignIn"));
+  const head = await appendBuiltinMapTombstone(sharedRequest, world, id, base, body);
+  if (!head) throw new SharedHttpError(t("mapManager.deletionConflict"), 409);
+  return head;
 }
