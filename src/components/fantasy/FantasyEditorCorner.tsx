@@ -32,7 +32,7 @@ export function FantasyEditorCorner({ title, settings, onSettings, viewBase, onD
           <div className="fui" style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
             <FantasySettings stageW={l.stageW} settings={settings} onSettings={onSettings} viewBase={viewBase}
               onDebug={() => {
-                setFantasyUiState({ settingsOpen: false });
+                setFantasyUiState({ settingsOpen: false, settingsFocus: null });
                 onDebug();
               }} />
           </div>

@@ -155,7 +155,7 @@ import { worldPause } from "./game/worldPause";
 import { DragGhost } from "./components/InventorySlots";
 import { FantasyScreen } from "./components/fantasy/FantasyScreen";
 import { FantasyLog } from "./components/fantasy/FantasyLog";
-import { toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
+import { setFantasyUiState, toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
 import { setInventoryDropHandler } from "./game/worldDropHandler";
 import { TerminalPanel } from "./components/TerminalPanel";
 import { KeypadPanel } from "./components/KeypadPanel";
@@ -2709,7 +2709,12 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const editorSearch = useEditorSearch(editMode, map.world, {
     openShortcutHelp: () => setShortcutHelp(true),
     openMapRender: () => { setEditorDebug(false); chooseTool("select"); },
-    openDebug: () => setEditorDebug(true),
+    openDebug: (id) => {
+      if (id === "fantasy.audio.hrtf") {
+        setEditorDebug(false);
+        setFantasyUiState({ settingsOpen: true, settingsFocus: { tab: "audio", advanced: true } });
+      } else setEditorDebug(true);
+    },
     revealAssetTree: (id) => { setEditorDebug(false); setMiniZoom(false); if (id === "tool.roofAuto") chooseTool("roofauto"); },
   });
   const editInteraction = (target: InteractionTarget, event?: Interaction, merge?: string) => {
