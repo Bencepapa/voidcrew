@@ -1,4 +1,5 @@
 import { forceAt, type Force } from "../game/forces";
+import type { SmokeStyle } from "../game/renderLook";
 import * as THREE from "three";
 import type { LightGridUniforms } from "./lightGrid";
 
@@ -241,7 +242,7 @@ function puffTexture(): THREE.CanvasTexture {
 // one's shape shows (many thin ones blur into one mass but for their edges);
 // "paintedFewAnimated" those playing all the sheet's frames in reading
 // order over their lives, once, gone after the last.
-export type SmokeStyle = "noise" | "painted" | "animated" | "squares" | "turnedSquares" | "paintedFew" | "paintedFewAnimated";
+export type { SmokeStyle } from "../game/renderLook";
 // (the share of its life it takes such a puff to fade after its last frame)
 const LAST_FRAME_FADE = 0.06;
 // (one in how many puffs is drawn then, and how much more opaque)

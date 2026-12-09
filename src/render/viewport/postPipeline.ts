@@ -4,6 +4,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { createLookResolver, type ResolvedLook } from "../../game/look";
+import { mapGlowStrength } from "../../game/renderLook";
 import type { GameMap } from "../../game/types";
 import { WORLDS } from "../../game/worlds";
 import { createColorLookPass, type ColorLookPass } from "../colorLookPass";
@@ -132,7 +133,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     post.pass.enabled = s.postDark;
     post.look.apply(look);
     const staged = camera.userData.sceneLight as SceneLight | undefined;
-    const light = mixGlow({ glow: s.glowStrength, threshold: s.glowThreshold, rays: s.godRays }, staged);
+    const light = mixGlow({ glow: mapGlowStrength(s), threshold: s.glowThreshold, rays: s.godRays }, staged);
     post.glow.glow = light.glow;
     post.glow.threshold = light.threshold;
     post.glow.rays = !(light.rays > 0) ? 0
@@ -156,13 +157,13 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   const SUN_DISC = 4;
   // (drawn while rays come from the sun, not from a story scene's own source)
   function showSun(s: ViewportSettings) {
-    const light = mixGlow({ glow: s.glowStrength, threshold: s.glowThreshold, rays: s.godRays }, camera.userData.sceneLight as SceneLight | undefined);
+    const light = mixGlow({ glow: mapGlowStrength(s), threshold: s.glowThreshold, rays: s.godRays }, camera.userData.sceneLight as SceneLight | undefined);
     if (light.rays > 0 && !light.at && s.skyLightIntensity > 0) {
       skySun.direction.value.set(...sunDirection(s.skyLightAzimuth, s.skyLightElevation));
       skySun.color.value.set(s.skyLightColor).multiplyScalar(SUN_DISC);
     } else skySun.color.value.setScalar(0);
   }
-  const glowing = (s: ViewportSettings) => !!camera.userData.sceneLight || s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
+  const glowing = (s: ViewportSettings) => !!camera.userData.sceneLight || mapGlowStrength(s) > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
   // the heat haze to draw now (see heatHaze.ts); left out on the lighter particle settings
   function hazeSheets(s: ViewportSettings): THREE.Object3D | undefined {
     const group = scene.userData.heatHaze as THREE.Object3D | undefined;
@@ -172,7 +173,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     const s = settingsRef.current;
     const map = latestMapRef.current;
     if (s.geometryView !== "textured") return ["screen"];
-    if (s.postDark || currentLook(s) || s.glowStrength > 0 || (s.godRays > 0 && s.skyLightIntensity > 0)) {
+    if (s.postDark || currentLook(s) || mapGlowStrength(s) > 0 || (s.godRays > 0 && s.skyLightIntensity > 0)) {
       return ["linear"];
     }
     const now = performance.now();

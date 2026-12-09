@@ -16,6 +16,13 @@ export const RENDER_NUMBER_KEYS = [
   "mapLightIntensity",
   // the headlamp's strength
   "pointLightIntensity",
+  "probeReflectionStrength",
+  "probeReflectionDensity",
+  "fov",
+  "fisheye",
+  "moveDurationMs",
+  "eyeHeight",
+  "cameraPullback",
   // where the distance fog starts to thicken and where it is fully thick (cells from the camera; 0: automatic, from the
   // view distance - see fogRange)
   "fogStart",
@@ -48,11 +55,25 @@ export const RENDER_NUMBER_KEYS = [
 
 export type RenderNumberKey = (typeof RENDER_NUMBER_KEYS)[number];
 
+export const MAP_RENDER_LIMITS = {
+  probeReflectionStrength: { min: 0, max: 1 },
+  probeReflectionDensity: { min: 1, max: 3 },
+  fov: { min: 40, max: 100 },
+  fisheye: { min: 0, max: 8 },
+  moveDurationMs: { min: 0, max: 2000 },
+  eyeHeight: { min: 0.1, max: 0.9 },
+  cameraPullback: { min: 0, max: 0.49 },
+} as const;
+const numberLimits: Partial<Record<RenderNumberKey, { min: number; max: number }>> = MAP_RENDER_LIMITS;
+
 // how the relief geometry is made: stepped from a few distinct height
 // levels (machinery, panels), or a smooth height field with slopes
 // (stone, hedges, trees)
 export type ReliefMode = "steps" | "smooth";
 export type WallProfile = "flat" | "convex" | "concave" | "relief";
+
+export const SMOKE_STYLES = ["noise", "painted", "animated", "squares", "turnedSquares", "paintedFew", "paintedFewAnimated"] as const;
+export type SmokeStyle = (typeof SMOKE_STYLES)[number];
 
 export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   wallProfile?: WallProfile;
@@ -69,12 +90,24 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   bobEnabled?: boolean;
   // the sun's shafts are drawn
   sunBeams?: boolean;
+  probeReflections?: boolean;
+  // absent on older maps: the glow strength decides whether bloom is drawn
+  bloom?: boolean;
+  smokeStyle?: SmokeStyle;
+  smokeWalls?: boolean;
+  smokeProps?: boolean;
+  smokeActors?: boolean;
 }
+
+const RENDER_BOOLEAN_KEYS = ["headlamp", "bobEnabled", "sunBeams", "probeReflections", "bloom", "smokeWalls", "smokeProps", "smokeActors"] as const;
+const RENDER_COLOR_KEYS = ["headlampColor", "skyLightColor", "fogColor"] as const;
 
 // every key of a render block
 export const RENDER_KEYS = [
   ...RENDER_NUMBER_KEYS,
-  "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "sunBeams", "skyLightColor", "fogColor",
+  ...RENDER_BOOLEAN_KEYS,
+  ...RENDER_COLOR_KEYS,
+  "wallProfile", "reliefMode", "smokeStyle",
 ] as const;
 
 const PROFILES: WallProfile[] = ["flat", "convex", "concave", "relief"];
@@ -82,22 +115,34 @@ const MODES: ReliefMode[] = ["steps", "smooth"];
 
 // a file's render block, cleaned: only known keys with sane values
 export function cleanRenderLook(raw: unknown): RenderLook | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const src = raw as Record<string, unknown>;
   const out: RenderLook = {};
   for (const key of RENDER_NUMBER_KEYS) {
-    const v = src[key];
-    if (typeof v === "number" && Number.isFinite(v)) out[key] = v;
+    const value = src[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    const limits = numberLimits[key];
+    const bounded = limits ? Math.max(limits.min, Math.min(limits.max, value)) : value;
+    out[key] = key === "probeReflectionDensity" ? Math.round(bounded) : bounded;
+  }
+  for (const key of RENDER_BOOLEAN_KEYS) {
+    const value = src[key];
+    if (typeof value === "boolean") out[key] = value;
+  }
+  for (const key of RENDER_COLOR_KEYS) {
+    const value = src[key];
+    if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) out[key] = value;
   }
   if (PROFILES.includes(src.wallProfile as WallProfile)) out.wallProfile = src.wallProfile as WallProfile;
   if (MODES.includes(src.reliefMode as ReliefMode)) out.reliefMode = src.reliefMode as ReliefMode;
-  if (typeof src.headlamp === "boolean") out.headlamp = src.headlamp;
-  if (typeof src.headlampColor === "string" && /^#[0-9a-fA-F]{6}$/.test(src.headlampColor)) out.headlampColor = src.headlampColor;
-  if (typeof src.skyLightColor === "string" && /^#[0-9a-fA-F]{6}$/.test(src.skyLightColor)) out.skyLightColor = src.skyLightColor;
-  if (typeof src.fogColor === "string" && /^#[0-9a-fA-F]{6}$/.test(src.fogColor)) out.fogColor = src.fogColor;
-  if (typeof src.bobEnabled === "boolean") out.bobEnabled = src.bobEnabled;
-  if (typeof src.sunBeams === "boolean") out.sunBeams = src.sunBeams;
+  if (SMOKE_STYLES.includes(src.smokeStyle as SmokeStyle)) out.smokeStyle = src.smokeStyle as SmokeStyle;
   return Object.keys(out).length ? out : undefined;
+}
+
+// Older maps used the glow slider as the switch. Resolve this when rendering so edits to the slider still
+// take effect on maps without an explicit switch, including when undo removes the switch.
+export function mapGlowStrength({ bloom, glowStrength = 0 }: Pick<RenderLook, "bloom" | "glowStrength">): number {
+  return (bloom ?? (glowStrength > 0)) ? glowStrength : 0;
 }
 
 // a map's render block after the viewer's settings changed from `before` to `after`: only the keys that changed are
