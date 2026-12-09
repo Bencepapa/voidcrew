@@ -105,3 +105,9 @@ Minden külső agent után: `git diff` átnézése **duplikált blokkokra** (Cod
 - Párhuzamos író mindig saját worktree-ben.
 
 Javasolt ütem: (1) 0 + 1a–1b, mellette assetfa; (2) 1c–1e, mellette minimap; (3) mérés, 1f; (4) 2a–2b, mellette a MapManager váza.
+
+## Döntés a mérés után (2026-12-09)
+- **A példányosítás megmarad** (mérés: `performance-baseline.md` vége). Egyelőre DEV URL-paraméter mögött.
+- Élesítése külön lépés: kijelölés, szerkesztés, mozgó propok, ajtók/látás-culling és látvány ellenőrzése, fantasy és
+  sci-fi pályán; ellenőrizni, hogy az általános statikus példányosítás lefedi-e a ládákat (akkor a `crateInstances` törölhető).
+- Az 1f lépésből ezért az instancing törlése kimarad; a hó/füst/fű LOD-kísérletek sorsa még nyitott.
