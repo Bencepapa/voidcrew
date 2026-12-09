@@ -74,9 +74,11 @@ import { soundEn } from "./en/sound";
 import { soundHu } from "./hu/sound";
 import { acousticsEn } from "./en/acoustics";
 import { acousticsHu } from "./hu/acoustics";
+import { fantasyUiEn } from "./en/fantasyUi";
+import { fantasyUiHu } from "./hu/fantasyUi";
 
-const en = { ...lookEn, ...soundEn, ...acousticsEn, ...lockEn, ...emitterTrapsEn, ...skyEn, ...operableEn, ...areaEn, ...pickupEn, ...combatEn, ...fenceEn, ...linksEn, ...mapDialogEn, ...assetTreeEn, ...inspectorEn, ...editorShellEn, ...editorSearchEn, ...effectsEn, ...commonEn, ...editorBarEn, ...debugEn, ...appEn, ...assetManagerEn, ...imageAssetsEn, ...dialogueEn, ...minimapEn, ...inventoryEn, ...itemInfoEn, ...shopEn, ...shopEditorEn };
-const hu: Partial<Record<Key, string>> = { ...lookHu, ...soundHu, ...acousticsHu, ...lockHu, ...emitterTrapsHu, ...skyHu, ...operableHu, ...areaHu, ...pickupHu, ...combatHu, ...fenceHu, ...linksHu, ...mapDialogHu, ...assetTreeHu, ...inspectorHu, ...editorShellHu, ...editorSearchHu, ...effectsHu, ...commonHu, ...editorBarHu, ...debugHu, ...appHu, ...assetManagerHu, ...imageAssetsHu, ...dialogueHu, ...minimapHu, ...inventoryHu, ...itemInfoHu, ...shopHu, ...shopEditorHu };
+const en = { ...fantasyUiEn, ...lookEn, ...soundEn, ...acousticsEn, ...lockEn, ...emitterTrapsEn, ...skyEn, ...operableEn, ...areaEn, ...pickupEn, ...combatEn, ...fenceEn, ...linksEn, ...mapDialogEn, ...assetTreeEn, ...inspectorEn, ...editorShellEn, ...editorSearchEn, ...effectsEn, ...commonEn, ...editorBarEn, ...debugEn, ...appEn, ...assetManagerEn, ...imageAssetsEn, ...dialogueEn, ...minimapEn, ...inventoryEn, ...itemInfoEn, ...shopEn, ...shopEditorEn };
+const hu: Partial<Record<Key, string>> = { ...fantasyUiHu, ...lookHu, ...soundHu, ...acousticsHu, ...lockHu, ...emitterTrapsHu, ...skyHu, ...operableHu, ...areaHu, ...pickupHu, ...combatHu, ...fenceHu, ...linksHu, ...mapDialogHu, ...assetTreeHu, ...inspectorHu, ...editorShellHu, ...editorSearchHu, ...effectsHu, ...commonHu, ...editorBarHu, ...debugHu, ...appHu, ...assetManagerHu, ...imageAssetsHu, ...dialogueHu, ...minimapHu, ...inventoryHu, ...itemInfoHu, ...shopHu, ...shopEditorHu };
 
 export type Key = keyof typeof en;
 // whether a key has a string (for optional, data-driven names)

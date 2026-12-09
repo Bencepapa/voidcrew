@@ -29,3 +29,12 @@ export const canDropToWorld = (): boolean => inventoryHandler !== null;
 export function dropInventoryItemToWorld(from: string, qty?: number): string | null {
   return inventoryHandler ? inventoryHandler(from, qty) : "busy";
 }
+
+// A consumable dragged from the backpack or a hand and let go over a crewmate (their card or portrait, the character
+// sheet's): it is used on them (a potion, food; see itemUse.ts). Returns why not, or null when it was used.
+export type SlotUseFn = (from: string, crew: string) => string | null;
+let slotUseHandler: SlotUseFn | null = null;
+export function setSlotUseHandler(fn: SlotUseFn | null) {
+  slotUseHandler = fn;
+}
+export const useSlotOnCrew = (from: string, crew: string): string | null => (slotUseHandler ? slotUseHandler(from, crew) : "busy");

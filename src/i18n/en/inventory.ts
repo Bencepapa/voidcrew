@@ -10,6 +10,7 @@ export const inventoryEn = {
   "inventory.infoEmpty": "Click an item to see what it is.",
   "inventory.hint": "Click a hand box below to use what it holds.",
   "inventory.overflow": "Carried loose, no room in the backpack: {items}",
+  "inventory.quick": "{name}: quick slot (potions, food)",
   "inventory.hand.left": "{name}: left hand",
   "inventory.hand.right": "{name}: right hand",
   "inventory.hand.leftShort": "L",

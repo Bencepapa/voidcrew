@@ -1,7 +1,11 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
+import { LEFT, RIGHT, halfOf, handLoc, handView, handsOf, locKey, parseLoc, pouchOf, quickCrew, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
+import { INGREDIENTS } from "../game/ingredients";
 import { itemInfo, type Texts } from "../game/itemInfo";
+import { ITEM_ART } from "../game/itemArt";
 import { itemName, itemRules, itemValue, weaponTypeOfItem } from "../game/itemRules";
+import { itemFrameKind } from "./fantasy/itemFrameKind";
 import { ITEM_TYPES } from "../game/items";
 import { WEAPON_TYPES } from "../game/weapons";
 import { moveItem, splitItem, useInventory } from "../game/inventoryStore";
@@ -60,7 +64,7 @@ export function ItemIcon({ item, uid, className = "" }: { item: string; uid?: nu
   const [broken, setBroken] = useState<string | null>(null);
   const weapon = weaponTypeOfItem(item);
   const level = weapon !== null ? (getMeta().weapons.find((w) => w.id === uid)?.level ?? 0) : 0;
-  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : undefined;
+  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : (INGREDIENTS[item] ? `fantasy-ui/${INGREDIENTS[item].icon}.webp` : ITEM_ART[item] ? `fantasy-ui/${ITEM_ART[item]}.webp` : undefined);
   if (weaponIcon && broken !== item) {
     return (
       <span className={`relative flex h-full w-full items-center justify-center ${className}`}>
@@ -114,7 +118,11 @@ export function SlotBox({
   onUse,
   onSplit,
   maxQtyOf,
+  skin,
 }: {
+  // another look (the fantasy screen's framed slot, see components/fantasy/fantasy.css): this class and
+  // `<skin>-<status>` replace the box's own size, border and background
+  skin?: string;
   slotKey: string;
   slot: Slot | null;
   ghost?: Slot | null;
@@ -142,6 +150,13 @@ export function SlotBox({
   const status = useSlotStatus(slotKey);
   const dragging = useDragging();
   const shown = slot ?? ghost;
+  // a right click or a long press describes the item (pins its sheet) instead of using it
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const held = useRef(false);
+  const endHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
   const maxQty = maxQtyOf ?? shown?.qty ?? 1;
   const text = shown
     ? [
@@ -157,12 +172,22 @@ export function SlotBox({
     <button
       type="button"
       data-slot={slotKey}
-      title={text}
       aria-label={shown ? `${title}: ${text}` : text}
       tabIndex={tabIndex}
-      onPointerDown={shown ? (e) => beginDrag(e, slotKey, shown, onMove, maxQty) : undefined}
+      onPointerDown={shown ? (e) => {
+        beginDrag(e, slotKey, shown, onMove, maxQty);
+        if (e.button !== 0) return;
+        held.current = false;
+        endHold();
+        hold.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => { held.current = true; hold.current = null; pinSlot(slotKey); }, 500) };
+      } : undefined}
+      onPointerMove={(e) => { const h = hold.current; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) endHold(); }}
+      onPointerUp={endHold}
+      onPointerCancel={endHold}
+      onContextMenu={(e) => { e.preventDefault(); if (shown) pinSlot(slotKey); }}
       onClick={(e) => {
         if (justDragged()) return;
+        if (held.current) { held.current = false; return; }
         // ctrl+click on a stack: choose how many (a split, or a deal's quantity)
         if (onSplit && slot && maxQty > 1 && (e.ctrlKey || e.metaKey)) {
           askQty({ x: e.clientX, y: e.clientY, max: maxQty, apply: (n) => onSplit(slotKey, n) });
@@ -189,7 +214,7 @@ export function SlotBox({
       onPointerLeave={() => hoverSlot(null)}
       onFocus={() => shown && hoverSlot(slotKey)}
       onBlur={() => hoverSlot(null)}
-      className={`relative shrink-0 select-none rounded-sm border bg-black/50 outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${SIZES[size]} ${ring[status]} ${shown ? `touch-none ${dragging ? "cursor-grabbing" : "cursor-pointer"}` : ""}`}
+      className={`relative shrink-0 select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${skin ? `${skin} ${skin}-${status}${shown ? ` fk-${itemFrameKind(shown.item)}` : ""}` : `rounded-sm border bg-black/50 ${SIZES[size]} ${ring[status]}`} ${shown ? `touch-none ${dragging ? "cursor-grabbing" : "cursor-pointer"}` : ""}`}
     >
       {shown && (
         <span className={`block h-full w-full ${slot ? "" : "opacity-35"}`}>
@@ -220,7 +245,12 @@ export function SlotGrid({
   onQuick,
   onSplit,
   maxQtyOf,
+  skin,
+  dimOf,
 }: {
+  skin?: string;
+  // cells shown faded (a filter that does not match them)
+  dimOf?: (index: number, slot: Slot | null) => boolean;
   slots: readonly (Slot | null)[];
   onSplit?: (slotKey: string, qty: number) => string | null;
   maxQtyOf?: (index: number, slot: Slot) => number | undefined;
@@ -240,6 +270,7 @@ export function SlotGrid({
       {slots.map((slot, i) => (
         <SlotBox
           key={i}
+          skin={skin && dimOf?.(i, slot) ? `fui-dim ${skin}` : skin}
           slotKey={keyOf(i)}
           slot={slot}
           onMove={onMove}
@@ -269,21 +300,22 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.select(), []);
   const clamp = (v: number) => Math.max(1, Math.min(ask.max, Number.isFinite(v) ? Math.floor(v) : 1));
-  const left = Math.max(4, Math.min(ask.x - 70, window.innerWidth - 150));
-  const top = Math.max(4, Math.min(ask.y - 56, window.innerHeight - 80));
-  return (
+  const left = Math.max(4, Math.min(ask.x - 80, window.innerWidth - 200));
+  const top = Math.max(4, Math.min(ask.y - 70, window.innerHeight - 110));
+  // (into the page itself: inside the fantasy screen`s zoomed layer a fixed box is shrunk and shifted)
+  return createPortal(
     <div
       data-qty=""
       role="dialog"
       aria-label={t("inventory.qty.title")}
-      className="pointer-events-auto fixed z-[220] flex flex-col gap-1 rounded border border-amber-300 bg-neutral-950 p-1.5 font-mono text-[11px] text-neutral-200 shadow-xl"
+      className="pointer-events-auto fixed z-[220] flex flex-col gap-1 rounded border border-amber-300 bg-neutral-950 p-2 font-mono text-[15px] text-neutral-200 shadow-xl"
       style={{ left, top }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="text-neutral-400">{t("inventory.qty.title")}</div>
       <div className="flex items-center gap-1">
-        <button type="button" className="h-6 w-6 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="-" onClick={() => setN((v) => clamp(v - 1))}>
+        <button type="button" className="h-8 w-8 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="-" onClick={() => setN((v) => clamp(v - 1))}>
           -
         </button>
         <input
@@ -293,7 +325,7 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
           max={ask.max}
           value={n}
           aria-label={t("inventory.qty.title")}
-          className="h-6 w-14 rounded-sm border border-neutral-600 bg-black/60 px-1 text-center"
+          className="h-8 w-16 rounded-sm border border-neutral-600 bg-black/60 px-1 text-center"
           onChange={(e) => setN(clamp(Number(e.target.value)))}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -302,7 +334,7 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
             }
           }}
         />
-        <button type="button" className="h-6 w-6 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="+" onClick={() => setN((v) => clamp(v + 1))}>
+        <button type="button" className="h-8 w-8 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="+" onClick={() => setN((v) => clamp(v + 1))}>
           +
         </button>
         <span className="text-neutral-500">/ {ask.max}</span>
@@ -315,13 +347,18 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
           {t("inventory.qty.cancel")}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 // A crewmate's two hands, left and right: what they hold, to drag to and
 // from. A two-handed item shows in the right box and dimmed in the left.
-export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", tabbable = true, tipOf, onQuick, onUse }: {
+export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", tabbable = true, tipOf, onQuick, onUse, skin, merged = false, className = "flex gap-0.5" }: {
+  // a two-handed item is shown in one wide box (the right hand's) instead of in both
+  merged?: boolean;
+  skin?: string;
+  className?: string;
   crew: string;
   name: string;
   onMove?: MoveFn;
@@ -334,9 +371,11 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
 }) {
   const inventory = useInventory();
   const view = handView(inventory, crew, itemRules);
+  const wide = merged && view.leftBlocked;
   return (
-    <div className="flex gap-0.5">
-      <SlotBox
+    <div className={`${className}${wide ? " merged" : ""}`}>
+      {!wide && <SlotBox
+        skin={skin}
         slotKey={locKey(handLoc(crew, LEFT))}
         slot={view.left}
         ghost={view.leftBlocked ? view.right : null}
@@ -348,8 +387,9 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
         tip={tipOf && (view.left ?? (view.leftBlocked ? view.right : null)) ? tipOf((view.left ?? view.right)!) : undefined}
         onQuick={onQuick}
         onUse={onUse && (() => onUse(LEFT))}
-      />
+      />}
       <SlotBox
+        skin={wide && skin ? `${skin} wide` : skin}
         slotKey={locKey(handLoc(crew, RIGHT))}
         slot={view.right}
         onMove={onMove}
@@ -365,12 +405,38 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
   );
 }
 
+// A crewmate's two quick slots (potions and food): drag them in from the backpack, a click uses one up.
+export function QuickBoxes({ crew, name, skin, className = "flex gap-0.5", onUse }: { crew: string; name: string; skin?: string; className?: string; onUse?: (quick: number) => boolean }) {
+  const inventory = useInventory();
+  const pair = handsOf(inventory, quickCrew(crew));
+  return (
+    <div className={className}>
+      {([0, 1] as const).map((q) => (
+        <SlotBox
+          key={q}
+          skin={skin}
+          slotKey={locKey(handLoc(quickCrew(crew), q))}
+          slot={pair[q]}
+          onMove={moveInInventory}
+          label={String(q + 1)}
+          title={t("inventory.quick", { name })}
+          tabIndex={-1}
+          onUse={onUse && (() => onUse(q))}
+        />
+      ))}
+    </div>
+  );
+}
+
 // --- what an item is ---
 
 export const infoTexts: Texts = { t: (key, values) => t(key as Key, values), has: hasKey };
 
 // the stack in the place a slot key names (the left hand shows a two-handed item the right holds)
 export function slotOfKey(inv: Inventory, key: string): Slot | null {
+  // (the ingredient pouch: "pouch:3" - not a place things move between)
+  const pouch = /^pouch:(\d+)$/.exec(key);
+  if (pouch) return pouchOf(inv)[Number(pouch[1])] ?? null;
   const loc = parseLoc(key);
   if (!loc) return null;
   if (loc.kind === "hand" && loc.hand === LEFT) {

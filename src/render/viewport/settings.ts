@@ -103,6 +103,8 @@ export interface ViewportSettings extends PostProcessSettings {
   fisheye: number;
   pointLightIntensity: number;
   ambientIntensity: number;
+  // the player's brightness (Settings): a multiplier on the ambient light, the headlamp and the map's lights (1: as set)
+  brightness: number;
   bobEnabled: boolean;
   sunBeams: boolean;
   sunBeamStrength: number;
@@ -223,6 +225,7 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   fisheye: loadFisheye(),
   pointLightIntensity: 1.6,
   ambientIntensity: 0.35,
+  brightness: 1,
   bobEnabled: true,
   sunBeams: true,
   sunBeamStrength: 1,

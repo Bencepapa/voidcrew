@@ -82,4 +82,6 @@ export const shopEditorHu = {
   "shopEditor.problem.qtyFraction": "A(z) \"{item}\" mennyisége nem egész szám; a játék lefelé kerekíti.",
   "shopEditor.problem.qtyZero": "A(z) \"{item}\" az elejétől fogva elfogyott.",
   "shopEditor.problem.free": "A(z) \"{item}\" 0 cr-ba kerül: nincs értéke és nincs ára.",
+  "shopEditor.mortars": "Alkimista",
+  "shopEditor.mortarsHint": "nyitott boltnál használhatók a mozsarak (fantasy)",
 } as const satisfies Record<string, string>;

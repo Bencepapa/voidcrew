@@ -1,7 +1,7 @@
 import { useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { parseLoc, type Slot } from "../game/inventory";
 import { dropTargetOf, type DropMarks, type DropTarget } from "../game/worldDrop";
-import { canDropToWorld, dropInventoryItemToWorld, dropWorldItemOn } from "../game/worldDropHandler";
+import { canDropToWorld, dropInventoryItemToWorld, dropWorldItemOn, useSlotOnCrew } from "../game/worldDropHandler";
 
 // Moving things between slots (the backpack's cells, the hands, a shop's): by
 // dragging (pointer events, so a finger works too), or from the keyboard by
@@ -198,6 +198,15 @@ export function beginDrag(e: ReactPointerEvent, from: string, slot: Slot, onMove
       say(onMove(from, over));
       return;
     }
+    // let go over a crewmate (card, portrait, sheet) and not over a slot: a potion or food is used on them
+    if (!over && ev && parseLoc(from)) {
+      const crew = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-drop-crew]")?.dataset.dropCrew;
+      if (crew) {
+        selected = null;
+        say(useSlotOnCrew(from, crew));
+        return;
+      }
+    }
     // let go over the 3D view, outside the panel: onto the floor (the whole stack; with Shift, choose how many)
     if (!over && ev && canDropToWorld() && parseLoc(from) && overWorld(ev.clientX, ev.clientY)) {
       selected = null;
@@ -222,6 +231,12 @@ export function beginDrag(e: ReactPointerEvent, from: string, slot: Slot, onMove
 // card, the inventory button or window (the rules are in game/worldDrop.ts). The drop's target is
 // found from `data-slot` (a hand or a cell), `data-drop-crew` (a card) and `data-drop-pack` (the
 // button, the window) on what lies under the pointer.
+
+// (the fantasy screen opens the backpack while a world item is dragged, and puts things back after)
+let worldDragHook: { start: () => void; end: () => void } | null = null;
+export function setWorldDragHook(hook: { start: () => void; end: () => void } | null) {
+  worldDragHook = hook;
+}
 
 // the world item's index is the one that is being dragged (the view hides its mesh meanwhile)
 export const draggedWorldItem = (): number | null => (drag?.source === "world" ? (drag.itemIndex ?? null) : null);
@@ -260,6 +275,7 @@ export function beginWorldDrag(e: { clientX: number; clientY: number; pointerId:
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
     if (!active && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 8) return;
+    if (!active) worldDragHook?.start();
     active = true;
     const target = dropTargetAt(ev.clientX, ev.clientY);
     drag = {
@@ -294,6 +310,7 @@ export function beginWorldDrag(e: { clientX: number; clientY: number; pointerId:
     drag = null;
     lastDragEnd = performance.now();
     emit();
+    worldDragHook?.end();
     // (let go over nothing: it lies where it was)
     if (target) dropWorldItemOn(index, target);
   };

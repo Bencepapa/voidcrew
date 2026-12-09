@@ -139,13 +139,13 @@
     "storeOnly": true
   },
   "common:src/shops/smith-shop.json": {
-    "hash": "ee45f6d501c05a18be15ab08c00f113406d3fc016874929d0384fb08ea052b27",
-    "changedAt": "2026-11-20T22:23:58+01:00",
+    "hash": "05e5fedb269abb3dde16ce7f46b61cb4f12e767ede7a3c8b29dc1073a1278da7",
+    "changedAt": "2026-12-09T13:11:21.979Z",
     "storeOnly": false
   },
   "common:src/shops/wizard-shop.json": {
-    "hash": "dcdad59dbc66e7b6dd0dc2e0b22e6e5c713c57975135333ac8b3b4ff47356cb7",
-    "changedAt": "2026-11-20T22:23:58+01:00",
+    "hash": "37ab32b11449dc4c38c27b3f5094ecd9e29446e089ec646d03f0fc7fe15f125a",
+    "changedAt": "2026-12-09T13:11:21.979Z",
     "storeOnly": false
   },
   "common:src/story/tesztsztori-campaign.twee": {

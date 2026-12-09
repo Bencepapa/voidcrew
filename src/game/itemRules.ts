@@ -1,3 +1,4 @@
+import { ingredientMax } from "./ingredients";
 import { DEFAULT_STACK, ITEM_TYPES } from "./items";
 import type { ItemRules } from "./inventory";
 import { WEAPON_TYPES, weaponStats, type OwnedWeapon } from "./weapons";
@@ -15,6 +16,8 @@ export const weaponTypeOfItem = (item: string): string | null => (item.startsWit
 export const isWeaponItem = (item: string) => item.startsWith(WEAPON_PREFIX);
 
 export const itemRules: ItemRules = {
+  ingredientMax,
+  quickOk: (item) => !isWeaponItem(item) && !!ITEM_TYPES[item]?.use,
   stackMax: (item) => (isWeaponItem(item) ? 1 : (ITEM_TYPES[item]?.stack ?? DEFAULT_STACK)),
   twoHanded(item) {
     const weapon = weaponTypeOfItem(item);

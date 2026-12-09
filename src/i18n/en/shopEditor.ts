@@ -82,4 +82,6 @@ export const shopEditorEn = {
   "shopEditor.problem.qtyFraction": "The quantity of \"{item}\" is not a whole number; the game rounds it down.",
   "shopEditor.problem.qtyZero": "\"{item}\" is sold out from the start.",
   "shopEditor.problem.free": "\"{item}\" costs 0 cr: it is worth nothing and has no price.",
+  "shopEditor.mortars": "Alchemist",
+  "shopEditor.mortarsHint": "the mortars can be used while the shop is open (fantasy)",
 } as const satisfies Record<string, string>;

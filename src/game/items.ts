@@ -78,6 +78,18 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   travel_hat: { name: "Travel hat", category: "valuables", value: 12, stack: 1, pickup: { height: 0.10, grip: { u: 0.50, v: 0.05 } } },
   cloth_hood: { name: "Cloth hood", category: "valuables", value: 8, stack: 1, pickup: { height: 0.19, grip: { u: 0.50, v: 0.075 } } },
   gilded_crown: { name: "Gilded crown", category: "valuables", value: 75, stack: 1, pickup: { height: 0.10, grip: { u: 0.50, v: 0.055 } } },
+  // the other ingredients (the pouch, see ingredients.ts)
+  bat_wing: { name: "Bat wing", category: "supplies", value: 4 },
+  goblin_ear: { name: "Goblin ear", category: "supplies", value: 4 },
+  swamp_petal: { name: "Swamp petal", category: "supplies", value: 2 },
+  peat_fungus: { name: "Peat fungus", category: "supplies", value: 3 },
+  charcoal: { name: "Charcoal", category: "supplies", value: 2 },
+  honeydew: { name: "Honeydew", category: "supplies", value: 6 },
+  eyeball: { name: "Eyeball", category: "supplies", value: 7 },
+  death_cap: { name: "Death cap", category: "supplies", value: 6 },
+  // the ui-concept's generated items (art in public/fantasy-ui, see itemArt.ts): the start kit's grimoire and food
+  grimoire: { name: "Grimoire", category: "data", value: 120, stack: 1 },
+  ark_ration: { name: "Fresh ark fruit", category: "supplies", value: 5, use: { hp: [3, 6], en: [1, 3], target: "self" } },
   // tesztsztori: remove together (+ public/textures/item_tesztsztori_*, the copied sprites; see src/story/TESZTSZTORI-REMOVE.md)
   tesztsztori_fagyerc: { name: "Frost ore", category: "salvage", value: 30 },
   tesztsztori_gyuru: { name: "Lana's ring", category: "valuables", value: 60, stack: 1 },

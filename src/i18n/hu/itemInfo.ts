@@ -27,6 +27,8 @@ export const itemInfoHu = {
   "itemInfo.desc.wiring": "Vezetékezés: felhasználható kábeltekercsek.",
   "itemInfo.desc.medkit": "Terepi elsősegély-csomag kötszerrel és sebtapasszal.",
   "itemInfo.desc.rations": "Tartalék élelem: egy étkezés, ami erőt ad.",
+  "itemInfo.desc.grimoire": "Egy varázskönyv: a tudott varázslatok a könyv menüjében vannak, onnan idézhetők meg.",
+  "itemInfo.desc.ark_ration": "Friss bárkagyümölcs: laktató és enyhén frissít.",
   "itemInfo.desc.potion_red": "Vörös főzet, ami összezárja a sebeket.",
   "itemInfo.desc.potion_blue": "Kék főzet, ami kitisztítja a fejet és feltölti a varázserőt.",
   "itemInfo.desc.skull": "Egy koponya: komor, de a gyűjtők fizetnek érte.",

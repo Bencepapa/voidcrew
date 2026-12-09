@@ -10,6 +10,7 @@ export const inventoryHu = {
   "inventory.infoEmpty": "Kattints egy tárgyra, hogy megtudd, mi az.",
   "inventory.hint": "Kattints egy kéz dobozára lent, hogy használd, amit tart.",
   "inventory.overflow": "Szabadon cipelve, nincs hely a hátizsákban: {items}",
+  "inventory.quick": "{name}: gyors hely (ital, étel)",
   "inventory.hand.left": "{name}: bal kéz",
   "inventory.hand.right": "{name}: jobb kéz",
   "inventory.hand.leftShort": "B",

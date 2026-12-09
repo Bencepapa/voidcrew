@@ -2,6 +2,10 @@
 import assert from "node:assert/strict";
 import {
   LEFT,
+  addToPouch,
+  parseInventory,
+  pouchOf,
+  sortPouch,
   RIGHT,
   addItem,
   addLoot,
@@ -21,6 +25,7 @@ import {
   removeItem,
   settleOverflow,
   slotAt,
+  sortPack,
   swapHands,
   totals,
   usedCells,
@@ -331,6 +336,39 @@ const gun = (uid: number, item = "weapon:pistol") => ({ item, qty: 1, uid });
   assert.equal(itemRules.twoHanded("scrap"), false);
   // the party's two-weapon mage keeps both: neither staff takes two hands
   assert.equal(itemRules.twoHanded(weaponItemId("arcane_staff")) || itemRules.twoHanded(weaponItemId("healing_staff")), false);
+}
+
+{
+  // sortPack: stacks to the front, by rank then name; the hands stay
+  const inv: Inventory = { ...emptyInventory(5), pack: [null, { item: "b", qty: 1 }, null, { item: "a", qty: 2 }, { item: "z", qty: 1 }], hands: { x: [{ item: "w", qty: 1 }, null] } };
+  const sorted = sortPack(inv, (item) => (item === "z" ? 0 : 1), (item) => item);
+  assert.deepEqual(sorted.pack.map((s) => s?.item ?? null), ["z", "a", "b", null, null]);
+  assert.equal(sorted.hands, inv.hands);
+}
+
+{
+  // the pouch: one stack a kind, up to its most; counted, taken and saved with the rest
+  let inv = emptyInventory(4);
+  assert.equal(pouchOf(inv).length, 24);
+  let r = addToPouch(inv, "charcoal", 15, 20);
+  assert.deepEqual([r.added, r.refused], [15, 0]);
+  r = addToPouch(r.inv, "charcoal", 9, 20);
+  assert.deepEqual([r.added, r.refused], [5, 4]);
+  r = addToPouch(r.inv, "eyeball", 2, 20);
+  inv = r.inv;
+  assert.deepEqual(pouchOf(inv).slice(0, 3), [{ item: "charcoal", qty: 20 }, { item: "eyeball", qty: 2 }, null]);
+  assert.equal(countOf(inv, "charcoal"), 20);
+  assert.equal(inv.pack.every((s) => s === null), true, "nothing in the backpack");
+  const taken = removeItem(inv, "charcoal", 5);
+  assert.equal(taken.removed, 5);
+  assert.equal(countOf(taken.inv, "charcoal"), 15);
+  assert.deepEqual(totals(inv), { charcoal: 20, eyeball: 2 });
+  const sorted = sortPouch(inv, (a, b) => b.item.localeCompare(a.item));
+  assert.deepEqual(pouchOf(sorted).slice(0, 2).map((s) => s?.item), ["eyeball", "charcoal"]);
+  const rules = { stackMax: () => 10, twoHanded: () => false, ingredientMax: (item: string) => (item === "charcoal" ? 20 : undefined) };
+  const back = parseInventory(JSON.parse(JSON.stringify(inv)), rules, () => true, 4)!;
+  assert.deepEqual(pouchOf(back).slice(0, 2), [{ item: "charcoal", qty: 20 }, null], "an unknown ingredient is dropped, the most kept");
+  assert.equal(parseInventory({ pack: [] }, rules, () => true, 4)!.pouch, undefined, "an older save has none");
 }
 
 console.log("inventory.test.ts: ok");

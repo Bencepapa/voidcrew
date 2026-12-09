@@ -150,6 +150,9 @@ assert.equal(takeSlot(loaded, packLoc(99), rules), null);
 
 // --- loose data ---
 assert.equal(parseShop(null, "x"), null);
+// an alchemist: only a real true counts
+assert.equal(parseShop({ mortars: true }, "a")?.mortars, true);
+assert.equal("mortars" in parseShop({ mortars: "yes" }, "a")!, false);
 assert.equal(parseShop("nope", "x"), null);
 assert.deepEqual(parseShop({ stock: [{ item: "a", qty: -5 }, { item: 3 }, { item: "b", price: 4 }, null] }, "fallback"), {
   id: "fallback",

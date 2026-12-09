@@ -18,6 +18,8 @@ import { MinimapMarker } from "./MinimapMarker";
 import { clipHasCell } from "../editor/areaClipboard";
 import { cellKey } from "../editor/cellSet";
 import { SelectionModeBar } from "../editor/SelectionModeBar";
+import { exploredRuns, frontierCells, type Explored } from "../game/automap";
+import { cellAt } from "../game/mapGeometry";
 import type { AreaGhost } from "../editor/useAreaClipboard";
 import { selectionLayer, type SelectionGesture, type SelectionMode } from "../editor/useMultiSelection";
 
@@ -37,6 +39,8 @@ interface MinimapProps {
   // the restricted cells shaded (the editor: the crew finds out the hard
   // way)
   showRestricted?: boolean;
+  // the automap (see game/automap.ts): only these cells are drawn, and faintly the open cells beside them
+  explored?: Explored | null;
   // editing the map: the whole map is shown with its bounds, and a click on a
   // cell edits it (the right button: the other way) - `surface` says whether
   // the floor or the ceiling is meant, and what the cells are shaded by
@@ -82,7 +86,7 @@ const PLAYER_COLOR = "#7dffa8";
 // map sliding past), drawn as SVG in cell units: floors shaded by height,
 // doors, ladders (yellow) and windows (blue) on their cell's side, bridges
 // as a band along their axis, and the party as an arrow turning smoothly.
-function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edit }: MinimapProps) {
+function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, explored, edit }: MinimapProps) {
   const uid = useId().replace(/:/g, "");
   // (the plain minimap stays the flat chart; textures are for the enlarged one, when textures are being set)
   const [textures, setTextures] = useState(false);
@@ -159,6 +163,18 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
     map.chanceWalls?.forEach((a, i) => marker("chanceWall", i, a.cell));
     return markers;
   }, [map, editing, hiddenCategories, canActivateMarker, activateMarker]);
+  // the automap's mask: the seen cells whole, the open cells beside them faint (one rect a run of a row)
+  const maskId = `${uid}-explored`;
+  const exploredMask = useMemo(() => {
+    if (!explored) return null;
+    const isWall = (x: number, y: number) => cellAt(map, x, y) === "wall";
+    return (
+      <mask id={maskId} maskUnits="userSpaceOnUse" x={-1} y={-1} width={map.width + 2} height={map.height + 2}>
+        {exploredRuns(explored).map(([y, x0, x1]) => <rect key={`e${y},${x0}`} x={x0} y={y} width={x1 - x0 + 1} height={1} fill="#fff" />)}
+        {frontierCells(explored, isWall).map(({ x, y }) => <rect key={`f${x},${y}`} x={x} y={y} width={1} height={1} fill="#fff" fillOpacity={0.3} />)}
+      </mask>
+    );
+  }, [explored, map, maskId]);
   const restrictedVisible = !!showRestricted && visible("restricted");
   const bridgesVisible = visible("bridge");
   const laddersVisible = visible("ladder");
@@ -439,6 +455,8 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
             transition: "transform 180ms ease-out",
           }}
         >
+          {exploredMask}
+          <g mask={exploredMask ? `url(#${maskId})` : undefined}>
           {cells}
           {hatchedWalls}
           {visible("door") && doorBars}
@@ -454,6 +472,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, edi
           {windows}
           {fenceMarkElements}
           {lootMarks}
+          </g>
         </g>
         {/* the party: an arrowhead with a notched tail, pointing its way */}
         <g
@@ -511,6 +530,7 @@ function chartKey(map: GameMap): string {
 // ones that look at changing state go through refs in the app.)
 function sameChart(a: MinimapProps, b: MinimapProps): boolean {
   if (a.map.world !== b.map.world) return false;
+  if (a.explored !== b.explored) return false;
   if (a.compact !== b.compact || a.showRestricted !== b.showRestricted || a.dir !== b.dir || a.pos.x !== b.pos.x || a.pos.y !== b.pos.y) return false;
   if (a.locked?.join() !== b.locked?.join() || JSON.stringify(a.loot) !== JSON.stringify(b.loot)) return false;
   if (a.map !== b.map && chartKey(a.map) !== chartKey(b.map)) return false;

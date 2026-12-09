@@ -1,0 +1,199 @@
+/* The fantasy game screen (FantasyScreen.tsx). Sizes are the mockup's logical pixels (1080 tall stage);
+   .fui is zoomed as one. Frames are 9-slice images from public/fantasy-ui (scripts/fantasy-ui-assets.mjs). */
+.fui-root { background: #120d09 url(/fantasy-ui/s2-00.webp) 0 0; color: #ecd9a8; font-family: Georgia, "Times New Roman", serif; user-select: none; }
+.fui-view { position: absolute; overflow: hidden; background: #000; contain: layout paint; }
+.fui { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 10; }
+.fui > * { position: absolute; pointer-events: auto; box-sizing: border-box; }
+.fui img { display: block; -webkit-user-drag: none; }
+
+.fui-viewframe { pointer-events: none !important; border-style: solid; border-width: 20px; border-image: url(/fantasy-ui/s1-00.webp) 60 / 20px stretch; margin: 0 2px; }
+.fui-panel { border-style: solid; border-width: 18px; border-image: url(/fantasy-ui/s1-00.webp) 60 fill / 18px stretch; }
+.fui-logbox { border-style: solid; border-width: 22px; border-image: url(/fantasy-ui/s1-05.webp) 55 fill / 22px stretch; overflow: hidden; }
+.fui-plaque { border-style: solid; border-width: 14px 26px; border-image: url(/fantasy-ui/s1-06.webp) 35 55 fill / 14px 26px stretch; display: flex; align-items: center; justify-content: center; font-size: 25px; white-space: nowrap; overflow: hidden; }
+.fui-map { overflow: hidden; }
+
+.fui-btn { position: absolute; border-style: solid; border-width: 16px; border-image: url(/fantasy-ui/s3-11.webp) 55 fill / 16px stretch; display: flex; align-items: center; justify-content: center; cursor: pointer; color: inherit; font: 20px Georgia, serif; text-align: center; background: none; padding: 0; }
+.fui-btn.on { border-image-source: url(/fantasy-ui/s3-12.webp); }
+.fui-btn:hover { filter: brightness(1.2); }
+.fui-btn:active { transform: translateY(2px); }
+.fui-btn img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.fui-gear { border-width: 9px; }
+.fui-btn.arrow { padding: 16px; }
+.fui-btn.context { position: relative; width: 200px; height: 150px; font-size: 21px; }
+.fui-btn.context:hover { border-image-source: url(/fantasy-ui/s3-12.webp); color: #000; filter: none; }
+.fui-context { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+.fui-heading { font-size: 20px; font-weight: bold; text-align: center; line-height: 40px; white-space: nowrap; }
+.fui-note { font-size: 19px; text-align: center; line-height: 1.5; opacity: .8; }
+
+/* the log */
+.fui-log { height: 100%; overflow-y: auto; font: 19px/1.55 Consolas, monospace; color: #ecd9a8; scrollbar-color: #b58a35 transparent; }
+.fui-log .warn { color: #ffcf6a; } .fui-log .error, .fui-log .danger { color: #ff6a55; } .fui-log .success, .fui-log .heal { color: #8fe08a; } .fui-log .damage { color: #ff9d4a; }
+
+/* windows */
+.fui-shade { left: 0; top: 0; right: 0; bottom: 0; background: #000b; }
+.fui-window { display: flex; flex-direction: column; padding: 10px 40px; gap: 18px; }
+.fui-title { font-size: 34px; text-align: center; padding-top: 12px; }
+.fui-close { width: 76px; height: 68px; right: 18px; top: 10px; }
+.fui-tabs { display: flex; gap: 10px; }
+.fui-tabs .fui-btn { position: relative; flex: 1; height: 74px; }
+.fui-form { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 0 30px; }
+.fui-footer { display: flex; justify-content: center; gap: 30px; padding-bottom: 20px; }
+.fui-footer .fui-btn { position: relative; width: 260px; height: 76px; }
+.fui-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 52px; border-bottom: 1px solid #6d542655; cursor: pointer; }
+.fui-row > span { flex: 1; }
+.fui-row output { width: 80px; text-align: right; }
+.fui-row select { font: 21px Georgia, serif; background: #1b120b; color: #ecd9a8; border: 2px solid #b58a35; border-radius: 6px; padding: 6px 12px; min-width: 260px; }
+.fui-row input[type=checkbox] { appearance: none; width: 40px; height: 40px; border: 3px solid #c99b3c; border-radius: 8px; background: #1b120b; box-shadow: inset 0 0 8px #000; cursor: pointer; }
+.fui-row input[type=checkbox]:checked { background: radial-gradient(circle, #ffc54a, #8a5510); }
+.fui-row input[type=checkbox]:checked::after { content: "✔"; display: block; text-align: center; font: bold 25px/34px system-ui; color: #241405; }
+.fui-row input[type=range] { appearance: none; width: 380px; height: 14px; border-radius: 8px; border: 2px solid #8f6b28; background: linear-gradient(#0d0805, #3a2814); }
+.fui-row input[type=range]::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; transform: rotate(45deg); border-radius: 7px; border: 3px solid #ffd87a; background: radial-gradient(circle, #e0452f, #5a120a); cursor: pointer; }
+.fui-row input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 3px solid #ffd87a; background: #8a2216; }
+.fui-advanced { background: none; border: 0; border-bottom: 1px solid #6d542655; color: #f1d58f; font: bold 22px Georgia, serif; text-align: left; padding: 10px 0; cursor: pointer; }
+
+/* crew cards and the character sheet (FantasyCrew.tsx) */
+.fui-in { position: absolute; width: 0; height: 0; }
+.fui-in > * { position: absolute; }
+.fui-card.lit { filter: brightness(1.25) drop-shadow(0 0 8px #7fd36a); }
+.fui-card.aiming { filter: drop-shadow(0 0 10px #ffc95e); }
+.fui-empty { left: 0; right: 0; top: 120px; text-align: center; }
+.fui-portrait { overflow: hidden; background: #120d09; border: 2px solid #6d5426; border-radius: 6px; cursor: pointer; padding: 0; touch-action: none; }
+.fui-portrait img { object-position: 50% 0; }
+.fui-portrait:hover { filter: brightness(1.12); }
+.fui-portrait.dead { filter: grayscale(1) brightness(.45); }
+.fui-portrait.chosen { border-color: #ffd24a; box-shadow: 0 0 10px #ffb52e; }
+.fui-name { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fui-tiny { font-size: 14px; text-align: center; opacity: .85; }
+.fui-label { font-size: 17px; text-align: center; color: #f1d58f; white-space: nowrap; }
+.fui-label.left, .fui-title.left { text-align: left; }
+.fui-title { font-size: 34px; white-space: nowrap; overflow: hidden; }
+.fui-text { font-size: 18px; line-height: 1.5; }
+.fui-bar { height: 36px; font: 14px system-ui, sans-serif; color: #fff; }
+.fui-bar b { display: block; height: 11px; margin-top: 3px; background: #333; border: 1px solid #000; }
+.fui-bar b i { display: block; height: 100%; }
+.fui-hands { left: 16px; top: 194px; display: flex; gap: 2px; }
+.fui-hands .fui-slot { width: 104px; height: 136px; }
+.fui-hands.sheet { left: 372px; top: 440px; gap: 6px; }
+.fui-hands.sheet .fui-slot { width: 96px; height: 116px; }
+.fui-hands.off { filter: grayscale(1) brightness(.55); }
+.fui-cooling { background: #000a; pointer-events: none; }
+
+/* a slot: 9-slice frame, the item's kind tints it (4d-2, colour variant) */
+.fui-slot { position: relative; border-style: solid; border-width: 11px; border-image: url(/fantasy-ui/s1-02.webp) 45 fill / 11px stretch; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 4px; color: #ecd9a8; }
+.fui-slot:hover { filter: brightness(1.3); }
+.fui-slot > span:first-child { width: 100%; height: 100%; }
+.fui-slot span { font-size: 15px !important; }
+.fui-slot > span.absolute { font-size: 17px !important; }
+.fui-slot-over { filter: brightness(1.4) drop-shadow(0 0 6px #7fd36a); }
+.fui-slot-picked { filter: brightness(1.3) drop-shadow(0 0 6px #ffc95e); }
+.fui-slot-source { opacity: .4; }
+.fui-slot-off { filter: grayscale(1) brightness(.55); cursor: default; }
+.fui-dim { opacity: .3; filter: grayscale(1); }
+.fui-slot[class*="fk-"]::after { content: ""; position: absolute; inset: -11px; pointer-events: none; border: 11px solid transparent; border-image: url(/fantasy-ui/s1-02.webp) 45 / 11px stretch; }
+.fui-slot.fk-0::after { display: none; }
+.fui-slot.fk-1::after { filter: grayscale(1) sepia(1) hue-rotate(-42deg) saturate(2.6) brightness(.95); }
+.fui-slot.fk-2::after { filter: grayscale(1) brightness(1.45); }
+.fui-slot.fk-3::after { filter: grayscale(1) sepia(1) hue-rotate(80deg) saturate(2.2) brightness(.9); }
+.fui-slot.fk-4::after { filter: grayscale(1) sepia(1) saturate(3) brightness(1.35); }
+.fui-slot.fk-5::after { filter: grayscale(1) sepia(1) hue-rotate(235deg) saturate(2.2) brightness(.95); }.fui-cards, .fui-sheetbox { position: absolute; }
+.fui-sheetbox { z-index: 20; }
+.fui-card, .fui-sheet { position: absolute; }
+
+/* the left column's book (FantasyBook.tsx) */
+.fui-bookbox { position: absolute; z-index: 2; }
+.fui-bookbox > * { position: absolute; }
+.fui-bookart { background: url(/fantasy-ui/book-journal.webp) 0 0 / 100% 100%; }
+.fui-bookart.grimoire { background-image: url(/fantasy-ui/book-grimoire.webp); }
+.fui-ink { color: #3a2410; }
+.fui-bookart.grimoire ~ .fui-ink { color: #e9e4f2; text-shadow: 0 0 6px #7a5cc866; }
+.fui-mark { height: 52px; width: 90px; background: none 0 0 / 100% 100%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 10px 0 14px; font: 20px Georgia, serif; color: #ffe9b0; text-shadow: 0 1px 3px #000; z-index: 3; }
+.fui-mark.small { font-size: 13px; }
+.fui-mark.on { width: 112px; filter: brightness(1.3) drop-shadow(0 0 6px #ffb52e); }
+.fui-panel.lit { filter: brightness(1.2) drop-shadow(0 0 8px #7fd36a); }
+.fui-baggrid .grid { gap: 2px; }
+.fui-baggrid .fui-slot { width: 70px; height: 70px; }
+/* the log's size button, the item sheet, a placeholder button */
+.fui-logsize { position: absolute; right: 10px; top: 6px; width: 34px; height: 30px; border: 1px solid #6d5426; border-radius: 4px; background: #1a120bcc; color: #f1d58f; font-size: 18px; cursor: pointer; z-index: 2; }
+.fui-itemsheet { position: absolute; z-index: 15; }
+.fui-btn.off { filter: grayscale(.8) brightness(.6); cursor: default; }.fui-logbox { z-index: 4; }
+
+/* the sliding layouts (fantasyPanels.ts) */
+.fui-drawer { background: url(/fantasy-ui/s2-00.webp) 0 0 / 420px; box-shadow: 0 0 30px 8px #000c; }
+.fui-backdrop { background: #0008; pointer-events: none !important; }
+.fui-mini { background: none; border: 0; padding: 0; cursor: pointer; }
+.fui-mini > * { position: absolute; display: block; }
+.fui-mini.lit { filter: brightness(1.25) drop-shadow(0 0 8px #7fd36a); }
+.fui-mini.aiming { filter: drop-shadow(0 0 10px #ffc95e); }
+.fui-strip { background: #222; border: 1px solid #000; box-sizing: border-box; }
+.fui-strip i { display: block; height: 100%; }
+.fui-btn.arrow.float { padding: 6px; opacity: .88; }
+/* the mobile GUI (Settings → Gameplay; auto on touch and small screens): bigger lettering, the mockup's .mobile rules */
+.fui.mobile .fui-name { font-size: 26px; }
+.fui.mobile .fui-bar { font-size: 20px; }
+.fui.mobile .fui-bar b { height: 16px; }
+.fui.mobile .fui-plaque { font-size: 28px; }
+.fui.mobile .fui-heading { font-size: 23px; }
+.fui.mobile .fui-note { font-size: 24px; }
+.fui.mobile .fui-label { font-size: 21px; }
+.fui.mobile .fui-tiny { font-size: 17px; }
+.fui.mobile .fui-text { font-size: 22px; }
+.fui.mobile .fui-log { font-size: 25px; line-height: 1.5; }
+.fui.mobile .fui-btn { font-size: 24px !important; }
+.fui.mobile .fui-mark { height: 66px; width: 108px; font-size: 29px; }
+.fui.mobile .fui-mark.on { width: 134px; }
+.fui.mobile .fui-mark.small { font-size: 17px; }
+.fui.mobile .fui-slot span { font-size: 19px !important; }
+.fui.mobile .fui-window, .fui.mobile .fui-row { font-size: 26px; }
+.fui-rotate { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #120d09ee; color: #f1d58f; font: 22px Georgia, serif; }
+/* the workshop (FantasyWorkshop.tsx) */
+.fui-count { position: absolute; right: 2px; bottom: 0; font: bold 17px system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; pointer-events: none; }
+.fui.mobile .fui-count { font-size: 23px; }
+.fui-warn { color: #ffcf6a; }
+.fui-locked { padding: 18px; background: #120d09e6; border: 1px solid #6d5426; border-radius: 6px; z-index: 5; }
+.fui-slot:disabled { cursor: default; }
+/* the shop beside the backpack (ShopPanel.tsx, portalled into .fui-shophost) */
+.fui > .fui-shophost { z-index: 12; }
+.fui > .fui-shophost:empty { pointer-events: none; }
+.fui-shop { position: absolute; inset: 0 0 auto 0; max-height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 8px; }
+.fui-shop header { display: flex; align-items: center; gap: 12px; }
+.fui-shop header img { width: 64px; height: 64px; object-fit: cover; border: 2px solid #6d5426; border-radius: 4px; }
+.fui-shop header > div { flex: 1; min-width: 0; }
+.fui-shop header .fui-tiny { text-align: left; font-size: 17px; }
+.fui-shop b { color: #f1d58f; }
+.fui-shopclose { width: 40px; height: 40px; border: 1px solid #6d5426; border-radius: 4px; background: #1a120bcc; color: #f1d58f; font-size: 24px; cursor: pointer; }
+.fui-shopintro { font-size: 17px; line-height: 1.45; max-height: 5.8em; overflow-y: auto; margin: 0; }
+.fui-shopgrid { position: relative !important; overflow-y: auto; flex: 0 1 auto; min-height: 0; align-self: center; }
+.fui-shop .fui-btn.fui-shopmortars { position: relative; width: 200px; height: 58px; align-self: center; flex: none; }
+.fui-shopline { min-height: 2.6em; margin: 0; }
+.fui-good { color: #8fe08a; }
+/* the spell book's spells (FantasyBook.tsx SpellBook) */
+.fui-spell { position: absolute; padding: 0; overflow: hidden; }
+.fui-spell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.fui-spell .fui-cool { position: absolute; right: 0; top: 0; bottom: 0; background: #000b; pointer-events: none; }
+.fui-spell .fui-spellcost { position: absolute; right: 4px; bottom: 2px; font-size: 15px; color: #8fb4ff; text-shadow: 0 0 3px #000; }
+/* the journal (FantasyBook.tsx Journal) */
+.fui-journal { position: absolute; overflow-y: auto; font-size: 18px; line-height: 1.4; scrollbar-color: #6d5426 transparent; }
+.fui-journal h4 { margin: 0 0 2px; font-size: 20px; }
+.fui-journal p { margin: 0 0 4px; }
+.fui-journal section { margin-bottom: 14px; }
+.fui-journal small { font-size: 15px; opacity: .7; }
+.fui-sheetlines { font-size: 16px; line-height: 1.45; }
+.fui-sheetlines div { margin-bottom: 4px; }
+.fui-quick { left: 232px; top: 194px; display: flex; flex-direction: column; gap: 4px; }
+.fui-quick .fui-slot { width: 54px; height: 66px; }
+.fui-quick.off { filter: grayscale(1) brightness(.55); }
+.fui-quick.sheet { left: 372px; top: 584px; flex-direction: row; gap: 6px; }
+.fui-quick.sheet .fui-slot { width: 96px; height: 58px; }
+/* the item and spell tooltips: a parchment (art set inline), ink text, no buttons, the pointer goes through it */
+.fui > .fui-itemsheet { pointer-events: none; z-index: 40; }
+.fui-parchment { background-repeat: no-repeat; background-size: 100% 100%; color: #3a2410; filter: drop-shadow(0 6px 10px #000a); }
+.fui-parchicon { position: absolute; left: 46px; top: 44px; width: 84px; height: 84px; }
+.fui-parchicon img, .fui-parchicon > * { width: 100%; height: 100%; object-fit: contain; }
+.fui-parchtitle { position: absolute; left: 142px; top: 40px; width: 225px; font-size: 22px; font-weight: bold; line-height: 1.1; }
+.fui-parchlines { position: absolute; left: 142px; top: 74px; width: 235px; height: 120px; margin: 0; padding-left: 16px; font-size: 15px; line-height: 1.25; overflow: hidden; }
+.fui-hands.merged .fui-slot { width: 210px; }
+.fui-hands.sheet.merged .fui-slot { width: 198px; }
+.fui-memlink { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; cursor: pointer; }
+.fui-memlink:hover { text-decoration: underline; }
+.fui-memlink h4 { margin: 0; }

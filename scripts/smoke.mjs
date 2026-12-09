@@ -139,11 +139,17 @@ async function smokeMap(context, url, name, { interact, shots }) {
       checkErrors();
     }
     check = "Hibakeresés (Debug panel)";
-    // The compact layout keeps the panel in the menu.
-    await page.getByRole("button", { name: "Menü megnyitása", exact: true })
-      .dispatchEvent("click", undefined, { timeout });
+    // The compact layout keeps the panel in the menu; the fantasy screen behind Settings › Debug.
+    const menu = page.getByRole("button", { name: "Menü megnyitása", exact: true });
+    const gear = page.getByRole("button", { name: "Beállítások", exact: true });
+    await menu.or(gear).first().waitFor({ state: "attached", timeout });
+    if (await menu.count()) await menu.dispatchEvent("click", undefined, { timeout });
+    else {
+      await gear.dispatchEvent("click", undefined, { timeout });
+      await page.getByRole("button", { name: "Hibakeresés", exact: true }).dispatchEvent("click", undefined, { timeout });
+    }
     // The header includes the Play toggle's text in the same element.
-    await page.getByText(/^Hibakeresés/).waitFor({ state: "visible", timeout });
+    await page.getByText(/^Hibakeresés/).last().waitFor({ state: "visible", timeout });
     check = "requested map in the Debug panel";
     await page.getByRole("button", { name: `Pálya letöltése (${name}.json)`, exact: true })
       .waitFor({ state: "attached", timeout });

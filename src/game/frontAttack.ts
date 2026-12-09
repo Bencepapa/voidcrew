@@ -142,6 +142,8 @@ export function missileStop(
 export interface PartyStrike {
   at: number;
   melee: boolean;
+  // a spell: the only attack drawn with a light effect (swings and arrows have none)
+  spell?: boolean;
   to: { actor: number } | { x: number; y: number; h: number };
 }
 
