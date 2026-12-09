@@ -18,6 +18,7 @@ import { HandBoxes, infoLine } from "../InventorySlots";
 import { useDropOverCrew } from "../slotDrag";
 import { Avatar, useCooldownTick } from "../PartyPanel";
 import { setFantasyUiState } from "./fantasyUiState";
+import { placeMember, slotsOf, useSlotsRevision } from "../../game/partySlots";
 
 export interface CrewProps {
   crew: Crewmate[];
@@ -74,7 +75,7 @@ function Cooling({ mate, readyAt }: { mate: Crewmate; readyAt: ReadyAt }) {
 }
 
 // dragging a portrait to another place (after 8 px): returns the handlers and the place it is over
-function usePortraitDrag(crew: Crewmate[], onReorder: (ids: string[]) => void, onClick: (index: number) => void) {
+function usePortraitDrag(crew: Crewmate[], onClick: (index: number) => void) {
   const start = useRef<{ x: number; y: number; index: number; moved: boolean } | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const placeAt = (x: number, y: number) => {
@@ -100,11 +101,8 @@ function usePortraitDrag(crew: Crewmate[], onReorder: (ids: string[]) => void, o
     if (!s) return;
     if (!s.moved) return onClick(s.index);
     const to = placeAt(e.clientX, e.clientY);
-    if (to === null || to === s.index) return;
-    const ids = crew.map((c) => c.id);
-    if (to < ids.length) [ids[s.index], ids[to]] = [ids[to], ids[s.index]];
-    else ids.push(...ids.splice(s.index, 1));
-    onReorder(ids);
+    if (to === null) return;
+    placeMember(crew.map((c) => c.id), crew[s.index].id, to);
   };
   return { down, move, up, over, dragging: (i: number) => start.current?.moved && start.current.index === i };
 }
@@ -114,14 +112,17 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
   useStoryRevision();
   const crew = named(p.crew);
   const dropOver = useDropOverCrew();
-  const drag = usePortraitDrag(crew, p.onReorder, p.onSheet);
+  useSlotsRevision();
+  const slots = slotsOf(crew.map((c) => c.id));
+  const drag = usePortraitDrag(crew, p.onSheet);
   // (the mobile GUI: a narrower portrait, bigger name and bars - concept/ui-review/mockup/mockup.js cards())
   const pw = p.mobile ? 108 : 128, tx = 18 + pw + 8, tw = 296 - pw - 38;
   return (
     <>
       {[0, 1, 2, 3].map((pos) => {
         const x = (pos % 2) * 300, y = Math.floor(pos / 2) * 350;
-        const c = crew[pos];
+        const at = slots.indexOf(pos);
+        const c = crew[at];
         const lit = (c && dropOver === c.id) || drag.over === pos ? " lit" : "";
         if (!c) {
           return (
@@ -132,17 +133,17 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
         }
         const down = c.hp <= 0;
         return (
-          <div key={c.id} data-crew-pos={pos} data-drop-crew={c.id} className={`fui-panel fui-card${lit}${p.aiming === pos ? " aiming" : ""}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
+          <div key={c.id} data-crew-pos={pos} data-drop-crew={c.id} className={`fui-panel fui-card${lit}${p.aiming === at ? " aiming" : ""}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
             <div className="fui-in" style={{ left: -20, top: -20 }}>
               <div className={`fui-portrait${down ? " dead" : ""}`} style={{ left: 18, top: 20, width: pw, height: 164 }}
                 title={t("fantasyUi.portraitTip", { name: c.name })}
-                onPointerDown={drag.down(pos)} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}>
+                onPointerDown={drag.down(at)} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}>
                 <Avatar mate={c} className="h-full w-full !border-0" />
               </div>
               <div className="fui-name" style={{ left: tx, top: p.mobile ? 20 : 24, width: tw + 6 }}>{c.name}</div>
               {!p.mobile && <div className="fui-tiny" style={{ left: tx, top: 60, width: tw + 6 }}>{rowName(pos)}</div>}
               <Bars c={c} x={tx} y={p.mobile ? 62 : 84} w={tw} gap={p.mobile ? 62 : 46} h={p.mobile ? 56 : undefined} />
-              <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(pos, hand)}
+              <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(at, hand)}
                 className={`fui-hands${down ? " off" : ""}`} />
               <Cooling mate={c} readyAt={p.readyAt} />
             </div>
@@ -157,10 +158,12 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
   useCooldownTick(p.readyAt);
   useStoryRevision();
   useInventory();
+  useSlotsRevision();
   const crew = named(p.crew);
   const [asking, setAsking] = useState(false);
   const c = crew[p.index];
   if (!c) return null;
+  const slot = slotsOf(crew.map((m) => m.id))[p.index];
   const known = KNOWN_SPELLS.map((id) => SPELLS[id]).filter((s) => s && s.caster === c.id);
   const gear = ["head", "neck", "body", "belt", "ring", "feet"] as const;
   return (
@@ -178,7 +181,7 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
           <Avatar mate={c} className="h-full w-full !border-0" />
         </div>
         <div className="fui-title left" style={{ left: 262, top: 122, width: 310 }}>{c.name}</div>
-        <div className="fui-label left" style={{ left: 262, top: 172, width: 310 }}>{c.role.toLowerCase()} · {rowName(p.index).toLowerCase()}</div>
+        <div className="fui-label left" style={{ left: 262, top: 172, width: 310 }}>{c.role.toLowerCase()} · {rowName(slot).toLowerCase()}</div>
         <Bars c={c} x={262} y={204} w={306} gap={52} />
         <div className="fui-label" style={{ left: 20, top: 404, width: 560 }}>{t("fantasyUi.equipment")}</div>
         {gear.map((g, i) => (
@@ -194,7 +197,7 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
         <div className="fui-text fui-sheetlines" style={{ left: 34, top: 772, width: 530 }}>
           <div>{t("fantasyUi.sheet.leftHand")} · {weaponLine(handWeapon(c.id, LEFT))}</div>
           <div>{t("fantasyUi.sheet.rightHand")} · {weaponLine(handWeapon(c.id, RIGHT))}</div>
-          <div>{t(p.index < 2 ? "fantasyUi.sheet.rowFront" : "fantasyUi.sheet.rowBack")}</div>
+          <div>{t(slot < 2 ? "fantasyUi.sheet.rowFront" : "fantasyUi.sheet.rowBack")}</div>
           {known.length > 0 && <div>{t("fantasyUi.sheet.spells")}: {known.map((s) => `${t(`fantasyUi.spell.${s.id}` as Key)} (${s.mana})`).join(", ")}</div>}
         </div>
         {crew.length > 1 && (
@@ -218,10 +221,13 @@ export function MiniCrew(p: CrewProps & { places: { x: number; y: number }[]; on
   useStoryRevision();
   const crew = named(p.crew);
   const dropOver = useDropOverCrew();
+  useSlotsRevision();
+  const slots = slotsOf(crew.map((m) => m.id));
   return (
     <>
-      {crew.slice(0, 4).map((c, pos) => {
-        const { x, y } = p.places[pos];
+      {crew.slice(0, 4).map((c, i) => {
+        const pos = i;
+        const { x, y } = p.places[slots[i]] ?? p.places[pos];
         return (
           <button key={c.id} type="button" data-drop-crew={c.id} className={`fui-mini${dropOver === c.id ? " lit" : ""}${p.aiming === pos ? " aiming" : ""}`}
             style={{ left: x, top: y, width: 128, height: 175 }} title={c.name} aria-label={c.name} onClick={p.onOpen}>

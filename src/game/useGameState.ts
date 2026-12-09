@@ -1,3 +1,4 @@
+import { slotsOf } from "./partySlots";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FIRE_ACTOR_DAMAGE, FIRE_BURN_MS, FIRE_DAMAGE, fireCells } from "./fire";
 import { WORLDS } from "./worlds";
@@ -997,7 +998,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const melee = isMelee(weapon);
       const now = gameClock.now();
       const attack = frontAttack({
-        actors: actorsRef.current, typeOf: (name) => ACTOR_TYPES[name], now, here: posRef.current, level, facing, member: index, weapon,
+        actors: actorsRef.current, typeOf: (name) => ACTOR_TYPES[name], now, here: posRef.current, level, facing, member: slotsOf(crewRef.current.map((c) => c.id))[index] ?? index, weapon,
         stop: (from, to) =>
           missileStop(map, from, to, level + MISSILE_HEIGHT, (a, b) => {
             const door = doorCrossed(map, a, b);
