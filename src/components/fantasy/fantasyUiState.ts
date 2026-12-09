@@ -18,9 +18,11 @@ export interface FantasyUiState {
   shopOpen: boolean;
   // the spell whose sheet is open (a right click or a long press on it in the book)
   spellSheet: string | null;
+  // ...pinned (a right click or a long press): it stays until a click anywhere, else it follows the hover
+  spellPinned: boolean;
 }
 
-let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null };
+let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null, spellPinned: false };
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -80,3 +82,17 @@ export const useShopHost = () =>
     hostListeners.add(l);
     return () => void hostListeners.delete(l);
   }, () => shopHost);
+
+// a world item grabbed in the 3D view: the backpack opens meanwhile (to drop it in), and what was open comes back after
+let beforeDrag: Pick<FantasyUiState, "mode" | "panels" | "panelsLayout"> | null = null;
+export function openBagForDrag() {
+  if (beforeDrag) return;
+  beforeDrag = { mode: state.mode, panels: state.panels, panelsLayout: state.panelsLayout };
+  showMode("bag");
+}
+export function restoreAfterDrag() {
+  if (!beforeDrag) return;
+  const back = beforeDrag;
+  beforeDrag = null;
+  setFantasyUiState(back);
+}

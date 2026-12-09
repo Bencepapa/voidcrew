@@ -180,3 +180,17 @@
 .fui-journal small { font-size: 15px; opacity: .7; }
 .fui-sheetlines { font-size: 16px; line-height: 1.45; }
 .fui-sheetlines div { margin-bottom: 4px; }
+.fui-quick { left: 232px; top: 194px; display: flex; flex-direction: column; gap: 4px; }
+.fui-quick .fui-slot { width: 54px; height: 66px; }
+.fui-quick.off { filter: grayscale(1) brightness(.55); }
+.fui-quick.sheet { left: 372px; top: 584px; flex-direction: row; gap: 6px; }
+.fui-quick.sheet .fui-slot { width: 96px; height: 58px; }
+/* the item and spell tooltips: a parchment (art set inline), ink text, no buttons, the pointer goes through it */
+.fui > .fui-itemsheet { pointer-events: none; z-index: 40; }
+.fui-parchment { background-repeat: no-repeat; background-size: 100% 100%; color: #3a2410; filter: drop-shadow(0 6px 10px #000a); }
+.fui-parchicon { position: absolute; left: 62px; top: 60px; width: 110px; height: 110px; }
+.fui-parchicon img, .fui-parchicon > * { width: 100%; height: 100%; object-fit: contain; }
+.fui-parchtitle { position: absolute; left: 190px; top: 54px; width: 300px; font-size: 28px; font-weight: bold; line-height: 1.1; }
+.fui-parchlines { position: absolute; left: 190px; top: 100px; width: 310px; height: 150px; margin: 0; padding-left: 18px; font-size: 18px; line-height: 1.3; overflow: hidden; }
+.fui-hands.merged .fui-slot { width: 210px; }
+.fui-hands.sheet.merged .fui-slot { width: 198px; }

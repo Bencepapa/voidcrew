@@ -10,6 +10,7 @@ export const fantasyUiHu = {
   "fantasyUi.on": "Be",
   "fantasyUi.off": "Ki",
   "fantasyUi.arrows": "Iránygombok",
+  "fantasyUi.mergeHands": "Kétkezes fegyver egy nagy kézdobozban",
   "fantasyUi.panels": "Panelek",
   "fantasyUi.panels.full": "Mindig nyitva",
   "fantasyUi.panels.dock": "Egy panel mindig (mobil)",

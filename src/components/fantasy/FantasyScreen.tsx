@@ -7,7 +7,8 @@ import { useEffect, useState, type CSSProperties, type HTMLAttributes, type Reac
 import { t } from "../../i18n";
 import { fantasyLayout, toPx, type Rect } from "./fantasyLayout";
 import { resolveMobileGui, useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
-import { closePanels, panelsIn, pickMode, setFantasyUiState, setShopHost, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
+import { setWorldDragHook } from "../slotDrag";
+import { closePanels, openBagForDrag, restoreAfterDrag, panelsIn, pickMode, setFantasyUiState, setShopHost, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
 import { setViewShift } from "../../render/viewport/viewShift";
 import { fantasyArt } from "./fantasyArt";
 import { FantasySettings } from "./FantasySettings";
@@ -62,6 +63,11 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const mobile = resolveMobileGui(prefs.mobileGui, { coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, width: win.w, height: win.h });
   useEffect(() => setViewShift(l.shift * l.scale), [l.shift, l.scale]);
   useEffect(() => () => setViewShift(0), []);
+  // (a world item grabbed in the 3D view opens the backpack until it is let go)
+  useEffect(() => {
+    setWorldDragHook({ start: openBagForDrag, end: restoreAfterDrag });
+    return () => setWorldDragHook(null);
+  }, []);
   const arrows: [string, () => void, string][] = [
     ["s3-00", p.onTurnLeft, t("fantasyUi.turnLeft")],
     ["s3-01", p.onForward, t("fantasyUi.forward")],

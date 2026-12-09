@@ -12,7 +12,7 @@ import { QtyPopover, SlotGrid, moveInInventory, splitInInventory } from "../Inve
 import { useDropOverPack } from "../slotDrag";
 import { BAG_FILTERS, itemFrameKind, matchesFilter, type BagFilter } from "./itemFrameKind";
 import { fantasyArt } from "./fantasyArt";
-import { setFantasyUiState, type BookMode } from "./fantasyUiState";
+import { fantasyUiState, setFantasyUiState, type BookMode } from "./fantasyUiState";
 import { usePressInfo } from "./usePressInfo";
 import type { Crewmate } from "../../game/types";
 import { gameClock } from "../../game/clock";
@@ -104,10 +104,12 @@ function Bag({ height, mobile }: { height: number; mobile?: boolean }) {
 
 // a spell's icon (it has its own frame): a click casts, a right click or a long press opens its sheet
 function SpellTile({ id, dim, icon, mana, left, tip, x, y, onCast }: { id: string; dim: boolean; icon: string; mana: number; left: number; tip: string; x: number; y: number; onCast: (id: string) => boolean }) {
-  const press = usePressInfo(() => setFantasyUiState({ spellSheet: id }));
+  const press = usePressInfo(() => setFantasyUiState({ spellSheet: id, spellPinned: true }));
   return (
     <button type="button" className={`fui-spell${dim ? " fui-dim" : ""}`} style={{ left: x, top: y, width: 84, height: 84 }}
-      title={tip} aria-label={tip} {...press.handlers} onClick={() => { if (!press.consumed()) onCast(id); }}>
+      title={tip} aria-label={tip} onPointerEnter={(e) => e.pointerType === "mouse" && !fantasyUiState().spellPinned && setFantasyUiState({ spellSheet: id })}
+      onPointerLeave={() => !fantasyUiState().spellPinned && setFantasyUiState({ spellSheet: null })}
+      {...press.handlers} onClick={() => { if (!press.consumed()) onCast(id); }}>
       <img src={fantasyArt(icon)} alt="" />
       {left > 0 && <i className="fui-cool" style={{ width: `${left * 100}%` }} />}
       <span className="fui-tiny fui-spellcost">{mana}</span>

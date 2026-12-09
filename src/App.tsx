@@ -252,6 +252,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     partyCoverRef,
     partyStrikesRef,
     activateHand,
+    activateQuick,
     castSpell,
     rest,
     cancelAim,
@@ -2983,6 +2984,11 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     if (document.pointerLockElement) document.exitPointerLock();
     return activateHand(index, hand);
   };
+  const onUseQuick = (index: number, quick: number): boolean => {
+    if (editMode || activeInteractionRef.current || inventoryShown) return false;
+    if (document.pointerLockElement) document.exitPointerLock();
+    return activateQuick(index, quick);
+  };
 
   // the inventory (I, or the Inventory action; the panel closes itself on I and Esc)
   const toggleInventory = () => {
@@ -3447,7 +3453,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}
           minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} />}
-          crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onReorder: reorderParty, onDismiss: leaveMember }}
+          crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onUseQuick, onReorder: reorderParty, onDismiss: leaveMember }}
           log={<FantasyLog log={log} />}
           debugPanel={
             <DebugPanel

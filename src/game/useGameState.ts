@@ -34,7 +34,7 @@ import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./stor
 import { setStoryGameBridge } from "./story/storyGameBridge";
 import { crewTransitions, storyZoneAt } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
-import { LEFT, effectiveHand, handLoc, handView, parseLoc, slotAt, takeSlot, type HandIndex } from "./inventory";
+import { LEFT, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
 // how long a rest takes (ms; the world runs on meanwhile)
 const REST_MS = 5000;
@@ -54,7 +54,7 @@ import { cellKey, visibleCells } from "./visibility";
 import { enemiesOff, storedPickupMode } from "./playPrefs";
 import { playActive, trapsActive, usePlayActive } from "./playMode";
 import { applyWorldDrop, planWorldDrop, type DropTarget } from "./worldDrop";
-import { setWorldDropHandler } from "./worldDropHandler";
+import { setSlotUseHandler, setWorldDropHandler } from "./worldDropHandler";
 import { holdEnemies, isEnemy } from "./enemiesOff";
 import { clickPickup, inPickupReach, resolvePickupMode, stepCollects } from "./pickupMode";
 import { reviveCrew, wipeOutcome } from "./editorWipe";
@@ -991,7 +991,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // viewport draws partyStrikesRef's trails
   const partyStrikesRef = useRef<PartyStrike[]>([]);
   const strikeFront = useCallback(
-    (index: number, mateName: string, weapon: Weapon, cool: () => void) => {
+    (index: number, mateName: string, weapon: Weapon, cool: () => void, spell = false) => {
       const map = mapRef.current;
       const level = elevationRef.current;
       const facing = dirRef.current;
@@ -1010,7 +1010,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         return;
       }
       const to = strikeEnd(attack, facing, melee, level);
-      if (to) partyStrikesRef.current.push({ at: now, melee, to });
+      if (to) partyStrikesRef.current.push({ at: now, melee, spell, to });
       const result = resolveFrontStrike({
         attack, actors: actorsRef.current, weapon, melee, mateName, now,
         nameOf: (a) => ACTOR_TYPES[a.type].name.toLowerCase().replace(/^an? /, ""),
@@ -1093,7 +1093,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         if (component !== null) spendComponent(component);
         coolSpell(id, gameClock.now(), spell.cooldownMs);
         pushLog(t("fantasyUi.cast", { who: mate.name, spell: name, mana: spell.mana }));
-      });
+      }, true);
       return true;
     },
     [pushLog, strikeFront],
@@ -1122,6 +1122,32 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     }, REST_MS);
     return true;
   }, [pushLog, targetsInReach, afterLevelDelay]);
+  // what a hand or a quick slot holds, used: an item with a use (items.ts) is used up one at a time; anything else
+  // says what it is
+  const useHeld = useCallback(
+    (mate: Crewmate, slot: { item: string; uid?: number }, loc: Loc): boolean => {
+      const type = ITEM_TYPES[slot.item];
+      if (!type?.use) {
+        const info = itemInfo(slot.item, { t: (key, values) => t(key as Key, values), has: hasKey }, slot.uid, getMeta().weapons);
+        pushLog(`${info.name}: ${info.lines.join(" ")}`);
+        return true;
+      }
+      if (aimRef.current || busy()) return true;
+      const outcome = applyUse(crewRef.current, mate.id, type.use, rollAmount);
+      if (!outcome.ok) {
+        pushLog(outcome.reason === "down" ? `${mate.name} is down.` : `Nobody needs the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
+        return true;
+      }
+      changeInventory((inv) => takeSlot(inv, loc, itemRules, 1)?.inv ?? null);
+      crewRef.current = outcome.crew;
+      setCrew(outcome.crew);
+      const target = outcome.crew.find((c) => c.id === outcome.target)!;
+      const gains = [outcome.hp > 0 ? `+${outcome.hp} HP` : "", outcome.en > 0 ? `+${outcome.en} EN` : ""].filter(Boolean).join(", ");
+      pushLog(`${mate.name} uses the ${type.name.toLowerCase()}${target.id === mate.id ? "" : ` on ${target.name}`}: ${gains}.`, "heal");
+      return true;
+    },
+    [pushLog],
+  );
   // A click on a crewmate's hand box: use what the hand holds. A weapon is
   // used as the weapon button was (the one in the right hand is the one in
   // use, so a left-hand weapon swaps in first); an item with a use (items.ts)
@@ -1138,27 +1164,19 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         fireWeapon(index, hand);
         return true;
       }
-      const type = ITEM_TYPES[slot.item];
-      if (!type?.use) {
-        const info = itemInfo(slot.item, { t: (key, values) => t(key as Key, values), has: hasKey }, slot.uid, getMeta().weapons);
-        pushLog(`${info.name}: ${info.lines.join(" ")}`);
-        return true;
-      }
-      if (aimRef.current || busy()) return true;
-      const outcome = applyUse(crewRef.current, mate.id, type.use, rollAmount);
-      if (!outcome.ok) {
-        pushLog(outcome.reason === "down" ? `${mate.name} is down.` : `Nobody needs the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
-        return true;
-      }
-      changeInventory((inv) => takeSlot(inv, handLoc(mate.id, hand), itemRules, 1)?.inv ?? null);
-      crewRef.current = outcome.crew;
-      setCrew(outcome.crew);
-      const target = outcome.crew.find((c) => c.id === outcome.target)!;
-      const gains = [outcome.hp > 0 ? `+${outcome.hp} HP` : "", outcome.en > 0 ? `+${outcome.en} EN` : ""].filter(Boolean).join(", ");
-      pushLog(`${mate.name} uses the ${type.name.toLowerCase()}${target.id === mate.id ? "" : ` on ${target.name}`}: ${gains}.`, "heal");
-      return true;
+      return useHeld(mate, slot, handLoc(mate.id, hand));
     },
-    [fireWeapon, pushLog],
+    [fireWeapon, useHeld],
+  );
+  // a click on a quick slot: the potion or food in it is used
+  const activateQuick = useCallback(
+    (index: number, quick: number): boolean => {
+      const mate = crewRef.current[index];
+      if (!mate) return false;
+      const slot = handsOf(getInventory(), quickCrew(mate.id))[quick];
+      return slot ? useHeld(mate, slot, handLoc(quickCrew(mate.id), quick as HandIndex)) : true;
+    },
+    [useHeld],
   );
   // (a burst cut short still cools the weapon down)
   const cancelAim = useCallback(() => {
@@ -2035,6 +2053,32 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [map, pos, elevation, looted, itemKey, pushLog, raiseFlag, fireEvent],
   );
+  // a potion or food dragged from the backpack or a hand onto a crewmate (their card, portrait or sheet): used on them
+  const useSlotOnCrew = useCallback((from: string, crewId: string): string | null => {
+    const loc = parseLoc(from);
+    const slot = loc ? slotAt(getInventory(), loc) : null;
+    const type = slot ? ITEM_TYPES[slot.item] : undefined;
+    const mate = crewRef.current.find((c) => c.id === crewId);
+    if (!loc || !slot || !type?.use || !mate) return "nouse";
+    if (aimRef.current || busy()) return "busy";
+    const outcome = applyUse(crewRef.current, mate.id, { ...type.use, target: "self" }, rollAmount);
+    if (!outcome.ok) {
+      pushLog(outcome.reason === "down" ? `${mate.name} is down.` : `${mate.name} doesn't need the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
+      return null;
+    }
+    changeInventory((inv) => takeSlot(inv, loc, itemRules, 1)?.inv ?? null);
+    crewRef.current = outcome.crew;
+    setCrew(outcome.crew);
+    const gains = [outcome.hp > 0 ? `+${outcome.hp} HP` : "", outcome.en > 0 ? `+${outcome.en} EN` : ""].filter(Boolean).join(", ");
+    pushLog(`${mate.name} uses the ${type.name.toLowerCase()}: ${gains}.`, "heal");
+    return null;
+  }, [pushLog]);
+  const useSlotOnCrewRef = useRef(useSlotOnCrew);
+  useSlotOnCrewRef.current = useSlotOnCrew;
+  useEffect(() => {
+    setSlotUseHandler((from, crewId) => useSlotOnCrewRef.current(from, crewId));
+    return () => setSlotUseHandler(null);
+  }, []);
   const dropWorldItemRef = useRef(dropWorldItem);
   dropWorldItemRef.current = dropWorldItem;
   useEffect(() => {
@@ -2609,6 +2653,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     partyStrikesRef,
     fireWeapon,
     activateHand,
+    activateQuick,
     castSpell,
     rest,
     cancelAim,

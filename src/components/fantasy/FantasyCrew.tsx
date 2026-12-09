@@ -7,17 +7,18 @@ import { t } from "../../i18n";
 import type { Crewmate } from "../../game/types";
 import { storyName, useStoryRevision } from "../../game/story/storyRuntime";
 import { gameClock } from "../../game/clock";
-import { LEFT, RIGHT, effectiveHand, type HandIndex } from "../../game/inventory";
+import { LEFT, RIGHT, effectiveHand, handView, type HandIndex } from "../../game/inventory";
 import { handWeapon, useInventory } from "../../game/inventoryStore";
 import { KNOWN_SPELLS, SPELLS } from "../../game/spells";
 import type { Weapon } from "../../game/combat";
 import type { Key } from "../../i18n";
 import { itemRules } from "../../game/itemRules";
 import { readyAtOf, type ReadyAt } from "../../game/handCooldown";
-import { HandBoxes, infoLine } from "../InventorySlots";
+import { HandBoxes, QuickBoxes, infoLine } from "../InventorySlots";
 import { useDropOverCrew } from "../slotDrag";
 import { Avatar, useCooldownTick } from "../PartyPanel";
 import { setFantasyUiState } from "./fantasyUiState";
+import { useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
 import { placeMember, slotsOf, useSlotsRevision } from "../../game/partySlots";
 
 export interface CrewProps {
@@ -25,6 +26,7 @@ export interface CrewProps {
   readyAt: ReadyAt;
   aiming: number | null;
   onUseHand: (index: number, hand: HandIndex) => boolean;
+  onUseQuick?: (index: number, quick: number) => boolean;
   onReorder: (ids: string[]) => void;
   onDismiss: (id: string) => void;
 }
@@ -55,8 +57,9 @@ function Bars({ c, x, y, w, gap = 46, h }: { c: Crewmate; x: number; y: number; 
 }
 
 // the darkening over a cooling hand: how much of the wait is left
-function Cooling({ mate, readyAt }: { mate: Crewmate; readyAt: ReadyAt }) {
+function Cooling({ mate, readyAt, merge }: { mate: Crewmate; readyAt: ReadyAt; merge: boolean }) {
   const inventory = useInventory();
+  const wide = merge && handView(inventory, mate.id, itemRules).leftBlocked;
   const shade = (hand: HandIndex) => {
     if (effectiveHand(inventory, mate.id, hand, itemRules) !== hand) return 0;
     const weapon = handWeapon(mate.id, hand);
@@ -68,7 +71,8 @@ function Cooling({ mate, readyAt }: { mate: Crewmate; readyAt: ReadyAt }) {
     <>
       {[LEFT, RIGHT].map((hand) => {
         const part = shade(hand as HandIndex);
-        return part > 0 ? <div key={hand} className="fui-cooling" style={{ left: 16 + hand * 106 + 104 * (1 - part), top: 194, width: 104 * part, height: 136 }} /> : null;
+        const full = wide ? 210 : 104;
+        return part > 0 ? <div key={hand} className="fui-cooling" style={{ left: 16 + (wide ? 0 : hand * 106) + full * (1 - part), top: 194, width: full * part, height: 136 }} /> : null;
       })}
     </>
   );
@@ -115,6 +119,7 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
   useSlotsRevision();
   const slots = slotsOf(crew.map((c) => c.id));
   const drag = usePortraitDrag(crew, p.onSheet);
+  const merge = useFantasyUiPrefs().mergeHands;
   // (the mobile GUI: a narrower portrait, bigger name and bars - concept/ui-review/mockup/mockup.js cards())
   const pw = p.mobile ? 108 : 128, tx = 18 + pw + 8, tw = 296 - pw - 38;
   return (
@@ -143,9 +148,10 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
               <div className="fui-name" style={{ left: tx, top: p.mobile ? 20 : 24, width: tw + 6 }}>{c.name}</div>
               {!p.mobile && <div className="fui-tiny" style={{ left: tx, top: 60, width: tw + 6 }}>{rowName(pos)}</div>}
               <Bars c={c} x={tx} y={p.mobile ? 62 : 84} w={tw} gap={p.mobile ? 62 : 46} h={p.mobile ? 56 : undefined} />
-              <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(at, hand)}
+              <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(at, hand)}
                 className={`fui-hands${down ? " off" : ""}`} />
-              <Cooling mate={c} readyAt={p.readyAt} />
+              <QuickBoxes crew={c.id} name={c.name} skin="fui-slot" className={`fui-quick`} onUse={(q) => p.onUseQuick?.(at, q) ?? false} />
+              <Cooling mate={c} readyAt={p.readyAt} merge={merge} />
             </div>
           </div>
         );
@@ -159,6 +165,7 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
   useStoryRevision();
   useInventory();
   useSlotsRevision();
+  const merge = useFantasyUiPrefs().mergeHands;
   const crew = named(p.crew);
   const [asking, setAsking] = useState(false);
   const c = crew[p.index];
@@ -170,14 +177,14 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
     <div className="fui-panel fui-sheet" style={{ left: 2, top: 2, width: 596, height: p.height - 4 }}>
       <div className="fui-in" style={{ left: -20, top: -20 }}>
         {crew.map((m, i) => (
-          <button key={m.id} type="button" className={`fui-portrait small${i === p.index ? " chosen" : ""}${m.hp <= 0 ? " dead" : ""}`}
+          <button key={m.id} type="button" data-drop-crew={m.id} className={`fui-portrait small${i === p.index ? " chosen" : ""}${m.hp <= 0 ? " dead" : ""}`}
             style={{ left: 24 + i * 84, top: 22, width: 74, height: 84 }} title={m.name} onClick={() => { setAsking(false); p.onSheet(i); }}>
             <Avatar mate={m} className="h-full w-full !border-0" />
           </button>
         ))}
         <button type="button" className="fui-btn" style={{ left: 368, top: 28, width: 118, height: 72, fontSize: 16 }} onClick={() => setFantasyUiState({ mode: "bag" })}>{t("fantasyUi.mode.bag")}</button>
         <button type="button" className="fui-btn" style={{ left: 494, top: 28, width: 80, height: 72 }} aria-label={t("dialog.close")} onClick={() => p.onSheet(null)}>✕</button>
-        <div className={`fui-portrait${c.hp <= 0 ? " dead" : ""}`} style={{ left: 24, top: 120, width: 220, height: 270 }}>
+        <div data-drop-crew={c.id} className={`fui-portrait${c.hp <= 0 ? " dead" : ""}`} style={{ left: 24, top: 120, width: 220, height: 270 }}>
           <Avatar mate={c} className="h-full w-full !border-0" />
         </div>
         <div className="fui-title left" style={{ left: 262, top: 122, width: 310 }}>{c.name}</div>
@@ -189,8 +196,9 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
             <span className="fui-tiny" style={{ position: "static" }}>{t(`fantasyUi.gear.${g}`)}</span>
           </div>
         ))}
-        <HandBoxes crew={c.id} name={c.name} skin="fui-slot" tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />
+        <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />
         <div className="fui-tiny" style={{ left: 372, top: 560, width: 198 }}>{t("fantasyUi.hands")}</div>
+        <QuickBoxes crew={c.id} name={c.name} skin="fui-slot" className="fui-quick sheet" onUse={(q) => p.onUseQuick?.(p.index, q) ?? false} />
         <div className="fui-label" style={{ left: 20, top: 652, width: 560 }}>{t("fantasyUi.statusEffects")}</div>
         <div className="fui-text" style={{ left: 34, top: 684, width: 530 }}>{t("fantasyUi.noEffects")}</div>
         <div className="fui-label" style={{ left: 20, top: 740, width: 560 }}>{t("fantasyUi.sheet.combat")}</div>

@@ -10,9 +10,10 @@ export interface FantasyUiPrefs {
   floatArrows: boolean; // arrows floating over the view while the right panel is closed (dock / compact)
   panels: PanelMode;
   mobileGui: MobileGui; // larger labels
+  mergeHands: boolean; // a two-handed weapon shown in one wide hand box (off: in both boxes)
 }
 
-export const FANTASY_UI_DEFAULTS: FantasyUiPrefs = { arrows: false, floatArrows: true, panels: "full", mobileGui: "auto" };
+export const FANTASY_UI_DEFAULTS: FantasyUiPrefs = { arrows: false, floatArrows: true, panels: "full", mobileGui: "auto", mergeHands: true };
 export const FANTASY_UI_KEY = "voidcrew-fantasy-ui";
 
 // a stored value, each field checked on its own (unknown or broken: the default)
@@ -24,10 +25,11 @@ export function parseFantasyUiPrefs(raw: string | null): FantasyUiPrefs {
   } catch {
     /* broken: defaults */
   }
-  const bool = (key: "arrows" | "floatArrows") => (typeof data[key] === "boolean" ? (data[key] as boolean) : FANTASY_UI_DEFAULTS[key]);
+  const bool = (key: "arrows" | "floatArrows" | "mergeHands") => (typeof data[key] === "boolean" ? (data[key] as boolean) : FANTASY_UI_DEFAULTS[key]);
   return {
     arrows: bool("arrows"),
     floatArrows: bool("floatArrows"),
+    mergeHands: bool("mergeHands"),
     panels: data.panels === "dock" || data.panels === "compact" || data.panels === "full" ? data.panels : FANTASY_UI_DEFAULTS.panels,
     mobileGui: data.mobileGui === "on" || data.mobileGui === "off" || data.mobileGui === "auto" ? data.mobileGui : FANTASY_UI_DEFAULTS.mobileGui,
   };

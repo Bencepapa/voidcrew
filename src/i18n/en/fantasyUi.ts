@@ -10,6 +10,7 @@ export const fantasyUiEn = {
   "fantasyUi.on": "On",
   "fantasyUi.off": "Off",
   "fantasyUi.arrows": "Movement arrows",
+  "fantasyUi.mergeHands": "Two-handed weapon in one wide hand box",
   "fantasyUi.panels": "Panels",
   "fantasyUi.panels.full": "Always open",
   "fantasyUi.panels.dock": "One panel always (mobile)",

@@ -277,18 +277,19 @@ export function createCombatAiming(deps: {
   // a shot's trace: a bright line from below the camera to where it hit,
   // fading out
   const tracers: { line: THREE.Line; born: number }[] = [];
-  function addTracer(to: THREE.Vector3) {
+  function addTracer(to: THREE.Vector3, glow = PARTY_FLASH_COLOR, color = 0xffe2a0) {
     const from = new THREE.Vector3(0.12, -0.16, -0.3).applyMatrix4(camera.matrixWorld);
     // the party's muzzle flash
-    addFlash(from, PARTY_FLASH_COLOR, 2.5, 2.8, 90);
+    addFlash(from, glow, 2.5, 2.8, 90);
     const geo = new THREE.BufferGeometry().setFromPoints([from, to.clone()]);
-    const mat = new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true });
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true });
     const line = new THREE.Line(geo, mat);
     scene.add(line);
     tracers.push({ line, born: gameClock.now() });
   }
   // the attacks made without aiming: a missile's trail like a shot's, a swing's flash where it lands
   const strikeTo = new THREE.Vector3();
+  const SPELL_GLOW = 0x6f9bff;
   function drawStrikes() {
     const queue = partyStrikesRef?.current;
     if (!queue?.length) return;
@@ -298,8 +299,10 @@ export function createCombatAiming(deps: {
         if (!entry) continue;
         strikeTo.copy(entry.mesh.position);
       } else strikeTo.set(strike.to.x, strike.to.h * wallHeight, strike.to.y);
-      if (strike.melee) addFlash(strikeTo, PARTY_FLASH_COLOR, 1.5, 1.6, 120);
-      else addTracer(strikeTo);
+      // only a spell is drawn (a glowing bolt, a flash where it lands); swings and arrows have no light effect
+      if (!strike.spell) continue;
+      addTracer(strikeTo, SPELL_GLOW, 0x9ec0ff);
+      addFlash(strikeTo, SPELL_GLOW, 1.8, 2, 160);
     }
   }
   function updateTracers() {

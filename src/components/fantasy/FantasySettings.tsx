@@ -147,6 +147,7 @@ function Gameplay({ settings: s, set }: ViewProps) {
   const pickup = useStoredPickupMode();
   return (
     <>
+      <Check label={t("fantasyUi.mergeHands")} value={prefs.mergeHands} onChange={(v) => setFantasyUiPrefs({ mergeHands: v })} />
       <Check label={t("fantasyUi.arrows")} value={prefs.arrows} onChange={(v) => setFantasyUiPrefs({ arrows: v })} />
       <Choice<PanelMode> label={t("fantasyUi.panels")} value={prefs.panels}
         options={[["full", t("fantasyUi.panels.full")], ["dock", t("fantasyUi.panels.dock")], ["compact", t("fantasyUi.panels.compact")]]}

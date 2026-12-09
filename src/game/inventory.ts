@@ -20,7 +20,14 @@ export interface ItemRules {
   twoHanded(item: string): boolean;
   // an ingredient's most in the pouch (undefined: not an ingredient - see ingredients.ts)
   ingredientMax?(item: string): number | undefined;
+  // whether it may go into a quick slot (a crewmate's two potion slots: only what can be used up)
+  quickOk?(item: string): boolean;
 }
+
+// a crewmate's quick slots are kept as a second pair of hands under the id "quick:<crew>" (so they are counted,
+// moved and saved like hands); a weapon or a two-handed item does not go in them
+export const quickCrew = (crew: string): string => `quick:${crew}`;
+const isQuickLoc = (loc: Loc): boolean => loc.kind === "hand" && loc.crew.startsWith("quick:");
 
 // a stack: `qty` of an item. `uid` marks a single, one-of-a-kind item (an
 // owned weapon): it never stacks or merges.
@@ -313,6 +320,7 @@ export function moveSlot(inv: Inventory, from: Loc, to: Loc, rules: ItemRules): 
   if (sameLoc(source, to)) return { ok: false, reason: "same" };
   const lifted = slotAt(inv, source);
   if (!lifted) return { ok: false, reason: "empty" };
+  if (isQuickLoc(to) && rules.quickOk && !rules.quickOk(lifted.item)) return { ok: false, reason: "place" };
   // (a two-handed item onto the other hand it already takes)
   if (source.kind === "hand" && to.kind === "hand" && source.crew === to.crew && rules.twoHanded(lifted.item)) return { ok: false, reason: "same" };
   const dropped = drop(put(inv, source, null), to, lifted, rules);
@@ -353,6 +361,7 @@ export function moveSome(inv: Inventory, from: Loc, to: Loc, qty: number, rules:
   if (sameLoc(source, to)) return { ok: false, reason: "same" };
   const lifted = slotAt(inv, source);
   if (!lifted) return { ok: false, reason: "empty" };
+  if (isQuickLoc(to) && rules.quickOk && !rules.quickOk(lifted.item)) return { ok: false, reason: "place" };
   const n = Math.max(1, Math.floor(qty));
   if (n >= lifted.qty || lifted.uid !== undefined) return moveSlot(inv, from, to, rules);
   if (to.kind === "pack") {

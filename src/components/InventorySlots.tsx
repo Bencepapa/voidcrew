@@ -1,5 +1,6 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, pouchOf, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
+import { LEFT, RIGHT, halfOf, handLoc, handView, handsOf, locKey, parseLoc, pouchOf, quickCrew, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
 import { INGREDIENTS } from "../game/ingredients";
 import { itemInfo, type Texts } from "../game/itemInfo";
 import { ITEM_ART } from "../game/itemArt";
@@ -300,21 +301,22 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.select(), []);
   const clamp = (v: number) => Math.max(1, Math.min(ask.max, Number.isFinite(v) ? Math.floor(v) : 1));
-  const left = Math.max(4, Math.min(ask.x - 70, window.innerWidth - 150));
-  const top = Math.max(4, Math.min(ask.y - 56, window.innerHeight - 80));
-  return (
+  const left = Math.max(4, Math.min(ask.x - 80, window.innerWidth - 200));
+  const top = Math.max(4, Math.min(ask.y - 70, window.innerHeight - 110));
+  // (into the page itself: inside the fantasy screen`s zoomed layer a fixed box is shrunk and shifted)
+  return createPortal(
     <div
       data-qty=""
       role="dialog"
       aria-label={t("inventory.qty.title")}
-      className="pointer-events-auto fixed z-[220] flex flex-col gap-1 rounded border border-amber-300 bg-neutral-950 p-1.5 font-mono text-[11px] text-neutral-200 shadow-xl"
+      className="pointer-events-auto fixed z-[220] flex flex-col gap-1 rounded border border-amber-300 bg-neutral-950 p-2 font-mono text-[15px] text-neutral-200 shadow-xl"
       style={{ left, top }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="text-neutral-400">{t("inventory.qty.title")}</div>
       <div className="flex items-center gap-1">
-        <button type="button" className="h-6 w-6 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="-" onClick={() => setN((v) => clamp(v - 1))}>
+        <button type="button" className="h-8 w-8 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="-" onClick={() => setN((v) => clamp(v - 1))}>
           -
         </button>
         <input
@@ -324,7 +326,7 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
           max={ask.max}
           value={n}
           aria-label={t("inventory.qty.title")}
-          className="h-6 w-14 rounded-sm border border-neutral-600 bg-black/60 px-1 text-center"
+          className="h-8 w-16 rounded-sm border border-neutral-600 bg-black/60 px-1 text-center"
           onChange={(e) => setN(clamp(Number(e.target.value)))}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -333,7 +335,7 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
             }
           }}
         />
-        <button type="button" className="h-6 w-6 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="+" onClick={() => setN((v) => clamp(v + 1))}>
+        <button type="button" className="h-8 w-8 rounded-sm border border-neutral-600 hover:bg-neutral-800" aria-label="+" onClick={() => setN((v) => clamp(v + 1))}>
           +
         </button>
         <span className="text-neutral-500">/ {ask.max}</span>
@@ -346,13 +348,16 @@ function QtyBox({ ask }: { ask: NonNullable<ReturnType<typeof useQtyAsk>> }) {
           {t("inventory.qty.cancel")}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 // A crewmate's two hands, left and right: what they hold, to drag to and
 // from. A two-handed item shows in the right box and dimmed in the left.
-export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", tabbable = true, tipOf, onQuick, onUse, skin, className = "flex gap-0.5" }: {
+export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", tabbable = true, tipOf, onQuick, onUse, skin, merged = false, className = "flex gap-0.5" }: {
+  // a two-handed item is shown in one wide box (the right hand's) instead of in both
+  merged?: boolean;
   skin?: string;
   className?: string;
   crew: string;
@@ -367,9 +372,10 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
 }) {
   const inventory = useInventory();
   const view = handView(inventory, crew, itemRules);
+  const wide = merged && view.leftBlocked;
   return (
-    <div className={className}>
-      <SlotBox
+    <div className={`${className}${wide ? " merged" : ""}`}>
+      {!wide && <SlotBox
         skin={skin}
         slotKey={locKey(handLoc(crew, LEFT))}
         slot={view.left}
@@ -382,9 +388,9 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
         tip={tipOf && (view.left ?? (view.leftBlocked ? view.right : null)) ? tipOf((view.left ?? view.right)!) : undefined}
         onQuick={onQuick}
         onUse={onUse && (() => onUse(LEFT))}
-      />
+      />}
       <SlotBox
-        skin={skin}
+        skin={wide && skin ? `${skin} wide` : skin}
         slotKey={locKey(handLoc(crew, RIGHT))}
         slot={view.right}
         onMove={onMove}
@@ -396,6 +402,29 @@ export function HandBoxes({ crew, name, onMove = moveInInventory, size = "sm", t
         onQuick={onQuick}
         onUse={onUse && (() => onUse(RIGHT))}
       />
+    </div>
+  );
+}
+
+// A crewmate's two quick slots (potions and food): drag them in from the backpack, a click uses one up.
+export function QuickBoxes({ crew, name, skin, className = "flex gap-0.5", onUse }: { crew: string; name: string; skin?: string; className?: string; onUse?: (quick: number) => boolean }) {
+  const inventory = useInventory();
+  const pair = handsOf(inventory, quickCrew(crew));
+  return (
+    <div className={className}>
+      {([0, 1] as const).map((q) => (
+        <SlotBox
+          key={q}
+          skin={skin}
+          slotKey={locKey(handLoc(quickCrew(crew), q))}
+          slot={pair[q]}
+          onMove={moveInInventory}
+          label={String(q + 1)}
+          title={t("inventory.quick", { name })}
+          tabIndex={-1}
+          onUse={onUse && (() => onUse(q))}
+        />
+      ))}
     </div>
   );
 }

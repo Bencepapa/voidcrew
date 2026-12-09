@@ -118,6 +118,7 @@ export function bankRun() {
     return s && type ? { type, uid: s.uid } : null;
   };
   for (const crew of Object.keys(inventory.hands)) {
+    if (crew.startsWith("quick:")) continue;
     const [left, right] = handsOf(inventory, crew);
     held[crew] = [carried(right), carried(left)];
   }
