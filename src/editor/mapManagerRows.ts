@@ -33,11 +33,13 @@ export function splitMapTitle(title: string): { place?: string; name: string } {
 
 export function mapManagerRows(
   locals: readonly LocalMapRow[], heads: readonly SharedMapHead[], activeId: string, noPlace: string, sharedPlace: string,
+  hidden: ReadonlySet<string> = new Set(),
 ): MapManagerRow[] {
   const byId = new Map<string, LocalMapRow[]>();
-  const latest = new Map(heads.map(head => [head.id, head]));
+  const latest = new Map(heads.filter(head => !hidden.has(head.id)).map(head => [head.id, head]));
   for (const local of locals) {
     const id = local.origin?.id ?? local.id;
+    if (hidden.has(id)) continue;
     const group = byId.get(id) ?? [];
     group.push(local);
     byId.set(id, group);

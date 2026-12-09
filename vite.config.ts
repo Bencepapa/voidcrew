@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { renormal } from "./scripts/normalMap";
+import { deleteDevMap } from "./scripts/deleteDevMap";
 
 // Files in public/ aren't part of Vite's module graph, so saving a texture
 // normally does nothing until a manual reload. This notifies the running game
@@ -142,6 +143,7 @@ function actorOffsets(): Plugin {
 // file by hand still does.
 function mapFiles(): Plugin {
   const justSaved = new Map<string, number>();
+  const justDeleted = new Map<string, number>();
   return {
     name: "voidcrew-map-files",
     apply: "serve",
@@ -164,6 +166,15 @@ function mapFiles(): Plugin {
       server.middlewares.use(`${server.config.base}__voidcrew/map`, (req, res) => {
         const query = new URL(req.url ?? "", "http://x").searchParams;
         const id = query.get("id") ?? "";
+        if (req.method === "DELETE") {
+          res.statusCode = deleteDevMap(dir, id, query.get("world"), file => {
+            const key = path.normalize(file);
+            justDeleted.set(key, Date.now());
+            setTimeout(() => justDeleted.delete(key), 2000).unref();
+          });
+          res.end();
+          return;
+        }
         if (req.method !== "POST" || !/^[\w-]+$/.test(id)) {
           res.statusCode = 400;
           res.end("POST with ?id=<map id>");
@@ -193,6 +204,15 @@ function mapFiles(): Plugin {
         justSaved.delete(path.normalize(ctx.file));
         return [];
       }
+    },
+    // Refresh the glob for new page loads while keeping the open editor and its drafts alive.
+    hotUpdate: {
+      order: "post",
+      handler({ type, file, modules, timestamp }) {
+        if (type !== "delete" || !justDeleted.has(path.normalize(file))) return;
+        for (const module of modules) this.environment.moduleGraph.invalidateModule(module, undefined, timestamp);
+        return [];
+      },
     },
   };
 }
