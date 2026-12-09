@@ -242,7 +242,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {panelOpen&&
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-center gap-1 pr-1">
-        <input type="search" value={query} onChange={e=>search(e.target.value)} placeholder={t("assetTree.search")} aria-label={t("assetTree.search")} className="m-1 min-w-0 flex-1 border border-neutral-600 bg-neutral-950 p-1" onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape"||e.key==="Enter")e.currentTarget.blur();}}/>
+        <input type="search" value={query} onChange={e=>{search(e.target.value);if(e.target.value)p.source.current.onAssetSearchTyped?.();}} placeholder={t("assetTree.search")} aria-label={t("assetTree.search")} className="m-1 min-w-0 flex-1 border border-neutral-600 bg-neutral-950 p-1" onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape"||e.key==="Enter")e.currentTarget.blur();}}/>
         <button type="button" className="shrink-0 rounded border border-neutral-600 p-1 text-neutral-300 hover:border-amber-400 hover:text-amber-300" title={t("assetManager.open")} aria-label={t("assetManager.open")} onClick={()=>openAssetManager("material","")}><Library size={16} aria-hidden="true"/></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

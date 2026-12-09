@@ -6,9 +6,10 @@ import { ASSET_TREE_TARGETS } from "./assetTreeTargets";
 import { ASSET_MANAGER_TARGETS, type PropSearchField } from "./assetManagerTargets";
 import type { SearchAsset } from "./assetTargets";
 
+import { EDITOR_UI_TARGETS } from "./editorUiTargets";
 import { SHORTCUT_TARGETS } from "./shortcutTargets";
 
-export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | SearchAsset["kind"];
+export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | "editorUi" | SearchAsset["kind"];
 
 export interface SearchTarget {
   id: string;
@@ -70,6 +71,7 @@ export const SEARCH_TARGETS: readonly SearchTarget[] = [
   ...ASSET_TREE_TARGETS,
   ...SHORTCUT_TARGETS,
   ...ASSET_MANAGER_TARGETS,
+  ...EDITOR_UI_TARGETS,
 ];
 
 export const findSearchTarget = (id: string) =>

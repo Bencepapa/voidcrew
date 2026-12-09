@@ -68,6 +68,8 @@ import type { Interaction } from "../game/interactions";
 import type { WorldId } from "../game/worlds";
 
 export interface EditorBarProps {
+  // the user typed into the asset tree's search
+  onAssetSearchTyped?: () => void;
   eventKind: Interaction["kind"];
   onEventKind: (kind: Interaction["kind"]) => void;
   selectedEvent?: Interaction;

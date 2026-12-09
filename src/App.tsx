@@ -28,7 +28,8 @@ import { StoryWindow } from "./components/StoryWindow";
 import { StoryScene } from "./components/StoryScene";
 import { configureStoryUi, storyCurrentView, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
-import { FantasyEditorCorner } from "./components/fantasy/FantasyEditorCorner";
+import { FantasyEditorSettings } from "./components/fantasy/FantasyEditorCorner";
+import { searchAnchor } from "./search/searchAnchor";
 import { getShopIds } from "./game/shopCatalog";
 import { gameClock } from "./game/clock";
 import { moveActionForKey } from "./game/controls";
@@ -155,7 +156,7 @@ import { worldPause } from "./game/worldPause";
 import { DragGhost } from "./components/InventorySlots";
 import { FantasyScreen } from "./components/fantasy/FantasyScreen";
 import { FantasyLog } from "./components/fantasy/FantasyLog";
-import { toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
+import { setFantasyUiState, toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
 import { setInventoryDropHandler } from "./game/worldDropHandler";
 import { TerminalPanel } from "./components/TerminalPanel";
 import { KeypadPanel } from "./components/KeypadPanel";
@@ -2710,6 +2711,12 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     openShortcutHelp: () => setShortcutHelp(true),
     openMapRender: () => { setEditorDebug(false); chooseTool("select"); },
     openDebug: () => setEditorDebug(true),
+    openEditorUi: (id) => {
+      setEditorDebug(false);
+      // (the File menu's own button: the menu keeps its open state to itself)
+      if (id === "setting.editor.gameSettings") document.querySelector<HTMLButtonElement>('.voidcrew-editor-controls button[aria-haspopup="menu"][aria-expanded="false"]')?.click();
+      else setMiniZoom(id !== "tool.minimap.enlarge");
+    },
     revealAssetTree: (id) => { setEditorDebug(false); setMiniZoom(false); if (id === "tool.roofAuto") chooseTool("roofauto"); },
   });
   const editInteraction = (target: InteractionTarget, event?: Interaction, merge?: string) => {
@@ -3167,6 +3174,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         <Inspector
           assetDock={assetDock}
           assetSearchRequest={editorSearch.assetRequest}
+          onAssetSearchTyped={() => setMinimapCollapsed(true)}
           onAssetEffect={(kind, effect) => { remember(kind, {effect, ...(kind === "smoke" ? {fire: undefined, petals: undefined} : {})}); setTemplateTick(n => n + 1); }}
           inspected={inspected}
           dock={editDock}
@@ -3560,17 +3568,18 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     <div className="relative h-[100dvh] w-screen flex flex-col p-2 gap-2 overflow-hidden bg-neutral-950 font-sans">
       <ReleaseNotes {...releaseNotes} />
         {!editMode && <DragGhost />}
+      {editMode && map.world === "fantasy" && (
+        <FantasyEditorSettings settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} onDebug={() => setEditorDebug(true)} />
+      )}
       <div className="flex-1 flex gap-2 min-h-0">
         <div data-hud className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
           {editMode && editorSearch.assetRequest && <button type="button" className="hidden shrink-0 self-end rounded border border-neutral-600 px-2 text-neutral-200 max-md:block" aria-label={t("dialog.close")} onClick={editorSearch.closeAssetTree}>×</button>}
-          {editMode && !zoomed && map.world === "fantasy" && (
-            <FantasyEditorCorner title={map.name} settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} onDebug={() => setEditorDebug(true)} />
-          )}
           {editMode && !zoomed ? (
             <section {...toned("gold")} className="flex shrink-0 flex-col overflow-hidden">
+              <div className="tone-head flex shrink-0 items-center">
               <button
                 type="button"
-                className="tone-head flex shrink-0 items-center gap-1 px-2 py-1.5 text-left text-[11px]"
+                className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left text-[11px]"
                 aria-expanded={!minimapCollapsed}
                 aria-label={t(minimapCollapsed ? "minimap.expand" : "minimap.collapse")}
                 title={t(minimapCollapsed ? "minimap.expand" : "minimap.collapse")}
@@ -3590,7 +3599,25 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
                 <MapIcon size={14} aria-hidden="true" />
                 {t("minimap.title")}
               </button>
-              {!minimapCollapsed && minimap}
+              {!compact && (
+                <button
+                  type="button"
+                  {...searchAnchor("tool.minimap.enlarge")}
+                  className="shrink-0 px-2 py-1 text-[13px] leading-none hover:brightness-125"
+                  title={t("minimap.aBigMinimapOnTheLeftTo")}
+                  aria-label={t("minimap.enlargeTheMinimap")}
+                  onClick={() => {
+                    setMiniZoom(true);
+                    multiSelection.clear();
+                  }}
+                >
+                  ⤢
+                </button>
+              )}
+              </div>
+              <div className={`grid transition-[grid-template-rows,visibility] duration-150 motion-reduce:transition-none ${minimapCollapsed ? "invisible grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
+                <div className="min-h-0 overflow-hidden">{minimap}</div>
+              </div>
             </section>
           ) : (
             <div className={zoomed ? "flex-1 min-h-0" : ""}>{minimap}</div>
@@ -3635,10 +3662,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
             </div>
           ) : (
             <>
-              <div className="text-[10px] text-neutral-500 px-1">
+              {!editMode && <div className="text-[10px] text-neutral-500 px-1">
                 <div>{map.name}</div>
                 <div>{WORLDS[map.world].loop === "ship" ? <>{t("app.deckDay", { deck: map.deck })}</> : WORLDS[map.world].name}</div>
-              </div>
+              </div>}
               {editMode && !zoomed && <div ref={setAssetDock} className="flex-1 min-h-0 overflow-hidden"/>}
               {!editMode && <div className="flex-1 min-h-0">
                 <LogPanel log={log} />
@@ -3652,7 +3679,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           {joysticks}
           {overlays}
           <FpsCounter fps={stats?.fps} />
-          {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap} onMapProps={() => selectOnly(null)} shared={<div className="flex flex-wrap gap-2">{sharedConfigured && <SharedEditor key={map.world} map={map} openMap={openMap} changed={() => setEdits(n => n + 1)} />}<AssetManager reliefMode={settings.reliefMode} reliefDepth={map.reliefDepth ?? settings.reliefDepth} wallDetail={settings.wallDetail} /></div>} compact={compact} hint={areaClip.hint} />}
+          {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap} onMapProps={() => selectOnly(null)} onGameSettings={map.world === "fantasy" ? () => setFantasyUiState({ settingsOpen: true }) : undefined} shared={<div className="flex flex-wrap gap-2">{sharedConfigured && <SharedEditor key={map.world} map={map} openMap={openMap} changed={() => setEdits(n => n + 1)} />}<AssetManager reliefMode={settings.reliefMode} reliefDepth={map.reliefDepth ?? settings.reliefDepth} wallDetail={settings.wallDetail} /></div>} compact={compact} hint={areaClip.hint} />}
         </div>
 
         <div data-hud className={`${editMode ? "w-64 xl:w-80 max-md:w-44" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0`}>

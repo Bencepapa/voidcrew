@@ -1,5 +1,6 @@
 import { t } from "../i18n";
-import { memo, useCallback, useId, useMemo, useState, useRef } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useState, useRef } from "react";
+import { searchAnchor } from "../search/searchAnchor";
 import type { ReactElement } from "react";
 import { buildMinimapStaticMarks } from "./minimapStaticMarks";
 import { buildMinimapTerrain } from "./minimapTerrain";
@@ -80,6 +81,10 @@ interface MinimapProps {
 // how many cells the window shows either side of the player
 const RADIUS = 5;
 const RADIUS_COMPACT = 4;
+// how many cells the editor's small minimap shows across (about twice the game's window); the enlarged one's wheel zoom
+// goes in until this many are left
+const MINI_SPAN = 22;
+const MIN_ZOOM_SPAN = 6;
 
 const FACING_DEGREES: Record<Direction, number> = { N: 0, E: 90, S: 180, W: 270 };
 const PLAYER_COLOR = "#7dffa8";
@@ -98,6 +103,37 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
   const [showZones, setShowZones] = useState(true);
   const sightCells = useSightCells(showSight);
   const texturesVersion = useTextureVersion();
+  // the enlarged editing minimap's wheel zoom: the factor and the cell point in the middle (of the map it was set on)
+  const [zoom, setZoom] = useState<{ mapId: string; k: number; x: number; y: number } | null>(null);
+  const wheelCleanup = useRef<(() => void) | null>(null);
+  const wheelMap = useRef(map);
+  wheelMap.current = map;
+  // (a native listener: React's wheel events are passive)
+  const wheelRef = useCallback((svg: SVGSVGElement | null) => {
+    wheelCleanup.current?.();
+    wheelCleanup.current = null;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const ctm = svg.getScreenCTM();
+      if (!ctm || !e.deltaY) return;
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+      const { id, width, height } = wheelMap.current;
+      const max = Math.max(1, (Math.max(width, height) + 1) / MIN_ZOOM_SPAN);
+      setZoom((old) => {
+        const from = old?.mapId === id ? old : { mapId: id, k: 1, x: width / 2, y: height / 2 };
+        const k = Math.min(max, Math.max(1, from.k * (e.deltaY < 0 ? 1.25 : 0.8)));
+        if (k === 1) return null;
+        // the point under the pointer stays where it is
+        const keep = from.k / k;
+        const clamp = (v: number, size: number) => Math.min(size, Math.max(0, v));
+        return { mapId: id, k, x: clamp(p.x + (from.x - p.x) * keep, width), y: clamp(p.y + (from.y - p.y) * keep, height) };
+      });
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    wheelCleanup.current = () => svg.removeEventListener("wheel", onWheel);
+  }, []);
+  useEffect(() => () => wheelCleanup.current?.(), []);
   const textured = !!edit?.zoomed && textures;
   const visible = (category: Category) => !edit?.hiddenCategories?.has(selectionLayer(category));
   const radius = big ? Math.ceil(Math.max(map.width, map.height) / 2) + 1 : compact ? RADIUS_COMPACT : RADIUS;
@@ -228,6 +264,16 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
     const W = map.width;
     const H = map.height;
     const paste = edit.paste;
+    // what is in view: the enlarged one the whole map (or where the wheel zoomed to), the small one a window around the party
+    let view = { x: -0.5, y: -0.5, w: W + 1, h: H + 1 };
+    if (edit.zoomed) {
+      if (zoom?.mapId === map.id) view = { x: zoom.x - (W + 1) / zoom.k / 2, y: zoom.y - (H + 1) / zoom.k / 2, w: (W + 1) / zoom.k, h: (H + 1) / zoom.k };
+    } else {
+      const w = Math.min(MINI_SPAN, W + 1);
+      const h = Math.min(MINI_SPAN, H + 1);
+      const slide = (at: number, size: number, full: number) => Math.min(full + 0.5 - size, Math.max(-0.5, at - size / 2));
+      view = { x: slide(pos.x + 0.5, w, W), y: slide(pos.y + 0.5, h, H), w, h };
+    }
     // the cell under the pointer (clamp: the nearest one, outside the map)
     const cellOf = (e: React.MouseEvent<SVGSVGElement>, clamp = false): Vec2 | null => {
       const ctm = e.currentTarget.getScreenCTM();
@@ -306,17 +352,13 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
     ) : null;
     return (
       <div className={`border border-green-800 bg-black/60 p-2 flex flex-col gap-1 ${edit.zoomed ? "h-full min-h-0" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
-        <div className="text-[10px] font-mono text-neutral-300">
-          {t("minimap.click")} <span className="text-amber-200">{edit.verb}</span>{" "}
-          <span className={edit.surface === "floor" ? "text-emerald-300 font-semibold" : "text-sky-300 font-semibold"}>
-            {edit.surface === "floor" ? t("minimap.floorUpper") : t("minimap.ceilingUpper")}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1 text-[10px] font-mono">
+        {/* (the small minimap has no buttons: its enlarge button is in the block's header) */}
+        {edit.zoomed && <div className="flex flex-wrap items-center gap-1 text-[10px] font-mono">
           {(["floor", "ceiling"] as const).map((s) => (
             <button
               key={s}
               type="button"
+              {...(s === "floor" ? searchAnchor("tool.minimap.floor") : searchAnchor("tool.minimap.ceiling"))}
               onClick={() => edit.onSurface(s)}
               className={`border rounded-sm px-2 py-0.5 ${edit.surface === s ? (s === "floor" ? "border-emerald-400 bg-emerald-400/20 text-emerald-200" : "border-sky-400 bg-sky-400/20 text-sky-200") : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`}
               title={t(s === "floor" ? "minimap.editFloors" : "minimap.editCeilings")}
@@ -324,9 +366,9 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
               {s === "floor" ? t("minimap.floor") : t("minimap.ceiling")}
             </button>
           ))}
-          <button type="button" aria-pressed={showSight} onClick={() => setShowSight((v) => !v)} className={`border rounded-sm px-2 py-0.5 ${showSight ? "border-cyan-400 bg-cyan-400/20 text-cyan-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`} title={t("minimap.sightHint")}>{showSight ? t("minimap.sightCount", { n: sightCells.size }) : t("minimap.sight")}</button>
-          {edit.zones && <button type="button" aria-pressed={showZones} onClick={() => setShowZones((v) => !v)} className={`border rounded-sm px-2 py-0.5 ${showZones ? "border-violet-400 bg-violet-400/20 text-violet-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`} title={t("minimap.zonesHint")}>{t("minimap.zones")}</button>}
-          {edit.zoomed && <button type="button" aria-pressed={textures} onClick={() => setTextures(v => !v)} className={`border rounded-sm px-2 py-0.5 ${textures ? "border-amber-400 bg-amber-400/20 text-amber-200" : "border-neutral-600 text-neutral-200"}`}>{t("minimap.textures")}</button>}
+          <button type="button" {...searchAnchor("tool.minimap.sight")} aria-pressed={showSight} onClick={() => setShowSight((v) => !v)} className={`border rounded-sm px-2 py-0.5 ${showSight ? "border-cyan-400 bg-cyan-400/20 text-cyan-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`} title={t("minimap.sightHint")}>{showSight ? t("minimap.sightCount", { n: sightCells.size }) : t("minimap.sight")}</button>
+          {edit.zones && <button type="button" {...searchAnchor("tool.minimap.zones")} aria-pressed={showZones} onClick={() => setShowZones((v) => !v)} className={`border rounded-sm px-2 py-0.5 ${showZones ? "border-violet-400 bg-violet-400/20 text-violet-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-800"}`} title={t("minimap.zonesHint")}>{t("minimap.zones")}</button>}
+          <button type="button" {...searchAnchor("tool.minimap.textures")} aria-pressed={textures} onClick={() => setTextures(v => !v)} className={`border rounded-sm px-2 py-0.5 ${textures ? "border-amber-400 bg-amber-400/20 text-amber-200" : "border-neutral-600 text-neutral-200"}`}>{t("minimap.textures")}</button>
           {edit.selection && <SelectionModeBar mode={edit.selection.mode} count={edit.selection.count} onMode={edit.selection.onMode} />}
           <span className="text-neutral-500 ml-auto">{t("minimap.mapSize", { width: W, height: H })}</span>
           {edit.onZoom && (
@@ -334,17 +376,18 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
               type="button"
               onClick={edit.onZoom}
               className="border border-neutral-600 rounded-sm px-2 py-0.5 text-neutral-200 hover:bg-neutral-800"
-              title={edit.zoomed ? t("minimap.backToTheSmallMinimap") : t("minimap.aBigMinimapOnTheLeftTo")}
-              aria-label={edit.zoomed ? t("minimap.shrinkTheMinimap") : t("minimap.enlargeTheMinimap")}
+              title={t("minimap.backToTheSmallMinimap")}
+              aria-label={t("minimap.shrinkTheMinimap")}
             >
-              {edit.zoomed ? "⤡" : "⤢"}
+              ⤡
             </button>
           )}
-        </div>
+        </div>}
         <svg
-          viewBox={`-0.5 -0.5 ${W + 1} ${H + 1}`}
+          ref={edit.zoomed ? wheelRef : undefined}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
           className={`block w-full cursor-crosshair touch-none ${edit.zoomed ? "min-h-0 flex-1" : ""}`}
-          style={edit.zoomed ? undefined : { aspectRatio: `${W + 1} / ${H + 1}` }}
+          style={edit.zoomed ? undefined : { aspectRatio: `${view.w} / ${view.h}` }}
           aria-label={t("minimap.mapName", { name: map.name })}
           onClick={(e) => click(e, false)}
           onContextMenu={(e) => click(e, true)}

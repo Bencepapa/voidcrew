@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpDown, Bug, Download, FilePlus, FolderOpen, HelpCircle, LogOut, MousePointer2, Pickaxe, Redo2, Save, Search, SlidersHorizontal, Undo2 } from "lucide-react";
+import { ArrowUpDown, Bug, Download, FilePlus, FolderOpen, HelpCircle, LogOut, MousePointer2, Pickaxe, Redo2, Save, Search, Settings, SlidersHorizontal, Undo2 } from "lucide-react";
 import { t } from "../i18n";
 import { TOOL_HELP } from "./EditorBar";
 import type { EditTool } from "./mapEdits";
 import type { ViewportSettings } from "../components/GameViewport";
 import { neutralStyle } from "./inspector/parts";
 import { PlayToggle } from "../components/PlayToggle";
+import { searchAnchor } from "../search/searchAnchor";
 
 // The floating tool strip and File/Map menu over the 3D view while editing
 // (see concept/editor-ui/topbar-removal-plan.md, steps 1-2): Select, Dig/Fill,
@@ -31,6 +32,8 @@ export interface FloatToolbarProps {
   onNewMap: () => void;
   // shows the map's settings panel without changing the tool
   onMapProps: () => void;
+  // the game's Settings window (absent where there is none)
+  onGameSettings?: () => void;
   // the shared-levels buttons (kept mounted so their dialogs survive closing the menu)
   shared?: ReactNode;
   // phone layout: a row along the bottom instead of a column on the left
@@ -106,6 +109,7 @@ export function FloatToolbar(p: FloatToolbarProps) {
             {import.meta.env.DEV && <button type="button" role="menuitem" className={item} onClick={run(p.onSave)} title="Ctrl+S"><Save size={14} aria-hidden="true" />{t("editorBar.save", { v1: p.unsaved ? " •" : "" })}</button>}
             <button type="button" role="menuitem" className={item} onClick={run(p.onDownload)}><Download size={14} aria-hidden="true" />{t("editorBar.download")}</button>
             <button type="button" role="menuitem" className={item} onClick={run(p.onMapProps)} title={t("editorBar.theMapSSizeOpenMakeOr")}><SlidersHorizontal size={14} aria-hidden="true" />{t("floatBar.mapProperties")}</button>
+            {p.onGameSettings && <button type="button" role="menuitem" {...searchAnchor("setting.editor.gameSettings")} className={item} onClick={run(p.onGameSettings)}><Settings size={14} aria-hidden="true" />{t("fantasyUi.settings")}</button>}
             <button type="button" role="menuitem" className={item} onClick={run(p.onExit)} title="Tab"><LogOut size={14} aria-hidden="true" />{t("editorBar.exitEditor")}</button>
             {p.shared && <div className="mt-1 border-t border-neutral-700 px-2 pt-1"><div className="mb-1 text-[10px] uppercase text-neutral-400">{t("floatBar.sharedLevels")}</div><div className="flex flex-wrap gap-1 text-left">{p.shared}</div></div>}
           </div>
