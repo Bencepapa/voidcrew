@@ -34,6 +34,11 @@ export interface SmokeEmitter {
   color: THREE.Color;
   // the cell it's in ("x,y"), to leave it undrawn when out of sight
   cell: string;
+  // A moving source (an NPC's torch, its pipe - see actorEffects.ts) changes x, y, z and cell in place: new puffs
+  // start where it is now, the old ones stay in the world. Paused: it lets out no new puffs (those out go on).
+  paused?: boolean;
+  // its puffs' lives (and so how high they rise) relative to the usual (1) - a torch's small flame
+  life?: number;
 }
 
 // What the puffs bump into (world units): the deck's walls and the floor
@@ -320,7 +325,7 @@ export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, w
       vy: e.standing ? 0 : between(fire ? FIRE_RISE : RISE),
       vz: (Math.random() - 0.5) * (fire ? 0.12 : 0.05),
       age,
-      life: e.standing ? 25 + Math.random() * 15 : between(fire ? FIRE_LIFE : LIFE),
+      life: e.standing ? 25 + Math.random() * 15 : between(fire ? FIRE_LIFE : LIFE) * (e.life ?? 1),
       turn: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 0.5,
       shape: Math.random(),
@@ -344,6 +349,8 @@ export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, w
       p.jx *= left;
       p.jy *= left;
       p.jz *= left;
+      // (a paused source has none out)
+      if (e.paused) p.age = p.life;
       puffs.push(p);
     }
   });
@@ -613,7 +620,14 @@ void main() {
       for (let i = 0; i < puffs.length; i++) {
         let p = puffs[i];
         p.age += dt;
-        if (p.age >= p.life) p = puffs[i] = spawn(p.emitter, 0);
+        if (p.age >= p.life) {
+          // (a paused source's puff waits, unseen, to be let out again)
+          if (emitters[p.emitter].paused) {
+            p.age = p.life;
+            continue;
+          }
+          p = puffs[i] = spawn(p.emitter, 0);
+        }
         const e = emitters[p.emitter];
         // the room it's in: its own cell's floor and ceiling (with the walls
         // felt), else its emitter's

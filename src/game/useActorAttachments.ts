@@ -1,5 +1,5 @@
 import { useCallback, useRef, type RefObject } from "react";
-import { deathDrops, rollActorAttachments } from "./actorAttachmentState";
+import { actorPresenceRows, deathDrops, rollActorAttachments } from "./actorAttachmentState";
 import { ACTOR_TYPES, type ActorState } from "./actors";
 import { ITEM_TYPES, type ItemStack } from "./items";
 import { clearLevelKeys } from "./levelRestart";
@@ -56,7 +56,8 @@ export function useActorAttachments(env: ActorAttachmentEnv) {
       const map = mapRef.current;
       ctx ??= attachmentContext(map, readFlags());
       const off = a.id < MAP_ACTOR_LIMIT ? map.actors?.[a.id]?.attachOff : undefined;
-      const present = rollActorAttachments(ACTOR_TYPES[a.type]?.attachments, keyOf(a.id), ctx, rolled, off);
+      const present = rollActorAttachments(
+        actorPresenceRows(ACTOR_TYPES[a.type]?.attachments, ACTOR_TYPES[a.type]?.effects), keyOf(a.id), ctx, rolled, off);
       carried.set(a.id, { type: a.type, present });
       if (present.size) presence.set(a.id, present);
       else presence.delete(a.id);

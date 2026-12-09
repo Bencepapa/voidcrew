@@ -6,6 +6,7 @@ import type { GameMap } from "../../game/types";
 import { cellKey, visibleCells } from "../../game/visibility";
 import { effectiveViewDistance } from "../graphics";
 import { createLightReach, POOL_DECAY, POOL_DECAY_TAG, type LightGridUniforms } from "../lightGrid";
+import type { ActorEffectLightSource } from "./actorEffects";
 import type { ActorEntry } from "./actorRendering";
 import { CAMERA_ALARM_LIGHT, CAMERA_WATCH_LIGHT } from "./constants";
 import { profBegin, profEnd } from "./frameProfiler";
@@ -15,6 +16,9 @@ import { LIGHT_POOL_SIZE, LIGHT_FADE_SPAN, LIGHT_BEHIND_PENALTY, LIGHT_BEHIND_SL
 import { smoothstep } from "./poses";
 import type { ViewportSettings } from "./settings";
 import type { createSmokeFire } from "./smokeFire";
+
+// added to an NPC light's rank (see updateLightPool): more than any distance in sight
+export const ACTOR_EFFECT_LIGHT_RANK = 1000;
 
 export function createLightPool(deps: {
   map: GameMap;
@@ -30,10 +34,12 @@ export function createLightPool(deps: {
   smokeFire: Pick<ReturnType<typeof createSmokeFire>, "fireEmitters">;
   actorsRef: { readonly current: readonly ActorState[] };
   refreshSight: (party: { x: number; z: number }, range: number) => ReadonlySet<string>;
+  // the NPCs' torches and lanterns (see actorEffects.ts)
+  getActorEffectLights?: () => readonly ActorEffectLightSource[];
 }) {
   const {
     map, scene, settings, settingsRef, lightGrid, wallHeight, lights,
-    getLiveMap, openDoorsRef, getActorMeshes, smokeFire, actorsRef, refreshSight,
+    getLiveMap, openDoorsRef, getActorMeshes, smokeFire, actorsRef, refreshSight, getActorEffectLights,
   } = deps;
 
   // (the graphics setting's size, at most LIGHT_POOL_SIZE - fixed for the
@@ -69,7 +75,7 @@ export function createLightPool(deps: {
   let doorsKeyOf: ReadonlySet<string> | null = null;
   let doorsKey = "";
   const ids: (string | null)[] = [];
-  function updateLightReach(sources: Map<string, { x: number; z: number; range: number }>) {
+  function updateLightReach(sources: Map<string, { x: number; z: number; range: number; moving?: boolean }>) {
     // dev: __voidcrewNoReach = true in the console lets them through walls again, to compare
     lightGrid.reachOn.value = import.meta.env.DEV && (window as { __voidcrewNoReach?: boolean }).__voidcrewNoReach ? 0 : 1;
     const doors = openDoorsRef.current;
@@ -82,7 +88,9 @@ export function createLightPool(deps: {
     for (let k = 0; k < lightPool.length; k++) {
       const slot = lightPool[k];
       const l = slot.key ? sources.get(slot.key) : undefined;
-      const id = l ? `${slot.key}|${Math.round(l.x * 100)},${Math.round(l.z * 100)},${l.range}|${doorsKey}` : null;
+      // (a light carried about: its reach worked out again only as it crosses a quarter of a cell, not every step)
+      const step = l?.moving ? 25 : 1;
+      const id = l ? `${slot.key}|${Math.round(l.x * 100 / step) * step},${Math.round(l.z * 100 / step) * step},${l.range}|${doorsKey}` : null;
       if (id !== slot.reach) changed = true;
       ids[k] = id;
     }
@@ -131,6 +139,8 @@ export function createLightPool(deps: {
     // the cell it lights (a map light counts only near the cells in sight)
     cell?: string;
     flash?: boolean;
+    // an NPC's light (see actorEffects.ts): it moves, and it gets a slot only after every other light in reach
+    moving?: boolean;
   }
   const effectLevels = new Map<number, number>();
   // (reused every frame: the list, its entries, and the map lights' keys)
@@ -142,7 +152,9 @@ export function createLightPool(deps: {
     const source = sourcePool[list.length] ??= { key, x, y, z, color, intensity, range };
     source.key = key; source.x = x; source.y = y; source.z = z; source.color = color;
     source.intensity = intensity; source.range = range; source.cell = cell; source.flash = flash;
+    source.moving = false;
     list.push(source);
+    return source;
   }
   function poolSources(baked: boolean, now: number): PoolSource[] {
     list.length = 0;
@@ -180,6 +192,10 @@ export function createLightPool(deps: {
         FIRE_LIGHT_INTENSITY * e.lightIntensity * Math.sqrt(e.size * e.density) * fireFlicker(now, flickerIndex),
         FIRE_LIGHT_RANGE * e.lightReach * Math.sqrt(e.size), e.cell);
     });
+    // the NPCs' own (a torch in the hand, a lantern)
+    for (const l of getActorEffectLights?.() ?? []) {
+      pushSource(l.key, l.x, l.y, l.z, l.color, l.intensity, l.range, l.cell).moving = true;
+    }
     // the map's lights (baked: only the unsteady ones), at their level now
     effectLevels.clear();
     lights.mapLights.forEach((l, i) => {
@@ -239,6 +255,8 @@ export function createLightPool(deps: {
       // a flash first, whatever the rest
       let rank = l.flash ? -1 : dist + LIGHT_BEHIND_PENALTY * Math.max(0, -ahead) * dist;
       if (!l.flash && lightPool.some((slot) => slot.key === l.key)) rank *= LIGHT_KEEP_BIAS;
+      // (an NPC's light after all the others: with the pool full, the map's own lights win)
+      if (l.moving) rank += ACTOR_EFFECT_LIGHT_RANK;
       const c = candidatePool[candidates.length] ??= { l, dist, rank };
       c.l = l; c.dist = dist; c.rank = rank;
       candidates.push(c);

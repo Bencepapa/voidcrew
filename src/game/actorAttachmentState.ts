@@ -1,4 +1,4 @@
-import type { ActorAttachment } from "./actorAttachments";
+import type { ActorAttachment, ActorEffect } from "./actorAttachments";
 import type { ItemStack } from "./items";
 import type { AttachmentContext } from "./mapEnvironment";
 import { attachmentChance } from "./propAttachments";
@@ -10,11 +10,22 @@ export const actorAttachmentKey = (actorKey: string, attId: string): string => `
 
 const NONE: ReadonlySet<string> = new Set();
 
+// An effect (see ActorEffect) is rolled with the attachments, in the same presence set, under an id of its own.
+export const actorEffectPresenceId = (effectId: string): string => `fx:${effectId}`;
+
+// The rows rolled for an NPC type: its attachments, then its effects (by their presence ids).
+export function actorPresenceRows(
+  atts: readonly ActorAttachment[] | undefined, effects: readonly ActorEffect[] | undefined,
+): readonly Pick<ActorAttachment, "id" | "chance">[] {
+  if (!effects?.length) return atts ?? [];
+  return [...(atts ?? []), ...effects.map(e => ({ id: actorEffectPresenceId(e.id), chance: e.chance }))];
+}
+
 // The attachments present on one actor. `rolled`: the presence already rolled (by attachment key), kept so a
 // level's flags or weather changing later does not change what an NPC holds; new rolls are written into it.
 // `off`: attachments the map switched off on this NPC (ActorSpec.attachOff).
 export function rollActorAttachments(
-  atts: readonly ActorAttachment[] | undefined, actorKey: string, ctx: AttachmentContext,
+  atts: readonly Pick<ActorAttachment, "id" | "chance">[] | undefined, actorKey: string, ctx: AttachmentContext,
   rolled: Map<string, boolean>, off?: readonly string[],
 ): ReadonlySet<string> {
   if (!atts?.length) return NONE;

@@ -40,6 +40,8 @@ export interface ActorEntry {
   col: number;
   row: number;
   mirror: boolean;
+  // hung upside down on the ceiling (a crawler) in the frame shown
+  onCeiling: boolean;
   // when it last fired (to flash each new shot)
   lastAttack: number;
   lastCall?: number;
@@ -319,7 +321,7 @@ export function createActorRendering(deps: {
         );
         // (nothing to aim at or hide behind)
         shadow.raycast = () => {};
-        entry = { type: actor.type, mesh, material, shadow, highlight, uvKey: "", col: 0, row: 0, mirror: false, lastAttack: actor.lastAttack, h, slot: { ...(slots.get(actor.id) ?? { x: 0, y: 0 }) } };
+        entry = { type: actor.type, mesh, material, shadow, highlight, uvKey: "", col: 0, row: 0, mirror: false, onCeiling: false, lastAttack: actor.lastAttack, h, slot: { ...(slots.get(actor.id) ?? { x: 0, y: 0 }) } };
         actorMeshes.set(actor.id, entry);
         group.add(mesh, shadow);
       } else if (Math.abs(entry.h - h) > 1e-6) {
@@ -440,6 +442,7 @@ export function createActorRendering(deps: {
       entry.col = col;
       entry.row = row;
       entry.mirror = mirror;
+      entry.onCeiling = onCeiling;
       // the picked part's pixels light up (see highlightMaterial)
       const focus = aimFocusRef.current;
       const lit = aimingRef.current && focus?.target === actor.id && focus.part ? focus.part : null;

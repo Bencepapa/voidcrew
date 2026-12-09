@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { readAttachmentGrip, type ActorAttachment, type AttachmentGrip } from "../../game/actorAttachments";
+import type { ActorAttachment } from "../../game/actorAttachments";
 import { ACTOR_TYPES } from "../../game/actors";
 import { actorSize } from "../../game/actorSize";
 import { actorTypeOffsets } from "../actorOffsets";
-import { sharedImage } from "../sharedImages";
+import { attachmentArtGrip } from "../attachmentArtGrip";
 import { actorAttachmentPlacement, type ActorFrame } from "./actorAttachmentPlacement";
 import { createAttachmentMaterials, type AttachmentArt, type AttachmentMaterialDeps } from "./attachmentMaterials";
 
@@ -25,14 +25,6 @@ interface AttachmentSet {
   present: ReadonlySet<string> | null | undefined;
   h: number;
   hidden: boolean;
-}
-
-// An item's own grip, if its pickup picture's metadata carries one.
-function itemGrip(att: ActorAttachment): AttachmentGrip | undefined {
-  const item = att.item ?? att.pickup;
-  if (att.sprite || !item) return;
-  const pickup = sharedImage(item)?.pickup as { grip?: unknown } | undefined;
-  return pickup?.grip === undefined ? undefined : readAttachmentGrip(pickup.grip);
 }
 
 // Socket attachments (a sword in the hand, a hat on the head): small child
@@ -78,7 +70,7 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
         parent: { w: set.h * type.cellAspect, h: set.h },
         art,
         actorScale: actorSize(set.typeName),
-        itemGrip: itemGrip(child.att),
+        itemGrip: attachmentArtGrip(child.att),
       });
       child.placed = p.visible;
       if (p.visible) {

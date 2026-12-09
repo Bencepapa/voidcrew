@@ -18,6 +18,7 @@ import { createTrim } from "../render/viewport/trim";
 import { createSightView } from "../render/viewport/sightView";
 import { createLiveEdits } from "../render/viewport/liveEdits";
 import { createFrameLoop } from "../render/viewport/frameLoop";
+import { createActorEffects } from "../render/viewport/actorEffects";
 import { createFrameDebug } from "../render/viewport/frameDebug";
 import { profBegin, profEnd, profEnabled, profTask } from "../render/viewport/frameProfiler";
 import { profileViewportRenderer } from "../render/viewport/frameProfilerRenderer";
@@ -1487,7 +1488,7 @@ export function GameViewport({
     });
     const { addFlash, updateLightPool } = createLightPool({
       map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
-      getActorMeshes: () => actorMeshes, smokeFire, actorsRef,
+      getActorMeshes: () => actorMeshes, smokeFire, actorsRef, getActorEffectLights: () => actorEffects.getLights(),
       refreshSight: (party, range) => {
         profBegin("sightRecompute");
         const changed = updateSight(party, range);
@@ -1522,6 +1523,11 @@ export function GameViewport({
       getAttachmentPresence: () => actorAttachmentSourceRef.current?.current ?? null,
     });
     const { actorMeshes, updateActors, alphaAt } = actorRendering;
+    // the NPCs' torches, lanterns and pipes (see actorEffects.ts)
+    const actorEffects = createActorEffects({
+      scene, lightGrid, particleQuality: settings.particleQuality, floorY, ceilingY,
+      getPresence: () => actorAttachmentSourceRef.current?.current ?? null,
+    });
     const interactionRaycasts = createInteractionRaycasts({
       group, camera, topdown, latestMapRef, lockedLayersRef, editModeRef, interactionCallbacks,
       objectLayer, propObjects, looseItems, decals, getEventMarkers: () => eventMarkers,
@@ -1591,7 +1597,7 @@ export function GameViewport({
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef, scene,
       syncPropShadows: propShadowBatch.sync,
-      selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire,
+      selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, actorEffects,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,
       updateLockMarkers: () => updateLockMarkers(), updatePartyCover, updateTracers, wallHeight,
@@ -1667,6 +1673,7 @@ export function GameViewport({
     events.dispose();
       postPipeline.disposeFaceMaterials();
       actorRendering.dispose();
+      actorEffects.dispose();
       combatAiming.dispose();
       floorMat.dispose();
       spaceMat.dispose();

@@ -40,7 +40,7 @@ assert.deepEqual(readActorSockets([
 ]);
 assert.deepEqual(readActorSockets([
   { id: "head", cols: Array(12).fill(point), frames: { "33:11": point } },
-], { cols: 12, rows: 40 }), [{ id: "head", cols: Array(8).fill(point), frames: { "33:11": point } }]);
+], { cols: 12, rows: 40 }), [{ id: "head", cols: Array(12).fill(point), frames: { "33:11": point } }]);
 
 assert.equal(readAttachmentGrip({ u: NaN, v: 0 }), undefined);
 assert.equal(readAttachmentGrip({ u: 0, v: 1, angle: "90" }), undefined);

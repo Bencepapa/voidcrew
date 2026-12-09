@@ -120,6 +120,7 @@ interface FrameLoopDeps {
   shipAccentRef: RefObject<number | null>;
   smokeBodies: SmokeBody[];
   smokeFire: Pick<ReturnType<typeof import("./smokeFire").createSmokeFire>, "fireEmitters" | "updateParticles" | "updateMarkers" | "setVisible">;
+  actorEffects: Pick<ReturnType<typeof import("./actorEffects").createActorEffects>, "update" | "updateParticles">;
   topdown: TopdownState;
   topdownControls: { keys: Set<string>; dispose: () => void };
   transitRef: RefObject<MapTransit | null>;
@@ -142,7 +143,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
     pointLight, postPipeline, propObjects, propInstances, markedProps, applySceneStage, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, scene, selectionBox, settings, settingsRef,
-    setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, topdown, topdownControls, transitRef,
+    setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, actorEffects, topdown, topdownControls, transitRef,
     updateActors, updateAimFrame, updateEventMarkers, updateLightPool, updateLockMarkers, updateLoot,
     updatePartyCover, updateTracers, wallHeight } = deps;
   let raf = 0;
@@ -588,10 +589,13 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     );
     profBegin("actorsAndEditor");
     updateActors(camX, camZ);
+    actorEffects.update(actorsRef.current, actorMeshes, gameNow);
     updateLoot(camX, camZ, cam.y * wallHeight);
     profEnd("actorsAndEditor");
     profBegin("particlesSmoke");
     smokeFire.updateParticles(gameDt, t, s, getSightCells(), smokeBodies);
+    actorEffects.updateParticles(gameDt, camera, getSightCells(), s.ambientIntensity, s.smokeStyle, s.particleEvery,
+      !(editModeRef.current && hiddenLayersRef.current.has("smoke")));
     smokeFire.updateMarkers();
     profEnd("particlesSmoke");
     profBegin("actorsAndEditor");

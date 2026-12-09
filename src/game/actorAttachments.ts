@@ -1,4 +1,4 @@
-import { ACTOR_VIEW_SECTORS, defaultActorView, MAX_ACTOR_COLUMNS, type ActorSheetLayout } from "./actorSheets";
+import { ACTOR_VIEW_SECTORS, defaultActorView, type ActorSheetLayout } from "./actorSheets";
 import {
   clamp, finite, isAttachmentId, object, readAttachmentChance, readAttachmentFields, readAttachmentRows,
   readAttachmentUV, reference, type AttachmentChance, type PropAttachment,
@@ -49,7 +49,7 @@ export interface ActorEffect {
 }
 
 const STANDARD_SOCKETS = new Set(["handR", "handL", "head"]);
-const MAX_ACTOR_ATTACHMENTS = 6;
+export const MAX_ACTOR_ATTACHMENTS = 6;
 const MAX_ACTOR_EFFECTS = 4;
 
 export function readAttachmentGrip(raw: unknown): AttachmentGrip | undefined {
@@ -76,7 +76,7 @@ function readActorSocket(raw: unknown, grid: ActorGrid): ActorSocket | undefined
   if (!object(raw)) return;
   const { id, cols, frames: rawFrames } = raw;
   if (!reference(id) || !Array.isArray(cols)) return;
-  const columnCount = Math.min(grid.cols, cols.length, MAX_ACTOR_COLUMNS);
+  const columnCount = Math.min(grid.cols, cols.length, 16);
   const socket: ActorSocket = {
     id, cols: Array.from({ length: columnCount }, (_, col) => readActorAnchor(cols[col]) ?? null),
   };
@@ -185,7 +185,7 @@ export interface ResolvedSocket {
   flipY: boolean;
 }
 
-function mirroredColumnAnchor(socket: ActorSocket, layout: SocketLayout, col: number, mirror: boolean) {
+export function mirroredColumnAnchor(socket: ActorSocket, layout: SocketLayout, col: number, mirror: boolean) {
   const views = ACTOR_VIEW_SECTORS.map((_, sector) => layout.directions?.[sector] ?? defaultActorView(layout.cols, sector));
   // Prefer sectors where the current column is used with the same orientation.
   for (const orientation of [mirror, !mirror]) {
