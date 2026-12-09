@@ -22,12 +22,22 @@ export interface ItemRules {
   ingredientMax?(item: string): number | undefined;
   // whether it may go into a quick slot (a crewmate's two potion slots: only what can be used up)
   quickOk?(item: string): boolean;
+  // whether it may be worn in a gear box (the box's key: "gear:<slot>:<crew>"): only what is made for that place
+  gearOk?(crew: string, item: string): boolean;
 }
 
 // a crewmate's quick slots are kept as a second pair of hands under the id "quick:<crew>" (so they are counted,
 // moved and saved like hands); a weapon or a two-handed item does not go in them
 export const quickCrew = (crew: string): string => `quick:${crew}`;
-const isQuickLoc = (loc: Loc): boolean => loc.kind === "hand" && loc.crew.startsWith("quick:");
+// a crewmate's worn armour is kept the same way: one more pseudo-crew per box, "gear:<slot>:<crew>", its first hand
+export const gearCrew = (slot: string, crew: string): string => `gear:${slot}:${crew}`;
+// whether an item may go to a place (the quick and gear boxes take only what is made for them)
+function fits(to: Loc, item: string, rules: ItemRules): boolean {
+  if (to.kind !== "hand") return true;
+  if (to.crew.startsWith("quick:")) return rules.quickOk?.(item) ?? true;
+  if (to.crew.startsWith("gear:")) return to.hand === 0 && (rules.gearOk?.(to.crew, item) ?? true);
+  return true;
+}
 
 // a stack: `qty` of an item. `uid` marks a single, one-of-a-kind item (an
 // owned weapon): it never stacks or merges.
@@ -320,7 +330,9 @@ export function moveSlot(inv: Inventory, from: Loc, to: Loc, rules: ItemRules): 
   if (sameLoc(source, to)) return { ok: false, reason: "same" };
   const lifted = slotAt(inv, source);
   if (!lifted) return { ok: false, reason: "empty" };
-  if (isQuickLoc(to) && rules.quickOk && !rules.quickOk(lifted.item)) return { ok: false, reason: "place" };
+  if (!fits(to, lifted.item, rules)) return { ok: false, reason: "place" };
+  const displaced = slotAt(inv, to);
+  if (displaced && displaced !== lifted && !fits(source, displaced.item, rules)) return { ok: false, reason: "place" };
   // (a two-handed item onto the other hand it already takes)
   if (source.kind === "hand" && to.kind === "hand" && source.crew === to.crew && rules.twoHanded(lifted.item)) return { ok: false, reason: "same" };
   const dropped = drop(put(inv, source, null), to, lifted, rules);
@@ -361,7 +373,9 @@ export function moveSome(inv: Inventory, from: Loc, to: Loc, qty: number, rules:
   if (sameLoc(source, to)) return { ok: false, reason: "same" };
   const lifted = slotAt(inv, source);
   if (!lifted) return { ok: false, reason: "empty" };
-  if (isQuickLoc(to) && rules.quickOk && !rules.quickOk(lifted.item)) return { ok: false, reason: "place" };
+  if (!fits(to, lifted.item, rules)) return { ok: false, reason: "place" };
+  const displaced = slotAt(inv, to);
+  if (displaced && displaced !== lifted && !fits(source, displaced.item, rules)) return { ok: false, reason: "place" };
   const n = Math.max(1, Math.floor(qty));
   if (n >= lifted.qty || lifted.uid !== undefined) return moveSlot(inv, from, to, rules);
   if (to.kind === "pack") {

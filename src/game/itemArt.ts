@@ -3,4 +3,10 @@
 export const ITEM_ART: Record<string, string> = {
   grimoire: "item-grimoar",
   ark_ration: "item-arkgyumolcs",
+  steel_helmet: "item-vassisak",
+  leather_boots: "item-borcsizma",
+  chain_shirt: "item-sodronying",
+  star_shield: "item-csillagpajzs",
+  bone_amulet: "item-csontamulett",
+  signet_ring: "item-pecsetgyuru",
 };

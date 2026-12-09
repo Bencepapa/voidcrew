@@ -23,6 +23,8 @@ import { onSharedActorsChanged } from "../editor/sharedActors";
 import { moodOdds } from "./variation";
 import type { ActorState } from "./actors";
 import { gameClock } from "./clock";
+import { afterArmor, armorOf } from "./armor";
+import { FIRE_EFFECT, shieldOf, type EffectKind, INFLICTS, addEffect, clearEffects, hasEffect, tickEffects } from "./statusEffects";
 import { AIM_TIME_RATE, applyHit, rollAmount, type Weapon } from "./combat";
 import { MISSILE_HEIGHT, frontAttack, isMelee, missileStop, strikeEnd, type PartyStrike } from "./frontAttack";
 import { resolveFrontStrike } from "./frontStrike";
@@ -926,6 +928,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           setCrew(crewRef.current);
           setHurtAt(performance.now());
           pushLog(`The fire burns ${victim.name} for ${damage}.` + (hp === 0 ? ` ${victim.name} goes down!` : ""), hp === 0 ? "danger" : "damage");
+          if (hp > 0) addEffect(victim.id, FIRE_EFFECT.kind, gameClock.now(), FIRE_EFFECT.ms, FIRE_EFFECT.power);
           wipeIfDownRef.current();
         }
       }
@@ -945,20 +948,49 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           continue;
         }
         const victim = standing[Math.floor(Math.random() * standing.length)];
-        const hp = Math.max(immortalRef.current ? Math.min(1, victim.hp) : 0, victim.hp - attack.damage);
+        // (the armour takes some off)
+        const armor = armorOf(getInventory(), victim.id, shieldOf(victim.id, gameClock.now()));
+        const damage = afterArmor(attack.damage, armor);
+        const hp = Math.max(immortalRef.current ? Math.min(1, victim.hp) : 0, victim.hp - damage);
         crewRef.current = crewRef.current.map((c) => (c.id === victim.id ? { ...c, hp } : c));
         setCrew(crewRef.current);
         setHurtAt(performance.now());
         pushLog(
-          `${name} hits ${victim.name} for ${attack.damage}${odds}.` +
+          `${name} hits ${victim.name} for ${damage}${armor > 0 ? ` (armour ${armor})` : ""}${odds}.` +
             (hp === 0 ? ` ${victim.name} goes down!` : ""),
           hp === 0 ? "danger" : "damage",
         );
+        // (a hit may leave an effect: bleeding, poison, a stun...)
+        const inflicts = attacker ? INFLICTS[attacker.type] : undefined;
+        if (inflicts && hp > 0 && Math.random() < inflicts.chance) {
+          addEffect(victim.id, inflicts.kind, gameClock.now(), inflicts.ms, inflicts.power);
+          pushLog(t(`fantasyUi.effect.${inflicts.kind}.got` as Key, { name: victim.name }), "warn");
+        }
         if (wipeIfDownRef.current()) break;
       }
     }, ACTOR_TICK_MS);
     return () => clearInterval(timer);
   }, [pushLog, updateActors]);
+
+  // the effects hurt every second (poison, bleeding, burning); a downed crewmate has none
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (wipedRef.current !== null) return;
+      const hurt = tickEffects(gameClock.now());
+      if (!hurt.length) return;
+      let changed = false;
+      for (const h of hurt) {
+        const victim = crewRef.current.find((c) => c.id === h.id);
+        if (!victim || victim.hp <= 0) { clearEffects(h.id); continue; }
+        const hp = Math.max(immortalRef.current ? Math.min(1, victim.hp) : 0, victim.hp - h.damage);
+        crewRef.current = crewRef.current.map((c) => (c.id === victim.id ? { ...c, hp } : c));
+        changed = true;
+        if (hp === 0) { pushLog(`${victim.name} goes down!`, "danger"); clearEffects(victim.id); }
+      }
+      if (changed) { setCrew(crewRef.current); setHurtAt(performance.now()); wipeIfDownRef.current(); }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [pushLog]);
 
   // Combat (see combat.ts): a crewmate uses their weapon - a heal at once, a
   // shot by aiming in bullet time (the aiming overlay resolves it)
@@ -1081,6 +1113,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const index = crewRef.current.findIndex((c) => c.id === spell.caster);
       const mate = crewRef.current[index];
       const name = t(`fantasyUi.spell.${id}` as Key);
+      if (mate && hasEffect(mate.id, "stun", gameClock.now())) {
+        pushLog(t("fantasyUi.effect.stun.blocked", { name: mate.name }), "warn");
+        return false;
+      }
       const problem = castProblem(spell, { caster: mate, components: componentsNow(), readyAt: spellReadyAt(id), now: gameClock.now() });
       if (problem) {
         pushLog(t(`fantasyUi.castFail.${problem}` as Key, { who: mate?.name ?? "", spell: name, mana: spell.mana }), "warn");
@@ -1162,7 +1198,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const slot = hand === LEFT ? (view.left ?? (view.leftBlocked ? view.right : null)) : view.right;
       if (!slot) return true;
       if (isWeaponItem(slot.item)) {
-        // (each hand fires its own weapon, on its own cooldown: no swapping)
+        // (each hand fires its own weapon, on its own cooldown: no swapping; a stunned one cannot)
+        if (hasEffect(mate.id, "stun", gameClock.now())) {
+          pushLog(t("fantasyUi.effect.stun.blocked", { name: mate.name }), "warn");
+          return true;
+        }
         fireWeapon(index, hand);
         return true;
       }
@@ -1616,7 +1656,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     hurt: (damage, describe) => {
       const victim = pickVictim(crewRef.current, Math.random());
       if (!victim || wipedRef.current !== null) return;
-      const hp = Math.max(immortalRef.current ? Math.min(1, victim.hp) : 0, victim.hp - damage);
+      const hp = Math.max(immortalRef.current ? Math.min(1, victim.hp) : 0, victim.hp - afterArmor(damage, armorOf(getInventory(), victim.id, shieldOf(victim.id, gameClock.now()))));
       crewRef.current = crewRef.current.map((c) => (c.id === victim.id ? { ...c, hp } : c));
       setCrew(crewRef.current);
       setHurtAt(performance.now());
@@ -2575,6 +2615,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     Object.assign(window, {
+      // an item into the backpack, e.g. __voidcrewGive("steel_helmet"); an effect on a crewmate, e.g. __voidcrewEffect("balzaali", "poison", 8000)
+      __voidcrewGive: (item: string, qty = 1) => addToInventory([{ item, count: qty }]),
+      __voidcrewEffect: (id: string, kind: EffectKind, ms = 8000, power = 1) => addEffect(id, kind, gameClock.now(), ms, power),
       // `height`: stand on a bridge instead of the floor
       __voidcrewTeleport: (x: number, y: number, facing: Direction, height?: number) => {
         setPos({ x, y });

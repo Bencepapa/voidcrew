@@ -11,6 +11,7 @@ export function itemFrameKind(item: string): FrameKind {
   if (weaponTypeOfItem(item) !== null) return 1;
   const type = ITEM_TYPES[item];
   if (!type) return 0;
+  if (type.defense !== undefined) return 2;
   if (type.use) return 3;
   if (type.category === "data") return 4;
   return 0;
