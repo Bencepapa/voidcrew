@@ -216,3 +216,6 @@
 /* the settings window and its shade lie over everything else (the book and the log included) */
 .fui > .fui-shade { z-index: 50; }
 .fui > .fui-window { z-index: 51; }
+/* the minimap fits its box (it was a square wider than the box: the bottom border was cut off) */
+.fui-map > div { height: 100%; box-sizing: border-box; display: flex; justify-content: center; }
+.fui-map > div > svg { height: 100% !important; width: auto !important; max-width: 100%; aspect-ratio: 1; }
