@@ -77,7 +77,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const open = panelsIn(prefs.panels);
   const hidden = ui.uiHidden;
   // (hidden: the compact layout with every panel shut, the 3D view fills the screen)
-  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: hidden ? "compact" : prefs.panels, open: hidden ? { left: false, right: false, side: "right" } : open, floatArrows: prefs.floatArrows, uiScale: prefs.uiScale });
+  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: hidden ? "compact" : prefs.panels, open: hidden ? { left: false, right: false, side: "right" } : open, floatArrows: prefs.floatArrows, uiScale: prefs.uiScale, hideUi: hidden });
   // the crew cards fade while fighting (in the layouts where they lie over the view)
   const [, tick] = useState(0);
   const fightNow = (p.hurtAt ?? 0) > 0 && performance.now() - (p.hurtAt ?? 0) < 5000;
