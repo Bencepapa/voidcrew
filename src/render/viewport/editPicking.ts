@@ -38,6 +38,8 @@ interface EditPickingContext {
   ceilingY(x: number, z: number): number;
   latestMapRef: ViewportRef<GameMap>;
   lockedLayersRef: ViewportRef<ReadonlySet<string>>;
+  // layers hidden from the view: nothing on them can be picked either (they are still in the scene, just not drawn)
+  hiddenLayersRef: ViewportRef<ReadonlySet<string>>;
   actorsRef: ViewportRef<readonly ActorState[]>;
   editToolRef: ViewportRef<EditTool>;
   editHoverRef: ViewportRef<THREE.Vector2 | null>;
@@ -47,7 +49,7 @@ interface EditPickingContext {
 
 export function createEditPicking({
   camera, group, topdown, wallHeight, reliefDepth, getLiveMap, floorY, ceilingY,
-  latestMapRef, lockedLayersRef, actorsRef, editToolRef, editHoverRef, ownsDrag, isDragging,
+  latestMapRef, lockedLayersRef, hiddenLayersRef, actorsRef, editToolRef, editHoverRef, ownsDrag, isDragging,
 }: EditPickingContext) {
 
   const editRaycaster = new THREE.Raycaster();
@@ -99,6 +101,7 @@ export function createEditPicking({
     const selecting = editToolRef.current === "select";
     const lightTool = editToolRef.current === "light" || selecting;
     const locked = lockedLayersRef.current;
+    const hiddenLayers = hiddenLayersRef.current;
     const intersections = raycastDrawn(editRaycaster, group.children);
     if (updateLamp) {
       for (const hit of intersections) {
@@ -121,7 +124,7 @@ export function createEditPicking({
       .filter((h) => {
         if (!h.face) return false;
         const layer = objectLayer(h.object);
-        if (locked.size && layer && locked.has(layer)) return false;
+        if (layer && (locked.has(layer) || hiddenLayers.has(layer))) return false;
         return (
           (h.object.userData.actorId === undefined || editToolRef.current === "robot" || selecting) &&
           (lightTool || h.object.userData.mapLight === undefined) &&
@@ -254,15 +257,16 @@ export function createEditPicking({
 
   // What is under the pointer is found with a ray (through thousands of triangles); it only changes when the pointer,
   // the view, the tool, the map or a drag does - not worked out again every frame while all of those stand still.
-  let hoverCache: { map: GameMap; tool: string; locked: ReadonlySet<string>; x: number; y: number; dragging: boolean; lamp: boolean; aspect: number; pos: THREE.Vector3; quat: THREE.Quaternion; target: EditTarget | null } | null = null;
+  let hoverCache: { map: GameMap; tool: string; locked: ReadonlySet<string>; hidden: ReadonlySet<string>; x: number; y: number; dragging: boolean; lamp: boolean; aspect: number; pos: THREE.Vector3; quat: THREE.Quaternion; target: EditTarget | null } | null = null;
   function hoverTarget(lamp: boolean): EditTarget | null {
     const at = editHoverRef.current ?? ORIGIN_NDC;
     const dragging = isDragging();
     const locked = lockedLayersRef.current;
+    const hidden = hiddenLayersRef.current;
     const c = hoverCache;
-    if (c && c.map === latestMapRef.current && c.tool === editToolRef.current && c.locked === locked && c.x === at.x && c.y === at.y && c.dragging === dragging && c.lamp === lamp && c.aspect === camera.aspect && c.pos.equals(camera.position) && c.quat.equals(camera.quaternion)) return c.target;
+    if (c && c.map === latestMapRef.current && c.tool === editToolRef.current && c.locked === locked && c.hidden === hidden && c.x === at.x && c.y === at.y && c.dragging === dragging && c.lamp === lamp && c.aspect === camera.aspect && c.pos.equals(camera.position) && c.quat.equals(camera.quaternion)) return c.target;
     const target = editTargetAt(at, lamp);
-    hoverCache = { map: latestMapRef.current, tool: editToolRef.current, locked, x: at.x, y: at.y, dragging, lamp, aspect: camera.aspect, pos: camera.position.clone(), quat: camera.quaternion.clone(), target };
+    hoverCache = { map: latestMapRef.current, tool: editToolRef.current, locked, hidden, x: at.x, y: at.y, dragging, lamp, aspect: camera.aspect, pos: camera.position.clone(), quat: camera.quaternion.clone(), target };
     return target;
   }
 
