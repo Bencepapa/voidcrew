@@ -1,6 +1,7 @@
 // The definition a published (uploaded) NPC is stored as: what is written, and what is read back.
 import { ACTOR_ROW_ROLES, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type ActorRowRole, type ActorView } from "./actorSheets";
 import type { Body } from "./heights";
+import { readActorAttachmentFields, type ActorAttachmentFields } from "./actorAttachmentFields";
 
 export { MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS } from "./actorSheets";
 // the sheet's world height (in wall heights): its size on the map
@@ -11,7 +12,7 @@ export const ACTOR_ELEVATION_MAX = 4;
 
 export type DiffuseFile = "diffuse.png" | "diffuse.webp";
 
-export interface ActorDefinition {
+export interface ActorDefinition extends ActorAttachmentFields {
   name: string;
   width: number;
   height: number;
@@ -63,7 +64,8 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       (d.neutral !== undefined && typeof d.neutral !== "boolean") ||
       (d.wide !== undefined && typeof d.wide !== "boolean") ||
       (d.ambient !== undefined && typeof d.ambient !== "boolean")) return;
-  return d;
+  const { sockets, attachments, effects, ...definition } = d;
+  return { ...definition, ...readActorAttachmentFields({ sockets, attachments, effects }, { cols: d.cols, rows: d.roles.length }) };
 }
 
 // what publishing writes for a draft (the colour map's file name is added once it is encoded)
@@ -75,6 +77,7 @@ export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "di
     name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, hasNormal: !!draft.normal,
     ...(elevation ? { elevation } : {}), ...(neutral ? { neutral } : {}), ...(wide ? { wide } : {}),
     ...(ambient ? { ambient } : {}),
+    ...readActorAttachmentFields(draft, { cols, rows: roles.length }),
   };
 }
 

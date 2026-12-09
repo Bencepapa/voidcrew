@@ -83,6 +83,20 @@ assert.equal(applyActorAppearance(ogre, 1, readActorAppearance({ ...appearance, 
 assert.equal(applyActorAppearance(robot, 1, readActorAppearance({ ...appearance, wide: true })!, { diffuse: "/o.png" })!.wide, true);
 assert.equal(readActorAppearance({ ...appearance, wide: "no" }), undefined);
 
+const goblin = { ...robot, name: "Goblin", sheet: "goblin" };
+const point = { u: .4, v: .6 };
+const socket = { id: "handR", cols: [point, null, point], frames: { "1:1": point, "5:0": point, "1:2": point } };
+const attachments = [{ id: "sword", socket: socket.id, item: "sword", onDeath: "drop" as const }];
+const effects = [{ id: "flame", socket: socket.id, kind: "flame" as const }];
+const equipped = actorAppearance({ ...goblin, sockets: [socket], attachments, effects }, 1);
+const decoded = readActorAppearance(JSON.parse(JSON.stringify({ ...equipped, attachments: [null, ...attachments] })))!;
+const override = applyActorAppearance(goblin, 1, decoded, { diffuse: "/goblin.png" })!;
+assert.deepEqual(actorAppearance(override, 1), equipped);
+assert.deepEqual(applyActorAppearance(override, 1, { ...decoded, sockets: [], attachments: [], effects: [] }, { diffuse: "/goblin.png" })?.attachments, []);
+const resized = resizeActorLayout({ ...decoded.layout, sockets: decoded.sockets }, 2, 4);
+assert.deepEqual(resized.sockets, [{ id: socket.id, cols: [point, null], frames: { "1:1": point } }]);
+assert.deepEqual(decoded.sockets, [socket]);
+
 const index = { ...emptyBuiltinIndex(), future: { flags: ["preserve"] } };
 let head = index as ReturnType<typeof emptyBuiltinIndex>;
 const objects = new Map<string, Blob | string>();

@@ -37,6 +37,8 @@ export const imageAssetsEn = {
   "assetManager.npcSheet.normalSize": "The normal map must match the sprite sheet dimensions.",
   "assetManager.npcSheet.mapsHint": "NPCs are drawn as flat figures lit by their normal map: there is no depth map. The AI makes the normal map of the whole sheet in one go.",
   "assetManager.npcSheet.invalid": "Check the name, grid, animation rows and frame offsets.",
+  "assetManager.npcSheet.attachmentMissingRef": "NPC attachment asset is unavailable: {id}.",
+  "assetManager.npcSheet.checkSockets": "Check the attachment points on the new sprite sheet.",
   "assetManager.npcSheet.role.unused": "Unused",
   "assetManager.npcSheet.role.idle": "Idle",
   "assetManager.npcSheet.role.walk": "Walk",

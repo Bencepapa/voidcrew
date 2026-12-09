@@ -54,3 +54,11 @@ assert.deepEqual(missing.map(ref => [ref.kind, ref.id]), [
 ]);
 assert.ok(!missing.some(ref => ref.id === "medkit"));
 assert.deepEqual(missingOverrideReferences(content, () => true), []);
+
+const actorContent: BuiltinOverrideContent = { actors: [{ id: "goblin", type: {
+  attachments: [{ id: "weapon", socket: "handR", sprite, item, pickup }],
+} }] };
+assert.deepEqual(missingOverrideReferences(actorContent, ref => ref.id === item), [
+  { kind: "texture", id: sprite, from: "actor:goblin" },
+  { kind: "item", id: pickup, from: "actor:goblin" },
+]);

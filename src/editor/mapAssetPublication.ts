@@ -108,6 +108,7 @@ function inspect(map: GameMap, soundDrafts: readonly SoundDraft[]) {
     },
     extraRefs: value => mapOverrideRefs(value, () => false, {
       prop,
+      actor: id => getActorDrafts().find(draft => draft.id === id) ?? ACTOR_TYPES[id],
       dialogue: id => (dialogues.get(id) ?? localDialogues.get(id))?.dialogue,
       shop: id => {
         const draft = shopDrafts.get(id);

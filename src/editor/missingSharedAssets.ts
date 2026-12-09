@@ -1,6 +1,7 @@
 import { sharedSample } from "../audio/sharedSamples";
 import { textureTuning } from "../render/textureTuning";
 import { ACTOR_TYPES } from "../game/actors";
+import type { ActorAttachmentFields } from "../game/actorAttachmentFields";
 import { missingOverrideReferences, type OverrideRef } from "../game/builtinOverrideRefs";
 import { getDialogue } from "../game/dialogueCatalog";
 import { ITEM_TYPES } from "../game/items";
@@ -52,11 +53,21 @@ export function missingSharedAssets(map: GameMap) {
   return [...new Set([...missing, ...overrides])];
 }
 
-export function mapOverrideRefs(map: GameMap, known: (ref: OverrideRef) => boolean, lookups = {
+export function mapOverrideRefs(map: GameMap, known: (ref: OverrideRef) => boolean, lookups: {
+  prop: (id: string) => (typeof PROP_TYPES)[string] | undefined;
+  actor?: (id: string) => ActorAttachmentFields | undefined;
+  dialogue: typeof getDialogue;
+  shop: typeof getShopDef;
+} = {
   prop: (id: string) => PROP_TYPES[id],
   dialogue: getDialogue,
   shop: getShopDef,
 }) {
+  const actorIds = new Set([...(map.actors ?? []), ...(map.creatures ?? [])].map(spec => spec.actor));
+  const actors = [...actorIds].flatMap(id => {
+    const type = lookups.actor ? lookups.actor(id) : ACTOR_TYPES[id];
+    return type ? [{ id, type }] : [];
+  });
   const propIds = new Set((map.props ?? []).map(spec => spec.prop));
   const props = [...propIds].flatMap(id => {
     const type = lookups.prop(id);
@@ -79,6 +90,7 @@ export function mapOverrideRefs(map: GameMap, known: (ref: OverrideRef) => boole
     }
   }
   return missingOverrideReferences({
+    actors,
     props,
     dialogues: [...dialogues].map(([id, dialogue]) => ({ id, dialogue })),
     shops: [...shops.values()],

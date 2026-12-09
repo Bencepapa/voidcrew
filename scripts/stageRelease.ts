@@ -1,5 +1,8 @@
 import { applyPropAppearance, propAppearanceTextureIds, propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
 import { missingOverrideReferences } from "../src/game/builtinOverrideRefs";
+import { actorAttachmentAssetRefs } from "../src/game/actorAttachmentFields";
+import { readActorAttachments } from "../src/game/actorAttachments";
+import { readActorAppearance } from "../src/game/builtinActorAppearance";
 import { parseTwee } from "../src/game/dialogue";
 import { parseShop } from "../src/game/shop";
 import { activeBuiltinOverlays, builtinImageRef } from "./stageBuiltinMedia";
@@ -143,7 +146,10 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     for (const file of entry.files.keys()) entry.files.set(file, file === `public/shared-sounds/${id}/r${m.rev}/sound.${object(m.definition).format}`);
   }
   for (const [id, type] of Object.entries(builtin.ACTOR_TYPES)) {
-    add({ kind: "actor", id, world: builtin.assetWorld(id), data: type }, [], type);
+    const overlay = readActorAppearance(overlays.actors[id]?.appearance);
+    // Keep the repository art available when the editor resets an override.
+    const refs = actorAttachmentAssetRefs(overlay?.attachments);
+    add({ kind: "actor", id, world: builtin.assetWorld(id), data: type, refs }, [], type);
   }
   for (const [id, type] of Object.entries(builtin.PROP_TYPES)) {
     const edit = `src/props/${id}.json`;
@@ -269,6 +275,10 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
   // loaded). These refs are dropped by the closure, so list them for the release report.
   const included = [...closure.assets.values()];
   const content = {
+    actors: included.filter(asset => asset.kind === "actor").map(({ id, data }) => ({
+      id, type: { attachments: readActorAppearance(overlays.actors[id]?.appearance)?.attachments ??
+        readActorAttachments(object(data).attachments) },
+    })),
     props: Object.keys(overlays.props).flatMap(id => {
       const prop = assets.get("prop:" + id)?.prop;
       return prop && closure.assets.has("prop:" + id) ? [{ id, type: prop }] : [];

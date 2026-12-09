@@ -9,8 +9,10 @@ import { isSharedSampleId } from "../audio/sharedSamples";
 import { readReliefSeamSettings, type ReliefSeamSettings } from "../game/reliefSeamSettings";
 import { readReliefZero } from "./reliefCalibration";
 import builtinLedger from "../game/builtinLedger.json";
+import { readAttachmentGrip, type AttachmentGrip } from "../game/actorAttachments";
 
 export interface TextureTuning extends ReliefSeamSettings {
+  grip?: AttachmentGrip;
   // its normal map's strength
   normal?: number;
   // its relief depth (walls, floors, props: the height map's real depth)
@@ -54,6 +56,8 @@ export function textureTuningSnapshot() {
 export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   const next = { ...table };
   const clean: TextureTuning = readReliefSeamSettings(value ?? {});
+  const grip = readAttachmentGrip(value?.grip);
+  if (grip) clean.grip = grip;
   const zero = readReliefZero(value?.reliefZero);
   if (zero !== undefined) clean.reliefZero = zero;
   if (typeof value?.roomReflection === "boolean") clean.roomReflection = value.roomReflection;

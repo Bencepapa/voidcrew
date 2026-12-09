@@ -48,4 +48,19 @@ for (const worldHeight of [0, 0.09, 4.01, NaN]) {
   assert.equal(readActorDefinition(JSON.parse(JSON.stringify(actorDefinitionOf({ ...draft, ambient: true }))))?.ambient, true);
   assert.equal(readActorDefinition({ ...bat, ambient: "yes" }), undefined);
 }
+const socket = { id: "handR", cols: [{ u: .2, v: .7 }], frames: { "1:2": { u: .4, v: .6 } } };
+const attachment = { id: "sword", socket: "handR", item: "sword", onDeath: "drop" as const };
+const effect = { id: "flame", socket: "handR", kind: "flame" as const };
+const fields = { sockets: [socket], attachments: [attachment], effects: [effect] };
+const written = actorDefinitionOf({ ...draft, ...fields });
+assert.deepEqual(readActorDefinition(JSON.parse(JSON.stringify(written))), written);
+const tolerant = readActorDefinition({
+  ...written,
+  sockets: [null, { ...socket, frames: { ...socket.frames, "2:0": { u: .5, v: .5 } } }],
+  attachments: [null, { ...attachment, id: "broken", scale: "large" }, attachment],
+  effects: [{ ...effect, kind: "invalid" }, effect],
+});
+assert.deepEqual(tolerant, written);
+assert.deepEqual(readActorDefinition({ ...written, attachments: [] })?.attachments, []);
+assert.equal(readActorDefinition({ ...written, attachments: "invalid" })?.attachments, undefined);
 console.log("sharedActorDefinition ok");

@@ -21,6 +21,16 @@ export interface PropAttachment {
   respawn?: { min: number; max: number };
 }
 
+export function attachmentAssetRefs(attachments: readonly Partial<Pick<PropAttachment, "sprite" | "item" | "pickup">>[] | undefined) {
+  const refs: { kind: "texture" | "item"; id: string }[] = [];
+  for (const { sprite, item, pickup } of attachments ?? []) {
+    if (sprite) refs.push({ kind: "texture", id: sprite });
+    if (item) refs.push({ kind: "item", id: item });
+    if (pickup && pickup !== item) refs.push({ kind: "item", id: pickup });
+  }
+  return refs;
+}
+
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 export const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 export const reference = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;

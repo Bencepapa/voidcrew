@@ -6,6 +6,7 @@
 import { isSharedSampleId } from "../audio/soundDefinition";
 import type { TextureTuning } from "../render/textureTuning";
 import { propAppearanceTextureIds, propAttachmentAssetRefs } from "./builtinPropAppearance";
+import { actorAttachmentAssetRefs, type ActorAttachmentFields } from "./actorAttachmentFields";
 import type { Dialogue } from "./dialogue";
 import { isSharedPickupId } from "./items";
 import { isSharedImageId, isSharedTextureId } from "./mapSharedRefs";
@@ -24,6 +25,7 @@ export interface OverrideRef {
 }
 
 export interface BuiltinOverrideContent {
+  actors?: readonly { id: string; type: ActorAttachmentFields }[];
   props?: readonly { id: string; type: PropType }[];
   dialogues?: readonly { id: string; dialogue: Dialogue }[];
   shops?: readonly ShopDef[];
@@ -38,6 +40,9 @@ const add = (out: OverrideRef[], kind: OverrideRefKind, id: string | undefined, 
 /** Every reference the override content names (duplicates are kept per source). */
 export function overrideReferences(content: BuiltinOverrideContent): OverrideRef[] {
   const out: OverrideRef[] = [];
+  for (const { id, type } of content.actors ?? []) {
+    for (const ref of actorAttachmentAssetRefs(type.attachments)) out.push({ ...ref, from: `actor:${id}` });
+  }
   for (const { id, type } of content.props ?? []) {
     const from = `prop:${id}`;
     for (const texture of propAppearanceTextureIds(type)) add(out, "texture", texture, from);

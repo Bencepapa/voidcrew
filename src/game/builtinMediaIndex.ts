@@ -1,6 +1,7 @@
 import { readSoundDefinition, type SoundDefinition } from "../audio/soundDefinition";
 import { readNormalStrength, readPickupAppearance } from "./bundledImages";
 import type { BundledImageEntry } from "./bundledImages";
+import { readAttachmentGrip } from "./actorAttachments";
 
 export const IMAGE_FILES = ["diffuse", "normal", "depth", "surface", "emissive"] as const;
 export type ImageFile = typeof IMAGE_FILES[number];
@@ -49,8 +50,10 @@ export function readBuiltinImage(id: string, raw: unknown, stamp: BuiltinRevisio
   if ((world !== "fantasy" && world !== "scifi") || typeof name !== "string" ||
       typeof width !== "number" || !Number.isSafeInteger(width) || width < 1 ||
       typeof height !== "number" || !Number.isSafeInteger(height) || height < 1) return;
+  const grip = readAttachmentGrip(m.grip);
   return {
     ...stamp, type, world, name, width, height, files: { ...files, diffuse: files.diffuse },
+    ...(grip && { grip }),
     ...(type === "portrait" && (purpose === "portrait" || purpose === "loading" || purpose === "room") ? { purpose } : {}),
     ...(type === "decal" && (surface === "wall" || surface === "floor" || surface === "ceiling") ? { surface } : {}),
     ...(type === "item" ? { pickup: readPickupAppearance(record(m.pickup)) } : {}),

@@ -37,6 +37,8 @@ export const imageAssetsHu = {
   "assetManager.npcSheet.normalSize": "A normáltérkép mérete egyezzen a sprite-sheet méretével.",
   "assetManager.npcSheet.mapsHint": "Az NPC-k sík alakok, a normáltérkép világítja őket: mélységtérképük nincs. Az AI az egész lap normáltérképét készíti el egyben.",
   "assetManager.npcSheet.invalid": "Ellenőrizd a nevet, a rácsot, az animációs sorokat és a képkockák eltolásait.",
+  "assetManager.npcSheet.attachmentMissingRef": "Az NPC csatolmányának erőforrása nem érhető el: {id}.",
+  "assetManager.npcSheet.checkSockets": "Ellenőrizd a csatolási pontokat az új sprite-lapon.",
   "assetManager.npcSheet.role.unused": "Kihagyva",
   "assetManager.npcSheet.role.idle": "Nyugalom",
   "assetManager.npcSheet.role.walk": "Járás",

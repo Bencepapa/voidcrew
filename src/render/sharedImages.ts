@@ -9,6 +9,7 @@ import { bundledImageOf } from "../game/bundledImages";
 import { ITEM_TYPES, isSharedPickupId, type PickupAppearance } from "../game/items";
 import { pickupValue } from "../game/pickupValue";
 import { textureFolder, type TextureSetFiles } from "./textureSets";
+import type { AttachmentGrip } from "../game/actorAttachments";
 
 // ("sky": a 2:1 panorama a map can use as its sky, see game/skyImage.ts)
 export type SharedImageType = "portrait" | "decal" | "item" | "sky";
@@ -41,6 +42,7 @@ export interface SharedImage {
   normalAuto?: boolean;
   depthAuto?: boolean;
   aiDepth?: boolean;
+  grip?: AttachmentGrip;
   pickup?: PickupAppearance & { depthUrl: string; normalUrl: string };
 }
 

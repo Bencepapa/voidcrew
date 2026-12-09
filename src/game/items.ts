@@ -2,6 +2,8 @@
 // they go into the party's backpack (see inventory.ts; what comes home is
 // the haul, how many of each); the base turns them into upgrades and credits.
 
+import type { AttachmentGrip } from "./actorAttachments";
+
 export type ItemCategory = "salvage" | "tech" | "supplies" | "valuables" | "data";
 export const ITEM_CATEGORIES = ["salvage", "tech", "supplies", "valuables", "data"] as const;
 export const isItemCategory = (value: unknown): value is ItemCategory =>
@@ -11,6 +13,7 @@ export interface PickupAppearance {
   category: ItemCategory;
   height: number;
   glow: number;
+  grip?: AttachmentGrip;
   // what it is worth (credits each); missing: the category's default (see pickupValue.ts)
   value?: number;
 }

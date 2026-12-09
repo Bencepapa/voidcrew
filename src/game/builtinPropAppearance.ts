@@ -1,4 +1,5 @@
-import { readPropAttachments, type PropAttachment } from "./propAttachments";
+import { attachmentAssetRefs as propAttachmentAssetRefs, readPropAttachments, type PropAttachment } from "./propAttachments";
+export { propAttachmentAssetRefs };
 import { readPerches } from "./perches";
 import type { PropPart, PropType, PropView } from "./props";
 import { record } from "./builtinMediaIndex";
@@ -148,16 +149,6 @@ export function applyPropAppearance(type: PropType, appearance: PropAppearance):
   const result = { ...type } as Record<string, unknown>;
   for (const key of appearanceKeys(type)) delete result[key];
   return { ...result, ...fields } as PropType;
-}
-
-export function propAttachmentAssetRefs(attachments: readonly PropAttachment[] | undefined) {
-  const refs: { kind: "texture" | "item"; id: string }[] = [];
-  for (const { sprite, item, pickup } of attachments ?? []) {
-    if (sprite) refs.push({ kind: "texture", id: sprite });
-    if (item) refs.push({ kind: "item", id: item });
-    if (pickup && pickup !== item) refs.push({ kind: "item", id: pickup });
-  }
-  return refs;
 }
 
 export function propAppearanceTextureIds(type: PropType): string[] {

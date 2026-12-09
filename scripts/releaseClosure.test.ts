@@ -105,6 +105,33 @@ const music = releaseClosure({ ...request, maps: [map("start", { music: { sound:
   assets: [...assets, { kind: "sound", id: "theme" }] });
 assert.ok(music.assets.has(assetKey({ kind: "sound", id: "theme" })));
 
+const actorArt = releaseClosure({
+  ...request,
+  maps: [map("start", { actors: [{ actor: "goblin" }], creatures: [{ actor: "shared-goblin" }] })],
+  assets: [
+    { kind: "actor", id: "goblin", refs: [{ kind: "texture", id: "override-sprite" }], data: {
+      attachments: [{ id: "sword", socket: "handR", sprite: "base-sprite", item: "blade" }],
+    } },
+    { kind: "actor", id: "shared-goblin", data: {
+      attachments: [{ id: "reward", socket: "handR", item: "blade", pickup: "gem" },
+        { id: "invalid", sprite: "unused" }],
+    } },
+    ...["base-sprite", "override-sprite", "unused"].map(texture),
+    { kind: "particle", id: "base-sprite" },
+    { kind: "image", id: "blade" },
+    { kind: "item", id: "gem", refs: [{ kind: "image", id: "gem", depth: true }] },
+    { kind: "image", id: "gem" },
+  ],
+});
+for (const key of ["texture:base-sprite", "texture:override-sprite", "image:blade", "item:gem", "image:gem"]) {
+  assert.ok(actorArt.assets.has(key), key);
+}
+assert.ok(actorArt.depth.has("image:blade"));
+assert.ok(actorArt.depth.has("image:gem"));
+assert.ok(!actorArt.depth.has("texture:base-sprite"));
+assert.ok(!actorArt.assets.has("particle:base-sprite"));
+assert.ok(!actorArt.assets.has("texture:unused"));
+
 assert.ok(isDepthFile("public/textures/tree/depth.webp"));
 assert.ok(isDepthFile("public/shared-images/item.depth.png"));
 assert.ok(!isDepthFile("public/textures/tree/surface.png"));

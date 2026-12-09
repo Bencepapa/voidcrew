@@ -1,6 +1,10 @@
 import { propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
+import { actorAttachmentAssetRefs } from "../src/game/actorAttachmentFields";
+import { readAttachmentGrip } from "../src/game/actorAttachments";
+import { readActorDefinition } from "../src/game/sharedActorDefinition";
 import { readPerches } from "../src/game/perches";
 import { isSharedPickupId } from "../src/game/items";
+import { isSharedTextureId } from "../src/game/mapSharedRefs";
 import { readPropAttachments } from "../src/game/propAttachments";
 import { retiredFile } from "../src/editor/assetDeletionLogic";
 import { existsSync } from "node:fs";
@@ -271,7 +275,7 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
       const response = await asset(folder + "meta.json");
       if (response.status === 400 || response.status === 404) continue;
       if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
-      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, hasSurface, hasEmissive, normalStrength, files: storeFiles } = await response.json();
+      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, grip: rawGrip, hasSurface, hasEmissive, normalStrength, files: storeFiles } = await response.json();
       if (savedType !== type || typeof name !== "string" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) continue;
       if ((exists() || Object.hasOwn(catalog.images, id)) &&
           ((catalog.images[id]?.rev ?? 0) > rev || (exists() && (catalog.images[id]?.rev ?? 0) === rev) || (!release && !Object.hasOwn(catalog.images, id)))) {
@@ -316,7 +320,9 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
         await writeFile(join(root, "public/shared-images", key === "diffuse" ? `${id}.${one.ext}` : `${id}.${key}.${one.ext}`), one.bytes, { flag: release || Object.hasOwn(catalog.images, id) ? "w" : "wx" });
       }
       const validPurpose = type === "portrait" && (purpose === "loading" || purpose === "portrait" || purpose === "room") ? purpose : undefined;
+      const grip = readAttachmentGrip(rawGrip);
       catalog.images[id] = { world, type, name, width, height, rev, files,
+        ...(grip && { grip }),
         ...(normalAuto === true ? { normalAuto: true } : {}),
         ...(depthAuto === true ? { depthAuto: true } : {}),
         ...(aiDepth === true ? { aiDepth: true } : {}),
@@ -356,15 +362,17 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
       if (bundled[id].rev !== found.rev) console.warn(`Kept existing ${kind} ${id}; shared revision: ${found.rev}.`);
       continue;
     }
-    const definition = found.meta.definition;
+    let definition = found.meta.definition;
     if (kind === "actor") {
       const target = join(root, "public", bundledActorFolder(id));
       if (!release && existsSync(target)) { console.warn(`Kept existing NPC files ${id}.`); continue; }
-      if (typeof definition.name !== "string" || !Number.isSafeInteger(definition.width) || !Number.isSafeInteger(definition.height) ||
-          (definition.diffuseFile !== undefined && definition.diffuseFile !== "diffuse.png" && definition.diffuseFile !== "diffuse.webp")) {
+      const actor = readActorDefinition(definition);
+      if (!actor) {
         console.warn(`Skipped NPC ${id}: invalid definition.`);
         continue;
       }
+      definition = actor;
+      warnMissingAttachmentAssets(kind, id, actorAttachmentAssetRefs(actor.attachments));
       if (dryRun) { console.log(`Would bundle ${kind} ${id} (r${found.rev}): colour map${definition.hasNormal === true ? " + normal map" : ""}; the colour map the smaller of PNG and lossless WebP, the normal map PNG (sizes known after the download).`); continue; }
       console.log(`${kind} ${id} (r${found.rev}):`);
       // the colour map may become png or webp (definition.diffuseFile says which, as the editor writes it); the normal map stays a png
@@ -396,15 +404,10 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
       // textures a prop or door uses that are not bundled (they come with their own pull) are worth a warning
       const attachments = kind === "prop" && definition.kind === "billboard"
         ? propAttachmentAssetRefs(readPropAttachments(definition.attachments)) : [];
+      warnMissingAttachmentAssets(kind, id, attachments);
       const used = kind === "prop" ? [definition.texture, definition.textureB] : [definition.leaf, definition.frame];
-      for (const ref of attachments) {
-        if (ref.kind === "texture") used.push(ref.id);
-        else if (isSharedPickupId(ref.id) && catalog.images[ref.id]?.type !== "item") {
-          console.warn(`${kind} ${id} uses pickup ${ref.id}, which is not bundled (is it published?).`);
-        }
-      }
       for (const texture of new Set(used)) {
-        if (typeof texture === "string" && texture.includes("_shared_") && !Object.hasOwn(catalog.textures, texture) && !existsSync(join(root, "public/textures", texture))) {
+        if (typeof texture === "string" && missingSharedTexture(texture)) {
           console.warn(`${kind} ${id} uses texture ${texture}, which is not bundled (is it published?).`);
         }
       }
@@ -412,6 +415,18 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
     bundled[id] = { rev: found.rev, definition };
     await saveCatalog();
     console.log(`Bundled ${kind} ${id} (r${found.rev}).`);
+  }
+}
+
+const missingSharedTexture = (id: string) => isSharedTextureId(id) &&
+  !Object.hasOwn(catalog.textures, id) && !existsSync(join(root, "public/textures", id));
+
+function warnMissingAttachmentAssets(kind: DefinitionKind, id: string, refs: ReturnType<typeof actorAttachmentAssetRefs>) {
+  for (const ref of refs) {
+    if (ref.kind === "texture" ? missingSharedTexture(ref.id) : isSharedPickupId(ref.id) && catalog.images[ref.id]?.type !== "item") {
+      const type = ref.kind === "item" ? "pickup" : "texture";
+      console.warn(`${kind} ${id} uses ${type} ${ref.id}, which is not bundled (is it published?).`);
+    }
   }
 }
 

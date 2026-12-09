@@ -1,12 +1,14 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { ACTOR_TYPES, type ActorType } from "../game/actors";
+import { actorAttachmentAssetRefs, readActorAttachmentFields, type ActorAttachmentFields } from "../game/actorAttachmentFields";
 import { defaultActorView, sheetLayout } from "../game/actorSheets";
+import { ITEM_TYPES, isSharedPickupId } from "../game/items";
 import {
   actorDefinitionOf, diffuseFileOf, readActorDefinition as readDefinition, sharedActorSize,
   type ActorDefinition, type DiffuseFile,
 } from "../game/sharedActorDefinition";
-import type { WorldId } from "../game/worlds";
+import { assetInWorld, type WorldId } from "../game/worlds";
 import { setSharedActorOffsets, type ActorOffsets } from "../render/actorOffsets";
 import { bundledDefinitions } from "../game/sharedBuiltins";
 import { sharedActorBehaviour } from "../game/neutralActors";
@@ -19,6 +21,9 @@ import { SharedHttpError } from "./sharedAuth";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { loadDefinitions, publishDefinition } from "./sharedDefinitions";
 import { definitionRevisionOf, type DefinitionHead } from "./sharedDefinitionRevisions";
+import { propTextures } from "./sharedProps";
+import { TEXTURE_SETS } from "../render/textureSets";
+import { textureStatus } from "./textureLibrary";
 
 export { actorGridValid, diffuseFileOf, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type DiffuseFile } from "../game/sharedActorDefinition";
 type Offset = ActorOffsets["offsets"][number];
@@ -64,7 +69,7 @@ export function onSharedActorsChanged(listener: (ids: ReadonlySet<string>, revis
 export function loadActorDrafts(): Promise<void> {
   draftLoad ??= idb.all<ActorDraft>("actorDrafts").then(rows => {
     drafts = rows;
-    for (const row of rows) applyDraftSize(row.id);
+    for (const row of rows) applyDraftFields(row.id);
     emitDrafts();
   }).catch(error => {
     draftLoad = undefined;
@@ -77,7 +82,7 @@ export async function saveActorDraft(draft: ActorDraft) {
   await loadActorDrafts();
   await idb.put("actorDrafts", draft);
   drafts = [...drafts.filter(row => row.id !== draft.id), draft];
-  applyDraftSize(draft.id);
+  applyDraftFields(draft.id);
   emitDrafts();
 }
 
@@ -85,7 +90,7 @@ export async function discardActorDraft(id: string) {
   await loadActorDrafts();
   await idb.del("actorDrafts", id);
   drafts = drafts.filter(row => row.id !== id);
-  applyDraftSize(id);
+  applyDraftFields(id);
   emitDrafts();
 }
 
@@ -121,7 +126,7 @@ export async function reviseActor(id: string, world: WorldId) {
 let sizing: Promise<unknown> = Promise.resolve();
 // The size, flight height or stance set from the Asset Manager's side panel: kept in the NPC's draft (made from the
 // published one if there is none).
-export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient">>): Promise<void> {
+export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient"> & ActorAttachmentFields>): Promise<void> {
   const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), ...patch }));
   sizing = next;
   return next;
@@ -169,15 +174,21 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
 const sharedActorTraits = (d: Pick<ActorDefinition, "elevation" | "neutral" | "wide" | "ambient">): Partial<ActorType> =>
   ({ elevation: d.elevation || undefined, wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral, d.ambient) });
 
-// A draft's size, flight height, stance and width show at once on this machine (in the editor's maps and a test run), like
-// the other Asset Manager changes; without a draft, the published ones. Other players get them once published.
-function applyDraftSize(id: string) {
+// Draft changes show locally against the installed sheet until the new sheet is published.
+function actorAttachmentsOnSheet(source: ActorAttachmentFields, grid: Pick<ActorType, "cols" | "rows">): ActorAttachmentFields {
+  const { sockets, attachments, effects } = readActorAttachmentFields(source, grid);
+  return { sockets, attachments, effects };
+}
+
+function applyDraftFields(id: string) {
   const type = ACTOR_TYPES[id];
-  const source = drafts.find(row => row.id === id) ?? catalog.get(id)?.definition;
-  if (!type || !source) return;
-  if (type.height === source.worldHeight && (type.elevation ?? 0) === (source.elevation ?? 0) && !!type.neutral === !!source.neutral &&
-    !!type.wide === !!source.wide && !!type.ambient === !!source.ambient) return;
-  ACTOR_TYPES[id] = { ...type, ...sharedActorSize(source, type.body), ...sharedActorTraits(source) };
+  const definition = drafts.find(row => row.id === id) ?? catalog.get(id)?.definition;
+  if (!type || !definition) return;
+  const fields = actorAttachmentsOnSheet(definition, type);
+  const previous = { sockets: type.sockets, attachments: type.attachments, effects: type.effects };
+  if (type.height === definition.worldHeight && (type.elevation ?? 0) === (definition.elevation ?? 0) && !!type.neutral === !!definition.neutral &&
+    !!type.wide === !!definition.wide && !!type.ambient === !!definition.ambient && JSON.stringify(fields) === JSON.stringify(previous)) return;
+  ACTOR_TYPES[id] = { ...type, ...sharedActorSize(definition, type.body), ...sharedActorTraits(definition), ...fields };
   notifyActorsChanged(new Set([id]), new Set([id]));
 }
 
@@ -195,11 +206,11 @@ function install(entries: Map<string, PublishedActor>) {
     const type: ActorType = {
       ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: cell[0] / cell[1],
       sheetFiles: { diffuse: entry.base + diffuseFileOf(d), normal: d.hasNormal ? entry.base + "normal.png" : undefined },
-      loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d),
+      loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d), ...actorAttachmentsOnSheet(d, layout),
     };
     setSharedActorOffsets(id, { cell, offsets: d.offsets });
     const draft = drafts.find(row => row.id === id);
-    ACTOR_TYPES[id] = draft ? { ...type, ...sharedActorSize(draft, type.body), ...sharedActorTraits(draft) } : type;
+    ACTOR_TYPES[id] = draft ? { ...type, ...sharedActorSize(draft, type.body), ...sharedActorTraits(draft), ...actorAttachmentsOnSheet(draft, type) } : type;
     catalog.set(id, entry);
     changed.add(id);
   }
@@ -267,6 +278,14 @@ export async function publishActor(draft: ActorDraft) {
   const { normal } = draft;
   const meta = actorDefinitionOf(draft);
   if (!readDefinition(meta) || !draft.diffuse) throw new Error(t("assetManager.npcSheet.invalid"));
+  const refs = actorAttachmentAssetRefs(meta.attachments);
+  const textures = refs.some(ref => ref.kind === "texture") ? propTextures(draft.world) : undefined;
+  for (const { kind, id } of refs) {
+    const available = kind === "texture"
+      ? textures?.has(id) || (Object.hasOwn(TEXTURE_SETS, id) && assetInWorld(id, draft.world) && textureStatus(id) !== "new")
+      : Object.hasOwn(ITEM_TYPES, id) && (!isSharedPickupId(id) || assetInWorld(id, draft.world));
+    if (!available) throw new Error(t("assetManager.npcSheet.attachmentMissingRef", { id }));
+  }
   // The cut-out is applied first, so the stored map already has it.
   const diffuse = (await actorDiffuse(draft))!;
   const best = await encodeSmallestLossless(diffuse);

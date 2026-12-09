@@ -49,5 +49,14 @@ assert.deepEqual(readPickupAppearance(null), { category: "salvage", height: 0.2,
 assert.equal(readPickupAppearance({ category: "bogus" as never }).category, "salvage");
 assert.equal(readPickupAppearance({ value: -3 }).value, undefined);
 assert.equal(readPickupAppearance({ value: 99999 }).value, 10000);
+const grip = { u: .25, v: .1, angle: -30 };
+assert.deepEqual(readPickupAppearance({ grip }).grip, grip);
+assert.equal(readPickupAppearance({ grip: { ...grip, v: NaN } }).grip, undefined);
+const grippedImage = bundledImageOf("test", {
+  world: "fantasy", type: "item", name: "Sword", width: 32, height: 32, rev: 1,
+  grip, pickup: { category: "salvage", height: .2, glow: 0, grip },
+}, "/");
+assert.deepEqual(grippedImage.grip, grip);
+assert.deepEqual(grippedImage.pickup?.grip, grip);
 
 console.log("bundledImages: ok");

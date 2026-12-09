@@ -11,6 +11,7 @@ import { DEFAULT_PICKUP, isItemCategory, type PickupAppearance } from "./items";
 import { cleanPickupValue } from "./pickupValue";
 import { bundleExtOf, readBundleFiles, type BundleFiles } from "./bundleFiles";
 import type { SharedImage } from "../render/sharedImages";
+import { readAttachmentGrip } from "./actorAttachments";
 
 export const MAX_DECAL_NORMAL = 3;
 /** A decal's own normal map strength from a stored value; 1 (the default) and anything unusable are left out. */
@@ -32,11 +33,13 @@ export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "
 /** A pickup's appearance from a meta.json / catalog value: the same limits the editor publishes with. */
 export function readPickupAppearance(value?: Partial<PickupAppearance> | null): PickupAppearance {
   const own = cleanPickupValue(value?.value);
+  const grip = readAttachmentGrip(value?.grip);
   return {
     category: isItemCategory(value?.category) ? value.category : DEFAULT_PICKUP.category,
     height: typeof value?.height === "number" && Number.isFinite(value.height) ? Math.max(0.03, Math.min(2, value.height)) : DEFAULT_PICKUP.height,
     glow: typeof value?.glow === "number" && Number.isFinite(value.glow) ? Math.max(0, Math.min(2, value.glow)) : DEFAULT_PICKUP.glow,
     ...(own !== undefined ? { value: own } : {}),
+    ...(grip && { grip }),
   };
 }
 
@@ -57,10 +60,12 @@ export function bundledImageFiles(id: string, baseUrl: string, filesValue?: unkn
 }
 
 /** The picture a catalog entry stands for. */
-export function bundledImageOf(id: string, { hasNormal, hasDepth, pickup, files: filesValue, normalStrength, ...entry }: BundledImageEntry, baseUrl: string): SharedImage {
+export function bundledImageOf(id: string, { hasNormal, hasDepth, pickup, files: filesValue, normalStrength, grip: rawGrip, ...entry }: BundledImageEntry, baseUrl: string): SharedImage {
   const files = bundledImageFiles(id, baseUrl, filesValue);
+  const grip = readAttachmentGrip(rawGrip);
   return {
     ...entry, id, url: files.diffuse,
+    ...(grip && { grip }),
     ...(entry.type === "decal" && readNormalStrength(normalStrength) !== undefined ? { normalStrength: readNormalStrength(normalStrength) } : {}),
     // (a decal bundled with its own normal map)
     ...(hasNormal ? { normalUrl: files.normal } : {}),

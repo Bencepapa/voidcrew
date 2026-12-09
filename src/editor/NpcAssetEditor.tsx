@@ -1,6 +1,7 @@
 import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { ACTOR_TYPES } from "../game/actors";
+import { readActorSockets } from "../game/actorAttachments";
 import { useEffect, useMemo, useState } from "react";
 import { ACTOR_ROW_ROLES, ACTOR_VIEW_SECTORS, sheetLayout, type ActorRowRole } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
@@ -30,6 +31,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   const [busy, setBusy] = useState(false);
   const [signIn, setSignIn] = useState(false);
   const [status, setStatus] = useState("");
+  const [checkSockets, setCheckSockets] = useState(false);
   const [error, setError] = useState("");
   const { diffuse, transparency, cols, roles } = draft;
   const layout = useMemo(() => sheetLayout(cols, roles, draft.directions), [cols, roles, draft.directions]);
@@ -69,6 +71,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         change({ normal: png });
       } else {
         change({ diffuse: png, width, height, offsets: [], normal: width === draft.width && height === draft.height ? draft.normal : null });
+        setCheckSockets(!!draft.sockets?.length);
       }
     });
   }
@@ -100,6 +103,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
     if (!nextRoles.includes("idle")) nextRoles[0] = "idle";
     change({
       cols: nextCols, roles: nextRoles, offsets: [],
+      sockets: readActorSockets(draft.sockets, { cols: nextCols, rows: nextRows }),
       directions: cols === nextCols ? draft.directions : defaultActorDirections(nextCols),
     });
   }
@@ -139,6 +143,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         removeDraft={async () => { await discardActorDraft(draft.id); onBack(); }} onError={setError}/>
     </header>
     {error && <p role="alert" className="text-red-300">{error}</p>}
+    {checkSockets && !!draft.sockets?.length && <p role="status" className="text-amber-300">{t("assetManager.npcSheet.checkSockets")}</p>}
     {status && <p role="status" className="text-green-300">{status}</p>}
     {signIn && <SignInPopover className="fixed left-1/2 top-24 -translate-x-1/2"
       onDone={() => { setSignIn(false); publish(); }} onCancel={() => setSignIn(false)} onError={setError}/>}

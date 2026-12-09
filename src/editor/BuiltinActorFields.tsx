@@ -27,6 +27,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
   const { layout, alignment } = appearance;
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [error, setError] = useState("");
+  const [checkSockets, setCheckSockets] = useState(false);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const files = actorSheetFiles(type);
@@ -53,7 +54,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
     (!gridChanged || gridFits(image.width, image.height, layout));
 
   function changeGrid(cols: number, rows: number) {
-    const next = resizeActorLayout(layout, cols, rows);
+    const { sockets, ...next } = resizeActorLayout({ ...layout, sockets: appearance.sockets }, cols, rows);
     if (!actorGridAllowsZones(builtinActorRepo(id), next)) {
       setError(t("assetManager.builtin.actorZones"));
       return;
@@ -61,7 +62,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
     const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
     setError("");
     void saveBuiltinDefinitionDraft({
-      ...current, appearance: { ...appearance, layout: next, alignment: undefined },
+      ...current, appearance: { ...appearance, layout: next, sockets, alignment: undefined },
       sources: { ...current.sources, emissive: undefined },
     }).catch(reason => setError(errorText(reason)));
   }
@@ -85,6 +86,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
         }
       }
       await saveBuiltinDefinitionDraft({ ...current, sources, replacements });
+      if (role === "diffuse") setCheckSockets(!!current.appearance.sockets?.length);
     } catch (reason) { setError(errorText(reason)); }
     finally { setImporting(false); }
   }
@@ -195,6 +197,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
           change({ alignment: { cell: [image.width / layout.cols, image.height / layout.rows], offsets } });
         }}/>
     </fieldset>
+    {checkSockets && !!appearance.sockets?.length && <p role="status" className="text-amber-300">{t("assetManager.npcSheet.checkSockets")}</p>}
     {(error || (image && gridChanged && !valid)) && <p role="alert" className="text-red-300">{error || t("assetManager.npcSheet.invalid")}</p>}
   </section>;
 }

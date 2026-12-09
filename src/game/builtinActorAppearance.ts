@@ -4,12 +4,14 @@ import { record } from "./builtinMediaIndex";
 import { defaultActorView, type ActorSheetLayout, type ActorView } from "./actorSheets";
 import { NEUTRAL_CALM_MS } from "./neutralActors";
 import { actorElevationValid } from "./sharedActorDefinition";
+import { readActorSockets } from "./actorAttachments";
+import { readActorAttachmentFields, type ActorAttachmentFields } from "./actorAttachmentFields";
 
 export const ACTOR_FILE_ROLES = ["diffuse", "normal", "emissive"] as const;
 export type ActorFileRole = typeof ACTOR_FILE_ROLES[number];
 export type ActorFiles = Partial<Record<ActorFileRole, string>> & { diffuse: string };
 export type FrameOffset = [number, number];
-export interface ActorAppearance {
+export interface ActorAppearance extends ActorAttachmentFields {
   name: string;
   height: number;
   cellAspect: number;
@@ -41,6 +43,7 @@ export function actorAppearance(type: ActorType, factor: number, alignment?: Act
     ...(alignment && { alignment: { cell: alignment.cell, offsets: alignment.offsets.slice(0, cols * rows) } }),
     ...(type.elevation ? { elevation: type.elevation } : {}), ...(type.neutral ? { neutral: true } : {}),
     ...(type.wide ? { wide: true } : {}), ...(type.ambient ? { ambient: true } : {}),
+    ...readActorAttachmentFields(type, type),
   };
 }
 
@@ -91,6 +94,7 @@ export function readActorAppearance(raw: unknown): ActorAppearance | undefined {
     ...(fields.neutral !== undefined ? { neutral: fields.neutral } : {}),
     ...(fields.wide !== undefined ? { wide: fields.wide } : {}),
     ...(fields.ambient !== undefined ? { ambient: fields.ambient } : {}),
+    ...readActorAttachmentFields(fields, result),
   };
 }
 
@@ -120,10 +124,17 @@ export function applyActorAppearance(type: ActorType, factor: number, appearance
     // (a decor creature behaves as a harmless one)
     ...(ambient === true ? { ambient: true, neutral: undefined, passive: type.passive ?? { fleeMs: 7000, fleeSpeed: 2.2 }, damage: [0, 0] as [number, number] }
       : ambient === false ? { ambient: undefined } : {}),
+    ...readActorAttachmentFields({
+      sockets: appearance.sockets ?? type.sockets,
+      attachments: appearance.attachments ?? type.attachments,
+      effects: appearance.effects ?? type.effects,
+    }, layout),
   };
 }
 
-export function resizeActorLayout(layout: ActorSheetLayout, cols: number, rows: number): ActorSheetLayout {
+type SocketLayout = ActorSheetLayout & Pick<ActorAttachmentFields, "sockets">;
+
+export function resizeActorLayout(layout: SocketLayout, cols: number, rows: number): SocketLayout {
   const next = { ...layout, cols, rows, idleRow: Math.min(layout.idleRow, rows - 1) };
   for (const key of actorSingleRows.slice(1)) if ((layout[key] ?? -1) >= rows) delete next[key];
   for (const key of actorMultiRows) if (layout[key]) next[key] = layout[key].filter(row => row < rows);
@@ -131,5 +142,6 @@ export function resizeActorLayout(layout: ActorSheetLayout, cols: number, rows: 
   if (layout.directions?.some(direction => direction.col >= cols)) {
     next.directions = layout.directions.map((direction, sector) => direction.col < cols ? direction : defaultActorView(cols, sector));
   }
+  if (layout.sockets) next.sockets = readActorSockets(layout.sockets, next);
   return next;
 }

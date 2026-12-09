@@ -1,4 +1,6 @@
 import { propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
+import { actorAttachmentAssetRefs } from "../src/game/actorAttachmentFields";
+import { readActorAttachments } from "../src/game/actorAttachments";
 import { readPropAttachments } from "../src/game/propAttachments";
 import { propSets } from "../src/render/viewport/propModelInputs";
 import { retextured } from "../src/render/viewport/propRetexture";
@@ -195,7 +197,11 @@ export function releaseClosure(input: {
     const asset = assetQueue[i++];
     for (const ref of asset.refs ?? []) include(ref);
     if (asset.kind === "dialogue" || asset.kind === "story") scanText(String(asset.data ?? ""));
-    else scan(asset.data);
+    else if (asset.kind === "actor") {
+      const { attachments, sockets, effects, ...data } = object(asset.data);
+      for (const { kind, id } of actorAttachmentAssetRefs(readActorAttachments(attachments))) named(kind, id);
+      scan(data);
+    } else scan(asset.data);
   }
   if (input.keepAll) {
     for (const map of availableMaps.values()) includeMap(map.id, "keep-all");

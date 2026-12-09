@@ -2,11 +2,14 @@ import type { TextureTuning } from "../render/textureTuning";
 import { isSharedSampleId } from "../audio/sharedSamples";
 import { readReliefZero } from "../render/reliefCalibration";
 import { readReliefSeamSettings } from "./reliefSeamSettings";
+import { readAttachmentGrip } from "./actorAttachments";
 
 export function readTextureTuning(raw: unknown): TextureTuning | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const value = raw as Record<string, unknown>;
   const out: TextureTuning = readReliefSeamSettings(value);
+  const grip = readAttachmentGrip(value.grip);
+  if (grip) out.grip = grip;
   const zero = readReliefZero(value.reliefZero);
   if (zero !== undefined) out.reliefZero = zero;
   if (typeof value.roomReflection === "boolean") out.roomReflection = value.roomReflection;

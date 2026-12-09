@@ -9,6 +9,7 @@
 // id in a story text names.
 
 import { ACTOR_TYPES } from "../game/actors";
+import { actorAttachmentAssetRefs } from "../game/actorAttachmentFields";
 import { sharedSample } from "../audio/sharedSamples";
 import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs, worldOfAssetId } from "../game/mapSharedRefs";
 import { doorSoundIds } from "../game/doorSounds";
@@ -53,6 +54,17 @@ function propTextureIds(id: string, override?: string) {
   return propAppearanceTextureIds(retextured(prop, override, isTextureSetId));
 }
 
+function addActorAttachmentAssets(map: GameMap, textures: Set<string>, images: Set<string>) {
+  const ids = new Set([...(map.actors ?? []), ...(map.creatures ?? [])].map(spec => spec.actor));
+  for (const id of creatureSpawnActorRefs(map.id)) ids.add(id);
+  for (const id of ids) {
+    for (const ref of actorAttachmentAssetRefs(ACTOR_TYPES[id]?.attachments)) {
+      if (ref.kind === "texture" && isSharedTextureId(ref.id)) textures.add(ref.id);
+      if (ref.kind === "item" && isSharedImageId(ref.id)) images.add(ref.id);
+    }
+  }
+}
+
 // Full-store loading still needs references introduced by the built-in index.
 export async function loadBuiltinPropTexturesForMap(map: GameMap) {
   const ids = new Set((map.props ?? []).flatMap(spec => isSharedDefinitionId(spec.prop) ? [] : propTextureIds(spec.prop, spec.texture)));
@@ -62,11 +74,13 @@ export async function loadBuiltinPropTexturesForMap(map: GameMap) {
     if (tile && isSharedTextureId(tile)) ids.add(tile);
     if (tile && isSharedImageId(tile) && !sharedImage(tile) && !asked.has(tile)) images.add(tile);
   }
+  addActorAttachmentAssets(map, ids, images);
   const missing = [...ids].filter(id => isSharedTextureId(id) && !isTextureSetId(id) && !asked.has(id));
-  for (const id of [...missing, ...images]) asked.add(id);
+  const missingImages = [...images].filter(id => !sharedImage(id) && !asked.has(id));
+  for (const id of [...missing, ...missingImages]) asked.add(id);
   await Promise.all([
     missing.length ? loadSharedTexturesById(missing) : undefined,
-    images.size ? loadSharedImagesById([...images]) : undefined,
+    missingImages.length ? loadSharedImagesById(missingImages) : undefined,
   ]);
 }
 
@@ -80,6 +94,7 @@ function missing(map: GameMap, extraImages: readonly string[]) {
     tuning: textureTuning,
   });
   for (const actor of creatureSpawnActorRefs(map.id)) refs.actors.add(actor);
+  addActorAttachmentAssets(map, refs.textures, refs.images);
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);
   const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => !asked.has(id) && !known(id));
   return {

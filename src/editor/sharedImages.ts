@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { DEFAULT_PICKUP, type PickupAppearance } from "../game/items";
+import { readAttachmentGrip, type AttachmentGrip } from "../game/actorAttachments";
 import { readNormalStrength, readPickupAppearance as readPickup } from "../game/bundledImages";
 import { sharedImage, isImagePurpose, setSharedImages, type DecalSurfaceKind, type ImagePurpose, type SharedImage, type SharedImageType } from "../render/sharedImages";
 import { idb } from "./idb";
@@ -33,6 +34,7 @@ export interface ImageDraft {
   transparency: Transparency;
   purpose?: ImagePurpose;
   pickup?: PickupAppearance;
+  grip?: AttachmentGrip;
   pickupMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
   channelMaps?: { depth?: Blob; normal?: Blob; surface?: Blob; emissive?: Blob; aiDepth?: boolean };
   builtin?: BuiltinMediaDraft;
@@ -69,6 +71,7 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
     },
     purpose: type === "portrait" && isImagePurpose(value.purpose) ? value.purpose : undefined,
     pickup: type === "item" ? readPickup(value.pickup) : undefined,
+    grip: readAttachmentGrip(value.grip),
     channelMaps: readImageChannels(value),
     normalStrength: type === "decal" ? readNormalStrength(value.normalStrength) : undefined,
     builtin: isBuiltinImage(value.id ?? "") ? value.builtin : undefined,
@@ -209,8 +212,10 @@ function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base
   };
   if (savedType !== type || typeof name !== "string" || typeof width !== "number" || typeof height !== "number" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height)
     || width < 1 || height < 1 || width > imageLimit(type) || height > imageLimit(type)) return undefined;
+  const grip = readAttachmentGrip(metadata.grip);
   return {
     id: imageAssetId(world, type, uuid), world, type, name, width, height, rev, url: base + "diffuse.png",
+    ...(grip && { grip }),
     ...(type === "portrait" && isImagePurpose(purpose) ? { purpose } : {}),
     surface: type === "decal" && isSurface(surface) ? surface : undefined,
     // (older revisions have no normal file: `hasNormal` says there is one)
@@ -320,8 +325,10 @@ async function describeImage(draft: ImageDraft) {
   const generated = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
   if (!generated.depth || !generated.normal) throw new Error(t("assetManager.heightError"));
   const maps = { ...generated, surface: channels?.surface, emissive: channels?.emissive };
+  const grip = readAttachmentGrip(draft.grip);
   const meta = {
     type, name, width, height,
+    ...(grip && { grip }),
     ...(purpose ? { purpose } : {}),
     ...imageChannelFlags(channels),
     ...(type === "decal" ? { surface: draft.surface, hasSurface: !!maps.surface, hasEmissive: !!maps.emissive, normalStrength: readNormalStrength(draft.normalStrength) } : {}),
