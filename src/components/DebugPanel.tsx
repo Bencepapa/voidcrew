@@ -1,5 +1,5 @@
 import { setDebugMortars, useWorkshop } from "../game/workshopStore";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { requestLightningStrike } from "../render/lightning";
 import type { ReactNode } from "react";
 import { LIVERY_HUES, MOOD_LEVELS, moodOf } from "../game/variation";
@@ -19,8 +19,7 @@ import { LangSwitch } from "../i18n/LangSwitch";
 import { storyEnabled, useStoryRevision } from "../game/story/storyRuntime";
 import { PlayToggle } from "./PlayToggle";
 import { StoryDebugSection } from "./StoryDebugSection";
-import { AudioProbeSection } from "./AudioProbeSection";
-import { RenderExperimentControls } from "./RenderExperimentControls";
+import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../render/fpsCounter";
 import { parsePostText, postToText } from "../render/postSettingsStore";
 import { SoundSection } from "./SoundSection";
 import { SharedCacheDebugSection } from "./SharedCacheDebugSection";
@@ -227,6 +226,7 @@ export function DebugPanel({
   const relief = settings.wallProfile === "relief";
   const autoShared = useAutoLoadShared();
   const enemiesInactive = useEnemiesOff();
+  const showFps = useSyncExternalStore(subscribeFpsCounter, fpsCounterEnabled);
 
   // a collapsible category, closed until opened
   const section = (title: string, children: ReactNode, hint?: string) => (
@@ -643,8 +643,6 @@ export function DebugPanel({
 
       {section(t("sound.section"), <SoundSection />)}
 
-      {section(t("debug.audioProbe"), <AudioProbeSection />)}
-
       {storyEnabled() && section(t("debug.story"), <StoryDebugSection />)}
 
       {seed !== undefined &&
@@ -680,11 +678,14 @@ export function DebugPanel({
           </>,
         )}
 
-      {section(t("debug.experiments"), <RenderExperimentControls />)}
       {stats &&
         section(
           t("debug.stats"),
           <div className="text-[10px] text-neutral-300 flex flex-col">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" {...searchAnchor("debug.stats.fps")} checked={showFps} onChange={(e) => setFpsCounter(e.target.checked)} />
+              {t("debug.fpsCounter")}
+            </label>
             <span className={stats.fps < 30 ? "text-red-500 font-semibold" : stats.fps < 50 ? "text-amber-600 font-semibold" : "font-semibold"}>{t("debug.fpsMs", { v1: formatNumber(stats.fps, 0), v2: formatNumber(stats.frameMs, 1) })}</span>
             <span>{t("debug.renderedTriangles", { v1: formatNumber(stats.renderedTriangles, 0) })}</span>
             <span>{t("debug.drawCalls", { v1: stats.drawCalls })}</span>

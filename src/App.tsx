@@ -125,7 +125,7 @@ import { fireLightColor, generateLights, ownCeilingLight } from "./game/lights";
 import type { EditSurface, EditTool, TextureLayer } from "./editor/mapEdits";
 import { paintFace } from "./editor/mapEdits";
 import { storeyAt, wallFaceSpans } from "./game/mapGeometry";
-import { FpsCounter } from "./components/RenderExperimentControls";
+import { FpsCounter } from "./components/FpsCounter";
 import { doorTextureIds } from "./game/doorTextures";
 import { isTextureSetId } from "./render/textureSets";
 import { eraseRoof, eraseRoofGroup, paintRoof, roofFootprint, roofGroupFor, setRoofDetached } from "./editor/roofEdits";

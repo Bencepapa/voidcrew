@@ -32,8 +32,8 @@ import { createPointerInput } from "../render/viewport/pointerInput";
 import { createSelectionBox } from "../render/viewport/selectionBox";
 import { createTopdownControls } from "../render/viewport/topdownControls";
 import { observeViewportSize } from "../render/viewport/viewportResize";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { experimentMode, renderExperimentVersion, subscribeRenderExperiments } from "../render/renderExperiments";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { experimentMode } from "../render/renderExperiments";
 import * as THREE from "three";
 import { prepareRaycastsGradually } from "../render/bvh";
 import { preparePaintedPuffs, type SmokeBody } from "../render/smoke";
@@ -215,7 +215,6 @@ export function GameViewport({
 }: GameViewportProps) {
   // EXPERIMENT (exp/prop-thinning): ?propThin=half|halfFence|fences|billboards|all drops props for render perf measurement
   const map = useMemo(() => thinProps(mapIn), [mapIn]);
-  const experiments = useSyncExternalStore(subscribeRenderExperiments, renderExperimentVersion);
   const lootRef = useRef({ lootedProps, takenItems, spills });
   lootRef.current = { lootedProps, takenItems, spills };
   const attachmentSourceRef = useRef(attachmentPresenceRef);
@@ -1718,7 +1717,6 @@ export function GameViewport({
     settings.normalMaps,
     settings.particleQuality,
     settings.sunBeamMode,
-    experiments,
     settings.floorReliefDepth,
     settings.aoRadius,
     textureVersion,

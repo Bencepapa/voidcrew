@@ -93,7 +93,6 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.sound.reverb", "acoustics.reverb", ["visszhang", "reverb", "echo"]),
   d("debug.sound.reverbOn", "acoustics.reverbOn", ["szoba visszhang", "room echo"]),
 
-  d("debug.audio.probe", "debug.audioProbe", ["hang próba", "audio probe", "sound test"]),
   d("debug.audio.hrtf", "debug.audioHrtf", ["hrtf", "3d hang", "binaural"]),
 
   d("debug.sw.enabled", "debug.swEnabled", ["service worker", "gyorsítótár", "shared cache"]),
@@ -104,5 +103,6 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.story.restart", "debug.storyRestart", ["történet újra", "restart story"]),
 
   d("debug.mood.reroll", "debug.reroll", ["újradobás", "reroll", "variation"]),
+  d("debug.stats.fps", "debug.fpsCounter", ["fps", "fps számláló", "fps counter"]),
   d("debug.stats.copy", "debug.copyStats", ["statisztika másolása", "copy stats"]),
 ];

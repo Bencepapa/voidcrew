@@ -12,7 +12,7 @@ import { REFLECTION_MODES, isReflectionMode } from "../../render/reflectionMode"
 import { LENS_MAX_STRENGTH } from "../../render/lens";
 import { getSoundSettings, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../../audio/mapMusic";
-import { fpsCounterEnabled, setFpsCounter, subscribeRenderExperiments } from "../../render/renderExperiments";
+import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../../render/fpsCounter";
 import { setStoredPickupMode, useStoredPickupMode } from "../../game/playPrefs";
 import type { ViewportSettings } from "../GameViewport";
 import { setFantasyUiState } from "./fantasyUiState";
@@ -146,7 +146,7 @@ function Gameplay({ settings: s, set }: ViewProps) {
   const prefs = useFantasyUiPrefs();
   const lang = useLang();
   const pickup = useStoredPickupMode();
-  const showFps = useSyncExternalStore(subscribeRenderExperiments, fpsCounterEnabled);
+  const showFps = useSyncExternalStore(subscribeFpsCounter, fpsCounterEnabled);
   return (
     <>
       <Check label={t("fantasyUi.showFps")} value={showFps} onChange={setFpsCounter} />

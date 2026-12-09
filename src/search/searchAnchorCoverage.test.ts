@@ -4,7 +4,7 @@ import ts from "typescript";
 
 const files = [
   "components/DebugPanel.tsx", "components/MapRenderSettings.tsx",
-  "components/SoundSection.tsx", "components/AudioProbeSection.tsx",
+  "components/SoundSection.tsx",
   "components/SharedCacheDebugSection.tsx", "components/StoryDebugSection.tsx",
   "editor/PropAssetFields.tsx", "editor/PrismPropFields.tsx",
 ];
@@ -15,16 +15,6 @@ const exceptions = new Map<string, string>([
   ["components/DebugPanel.tsx button onClick={() => applyPostText(postBox.text)}", "Transient editor opened by the anchored copy and paste controls."],
   ["components/DebugPanel.tsx button onClick={() => setPostBox(null)}", "Transient editor opened by the anchored copy and paste controls."],
   ["components/DebugPanel.tsx select onChange={(e) => onMood({ ...moodOverride, [key]: e.target.value || undefined })}", "Seeded variation overrides are available only for varied maps."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt(relative(0, 3)))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt(relative(0, -3)))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt(relative(-3, 0)))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playOrbit())}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt({ ...relative(3, 0), walls: 3 }))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt({ ...relative(3, 0), cackle: true }, 6000))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt({ ...relative(-3, 0), cackle: true }, 6000))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playAt({ ...relative(3, 0), cackle: true, walls: 2 }, 6000))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => playMany(20))}", "The probe group already has one entry point."],
-  ["components/AudioProbeSection.tsx button onClick={run(() => stopAllProbes())}", "The probe group already has one entry point."],
   ["components/StoryDebugSection.tsx input onChange={(e) => storyDebugSetVar(scope, name, e.target.checked)}", "Campaign data or the action paired with the chapter picker."],
   ["components/StoryDebugSection.tsx input key={String(value)} type={typeof value === \"number\" ? \"number\" : \"text\"} defaultValue={value} className={`${FIELD} w-28`} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === \"Enter\") commit(e.currentTarget.value); }}", "Campaign data or the action paired with the chapter picker."],
   ["components/StoryDebugSection.tsx button onClick={() => storyJumpToChapter(jump)}", "Campaign data or the action paired with the chapter picker."],
