@@ -219,3 +219,11 @@
 /* the minimap fits its box (it was a square wider than the box: the bottom border was cut off) */
 .fui-map > div { height: 100%; box-sizing: border-box; display: flex; justify-content: center; }
 .fui-map > div > svg { height: 100% !important; width: auto !important; max-width: 100%; aspect-ratio: 1; }
+/* hide the interface: only the two small buttons stay */
+.fui.uihide > *:not(.fui-hidebtn):not(.fui-fsbtn) { display: none !important; }
+.fui-hidebtn, .fui-fsbtn { z-index: 60; width: 52px; height: 52px; border-radius: 10px; border: 1px solid #c9a24a99; background: #0008; color: #f1d58f; font-size: 28px; line-height: 1; cursor: pointer; opacity: .55; }
+.fui-hidebtn:hover, .fui-fsbtn:hover { opacity: 1; }
+.fui-fsbtn { background: transparent; border-color: transparent; text-shadow: 0 0 4px #000, 0 0 8px #000; }
+/* the crew cards fade while fighting (the sliding layouts), a pointer over them brings them back */
+.fui.cardfade .fui-cards, .fui.cardfade .fui-mini { opacity: .3; transition: opacity .3s; }
+.fui.cardfade .fui-cards:hover, .fui.cardfade .fui-mini:hover { opacity: 1; }

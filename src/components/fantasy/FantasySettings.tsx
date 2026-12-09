@@ -61,7 +61,7 @@ function Advanced({ children }: { children: ReactNode }) {
   );
 }
 
-function useFullscreen() {
+export function useFullscreen() {
   const [on, setOn] = useState(() => !!document.fullscreenElement);
   useEffect(() => {
     const update = () => setOn(!!document.fullscreenElement);

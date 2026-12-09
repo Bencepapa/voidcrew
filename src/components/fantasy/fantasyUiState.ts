@@ -20,9 +20,11 @@ export interface FantasyUiState {
   spellSheet: string | null;
   // ...pinned (a right click or a long press): it stays until a click anywhere, else it follows the hover
   spellPinned: boolean;
+  // every panel hidden: only the 3D view and a small button to bring them back
+  uiHidden: boolean;
 }
 
-let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null, spellPinned: false };
+let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null, spellPinned: false, uiHidden: false };
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

@@ -27,6 +27,8 @@ export const fantasyUiHu = {
   "fantasyUi.effect.lineHurt": "{effect}: −{n} HP/mp, {s} mp",  "fantasyUi.bigMap": "Nagy térkép",
   "fantasyUi.bigMapHint": "M vagy kattintás: bezár",
   "fantasyUi.uiScale": "Felület mérete",
+  "fantasyUi.hideUi": "Felület elrejtése (H)",
+  "fantasyUi.showUi": "Felület mutatása (H)",
   "fantasyUi.showFps": "FPS-számláló",
   "fantasyUi.mergeHands": "Kétkezes fegyver egy nagy kézdobozban",
   "fantasyUi.panels": "Panelek",

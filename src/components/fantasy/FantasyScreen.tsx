@@ -8,10 +8,10 @@ import { t } from "../../i18n";
 import { fantasyLayout, toPx, type Rect } from "./fantasyLayout";
 import { resolveMobileGui, useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
 import { setWorldDragHook } from "../slotDrag";
-import { closePanels, openBagForDrag, restoreAfterDrag, panelsIn, pickMode, setFantasyUiState, setShopHost, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
+import { closePanels, openBagForDrag, restoreAfterDrag, panelsIn, fantasyUiState, pickMode, setFantasyUiState, setShopHost, showCrew, useFantasyUiState, type BookMode } from "./fantasyUiState";
 import { setViewShift } from "../../render/viewport/viewShift";
 import { fantasyArt } from "./fantasyArt";
-import { FantasySettings } from "./FantasySettings";
+import { FantasySettings, useFullscreen } from "./FantasySettings";
 import { FantasyBook } from "./FantasyBook";
 import { FantasyWorkshop } from "./FantasyWorkshop";
 import { FantasyItemSheet } from "./FantasyItemSheet";
@@ -30,6 +30,8 @@ export interface FantasyScreenProps {
   minimap: ReactNode;
   // the whole map (M, or a click on the minimap): drawn over the 3D view
   bigMinimap: ReactNode;
+  // when the party was last hurt (performance.now(); 0: never): the crew cards fade for a few seconds after
+  hurtAt?: number;
   crew: CrewProps;
   log: ReactNode;
   debugPanel: ReactNode;
@@ -66,13 +68,27 @@ export function FantasyScreen(p: FantasyScreenProps) {
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.key === "m" || e.key === "M") setBigMap((v) => !v);
+      else if (e.key === "h" || e.key === "H") setFantasyUiState({ uiHidden: !fantasyUiState().uiHidden });
       else if (e.key === "Escape") setBigMap(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const open = panelsIn(prefs.panels);
-  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: prefs.panels, open, floatArrows: prefs.floatArrows, uiScale: prefs.uiScale });
+  const hidden = ui.uiHidden;
+  // (hidden: the compact layout with every panel shut, the 3D view fills the screen)
+  const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: hidden ? "compact" : prefs.panels, open: hidden ? { left: false, right: false, side: "right" } : open, floatArrows: prefs.floatArrows, uiScale: prefs.uiScale });
+  // the crew cards fade while fighting (in the layouts where they lie over the view)
+  const [, tick] = useState(0);
+  const fightNow = (p.hurtAt ?? 0) > 0 && performance.now() - (p.hurtAt ?? 0) < 5000;
+  useEffect(() => {
+    if (!fightNow) return;
+    const timer = window.setTimeout(() => tick((n) => n + 1), 5100 - (performance.now() - (p.hurtAt ?? 0)));
+    return () => window.clearTimeout(timer);
+  }, [p.hurtAt, fightNow]);
+  const fade = prefs.panels !== "full" && (fightNow || p.crew.aiming !== null);
+  const [fullscreen, setFullscreen] = useFullscreen();
+  const native = typeof window !== "undefined" && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
   const view = toPx(l.view, l.scale);
   const mobile = resolveMobileGui(prefs.mobileGui, { coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, width: win.w, height: win.h });
   useEffect(() => setViewShift(l.shift * l.scale), [l.shift, l.scale]);
@@ -112,7 +128,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {p.viewport}
         {p.viewLayer}
       </div>
-      <div data-hud className={`fui${mobile ? " mobile" : ""}`} style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
+      <div data-hud className={`fui${mobile ? " mobile" : ""}${hidden ? " uihide" : ""}${fade ? " cardfade" : ""}`} style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
         <div className="fui-viewframe" style={at(l.view)} />
         <div className="fui-logbox" style={at(logBig ? { x: l.view.x, y: l.view.y + l.view.h * 0.35, w: l.view.w, h: l.view.h * 0.65 } : l.log)}>
           {p.log}
@@ -148,7 +164,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {l.rightOpen ? (
           <>
             {l.sliding && <div className="fui-drawer" style={at({ x: l.cards.x, y: 0, w: l.cards.w, h: l.stageH })} />}
-            <div className="fui-cards" style={at(l.cards)}><CrewCards {...p.crew} mobile={mobile} onSheet={setSheet} /></div>
+            <div className={`fui-cards${fade ? " faded" : ""}`} style={at(l.cards)}><CrewCards {...p.crew} mobile={mobile} onSheet={setSheet} /></div>
           </>
         ) : (
           l.miniCrew && <MiniCrew {...p.crew} places={l.miniCrew} onOpen={showCrew} />
@@ -183,6 +199,11 @@ export function FantasyScreen(p: FantasyScreenProps) {
               </button>
             ))}
           </div>
+        )}
+        <button type="button" className="fui-hidebtn" style={{ left: l.view.x + l.view.w - 66, top: l.view.y + 10 }} aria-label={t(hidden ? "fantasyUi.showUi" : "fantasyUi.hideUi")}
+          onClick={() => setFantasyUiState({ uiHidden: !hidden })}>{hidden ? "◧" : "◱"}</button>
+        {mobile && !native && document.fullscreenEnabled && (
+          <button type="button" className="fui-fsbtn" style={{ left: l.stageW - 72, top: l.stageH - 72 }} aria-label={t("fantasyUi.fullscreen")} onClick={() => setFullscreen(!fullscreen)}>{fullscreen ? "⤡" : "⤢"}</button>
         )}
         {ui.settingsOpen && <FantasySettings stageW={l.stageW} settings={p.settings} onSettings={p.onSettings} viewBase={p.viewBase} />}
       </div>

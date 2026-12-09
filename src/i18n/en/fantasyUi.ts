@@ -27,6 +27,8 @@ export const fantasyUiEn = {
   "fantasyUi.effect.lineHurt": "{effect}: −{n} HP/s, {s} s",  "fantasyUi.bigMap": "Big map",
   "fantasyUi.bigMapHint": "M or click: close",
   "fantasyUi.uiScale": "Interface size",
+  "fantasyUi.hideUi": "Hide the interface (H)",
+  "fantasyUi.showUi": "Show the interface (H)",
   "fantasyUi.showFps": "FPS counter",
   "fantasyUi.mergeHands": "Two-handed weapon in one wide hand box",
   "fantasyUi.panels": "Panels",
