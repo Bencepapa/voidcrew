@@ -3,7 +3,7 @@ export const editorShellEn = {
   "editorShell.closeDebug": "Close Debug",
   "editorShell.properties": "Tool settings",
   "editorShell.history": "Message history",
-  "editorShell.shortcuts": "Tab · Exit   Ctrl+S · Save   Z/Y · Undo/Redo   O · Top view   ? · Help",
+  "editorShell.shortcuts": "Tab · Exit   Ctrl+O · Maps   Ctrl+S · Save   Z/Y · Undo/Redo   O · Top view   ? · Help",
   "editorShell.ready": "Ready",
   "editorShell.unsaved": "Unsaved changes",
   "editorShell.saved": "Saved",

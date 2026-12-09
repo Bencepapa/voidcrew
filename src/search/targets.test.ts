@@ -30,6 +30,8 @@ async function main() {
     openAssetManager: () => {},
     openAsset: () => {},
     openEditorUi: () => {},
+    openFileMenu: () => {},
+    openMapManager: () => {},
   });
   const ids = new Set<string>();
   for (const target of SEARCH_TARGETS) {

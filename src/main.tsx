@@ -1,5 +1,5 @@
 import { isTextEntry } from "./keyboardFocus";
-import { routeSearchKey } from "./search/searchKeyboard";
+import { isSearchShortcut, routeSearchKey } from "./search/searchKeyboard";
 import { Profiler, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -31,6 +31,16 @@ for (const type of ["keydown", "keyup", "keypress"] as const) {
     if (type === "keydown" && routeSearchKey(e)) {
       e.stopImmediatePropagation();
       return;
+    }
+    if (type === "keydown" && e.target.closest("[data-editor-search-scope]")) {
+      if (isSearchShortcut(e)) return;
+      if (e.key === "Escape") return; // the map dialog handles Escape
+      if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.form) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.target.form.requestSubmit();
+        return;
+      }
     }
     if (type === "keydown" && (e.key === "Escape" || (e.key === "Enter" && e.target instanceof HTMLInputElement))) {
       e.preventDefault();

@@ -4,7 +4,7 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.closeDebug": "Hibakeresés bezárása",
   "editorShell.properties": "Eszközbeállítások",
   "editorShell.history": "Üzenetelőzmények",
-  "editorShell.shortcuts": "Tab · Kilépés   Ctrl+S · Mentés   Z/Y · Vissza/Újra   O · Felülnézet   ? · Súgó",
+  "editorShell.shortcuts": "Tab · Kilépés   Ctrl+O · Pályák   Ctrl+S · Mentés   Z/Y · Vissza/Újra   O · Felülnézet   ? · Súgó",
   "editorShell.ready": "Kész",
   "editorShell.unsaved": "Mentetlen változtatások",
   "editorShell.saved": "Mentve",

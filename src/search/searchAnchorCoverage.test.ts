@@ -7,6 +7,7 @@ const files = [
   "components/SoundSection.tsx",
   "components/SharedCacheDebugSection.tsx", "components/StoryDebugSection.tsx",
   "editor/PropAssetFields.tsx", "editor/PrismPropFields.tsx",
+  "editor/MapManager.tsx", "editor/MapManagerList.tsx", "editor/MapDialog.tsx",
 ];
 const controls = new Set(["input", "select", "textarea", "button", "NumberField"]);
 const helpers = new Set(["range", "check", "slider", "textureSelect"]);
@@ -37,7 +38,7 @@ for (const file of files) {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(source);
       const attributes = node.attributes.getText(source);
-      if (controls.has(tag) && !/\bsearchAnchor\(|\{\.\.\.(?:s\.)?anchor\b|\banchor=\{sizeAnchors\[axis\]\}/.test(attributes)) {
+      if (controls.has(tag) && !/\bsearchAnchor\(|\{\.\.\.(?:(?:s\.)?anchor\b|sizeAnchors\[key\]\})|\banchor=\{sizeAnchors\[axis\]\}/.test(attributes)) {
         const property = node.attributes.properties.find(prop =>
           ts.isJsxAttribute(prop) && (prop.name.getText(source) === "onClick" || prop.name.getText(source) === "onChange"));
         missing(node, tag, property?.getText(source) ?? attributes);
