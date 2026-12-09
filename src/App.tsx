@@ -251,6 +251,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     partyCoverRef,
     partyStrikesRef,
     activateHand,
+    castSpell,
     cancelAim,
     resolveShot,
     setImmortalCrew,
@@ -3474,6 +3475,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }}
           useLabel={useLabel}
           onUse={use}
+          onCast={castSpell}
           onJumpDown={jumpDown ?? undefined}
           onTurnLeft={turnL}
           onForward={moveForward}

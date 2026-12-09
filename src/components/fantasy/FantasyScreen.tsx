@@ -44,6 +44,8 @@ export interface FantasyScreenProps {
   viewBase: ViewportSettings;
   useLabel: string;
   onUse: () => void;
+  // a spell cast from the spell book (false: not now)
+  onCast: (spell: string) => boolean;
   onJumpDown?: () => void;
   onTurnLeft: () => void;
   onForward: () => void;
@@ -117,7 +119,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
               <>
                 <div className="fui-map" style={at({ ...l.map, x: 6, w: 388 })}>{p.minimap}</div>
                 <div className="fui-bookbox" style={at(l.book)}>
-                  <FantasyBook mode={ui.mode} height={l.book.h} mobile={mobile} />
+                  <FantasyBook mode={ui.mode} height={l.book.h} mobile={mobile} crew={p.crew.crew} onCast={p.onCast} />
                 </div>
               </>
             )}

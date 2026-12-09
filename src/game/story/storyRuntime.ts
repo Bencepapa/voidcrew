@@ -350,6 +350,17 @@ export function storyInventoryChanged() {
   if (changed.length) apply(changed);
 }
 
+// the journal's quests: every quest the story has started (not the expired ones), with its title and goal
+export interface QuestLine { id: string; title: string; goal: string; state: QuestState }
+export function storyQuestLog(): QuestLine[] {
+  const e = ensure();
+  if (!e) return [];
+  const states = e.snapshot().quests;
+  return Object.values(e.bundle.files).flatMap((f) => f.quests)
+    .filter((q) => states[q.id] && states[q.id] !== "expired")
+    .map((q) => ({ id: q.id, title: q.title, goal: q.goal, state: states[q.id] as QuestState }));
+}
+
 // ---- the debug panel ----
 
 export interface StoryDebug {

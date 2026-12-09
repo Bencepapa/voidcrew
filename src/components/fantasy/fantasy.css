@@ -167,3 +167,14 @@
 .fui-shop .fui-btn.fui-shopmortars { position: relative; width: 200px; height: 58px; align-self: center; flex: none; }
 .fui-shopline { min-height: 2.6em; margin: 0; }
 .fui-good { color: #8fe08a; }
+/* the spell book's spells (FantasyBook.tsx SpellBook) */
+.fui-spell { position: absolute; padding: 0; overflow: hidden; }
+.fui-spell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.fui-spell .fui-cool { position: absolute; right: 0; top: 0; bottom: 0; background: #000b; pointer-events: none; }
+.fui-spell .fui-spellcost { position: absolute; right: 4px; bottom: 2px; font-size: 15px; color: #8fb4ff; text-shadow: 0 0 3px #000; }
+/* the journal (FantasyBook.tsx Journal) */
+.fui-journal { position: absolute; overflow-y: auto; font-size: 18px; line-height: 1.4; scrollbar-color: #6d5426 transparent; }
+.fui-journal h4 { margin: 0 0 2px; font-size: 20px; }
+.fui-journal p { margin: 0 0 4px; }
+.fui-journal section { margin-bottom: 14px; }
+.fui-journal small { font-size: 15px; opacity: .7; }

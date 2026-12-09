@@ -1,7 +1,7 @@
 // The fantasy screen's left column under the map: what the mode buttons choose - the spell book, the
 // journal, the backpack (the party's inventory, see game/inventory.ts) or the workshop. Coordinates are
 // the book box's own (the mockup's minus the map above it, concept/ui-review/mockup/mockup.js).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { t, type Key } from "../../i18n";
 import { PACK_COLS, locKey, packLoc, pouchOf, sortPack, sortPouch, usedCells, type Slot } from "../../game/inventory";
 import { INGREDIENTS } from "../../game/ingredients";
@@ -13,6 +13,12 @@ import { useDropOverPack } from "../slotDrag";
 import { BAG_FILTERS, itemFrameKind, matchesFilter, type BagFilter } from "./itemFrameKind";
 import { fantasyArt } from "./fantasyArt";
 import type { BookMode } from "./fantasyUiState";
+import type { Crewmate } from "../../game/types";
+import { gameClock } from "../../game/clock";
+import { BOOK_PAGES, KNOWN_SPELLS, SPELLS, castProblem, castsLeft, pageRarity, spellComponent } from "../../game/spells";
+import { spellCooldown, spellReadyAt, useSpellCooldowns } from "../../game/spellStore";
+import { useWorkshop } from "../../game/workshopStore";
+import { storyQuestLog, useStoryRevision } from "../../game/story/storyRuntime";
 
 const MARKS = ["s5-00", "s5-01", "s5-03", "s5-05", "s5-07", "s5-09"];
 
@@ -95,17 +101,97 @@ function Bag({ height, mobile }: { height: number; mobile?: boolean }) {
   );
 }
 
-export function FantasyBook({ mode, height, mobile }: { mode: BookMode; height: number; mobile?: boolean }) {
-  if (mode === "bag") return <Bag height={height} mobile={mobile} />;
-  // (the workshop has a taller box of its own: FantasyWorkshop.tsx)
-  if (mode === "workshop") return null;
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+
+// the spell book: a page a level (I-VI); a click on a spell casts it (it does not go to a hand), as long as the
+// caster has the mana and the component and the spell has cooled down; the page's foot counts the components it uses
+function SpellBook({ height, crew, onCast }: { height: number; crew: Crewmate[]; onCast: (id: string) => boolean }) {
+  const [page, setPage] = useState(0);
+  const cooldowns = useSpellCooldowns();
+  const { ws } = useWorkshop();
+  const [now, setNow] = useState(() => gameClock.now());
+  const cooling = Object.values(cooldowns).some((c) => c.at > now);
+  useEffect(() => {
+    if (!cooling) return;
+    let frame = 0;
+    const tick = () => {
+      setNow(gameClock.now());
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [cooling]);
+  const level = page + 1;
+  const spells = KNOWN_SPELLS.map((id) => SPELLS[id]).filter((s) => s && s.level === level);
+  const rarity = pageRarity(level);
+  const rarityName = t(`fantasyUi.rarity.${rarity}`);
   return (
     <>
-      <div className={`fui-bookart${mode === "spells" ? " grimoire" : ""}`} style={{ left: 2, top: 0, width: 398, height }} />
-      <div className="fui-heading fui-ink" style={{ left: 70, top: 44, width: 290 }}>{t(`fantasyUi.mode.${mode}`)}</div>
-      <div className="fui-note fui-ink" style={{ left: 90, top: 150, width: 250 }}>
-        <i>{t(mode === "spells" ? "fantasyUi.noSpells" : "fantasyUi.noJournal")}</i>
-      </div>
+      <div className="fui-bookart grimoire" style={{ left: 2, top: 0, width: 398, height }} />
+      <div className="fui-heading fui-ink" style={{ left: 70, top: 44, width: 290 }}>{t("fantasyUi.spellPage", { n: ROMAN[page] })}</div>
+      {spells.map((s, i) => {
+        const caster = crew.find((c) => c.id === s.caster);
+        const problem = castProblem(s, { caster, components: ws.components, readyAt: spellReadyAt(s.id), now });
+        const cd = spellCooldown(s.id);
+        const left = cd && cd.at > now ? Math.min(1, (cd.at - now) / cd.ms) : 0;
+        const component = spellComponent(s);
+        const need = component === null ? t("fantasyUi.spellOnlyMana") : t("fantasyUi.spellComponent", { rarity: t(`fantasyUi.rarity.${component}`).toLowerCase() });
+        const why = left > 0 ? t("fantasyUi.spellCooling")
+          : component === null ? t("fantasyUi.spellUnlimited")
+          : t("fantasyUi.spellLeft", { n: caster ? castsLeft(s, caster.en, ws.components) : 0 });
+        const name = t(`fantasyUi.spell.${s.id}` as Key);
+        const tip = `${name}: ${t("fantasyUi.spellMana", { n: s.mana })} · ${need}. ${t(`fantasyUi.spell.${s.id}.desc` as Key)} ${why}`;
+        return (
+          <button key={s.id} type="button" className={`fui-slot fui-spell${problem && problem !== "cooldown" ? " fui-dim" : ""}`}
+            style={{ left: 78 + (i % 3) * 95, top: 98 + Math.floor(i / 3) * 122, width: 84, height: 84 }}
+            title={tip} aria-label={tip} onClick={() => onCast(s.id)}>
+            <img src={fantasyArt(s.icon)} alt="" />
+            {left > 0 && <i className="fui-cool" style={{ width: `${left * 100}%` }} />}
+            <span className="fui-tiny fui-spellcost">{s.mana}</span>
+          </button>
+        );
+      })}
+      {!spells.length && <div className="fui-note fui-ink" style={{ left: 90, top: 190, width: 250 }}><i>{t("fantasyUi.spellNone", { n: ROMAN[page] })}</i></div>}
+      {spells.length > 0 && (
+        <>
+          <img src={fantasyArt(`item-zsak${rarity}`)} alt="" style={{ position: "absolute", left: 78, top: 406, width: 44, height: 44 }} />
+          <div className="fui-label left fui-ink" style={{ left: 130, top: 412, width: 230 }}>{t("fantasyUi.spellFoot", { rarity: rarityName, n: ws.components[rarity] })}</div>
+        </>
+      )}
+      <Marks keys={ROMAN.slice(0, BOOK_PAGES)} on={ROMAN[page]} onPick={(r) => setPage(ROMAN.indexOf(r))} label={(r) => r} />
     </>
   );
+}
+
+const JOURNAL_PAGES = ["quests", "done", "memory"] as const;
+const MEMORY = ["spells", "components", "pouch"] as const;
+
+// the journal: the open quests, the closed ones, and Balzaali's memory (how things work, to read again)
+function Journal({ height }: { height: number }) {
+  const [page, setPage] = useState<(typeof JOURNAL_PAGES)[number]>("quests");
+  useStoryRevision();
+  const quests = storyQuestLog();
+  const shown = quests.filter((q) => (page === "done") === (q.state === "done" || q.state === "failed"));
+  return (
+    <>
+      <div className="fui-bookart" style={{ left: 2, top: 0, width: 398, height }} />
+      <div className="fui-heading fui-ink" style={{ left: 70, top: 44, width: 290 }}>{t(`fantasyUi.journal.${page}`)}</div>
+      <div className="fui-journal fui-ink" style={{ left: 70, top: 100, width: 290, height: height - 140 }}>
+        {page === "memory" ? MEMORY.map((m) => (
+          <section key={m}><h4>{t(`fantasyUi.journal.mem.${m}` as Key)}</h4><p>{t(`fantasyUi.journal.mem.${m}.text` as Key)}</p></section>
+        )) : shown.length ? shown.map((q) => (
+          <section key={q.id}><h4>{q.title}</h4><p>{q.goal}</p><small>{t(`fantasyUi.journal.state.${q.state}` as Key)}</small></section>
+        )) : <p><i>{t(page === "done" ? "fantasyUi.journal.noDone" : "fantasyUi.journal.noQuests")}</i></p>}
+      </div>
+      <Marks keys={JOURNAL_PAGES} on={page} onPick={setPage} label={(k) => t(`fantasyUi.journal.${k}`)} />
+    </>
+  );
+}
+
+export function FantasyBook({ mode, height, mobile, crew, onCast }: { mode: BookMode; height: number; mobile?: boolean; crew: Crewmate[]; onCast: (id: string) => boolean }) {
+  if (mode === "bag") return <Bag height={height} mobile={mobile} />;
+  if (mode === "spells") return <SpellBook height={height} crew={crew} onCast={onCast} />;
+  // (the workshop has a taller box of its own: FantasyWorkshop.tsx)
+  if (mode === "workshop") return null;
+  return <Journal height={height} />;
 }

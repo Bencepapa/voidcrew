@@ -35,6 +35,9 @@ import { crewTransitions, storyZoneAt } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
 import { LEFT, effectiveHand, handLoc, handView, parseLoc, slotAt, takeSlot, type HandIndex } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
+import { SPELLS, castProblem, spellComponent } from "./spells";
+import { coolSpell, spellReadyAt } from "./spellStore";
+import { componentsNow, spendComponent } from "./workshopStore";
 import { isWeaponItem, itemName, itemRules } from "./itemRules";
 import { itemInfo } from "./itemInfo";
 import { applyUse } from "./itemUse";
@@ -1065,6 +1068,32 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setAim({ crew: index, hand });
     },
     [pushLog, targetsInReach, strikeFront],
+  );
+  // A spell cast from the spell book (Void Fantasy, see spells.ts): its caster's mana and (unless it is energy
+  // magic) a component go, it strikes the cell in front like a weapon, then cools down. False: not now (the log says why).
+  const castSpell = useCallback(
+    (id: string): boolean => {
+      const spell = SPELLS[id];
+      if (!spell || aimRef.current || busy()) return false;
+      const index = crewRef.current.findIndex((c) => c.id === spell.caster);
+      const mate = crewRef.current[index];
+      const name = t(`fantasyUi.spell.${id}` as Key);
+      const problem = castProblem(spell, { caster: mate, components: componentsNow(), readyAt: spellReadyAt(id), now: gameClock.now() });
+      if (problem) {
+        pushLog(t(`fantasyUi.castFail.${problem}` as Key, { who: mate?.name ?? "", spell: name, mana: spell.mana }), "warn");
+        return false;
+      }
+      strikeFront(index, mate.name, spell.weapon, () => {
+        crewRef.current = crewRef.current.map((c) => (c.id === mate.id ? { ...c, en: Math.max(0, c.en - spell.mana) } : c));
+        setCrew(crewRef.current);
+        const component = spellComponent(spell);
+        if (component !== null) spendComponent(component);
+        coolSpell(id, gameClock.now(), spell.cooldownMs);
+        pushLog(t("fantasyUi.cast", { who: mate.name, spell: name, mana: spell.mana }));
+      });
+      return true;
+    },
+    [pushLog, strikeFront],
   );
   // A click on a crewmate's hand box: use what the hand holds. A weapon is
   // used as the weapon button was (the one in the right hand is the one in
@@ -2553,6 +2582,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     partyStrikesRef,
     fireWeapon,
     activateHand,
+    castSpell,
     cancelAim,
     resolveShot,
     setImmortalCrew,

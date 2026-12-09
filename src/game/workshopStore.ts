@@ -61,3 +61,12 @@ export const loadMortar = (pouchIndex: number, whole: boolean) => apply(toMortar
 export const loadAll = () => apply({ ok: true, ...allToMortars(getInventory(), state.ws, mortarTier()) });
 export const unloadMortar = (rarity: Rarity, index: number) => apply(fromMortar(getInventory(), state.ws, rarity, index));
 export const craftComponent = (rarity: Rarity) => apply(craft(state.ws, rarity, mortarTier()));
+
+// the finished components (the spell book counts and spends them)
+export const componentsNow = (): Record<Rarity, number> => state.ws.components;
+// a spell used one up (false: there was none)
+export function spendComponent(rarity: Rarity): boolean {
+  const have = state.ws.components[rarity];
+  if (have < 1) return false;
+  return apply({ ok: true, ws: { ...state.ws, components: { ...state.ws.components, [rarity]: have - 1 } } }) === null;
+}
