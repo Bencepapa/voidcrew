@@ -9,6 +9,9 @@ import { storyName, useStoryRevision } from "../../game/story/storyRuntime";
 import { gameClock } from "../../game/clock";
 import { LEFT, RIGHT, effectiveHand, type HandIndex } from "../../game/inventory";
 import { handWeapon, useInventory } from "../../game/inventoryStore";
+import { KNOWN_SPELLS, SPELLS } from "../../game/spells";
+import type { Weapon } from "../../game/combat";
+import type { Key } from "../../i18n";
 import { itemRules } from "../../game/itemRules";
 import { readyAtOf, type ReadyAt } from "../../game/handCooldown";
 import { HandBoxes, infoLine } from "../InventorySlots";
@@ -26,6 +29,15 @@ export interface CrewProps {
 }
 
 const named = (crew: Crewmate[]) => crew.map((c) => { const name = storyName(c.id); return name ? { ...c, name } : c; });
+// a hand's weapon in a line: damage (or healing), recharge, reach, stun
+const weaponLine = (w: Weapon | undefined): string => {
+  if (!w) return t("fantasyUi.sheet.noWeapon");
+  const [lo, hi] = w.amount;
+  const parts = [w.kind === "heal" ? t("fantasyUi.sheet.heals", { lo, hi }) : t("fantasyUi.sheet.damage", { lo, hi }), t("fantasyUi.sheet.recharge", { s: (w.cooldownMs / 1000).toFixed(1) })];
+  if (w.range) parts.push(t("fantasyUi.sheet.range", { n: w.range }));
+  if (w.stunMs) parts.push(t("fantasyUi.sheet.stun", { s: (w.stunMs / 1000).toFixed(1) }));
+  return `${w.name}: ${parts.join(" · ")}`;
+};
 const rowName = (pos: number) => t(pos < 2 ? "fantasyUi.frontRow" : "fantasyUi.backRow");
 
 function Bars({ c, x, y, w, gap = 46, h }: { c: Crewmate; x: number; y: number; w: number; gap?: number; h?: number }) {
@@ -144,10 +156,12 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
 export function CharacterSheet(p: CrewProps & { index: number; height: number; onSheet: (index: number | null) => void }) {
   useCooldownTick(p.readyAt);
   useStoryRevision();
+  useInventory();
   const crew = named(p.crew);
   const [asking, setAsking] = useState(false);
   const c = crew[p.index];
   if (!c) return null;
+  const known = KNOWN_SPELLS.map((id) => SPELLS[id]).filter((s) => s && s.caster === c.id);
   const gear = ["head", "neck", "body", "belt", "ring", "feet"] as const;
   return (
     <div className="fui-panel fui-sheet" style={{ left: 2, top: 2, width: 596, height: p.height - 4 }}>
@@ -176,6 +190,13 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
         <div className="fui-tiny" style={{ left: 372, top: 560, width: 198 }}>{t("fantasyUi.hands")}</div>
         <div className="fui-label" style={{ left: 20, top: 652, width: 560 }}>{t("fantasyUi.statusEffects")}</div>
         <div className="fui-text" style={{ left: 34, top: 684, width: 530 }}>{t("fantasyUi.noEffects")}</div>
+        <div className="fui-label" style={{ left: 20, top: 740, width: 560 }}>{t("fantasyUi.sheet.combat")}</div>
+        <div className="fui-text fui-sheetlines" style={{ left: 34, top: 772, width: 530 }}>
+          <div>{t("fantasyUi.sheet.leftHand")} · {weaponLine(handWeapon(c.id, LEFT))}</div>
+          <div>{t("fantasyUi.sheet.rightHand")} · {weaponLine(handWeapon(c.id, RIGHT))}</div>
+          <div>{t(p.index < 2 ? "fantasyUi.sheet.rowFront" : "fantasyUi.sheet.rowBack")}</div>
+          {known.length > 0 && <div>{t("fantasyUi.sheet.spells")}: {known.map((s) => `${t(`fantasyUi.spell.${s.id}` as Key)} (${s.mana})`).join(", ")}</div>}
+        </div>
         {crew.length > 1 && (
           <button type="button" className="fui-btn" style={{ left: 400, top: Math.min(990, p.height - 90), width: 170, height: 62, fontSize: 16 }}
             onClick={() => {

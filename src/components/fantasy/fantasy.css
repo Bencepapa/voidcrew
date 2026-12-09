@@ -178,3 +178,5 @@
 .fui-journal p { margin: 0 0 4px; }
 .fui-journal section { margin-bottom: 14px; }
 .fui-journal small { font-size: 15px; opacity: .7; }
+.fui-sheetlines { font-size: 16px; line-height: 1.45; }
+.fui-sheetlines div { margin-bottom: 4px; }
