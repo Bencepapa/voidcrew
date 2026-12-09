@@ -1549,7 +1549,7 @@ export function GameViewport({
 
     const picking = createEditPicking({
       camera, group, topdown, wallHeight, reliefDepth, getLiveMap: () => liveMap, floorY, ceilingY,
-      latestMapRef, lockedLayersRef, actorsRef, editToolRef, editHoverRef,
+      latestMapRef, lockedLayersRef, hiddenLayersRef, actorsRef, editToolRef, editHoverRef,
       ownsDrag: obj => pointerInput.ownsDrag(obj), isDragging: () => pointerInput.isDragging(),
     });
     const pointerInput = createPointerInput({

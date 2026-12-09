@@ -193,8 +193,8 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
         <StatusIcons id={c.id} x={30} y={352} />
         <ClassIcon c={c} x={262} y={116} size={50} />
         <div className="fui-title left" style={{ left: 318, top: 122, width: 254 }}>{c.name}</div>
-        <div className="fui-label left" style={{ left: 262, top: 172, width: 310 }}>{c.role.toLowerCase()} · {rowName(slot).toLowerCase()}</div>
-        <Bars c={c} x={262} y={204} w={306} gap={52} />
+        <div className="fui-label left" style={{ left: 262, top: 184, width: 310 }}>{c.role.toLowerCase()} · {rowName(slot).toLowerCase()}</div>
+        <Bars c={c} x={262} y={218} w={306} gap={50} />
         <div className="fui-label" style={{ left: 20, top: 404, width: 560 }}>{t("fantasyUi.equipment")} · {t("fantasyUi.defense", { n: defense })}</div>
         <GearBoxes crew={c.id} name={c.name} skin="fui-slot" />
         <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />

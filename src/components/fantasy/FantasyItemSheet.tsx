@@ -66,6 +66,9 @@ function ItemTip({ at }: { at: { left: number; top: number } }) {
   const key = useInfoSlot();
   const dragging = useDragging();
   const slot = key && !dragging ? slotOfKey(inventory, key) : null;
+  // an empty worn-armour box: which place it is
+  const gear = key && !dragging && !slot ? /^hand:gear:(\w+):/.exec(key)?.[1] : undefined;
+  if (gear) return <Parchment at={at} name={t(`fantasyUi.gear.${gear}` as Key)} icon={null} lines={[t("fantasyUi.emptyPlace")]} />;
   if (!key || !slot) return null;
   const info = itemInfo(slot.item, infoTexts, slot.uid, getMeta().weapons);
   const ingredient = INGREDIENTS[slot.item];
