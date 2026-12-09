@@ -22,6 +22,12 @@ A beépített és a megosztott billboard propok **Csatolmányok** paneljén dís
 
 Az alapesélyt napszak, eső, hó vagy történetjelző módosíthatja. A próbaszoba **Mind** nézete megmutat minden csatolmányt, a **Dobás** a kiválasztott körülményekkel sorsol. A pálya napszakát és a lerakott példány esélyszorzóját a [pályaszerkesztőben](EDITOR.md#billboard-attachments) állíthatod be. A közzétett prop a csatolmányok beállításait és a képekre, tárgyakra mutató hivatkozásokat is tárolja.
 
+## NPC-csatolmányok
+
+Az **NPC-csatolmányok** panelen a jobb kéz (`handR`), a bal kéz (`handL`), a fej (`head`) és egy saját nevű csatlakozási pont állítható be. Jelöld ki a pontot az alapállás irányképein, majd járásnál és támadásnál finomítsd a mozgó testrész helyét és szögét képkockánként. Ha a test eltakarja a pontot, válassz hátsó réteget vagy rejtsd el az adott képkockán. A próbaszobában fordulással és az animációk lejátszásával ellenőrizd az illesztést.
+
+Az Eszközkezelőben a tárgy képén állítsd be a **Fogáspontot** a markolaton, a nyélen vagy a fejfedő alsó illesztési pontján. Ezt a fogáspontot minden NPC használja, amelyhez ugyanazt a tárgyat rendelted. A csatlakozási pontra fény, láng vagy füst is tehető. A játékban a kép és az effekt követi a képkockát, a megjelenésüket az alapesély és a beállított feltételek szabályozzák. A **Leejtés** beállításnál a kiválasztott zsákmány halálkor a földre kerül, ahonnan felvehető.
+
 ## Mit használunk újra?
 
 | Forrás | Megtartandó képesség | Integráció |

@@ -28,7 +28,8 @@ export async function readBuiltinImages(root: string, { ITEM_TYPES, assetWorld }
     ...Object.entries(ITEM_TYPES).flatMap(([id, item]) => {
       const diffuse = `textures/item_${id}/diffuse.png`;
       return existsSync(pub(diffuse)) ? [{
-        id, fields: { type: "item" as const, world: assetWorld(id), name: item.name, pickup: { category: item.category, height: 0.2, glow: 0.1 } },
+        id, fields: { type: "item" as const, world: assetWorld(id), name: item.name,
+          pickup: { category: item.category, height: 0.2, glow: 0.1, ...item.pickup } },
         diffuse, maps: ["normal", "depth"] as ImageFile[],
       }] : [];
     }),

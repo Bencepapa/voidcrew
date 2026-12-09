@@ -298,6 +298,10 @@
     "hash": "2ad8f73b72bba452e214681b18724700b8cf0f6844ade452977a339da9cc8906",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:ash_staff": {
+    "hash": "87419b21f41b23797f63a2a0b465b610aabe04c5c1105dcffbc544208c50bc36",
+    "changedAt": "2026-12-09T10:53:20.083Z"
+  },
   "image:balzaali": {
     "hash": "5b4b6e0856c978ca693b3d7f025327971b58c209d7c0d87f6c1e713f18e7f73f",
     "changedAt": "2026-12-05T23:17:07.088Z"
@@ -334,6 +338,10 @@
     "hash": "5a924563aa375874162fb07fbb122d94b73f63e19d216c309466b72124d10fff",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:cloth_hood": {
+    "hash": "57a8b7180d6c49c64913a1bd30986a6004cf6bb331e7a4ca72a3a00f5317b2a0",
+    "changedAt": "2026-12-09T10:53:20.083Z"
+  },
   "image:coins": {
     "hash": "94a10636301164b16d4d733832479616ecb98776ef5c5180eba463f156c68eb1",
     "changedAt": "2026-12-03T11:45:09.480Z"
@@ -358,6 +366,10 @@
     "hash": "5f79ead479a4fe0c089d6c941d177d8582a50722c266b4506c1eb98d6dd32264",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:flanged_mace": {
+    "hash": "04a9c269eec0376ee3a9cfbfe042513bd14d6573a695a51d50dde22aacf778ef",
+    "changedAt": "2026-12-09T10:53:20.083Z"
+  },
   "image:footpath": {
     "hash": "db8c28e145021889f3eb1bfe9889d3f37bd7e1e6c8823207bdf087b62750ed93",
     "changedAt": "2026-12-03T11:45:09.480Z"
@@ -369,6 +381,10 @@
   "image:gem": {
     "hash": "6c16a0975f463a0b687f033e21756d358c7093be7e3acd3dd802c580393ad83d",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:gilded_crown": {
+    "hash": "f86c6d47ef21c7a74e90ac21df1e126b03b76ef05b56e324e8c67041bb735345",
+    "changedAt": "2026-12-09T10:53:20.083Z"
   },
   "image:grass_blades": {
     "hash": "4cf02e290179e71ad6e2cad81450f464266675d5565cdae1c31b8ae998e80900",
@@ -401,6 +417,10 @@
   "image:hazard_stripes": {
     "hash": "59b5aee74894fa2b6e3f3faacf22b16864071769a9ef5a28fc13087cf7cd4b84",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:iron_shortsword": {
+    "hash": "258e16cc94b8efcb1b0373daa1f61433a943ff72dcf14e570d113d51d1ebfe76",
+    "changedAt": "2026-12-09T10:53:20.083Z"
   },
   "image:kell": {
     "hash": "36c364952142c84c27f0ece89d3c076eb7b6d07bd63cd4441aeff202b0942299",
@@ -573,6 +593,10 @@
   "image:text_medical": {
     "hash": "6f4479cc086cd66af7acfb34dbbec82c6089cecc5ae800784ba25776318c8559",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:travel_hat": {
+    "hash": "b7427b5f36cc0eda341f700c373498e0f5ee53a644ccc4945f83ed6812e2e52e",
+    "changedAt": "2026-12-09T10:53:20.083Z"
   },
   "image:vent_grate": {
     "hash": "c56b6efd3fcb3d75c22f0e4d87664c6016a967a89ea60314b852fcc0d8f36ea2",

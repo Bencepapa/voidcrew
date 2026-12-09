@@ -32,4 +32,10 @@ export const itemInfoEn = {
   "itemInfo.desc.skull": "A skull: grim, but collectors pay.",
   "itemInfo.desc.coins": "Gold coins, always welcome.",
   "itemInfo.desc.gem": "A cut green gem.",
+  "itemInfo.desc.ash_staff": "An ashwood staff with iron end caps and a leather grip.",
+  "itemInfo.desc.iron_shortsword": "A straight short sword with a plain crossguard.",
+  "itemInfo.desc.flanged_mace": "An iron mace with a flanged head and a leather-wrapped haft.",
+  "itemInfo.desc.travel_hat": "A felt hat with a broad brim.",
+  "itemInfo.desc.cloth_hood": "A fitted hood made of green cloth.",
+  "itemInfo.desc.gilded_crown": "A low gilded crown set with red stones.",
 } as const satisfies Record<string, string>;

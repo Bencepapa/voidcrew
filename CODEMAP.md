@@ -35,6 +35,8 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/game/attachmentState.ts` | Seeded presence rolls, pickup records and regrowth on map load. |
 | `src/game/mapEnvironment.ts` | Attachment conditions from map time of day, weather and story flags. |
 | `src/game/useAttachments.ts` | Map-load presence, pickup reach, inventory and story event wiring. |
+| `src/game/actorAttachments.ts`, `src/game/actorAttachmentFields.ts` | NPC sockets, grips, attachments and effects, including metadata readers and frame resolution. |
+| `src/game/actorAttachmentState.ts`, `src/game/useActorAttachments.ts` | NPC attachment and effect rolls, runtime tracking and death drops. |
 | `src/components/GameViewport.tsx` | Three.js scene lifecycle, rendering, picking and editor feedback. See the section index below. |
 | `src/game/mapFormat.ts` | JSON-facing `MapFile` and `parseMap`, which converts it to runtime data. |
 | `src/game/types.ts` | Runtime `GameMap` and game types. The parsed map carries derived cells, runtime specs and `structureKey`. |
@@ -46,6 +48,9 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/editor/Inspector.tsx` | Selection dispatch to the per-kind panels in `src/editor/inspector/`. |
 | `src/editor/PropAttachmentFields.tsx` | Asset Manager fields for billboard decorations and pickups, including preview art. |
 | `src/editor/AttachmentAnchorPicker.tsx` | Visual attachment placement on the parent image. |
+| `src/editor/ActorAttachmentFields.tsx`, `src/editor/ActorAttachmentList.tsx`, `src/editor/PublishedActorAttachments.tsx` | NPC attachment and effect controls and the read-only published view. |
+| `src/editor/ActorAnchorGrid.tsx`, `src/editor/actorAnchorEdits.ts`, `src/editor/AnchorPointCanvas.tsx` | Per-frame socket editing, offsets, mirroring and the point editor. |
+| `src/editor/ActorAttachmentPreview.tsx`, `src/editor/AttachmentGripPicker.tsx`, `src/editor/ImageAssetsPanel.tsx` | Animated attachment preview and editing the grip on the source item image. |
 | `src/editor/inspector/TimeOfDayField.tsx`, `src/editor/timeOfDaySuggestion.ts` | Map time-of-day control and optional suggestion from lighting. |
 | `src/editor/mapStore.ts` | Local map storage and map IDs. |
 | `src/components/Minimap.tsx` | Map drawing, markers and cached chart data. |
@@ -110,6 +115,9 @@ Approximate line ranges. Search for the named functions as the file moves.
 - `materials.ts` - Direct-light occlusion and geometry debug materials.
 - `actors.ts` - Actor and aiming render constants and the part-highlight shader.
 - `actorRendering.ts` - Actor sprites, materials, animation, shadows and sheet alpha sampling.
+- `actorAttachmentMeshes.ts` and `actorAttachmentPlacement.ts` - NPC attachment quads and grip-to-socket placement for the current animation frame.
+- `attachmentMaterials.ts` - Shared item and sprite materials for NPC and billboard attachments.
+- `actorEffects.ts` and `actorEffectPlacement.ts` - NPC light and particle emitters and their socket-to-world placement.
 - `interactionRaycasts.ts` - Pointer and Use interaction picking, including editor event markers.
 - `pointerInput.ts` - Game clicks and pickup drags, editor clicks, paint strokes and object dragging.
 - `topdownControls.ts` - Top-down input listeners, keyboard state, wheel zoom and tilt, middle-button pan.

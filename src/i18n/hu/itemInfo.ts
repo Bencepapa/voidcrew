@@ -32,4 +32,10 @@ export const itemInfoHu = {
   "itemInfo.desc.skull": "Egy koponya: komor, de a gyűjtők fizetnek érte.",
   "itemInfo.desc.coins": "Aranypénz, mindig jól jön.",
   "itemInfo.desc.gem": "Csiszolt zöld drágakő.",
+  "itemInfo.desc.ash_staff": "Kőrisfából készült bot vasvégekkel és bőrmarkolattal.",
+  "itemInfo.desc.iron_shortsword": "Egyenes rövid kard egyszerű keresztvassal.",
+  "itemInfo.desc.flanged_mace": "Bordázott fejű vasbuzogány bőrözött nyéllel.",
+  "itemInfo.desc.travel_hat": "Széles karimájú nemezkalap.",
+  "itemInfo.desc.cloth_hood": "Fejre simuló, zöld vászoncsuklya.",
+  "itemInfo.desc.gilded_crown": "Alacsony aranyozott korona vörös kövekkel.",
 } as const satisfies Record<string, string>;

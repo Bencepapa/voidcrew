@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
     version: 38,
     date: "2026-12-06",
     items: [
-      { title: "NPC-csatolmányok szerkesztése", text: "Az Eszközkezelőben képkockánként megadhatod az NPC csatlakozási pontjait, a tárgy képén egyszer beállíthatod a fogáspontot, és mozgás közben is ellenőrizheted az eredményt." },
+      { title: "NPC-csatolmányok", text: "Hat új fantasy tárgyképet használhatsz az NPC-k kéz- és fejpontjain, ahol a tárgyak és az effektek követik az animációt, a tárgyak pedig halálkor a földre eshetnek." },
       { title: "Árnyék nélküli tárgyak", text: "Az Eszközkezelőben minden tárgynál bekapcsolható, hogy ne vessen árnyékot: ilyenkor a talajárnyéka eltűnik a szerkesztőben és a játékban is." },
       { title: "Gyorsabb, egyenletesebb megjelenítés", text: "A sűrű pályák gyorsabban rajzolódnak ki, az új területek és a minitérkép kevesebb akadással jelennek meg. Hogy a távoli növénycsoportok milyen messzetől jelennek meg egyszerűsített képként, a grafikai beállítás dönti el." },
       { title: "Villám az égen", text: "Minden villámcsapásnál a villanás irányában egy véletlen alakú, cikázó villám is felvillan az égen (1-3 rövid elágazással, alacsony grafikán elágazás nélkül), ami csak ott látszik, ahol az égbolt is, és a villanással együtt vibrál, majd elhalványul." },

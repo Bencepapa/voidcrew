@@ -25,6 +25,8 @@ export const isSharedPickupId = (id: string) =>
 export interface ItemType {
   name: string;
   category: ItemCategory;
+  // Defaults for the built-in pickup image.
+  pickup?: Pick<PickupAppearance, "height" | "grip">;
   // what it's worth at the base (credits each)
   value: number;
   // how many fit one backpack cell (see inventory.ts; DEFAULT_STACK if missing)
@@ -70,6 +72,12 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   gem: { name: "Green gem", category: "valuables", value: 60 },
   bracket_fungus: { name: "Bracket fungus", category: "supplies", value: 4 },
   ark_fruit: { name: "Ark fruit", category: "supplies", value: 3 },
+  ash_staff: { name: "Ash staff", category: "salvage", value: 12, stack: 1, pickup: { height: 0.55, grip: { u: 0.49, v: 0.50 } } },
+  iron_shortsword: { name: "Iron short sword", category: "salvage", value: 35, stack: 1, pickup: { height: 0.34, grip: { u: 0.50, v: 0.16 } } },
+  flanged_mace: { name: "Flanged mace", category: "salvage", value: 32, stack: 1, pickup: { height: 0.30, grip: { u: 0.50, v: 0.20 } } },
+  travel_hat: { name: "Travel hat", category: "valuables", value: 12, stack: 1, pickup: { height: 0.10, grip: { u: 0.50, v: 0.05 } } },
+  cloth_hood: { name: "Cloth hood", category: "valuables", value: 8, stack: 1, pickup: { height: 0.19, grip: { u: 0.50, v: 0.075 } } },
+  gilded_crown: { name: "Gilded crown", category: "valuables", value: 75, stack: 1, pickup: { height: 0.10, grip: { u: 0.50, v: 0.055 } } },
   // tesztsztori: remove together (+ public/textures/item_tesztsztori_*, the copied sprites; see src/story/TESZTSZTORI-REMOVE.md)
   tesztsztori_fagyerc: { name: "Frost ore", category: "salvage", value: 30 },
   tesztsztori_gyuru: { name: "Lana's ring", category: "valuables", value: 60, stack: 1 },
