@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LEFT, RIGHT, halfOf, handLoc, handView, locKey, parseLoc, pouchOf, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
 import { INGREDIENTS } from "../game/ingredients";
 import { itemInfo, type Texts } from "../game/itemInfo";
+import { ITEM_ART } from "../game/itemArt";
 import { itemName, itemRules, itemValue, weaponTypeOfItem } from "../game/itemRules";
 import { itemFrameKind } from "./fantasy/itemFrameKind";
 import { ITEM_TYPES } from "../game/items";
@@ -62,7 +63,7 @@ export function ItemIcon({ item, uid, className = "" }: { item: string; uid?: nu
   const [broken, setBroken] = useState<string | null>(null);
   const weapon = weaponTypeOfItem(item);
   const level = weapon !== null ? (getMeta().weapons.find((w) => w.id === uid)?.level ?? 0) : 0;
-  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : (INGREDIENTS[item] ? `fantasy-ui/${INGREDIENTS[item].icon}.webp` : undefined);
+  const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : (INGREDIENTS[item] ? `fantasy-ui/${INGREDIENTS[item].icon}.webp` : ITEM_ART[item] ? `fantasy-ui/${ITEM_ART[item]}.webp` : undefined);
   if (weaponIcon && broken !== item) {
     return (
       <span className={`relative flex h-full w-full items-center justify-center ${className}`}>

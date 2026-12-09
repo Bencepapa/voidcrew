@@ -64,8 +64,8 @@ const STARTING: [string, string, string?][] = [
   ["orion", "shock_emitter"],
   ["kell", "stim_injector"],
   // Void Fantasy's party
-  ["balzaali", "arcane_staff"],
-  ["skeleton", "spear"],
+  ["balzaali", "bot"],
+  ["skeleton", "landzsa"],
 ];
 
 function fresh(): Meta {
@@ -97,11 +97,40 @@ const KEY = "voidcrew-meta-v1";
 function load(): Meta {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Meta | null;
-    if (saved && Array.isArray(saved.weapons) && saved.loadout) return withStarting({ ...fresh(), ...saved });
+    if (saved && Array.isArray(saved.weapons) && saved.loadout) return withStarting(dropGone({ ...fresh(), ...saved }));
   } catch {
     // (a broken save: start over)
   }
   return fresh();
+}
+
+// (a save may own weapons that no longer exist - Void Fantasy's hand-made ones, dropped for the design sheet's:
+// they go, the saved backpack with them, and whoever lost their weapon starts with theirs again)
+function dropGone(m: Meta): Meta {
+  const gone = new Set(m.weapons.filter((w) => !WEAPON_TYPES[w.type]).map((w) => w.id));
+  if (!gone.size) return m;
+  const loadout: Meta["loadout"] = {};
+  const lostCrew = new Set<string>();
+  for (const [crew, slots] of Object.entries(m.loadout)) {
+    const lost = slots.some((s) => s !== null && gone.has(s));
+    loadout[crew] = lost ? [null, null] : slots;
+    if (lost) lostCrew.add(crew);
+    if (lost) delete (m.active as Record<string, number>)[crew];
+  }
+  const rest = { ...m, weapons: m.weapons.filter((w) => !gone.has(w.id)), loadout };
+  delete rest.inventory;
+  for (const [crew, first, second] of STARTING) {
+    if (!lostCrew.has(crew)) continue;
+    const slots: [number | null, number | null] = [null, null];
+    [first, second].forEach((type, slot) => {
+      if (!type) return;
+      const id = rest.nextId++;
+      rest.weapons.push({ id, type, level: 0 });
+      slots[slot] = id;
+    });
+    loadout[crew] = slots;
+  }
+  return rest;
 }
 
 // (an older save has no weapons for the crew that came later: they're given them)

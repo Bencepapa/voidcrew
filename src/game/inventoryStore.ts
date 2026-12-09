@@ -21,6 +21,8 @@ import {
 } from "./inventory";
 import { isWeaponItem, itemRules, weaponItemId, weaponOf, weaponTypeOfItem } from "./itemRules";
 import { ITEM_TYPES, type ItemStack } from "./items";
+import { WEAPON_TYPES, weaponInWorld } from "./weapons";
+import { assetInWorld, startWorld } from "./worlds";
 import { commitLoadout, getMeta, saveInventory, type CarriedWeapon } from "./meta";
 
 // The run's live inventory (see inventory.ts for the rules): the party's
@@ -31,10 +33,15 @@ import { commitLoadout, getMeta, saveInventory, type CarriedWeapon } from "./met
 
 // A run begins with each crewmate's loadout in hand: the weapon in use in the
 // right hand, the other in the left (see equipLoadout).
+// the fantasy party's start kit: a few potions, food and a grimoire
+const START_KIT: [string, number][] = [["potion_red", 2], ["potion_blue", 1], ["ark_ration", 3], ["grimoire", 1]];
+
 function seedRun(): Inventory {
   const meta = getMeta();
   const typeOf = (id: number) => meta.weapons.find((w) => w.id === id)?.type;
   let inv = emptyInventory();
+  // (Void Fantasy's party also starts with a few things in the backpack)
+  if (startWorld() === "fantasy") for (const [item, qty] of START_KIT) inv = addLoot(inv, item, qty, itemRules).inv;
   for (const [crew, slots] of Object.entries(meta.loadout)) {
     inv = equipLoadout(inv, crew, slots, meta.active[crew] ?? 0, typeOf, weaponItemId, itemRules);
   }
@@ -42,10 +49,14 @@ function seedRun(): Inventory {
 }
 
 // What a save may still hold: an item that exists, a weapon that is still owned.
+// (and one that belongs to the world being played: the other world's things are dropped; "rejected" counts them)
+let rejected = 0;
 const isKnown = (slot: Slot): boolean => {
+  const world = startWorld();
   const type = weaponTypeOfItem(slot.item);
-  if (type !== null) return slot.uid === undefined ? true : getMeta().weapons.some((w) => w.id === slot.uid);
-  return !!ITEM_TYPES[slot.item];
+  const ok = type !== null ? (WEAPON_TYPES[type] !== undefined && weaponInWorld(type, world) && (slot.uid === undefined || getMeta().weapons.some((w) => w.id === slot.uid))) : !!ITEM_TYPES[slot.item] && assetInWorld(slot.item, world);
+  if (!ok) rejected++;
+  return ok;
 };
 
 // The inventory the game starts with: the one saved in the meta (a reload keeps
@@ -54,8 +65,10 @@ const isKnown = (slot: Slot): boolean => {
 // save (or an unreadable one): everyone's loadout in hand, an empty backpack.
 function restoreRun(): Inventory {
   const meta = getMeta();
+  rejected = 0;
   const saved = meta.inventory?.v === 1 ? parseInventory(meta.inventory, itemRules, isKnown) : null;
-  if (!saved) return seedRun();
+  // (a save with the other world's things in it starts over: the loadout in hand and the start kit)
+  if (!saved || rejected > 0) return seedRun();
   const typeOf = (id: number) => meta.weapons.find((w) => w.id === id)?.type;
   let inv = saved;
   for (const [crew, slots] of Object.entries(meta.loadout)) {

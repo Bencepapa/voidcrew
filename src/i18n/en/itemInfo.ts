@@ -27,6 +27,8 @@ export const itemInfoEn = {
   "itemInfo.desc.wiring": "Wiring: coils of usable cable.",
   "itemInfo.desc.medkit": "A field medkit with bandages and sealant.",
   "itemInfo.desc.rations": "Rations: a meal that takes the edge off.",
+  "itemInfo.desc.grimoire": "A spell book: the spells you know are on its pages in the book menu, and are cast from there.",
+  "itemInfo.desc.ark_ration": "A fresh ark fruit: filling, and a little refreshing.",
   "itemInfo.desc.potion_red": "A red potion that closes wounds.",
   "itemInfo.desc.potion_blue": "A blue potion that clears the head and refills the mind's well.",
   "itemInfo.desc.skull": "A skull: grim, but collectors pay.",
