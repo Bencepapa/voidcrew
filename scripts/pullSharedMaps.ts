@@ -2,7 +2,9 @@ import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { WorldId } from "../src/game/worlds";
-import { isMissingMapTombstoneView, mapTombstonesPath } from "../src/editor/mapTombstoneStore";
+import { isMissingMapTombstoneView, MAP_TOMBSTONE_FIELDS, mapTombstonesPath } from "../src/editor/mapTombstoneStore";
+import type { SharedMapHead } from "../src/editor/sharedMapHeads";
+import { confirmMapRemoval } from "./confirmMapRemoval";
 
 type MapVersions = Partial<Record<WorldId, Record<string, number>>>;
 interface MapCatalog {
@@ -18,15 +20,16 @@ const setVersion = (versions: Record<string, number>, id: string, revision: numb
   Object.defineProperty(versions, id, { value: revision, enumerable: true, writable: true, configurable: true });
 
 export async function pullSharedMaps(root: string, world: WorldId, catalog: MapCatalog, {
-  request, saveCatalog, dryRun, release,
+  request, saveCatalog, dryRun, release, confirmRemoval = confirmMapRemoval,
 }: {
   request: (path: string) => Promise<Response>;
   saveCatalog: () => Promise<void>;
   dryRun: boolean;
   release: boolean;
+  confirmRemoval?: (world: WorldId, tombstone: SharedMapHead) => Promise<boolean>;
 }) {
-  async function revisions(pagePath: (offset: number) => string, optional = false): Promise<Revision[]> {
-    const rows: Revision[] = [];
+  async function revisions<T extends Revision>(pagePath: (offset: number) => string, optional = false): Promise<T[]> {
+    const rows: T[] = [];
     for (let offset = 0; ; offset += 100) {
       const response = await request(pagePath(offset));
       if (!response.ok) {
@@ -34,7 +37,7 @@ export async function pullSharedMaps(root: string, world: WorldId, catalog: MapC
         if (isMissingMapTombstoneView(detail?.code)) return [];
         throw new Error(`Shared map listing failed (HTTP ${response.status}).`);
       }
-      const page = await response.json() as Revision[];
+      const page = await response.json() as T[];
       rows.push(...page.filter(isRevision));
       if (page.length < 100) return rows;
     }
@@ -42,19 +45,25 @@ export async function pullSharedMaps(root: string, world: WorldId, catalog: MapC
 
   const [heads, tombstones] = await Promise.all([
     revisions(offset => `/rest/v1/void_map_heads?select=id,revision&world=eq.${world}&order=id&limit=100&offset=${offset}`),
-    revisions(offset => mapTombstonesPath(world, offset, "id,revision"), true),
+    revisions<SharedMapHead>(offset => mapTombstonesPath(world, offset, MAP_TOMBSTONE_FIELDS), true),
   ]);
   const versions = catalog.maps[world] ?? {};
   const retired = catalog.retiredMaps?.[world] ?? {};
   const headVersions = new Map(heads.map(({ id, revision }) => [id, revision]));
   const targetOf = (id: string, where: WorldId = world) => join(root, "src/maps", where, id + ".json");
 
-  for (const { id, revision } of tombstones) {
+  for (const tombstone of tombstones) {
+    const { id, revision } = tombstone;
     if (revision < Math.max(headVersions.get(id) ?? 0, versionOf(versions, id), versionOf(retired, id))) continue;
     const target = targetOf(id);
-    if (!existsSync(target) && !Object.hasOwn(versions, id) && versionOf(retired, id) === revision) continue;
+    const hasFile = existsSync(target);
+    if (!hasFile && !Object.hasOwn(versions, id) && versionOf(retired, id) === revision) continue;
     if (dryRun) { console.log(`Would retire map ${world}/${id} (r${revision}).`); continue; }
-    await rm(target, { force: true });
+    if (hasFile) {
+      // (a release refreshes a temporary stage copy: nothing of the repo is removed there)
+      if (!release && !await confirmRemoval(world, tombstone)) continue;
+      await rm(target, { force: true });
+    }
     delete versions[id];
     (catalog.retiredMaps ??= {})[world] = retired;
     setVersion(retired, id, revision);

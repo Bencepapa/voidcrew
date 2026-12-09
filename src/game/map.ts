@@ -28,12 +28,7 @@ function defaultMap(): GameMap {
   const maps = Object.values(MAPS);
   return MAPS[WORLDS[world].startMap] ?? maps.find(map => map.world === world) ?? maps[0];
 }
-export let START_MAP = defaultMap();
-
-export function removeMap(id: string) {
-  delete MAPS[id];
-  if (START_MAP?.id === id) START_MAP = defaultMap();
-}
+export const START_MAP = defaultMap();
 
 // Whether a door can stand in a cell (the editor moving one there): a floor
 // cell walled on two opposite sides and open across them - the passage the
