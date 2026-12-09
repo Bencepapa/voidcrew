@@ -69,3 +69,11 @@ const blockedRoof = createSkyBake(map, { width: map.width, cells: [[], [], [roof
 blockedRoof.sample(0, 2, 1.25, 0);
 blockedRoof.applySun();
 assert.equal(blockedFaces[1][0], 0, "a separate overhead box still blocks the sun");
+
+// a lightning flash does not light the top row of probes under a closed ceiling (rooms, and the walls between them)
+const flashFaces = Array.from({ length: 6 }, () => new Float32Array(6 * 3));
+const flash = createSkyBake(map, { width: map.width, cells: [] }, 1, { ...sky, lightning: [[90, 40]] }, [1, 0.5, 0.25], flashFaces, null, false);
+flash.sample(0, 4, 1, 0);
+flash.sample(1, 5, 1, 0);
+assert.equal(flash.mask[0] & 2, 2, "open sky: the lightning direction is clear");
+assert.equal(flash.mask[1] & 2, 0, "under a closed ceiling: the flash does not reach the probe at the ceiling");

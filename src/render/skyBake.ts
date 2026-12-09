@@ -2,6 +2,7 @@ import { createSkyRayTest, SKY_CEILING, type LightBakeMap, type Occluders } from
 import { createSkyProbeOrigins } from "./skyProbeOrigins";
 import { QUICK_SKY_DOME_DIRECTIONS, SKY_DOME_DIRECTIONS, sampleSkyDome, sunDirection, type SkyLight } from "./skySampling";
 
+import { cellAt, ceilingHeight } from "../game/mapGeometry";
 import { lightningVector } from "./lightningDirections";
 
 export const AMBIENT_SHARE = 0.3;
@@ -39,6 +40,22 @@ export function createSkyBake(
       return [x, y / wallHeight, z] as const;
     })];
 
+  const closed = (x: number, z: number) => cellAt(map, x, z) !== "wall" && !((map.skySurfaces?.[z * map.width + x] ?? 0) & SKY_CEILING);
+  /** a probe origin at the top of a closed ceiling (a room's, or a wall's between rooms) moved just under it */
+  function underClosedCeiling(cell: number, origin: number) {
+    const x = cell % map.width, z = Math.floor(cell / map.width);
+    let ceiling = Infinity;
+    if (cellAt(map, x, z) === "wall") {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (cellAt(map, x + dx, z + dz) === "wall") continue;
+        // (a wall beside an open sky stands in the open)
+        if (!closed(x + dx, z + dz)) return origin;
+        ceiling = Math.min(ceiling, ceilingHeight(map, x + dx, z + dz));
+      }
+    } else if (closed(x, z)) ceiling = ceilingHeight(map, x, z);
+    return ceiling !== Infinity && Math.abs(origin - ceiling) < 1e-3 ? ceiling - 1e-3 : origin;
+  }
+
   function add(face: Float32Array, n: number, strength: number) {
     face[n * 3] += r * strength;
     face[n * 3 + 1] += g * strength;
@@ -49,8 +66,11 @@ export function createSkyBake(
     const cell = Math.round(z) * map.width + Math.round(x);
     const origin = probeOrigin(cell, x, y, z);
     if (origin === undefined) return false;
+    // (the top row of probes sits at the ceiling, its origin just above it for the sun and the dome: a lightning
+    // flash must not light it through the ceiling - there the rays start just under it)
+    const under = underClosedCeiling(cell, origin);
     let bits = 0;
-    for (let b = 0; b < maskRays.length; b++) if (clearSkyLine(x, origin, z, maskRays[b])) bits |= 1 << b;
+    for (let b = 0; b < maskRays.length; b++) if (clearSkyLine(x, under, z, maskRays[b])) bits |= 1 << b;
     mask[n] = bits;
     const sun = sky.intensity > 0 && clearSkyLine(x, origin, z, sunRay) ? sky.intensity : 0;
     if (sun > 0) {
