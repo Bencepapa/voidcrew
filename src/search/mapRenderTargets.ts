@@ -9,6 +9,17 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.map.lightning", "effects.lightning", ["villám", "villámlás", "mennydörgés", "lightning", "thunder"]),
   m("setting.map.music", "sound.mapMusic", ["pályazene", "zene", "háttérzene", "music", "map music", "background music"]),
 
+  m("setting.textures.wall", "debug.wallTexture", ["fal textúra", "wall texture"]),
+  m("setting.textures.accent", "debug.accentTextureSomeWalls", ["kiemelő textúra", "accent texture"]),
+  m("setting.textures.accentRatio", "debug.accentShareOfWalls", ["kiemelő arány", "accent share"]),
+  m("setting.textures.floor", "debug.floorTexture", ["padló textúra", "floor texture"]),
+  m("setting.textures.ceiling", "debug.ceilingTexture", ["mennyezet textúra", "ceiling texture"]),
+  m("setting.textures.door", "debug.door", ["ajtó textúra", "door texture"]),
+  m("setting.textures.doorFrame", "debug.doorFrame", ["ajtókeret", "door frame"]),
+  m("setting.textures.liftDoor", "debug.liftDoor", ["lift ajtó", "lift door"]),
+  m("setting.textures.window", "debug.window", ["ablak", "window texture"]),
+  m("setting.textures.sky", "debug.skyImageOpenAirMaps", ["égkép", "sky image", "skybox"]),
+
   m("setting.walls.profile", "debug.wallType", ["fal típus", "wall type", "wall profile"]),
   m("setting.walls.reliefMode", "debug.reliefShapePropsFollowTheWallType", ["relief forma", "relief shape", "relief mode"]),
   m("setting.walls.reliefDepth", "debug.reliefDepthUnlessTheMapSetsIt", ["relief mélység", "relief depth"]),

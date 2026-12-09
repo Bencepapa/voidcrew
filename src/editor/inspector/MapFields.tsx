@@ -23,16 +23,18 @@ import { ReliefSeamFields } from "../ReliefSeamFields";
 import { LightningFields, WeatherFields } from "../WeatherFields";
 import { MapMusicFields } from "../MapMusicFields";
 import { MapRenderSettings } from "../../components/MapRenderSettings";
+import { searchAnchor } from "../../search/searchAnchor";
 import { TimeOfDayField } from "./TimeOfDayField";
 import { CreatureSpawnFields } from "./CreatureSpawnFields";
-const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceiling" | "door" | "window" }[] = [
-  { slot: "wall", label: "editorBar.wall", kind: "wall" },
-  { slot: "floor", label: "editorBar.floor", kind: "floor" },
-  { slot: "ceiling", label: "editorBar.ceiling", kind: "ceiling" },
-  { slot: "door", label: "editorBar.door", kind: "door" },
-  { slot: "doorFrame", label: "editorBar.doorFrame", kind: "door" },
-  { slot: "liftDoor", label: "editorBar.liftDoor", kind: "door" },
-  { slot: "window", label: "editorBar.window", kind: "window" },
+const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceiling" | "door" | "window"; anchor: ReturnType<typeof searchAnchor> }[] = [
+  { slot: "wall", label: "editorBar.wall", kind: "wall", anchor: searchAnchor("setting.textures.wall") },
+  { slot: "accent", label: "debug.accentTextureSomeWalls", kind: "wall", anchor: searchAnchor("setting.textures.accent") },
+  { slot: "floor", label: "editorBar.floor", kind: "floor", anchor: searchAnchor("setting.textures.floor") },
+  { slot: "ceiling", label: "editorBar.ceiling", kind: "ceiling", anchor: searchAnchor("setting.textures.ceiling") },
+  { slot: "door", label: "editorBar.door", kind: "door", anchor: searchAnchor("setting.textures.door") },
+  { slot: "doorFrame", label: "editorBar.doorFrame", kind: "door", anchor: searchAnchor("setting.textures.doorFrame") },
+  { slot: "liftDoor", label: "editorBar.liftDoor", kind: "door", anchor: searchAnchor("setting.textures.liftDoor") },
+  { slot: "window", label: "editorBar.window", kind: "window", anchor: searchAnchor("setting.textures.window") },
 ];
 export function MapFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);
@@ -108,14 +110,19 @@ return <>
               slider("+-", p.mapLook.accent.range ?? 30, 5, 90, 1, (v) =>
                 p.onMapLook({ accent: { ...p.mapLook.accent!, range: v === 30 ? undefined : v } }),
               )}
-{TEXTURE_SLOTS.map(({ slot, label, kind }) => (
-              <TexturePicker key={slot} label={t(label)} title={t("editorBar.defaultTexture", {surface:t(label).toLowerCase()})} value={typeof p.mapLook.textures?.[slot] === "string" ? p.mapLook.textures[slot] as string : ""} options={textureOptions(textureSetsOfKind(kind), [{value:"",label:t("editorBar.defaultLower")}])} onChange={v => {
+{TEXTURE_SLOTS.map(({ slot, label, kind, anchor }) => (
+<div key={slot} {...anchor}>
+<TexturePicker label={t(label)} title={t("editorBar.defaultTexture", {surface:t(label).toLowerCase()})} value={typeof p.mapLook.textures?.[slot] === "string" ? p.mapLook.textures[slot] as string : ""} options={textureOptions(textureSetsOfKind(kind), [{value:"",label:t(slot === "accent" ? "debug.noneViewerDefault" : "editorBar.defaultLower")}])} onChange={v => {
  const textures = {...p.mapLook.textures,[slot]:v || undefined};
  for (const k of Object.keys(textures)) if (!textures[k]) delete textures[k];
  p.onMapLook({textures:Object.keys(textures).length ? textures : undefined});
 }}/>
-            ))}
-<SkyFields value={p.mapLook.textures} onChange={(textures) => p.onMapLook({textures}, "sky")} />
+</div>
+))}
+{p.mapLook.textures?.accent && <div {...searchAnchor("setting.textures.accentRatio")}>
+{slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onRenderSettings({ ...p.renderSettings, accentRatio }), 0.35)}
+</div>}
+<div {...searchAnchor("setting.textures.sky")}><SkyFields value={p.mapLook.textures} onChange={(textures) => p.onMapLook({textures}, "sky")} /></div>
 <OptionalNumber label={t("editorBar.relief")} title={t("editorBar.howDeepTheWallsReliefIsRebuilds")} value={p.mapLook.reliefDepth} min={0.01} max={0.12} step={0.01} defaultValue={0.04} onChange={v=>p.onMapLook({reliefDepth:v})}/>
 <ReliefSeamFields value={p.mapLook} inherit onChange={patch => p.onMapLook(patch, "reliefSeam")} />
 <LookFields value={p.mapLook.look} onChange={(look, merge) => p.onMapLook({ look }, merge)} viewOff={p.renderSettings.postLookOff} onViewOff={(postLookOff) => p.onRenderSettings({ ...p.renderSettings, postLookOff })} />

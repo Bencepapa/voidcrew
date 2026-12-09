@@ -4,7 +4,6 @@ export const pickupEn = {
   "pickup.tooFar": "Too far - step closer to pick it up.",
   "pickup.mode": "Item pickup",
   "pickup.modeHint": "Auto: stepping onto an item takes it. Click: only a click on it (or Use) does, so what is not wanted stays on the floor.",
-  "pickup.default": "World default ({mode})",
   "pickup.auto": "Auto (step on it)",
   "pickup.click": "Click (or Use)",
   "pickup.mapDefault": "Viewer's choice / world default",

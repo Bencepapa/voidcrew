@@ -23,8 +23,6 @@ export const lookEn = {
   "look.preview": "Before / after",
   "look.viewOff": "Colour look off (view only)",
   "look.viewOffHint": "Shows the textures' own colours; not saved with the map.",
-  "look.debugOff": "Turn the colour look off",
-  "look.debugOffHint": "For comparison: the map's colour look is not drawn (a display switch, never saved).",
   "look.group.balance": "Balance",
   "look.group.tone": "Tone",
   "look.group.toning": "Shadow and highlight colours",

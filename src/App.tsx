@@ -1938,12 +1938,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     });
     return best;
   };
-  const changeMapTexture = (slot: string, setId: string | undefined) => {
-    const textures: Record<string, string> = { ...(map.textures as Record<string, string> | undefined) };
-    if (setId) textures[slot] = setId;
-    else delete textures[slot];
-    changeMapLook({ textures: Object.keys(textures).length ? textures : undefined } as MapLook);
-  };
   // the map's own look (undefined: back to the viewer's default)
   const changeMapLook = (patch: MapLook, merge?: string) => {
     const result = applyEdit(map.id, (file) => Object.assign(file, patch), merge && `map ${Object.keys(patch).join()} ${merge}`);
@@ -3475,8 +3469,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               moodOverride={moodOverride}
               onMood={setMoodOverride}
               world={map.world}
-              mapTextures={map.textures}
-              onMapTexture={changeMapTexture}
               compact
             />
           }
@@ -3555,8 +3547,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
                 moodOverride={moodOverride}
                 onMood={setMoodOverride}
                 world={map.world}
-                mapTextures={map.textures}
-                onMapTexture={changeMapTexture}
                 compact
               />
             </div>
@@ -3692,8 +3682,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               moodOverride={moodOverride}
               onMood={setMoodOverride}
               world={map.world}
-              mapTextures={map.textures}
-              onMapTexture={changeMapTexture}
               inEditor
             />
           </div>}

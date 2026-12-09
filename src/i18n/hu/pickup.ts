@@ -4,7 +4,6 @@ export const pickupHu = {
   "pickup.tooFar": "Túl messze van - lépj közelebb, hogy felvehesd.",
   "pickup.mode": "Tárgyfelvétel",
   "pickup.modeHint": "Auto: a tárgyra lépve felveszed. Kattintás: csak a rákattintás (vagy a Használ) veszi fel, így ami nem kell, a földön marad.",
-  "pickup.default": "A világ alapértéke ({mode})",
   "pickup.auto": "Auto (ráléptél)",
   "pickup.click": "Kattintás (vagy Használ)",
   "pickup.mapDefault": "A játékos választása / világ alapértéke",

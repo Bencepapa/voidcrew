@@ -24,8 +24,6 @@ export const lookHu: Partial<Record<keyof typeof lookEn, string>> = {
   "look.preview": "Előtte / utána",
   "look.viewOff": "Színvilág ki (csak megjelenítés)",
   "look.viewOffHint": "A textúrák valódi színét mutatja; nem mentődik a pályával.",
-  "look.debugOff": "Színvilág kikapcsolása",
-  "look.debugOffHint": "Összehasonlításhoz: a pálya színvilága nincs kirajzolva (megjelenítési kapcsoló, nem mentődik).",
   "look.group.balance": "Egyensúly",
   "look.group.tone": "Tónus",
   "look.group.toning": "Árnyék- és fényszínek",
