@@ -266,14 +266,14 @@ export async function sharedRequest<T>(path: string, init: RequestInit = {}): Pr
   if (!res.ok) {
     if (res.status === 409) throw new SharedHttpError(t("editorShell.shared.newerVersion"), res.status);
     const detail = await res.json().catch(() => ({}));
-    throw new Error(detail.message || detail.msg || res.statusText);
+    throw new SharedHttpError(detail.message || detail.msg || res.statusText, res.status, detail.code);
   }
   const text = await res.text();
   return JSON.parse(text || "null");
 }
 
 export class SharedHttpError extends Error {
-  constructor(message: string, readonly status: number) { super(message); this.name = "SharedHttpError"; }
+  constructor(message: string, readonly status: number, readonly code?: string) { super(message); this.name = "SharedHttpError"; }
 }
 
 // One storage upload (append-only: never overwrites; an existing object is a 409).

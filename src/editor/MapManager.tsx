@@ -4,19 +4,23 @@ import { MAPS } from "../game/map";
 import { parseMap } from "../game/mapFormat";
 import { bundledMaps } from "../game/sharedBuiltins";
 import type { GameMap } from "../game/types";
+import { WORLDS } from "../game/worlds";
 import { t } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
 import { ConfirmDialog, Dialog, DIALOG_BUTTON, DIALOG_INPUT } from "./Dialog";
 import { MapManagerList } from "./MapManagerList";
+import { mapDeletion, type MapDeletion } from "./mapManagerDeletion";
 import { checkMapPublication } from "./mapAssetPublication";
 import type { MapAssetIssue } from "./mapAssetState";
 import { MAP_TITLE_SEPARATOR, mapManagerRows, type MapManagerRow } from "./mapManagerRows";
-import { hasUnsavedEdits, isBundledMap, mapFile, mapIds, markSaved, placesOf, renameMap } from "./mapStore";
+import { deleteMapFromDisk, hasUnsavedEdits, isBundledMap, mapFile, mapIds, markSaved, placesOf, renameMap } from "./mapStore";
+import { currentMapTombstones } from "./mapTombstoneStore";
 import { updateMapUrl } from "./mapUrl";
 import { SharedHttpError, SharedLoginForm, sharedConfigured, sharedToken, useSharedAuth } from "./sharedAuth";
 import { refreshSharedMapHeads, setSharedMapHeads, sharedMapHeads, useSharedMapHeads, type SharedMapHead } from "./sharedMapHeads";
 import { newerMapRevision } from "./sharedMapRevisions";
-import { loadSharedMap, loadedSharedOrigin, publishSharedMap, readSharedMapFile, rememberSharedOrigin } from "./sharedMaps";
+import { cachedMapTombstones, cacheMapTombstones, changeSharedMapDeletion, refreshMapTombstones } from "./sharedMapTombstones";
+import { forgetSharedOrigin, loadSharedMap, loadedSharedOrigin, publishSharedMap, readSharedMapFile, rememberSharedOrigin } from "./sharedMaps";
 import { registerMap } from "./textureLibrary";
 
 type Save = { id: string; copy?: boolean };
@@ -41,6 +45,10 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
   const auth = useSharedAuth();
   const heads = useSharedMapHeads(world);
   const [filter, setFilter] = useState("");
+  const [showDeleted, setShowDeleted] = useState(false);
+  const [tombstones, setTombstones] = useState(() => cachedMapTombstones(world));
+  const [deletionAvailable, setDeletionAvailable] = useState<boolean>();
+  const [deletion, setDeletion] = useState<{ row: MapManagerRow; action: MapDeletion }>();
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingSave, setPendingSave] = useState<Save>();
   const [busy, setBusy] = useState(false);
@@ -55,22 +63,35 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
   const title = t("mapManager.title", { world: t(`mapDialog.world.${world}`) });
   const origin = loadedSharedOrigin(world, map.id);
   const revision = origin?.revision ?? bundledMaps[world]?.[map.id] ?? 0;
-  const currentHead = heads.find(head => head.id === (origin?.id ?? map.id));
+  const deletedMaps = currentMapTombstones(tombstones, heads);
+  const latest = new Map(heads.filter(head => !deletedMaps.has(head.id)).map(head => [head.id, head]));
+  const currentHead = latest.get(origin?.id ?? map.id);
 
   // The Assets window uses this to warn about removing resources from the open map.
   useEffect(() => { registerMap(map); return () => registerMap(undefined); }, [map]);
   useEffect(() => () => conflict?.resolve(false), [conflict]);
 
   useEffect(() => {
-    if (!auth.token || busy || question?.forMap === map.id || !currentHead
+    if (!auth.token || busy || deletion || question?.forMap === map.id || !currentHead
       || newerMapRevision(revision, currentHead.revision) === undefined) return;
     const key = `${world}/${currentHead.id}/${currentHead.revision}`;
     if (offered.has(key)) return;
     offered.add(key);
     setQuestion({ forMap: map.id, latest: currentHead });
-  }, [auth.token, busy, currentHead, map.id, question, revision, world]);
+  }, [auth.token, busy, currentHead, deletion, map.id, question, revision, world]);
 
-  const refresh = (signal?: AbortSignal) => refreshSharedMapHeads(world, { cache: "no-store", signal });
+  async function refresh(signal?: AbortSignal) {
+    const init = { cache: "no-store", signal } as const;
+    const results = await Promise.allSettled([
+      refreshSharedMapHeads(world, init),
+      refreshMapTombstones(world, init).then(rows => {
+        if (signal?.aborted) return;
+        if (rows) setTombstones(rows);
+        setDeletionAvailable(rows !== undefined);
+      }),
+    ]);
+    for (const result of results) if (result.status === "rejected") throw result.reason;
+  }
   useEffect(() => {
     if (!isOpen || !sharedConfigured) return;
     const controller = new AbortController();
@@ -88,10 +109,18 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
       setBlocked(undefined);
       setMessage("");
       setFilter("");
+      setShowDeleted(false);
+      setDeletion(undefined);
       return;
     }
-    if (request.search === "mapManager.openRow" || request.search === "mapManager.rename" || request.search === "mapManager.group") {
+    if (request.search === "mapManager.restore") {
       setFilter("");
+      setShowDeleted(true);
+    }
+    if (request.search === "mapManager.openRow" || request.search === "mapManager.rename"
+      || request.search === "mapManager.group" || request.search === "mapManager.delete") {
+      setFilter("");
+      setShowDeleted(false);
     }
     if (!request.save || request.save === handledSave.current) return;
     handledSave.current = request.save;
@@ -136,12 +165,13 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
   async function publish(save: Save, withAssets = false) {
     const body = mapFile(save.id);
     if (!body) throw new Error(t("editorShell.shared.mapFileUnavailable"));
+    const previous = save.copy ? undefined : loadedSharedOrigin(world, save.id);
+    const id = previous?.id ?? (save.copy ? "copy-" + crypto.randomUUID() : save.id);
+    if (deletedMaps.has(id)) throw new Error(t("mapManager.deletedSave"));
     const parsed = parseMap(save.id, body);
     const issues = await checkMapPublication(parsed, withAssets);
     setBlocked(issues.length ? { save, issues } : undefined);
     if (issues.length) return;
-    const previous = save.copy ? undefined : loadedSharedOrigin(world, save.id);
-    const id = previous?.id ?? (save.copy ? "copy-" + crypto.randomUUID() : save.id);
     const title = parsed.hasPlace ? `${parsed.place}${MAP_TITLE_SEPARATOR}${parsed.name}` : parsed.name;
     const head = await publishSharedMap(world, id, title, body, previous?.revision ?? (save.copy ? 0 : bundledMaps[world]?.[id] ?? 0),
       save.copy ? undefined : (mine, theirs) => new Promise(resolve => setConflict({ mine, theirs, resolve })));
@@ -218,13 +248,50 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
     onClose();
   }
 
+  async function applyDeletion(action: MapDeletion) {
+    if (action.kind === "disk") {
+      const replacement = action.id === map.id
+        ? [WORLDS[world].startMap, ...mapIds(world)].find(id => id !== action.id && Object.hasOwn(MAPS, id)
+            && !deletedMaps.has(loadedSharedOrigin(world, id)?.id ?? id))
+        : undefined;
+      if (action.id === map.id && !replacement) throw new Error(t("mapManager.deleteDiskLast"));
+      await deleteMapFromDisk(action.id);
+      forgetSharedOrigin(world, action.id);
+      if (replacement) onOpenMap(MAPS[replacement]);
+      setMessage(t("mapManager.diskDeleted"));
+    } else {
+      const deleted = action.kind === "delete";
+      let head: SharedMapHead;
+      try {
+        head = await changeSharedMapDeletion(world, action.head, deleted);
+      } catch (error) {
+        if (!(error instanceof SharedHttpError) || error.status !== 409) throw error;
+        await refresh().catch(() => undefined);
+        throw new Error(t("mapManager.deletionConflict"));
+      }
+      const next = tombstones.filter(row => row.id !== head.id);
+      if (deleted) next.push(head);
+      setTombstones(next);
+      cacheMapTombstones(world, next);
+      const known = sharedMapHeads(world);
+      const heads = known.filter(row => row.id !== head.id);
+      if (!deleted) heads.push(head);
+      setSharedMapHeads(world, heads);
+      await refresh().catch(() => undefined);
+      setMessage(t(deleted ? "mapManager.mapDeleted" : "mapManager.mapRestored"));
+    }
+    onChanged();
+  }
+
   const activeQuestion = question?.forMap === map.id ? question : undefined;
-  const rows = isOpen ? mapManagerRows(mapIds(world).map(id => {
+  const locals = isOpen && !showDeleted ? mapIds(world).map(id => {
     const local = MAPS[id];
     const origin = loadedSharedOrigin(world, id);
     return { id, place: local.hasPlace ? local.place : "", name: local.name, bundled: isBundledMap(id),
       origin, revision: origin?.revision ?? bundledMaps[world]?.[id] ?? 0, dirty: hasUnsavedEdits(id) };
-  }), heads, map.id, t("mapDialog.noPlace"), t("mapDialog.sharedPlace")) : [];
+  }) : [];
+  const rows = isOpen ? mapManagerRows(locals, showDeleted ? [...deletedMaps.values()] : heads, map.id,
+    t("mapDialog.noPlace"), t("mapDialog.sharedPlace"), showDeleted ? undefined : new Set(deletedMaps.keys())) : [];
   const confirmAnchors = {
     close: searchAnchor("mapManager.confirmClose"),
     yes: searchAnchor("mapManager.confirmYes"),
@@ -241,6 +308,10 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
           <button {...searchAnchor("mapManager.refresh")} type="button" className={DIALOG_BUTTON} disabled={!sharedConfigured}
             title={t("mapManager.refresh")} aria-label={t("mapManager.refresh")}
             onClick={() => void run(async () => { await refresh(); })}><RefreshCw size={15} aria-hidden="true" /></button>
+          <button {...searchAnchor("mapManager.deleted")} type="button" className={DIALOG_BUTTON} disabled={!sharedConfigured}
+            aria-pressed={showDeleted} onClick={() => { setShowDeleted(!showDeleted); setFilter(""); }}>
+            {t("mapManager.deleted")}
+          </button>
           {auth.token && <span className="text-xs text-neutral-300">{auth.signedInName}</span>}
           {auth.token
             ? <button {...searchAnchor("mapManager.account")} type="button" className={DIALOG_BUTTON}
@@ -260,7 +331,18 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
           if (pendingSave) await publish(pendingSave);
           else await refresh();
         })} />}
-        <MapManagerList rows={rows} filter={filter} places={placesOf(world)} onOpen={openRow} onRename={rename} />
+        {showDeleted && deletionAvailable === false
+          ? <p className="py-2 text-neutral-300">{t("mapManager.deleteUnavailable")}</p>
+          : <MapManagerList key={String(showDeleted)} rows={rows} filter={filter} places={placesOf(world)}
+            deleted={showDeleted} onOpen={openRow} onRename={rename} actionFor={row => {
+              const action = mapDeletion(row, latest, showDeleted, import.meta.env.DEV);
+              if (!action || (action.kind !== "disk" && deletionAvailable === undefined)) return;
+              return {
+                disabled: action.kind === "disk" ? undefined : !deletionAvailable ? "mapManager.deleteUnavailable"
+                  : !auth.token ? "mapManager.deleteSignIn" : undefined,
+                run: () => { setQuestion(undefined); setDeletion({ row, action }); },
+              };
+            }} />}
         <footer className="flex flex-wrap items-center gap-2 border-t border-neutral-700 pt-3">
           <button {...searchAnchor("mapManager.save")} type="button" className={DIALOG_BUTTON}
             disabled={!sharedConfigured && !import.meta.env.DEV} title={t(sharedConfigured ? "editorShell.shared.saveShared" : "mapManager.saveDisk")}
@@ -286,7 +368,19 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
         </output>}
       </fieldset>
     </Dialog>}
-    {activeQuestion && !conflict && <ConfirmDialog title={title} searchScope="mapConfirm" anchors={confirmAnchors}
+    {isOpen && deletion && <ConfirmDialog title={title} searchScope="mapConfirm" anchors={{
+      ...confirmAnchors,
+      yes: deletion.action.kind === "restore" ? searchAnchor("mapManager.confirmRestore") : searchAnchor("mapManager.confirmDelete"),
+    }}
+      message={t(deletion.action.kind === "disk" ? "mapManager.confirmDiskDelete"
+        : deletion.action.kind === "restore" ? "mapManager.confirmRestore" : "mapManager.confirmDelete", { name: deletion.row.name })}
+      yes={t(deletion.action.kind === "restore" ? "mapManager.restore" : "mapManager.delete")} no={t("dialog.no")}
+      onNo={() => setDeletion(undefined)}
+      onYes={() => {
+        setDeletion(undefined);
+        void run(() => applyDeletion(deletion.action));
+      }} />}
+    {activeQuestion && !deletion && !conflict && <ConfirmDialog title={title} searchScope="mapConfirm" anchors={confirmAnchors}
       message={"latest" in activeQuestion ? t("editorShell.shared.confirmOpenLatest", { n: activeQuestion.latest.revision }) : t("mapManager.openUnsaved")}
       yes={t("dialog.yes")} no={t("dialog.no")}
       onNo={() => setQuestion(undefined)}

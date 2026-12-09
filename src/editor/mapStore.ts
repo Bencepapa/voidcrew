@@ -1,4 +1,4 @@
-import { MAPS } from "../game/map";
+import { MAPS, removeMap } from "../game/map";
 import { isSharedActorId } from "../game/actorSheets";
 import { readCreatureSpawns } from "../game/creatureSpawns";
 import { registerMapWorld, worldOfMap } from "../game/worlds";
@@ -47,6 +47,7 @@ const UNDO_LIMIT = 200;
 function entry(id: string): Entry | null {
   let e = entries.get(id);
   if (!e) {
+    if (!bundledIds.has(id)) return null;
     const text = Object.entries(RAW).find(([path]) => idOf(path) === id)?.[1];
     if (text === undefined) return null;
     const file = JSON.parse(text) as MapFile;
@@ -233,6 +234,17 @@ export async function saveMap(id: string): Promise<string> {
   e.saved = file;
   changed(id, "saved");
   return res.text();
+}
+
+export async function deleteMapFromDisk(id: string): Promise<void> {
+  if (!import.meta.env.DEV || !isBundledMap(id)) throw new Error(t("mapManager.deleteDiskFailed"));
+  const res = await fetch(`${import.meta.env.BASE_URL}__voidcrew/map?id=${encodeURIComponent(id)}&world=${worldOfMap(id)}`, { method: "DELETE" });
+  if (!res.ok && res.status !== 404) throw new Error(t("mapManager.deleteDiskFailed"));
+  bundledIds.delete(id);
+  diskSavedIds.delete(id);
+  entries.delete(id);
+  removeMap(id);
+  changed(id, "reverted");
 }
 
 export function downloadMap(id: string) {
