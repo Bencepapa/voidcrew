@@ -20,6 +20,7 @@ import type { SmokeBody } from "../smoke";
 import { ACTOR_FLASH_MS, ACTOR_FADE_MS, ACTOR_SHOOT_POSE_MS, ACTOR_DIE_FRAME_MS,
   ACTOR_SHOOT_FRAME_MS, ACTOR_HIT_POSE_MS, ACTOR_FLASH, GLOW_COLORS, MAX_CRIT_ZONES,
   highlightMaterial, type PartHighlight } from "./actors";
+import { createActorAttachmentMeshes } from "./actorAttachmentMeshes";
 import type { AimFocus } from "./contracts";
 import { lerp } from "./poses";
 import type { ViewportSettings } from "./settings";
@@ -80,13 +81,19 @@ export function createActorRendering(deps: {
   soundBlocked: Blocked;
   creatureSoundMuted: () => boolean;
   addFlash: (at: THREE.Vector3, color: number, intensity: number, range: number, duration: number) => void;
+  // the attachments each living actor carries (actor id -> attachment ids); null: all of them
+  getAttachmentPresence?: () => ReadonlyMap<number, ReadonlySet<string>> | null;
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
     busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
-    addFlash, soundBlocked, creatureSoundMuted,
+    addFlash, soundBlocked, creatureSoundMuted, getAttachmentPresence,
   } = deps;
+  // what they carry in hand or wear on the head (see actorAttachmentMeshes)
+  const attachments = createActorAttachmentMeshes({
+    wallHeight, settingsRef, lightGrid, kitTexture, busted, markSprite, getPresence: getAttachmentPresence,
+  });
 
   // Actors are Doom-style sprites: an upright quad turned to face the
   // camera, showing the sheet cell for its pose (standing, or the walk
@@ -258,6 +265,7 @@ export function createActorRendering(deps: {
   function removeActorMesh(id: number) {
     const entry = actorMeshes.get(id);
     if (!entry) return;
+    attachments.detach(entry.mesh);
     group.remove(entry.mesh);
     group.remove(entry.shadow);
     entry.mesh.geometry.dispose();
@@ -502,6 +510,9 @@ export function createActorRendering(deps: {
       shadow.material.opacity = ACTOR_SHADOW * lift * (1 - Math.min(1, dead));
 
       const uvKey = `${col},${row},${mirror},${onCeiling}`;
+      // (a see-through body - fading out, or a ghost - hides what it carries)
+      attachments.update(mesh, actor.id, actor.type, h, { col, row, mirror, onCeiling }, uvKey !== entry.uvKey,
+        entry.material.transparent);
       if (uvKey === entry.uvKey) continue;
       entry.uvKey = uvKey;
       let u0 = col / type.cols;
@@ -541,6 +552,7 @@ export function createActorRendering(deps: {
   }
   function dispose() {
     for (const id of [...actorMeshes.keys()]) removeActorMesh(id);
+    attachments.dispose();
     for (const mat of actorMaterials.values()) mat.dispose();
     for (const tex of glowMaps.values()) tex?.dispose();
   }

@@ -207,6 +207,7 @@ export function GameViewport({
   onStats,
   lootedProps,
   attachmentPresenceRef,
+  actorAttachmentPresenceRef,
   takenItems,
   spills,
 }: GameViewportProps) {
@@ -217,6 +218,8 @@ export function GameViewport({
   lootRef.current = { lootedProps, takenItems, spills };
   const attachmentSourceRef = useRef(attachmentPresenceRef);
   attachmentSourceRef.current = attachmentPresenceRef;
+  const actorAttachmentSourceRef = useRef(actorAttachmentPresenceRef);
+  actorAttachmentSourceRef.current = actorAttachmentPresenceRef;
   const containerRef = useRef<HTMLDivElement>(null);
   // kept from one build of the scene to the next (see SceneCache)
   const cacheRef = useRef<SceneCache>({
@@ -1516,6 +1519,7 @@ export function GameViewport({
       warmupLoader: warmup ? loader : undefined,
       isDisposed: () => disposed, isReady: () => ready, afterReady, liveRef, aimFocusRef, aimingRef,
       settingsRef, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
+      getAttachmentPresence: () => actorAttachmentSourceRef.current?.current ?? null,
     });
     const { actorMeshes, updateActors, alphaAt } = actorRendering;
     const interactionRaycasts = createInteractionRaycasts({

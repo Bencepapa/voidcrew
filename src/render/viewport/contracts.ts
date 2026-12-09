@@ -236,6 +236,8 @@ export interface GameViewportProps {
   // taken (indices in map.props / map.items), and the spills to show
   lootedProps?: ReadonlySet<number>;
   attachmentPresenceRef?: ViewportRef<ReadonlySet<string>>;
+  // the attachments each living actor carries (actor id -> attachment ids); unset: all of them
+  actorAttachmentPresenceRef?: ViewportRef<ReadonlyMap<number, ReadonlySet<string>>>;
   takenItems?: ReadonlySet<number>;
   spills?: readonly LootSpill[];
 }

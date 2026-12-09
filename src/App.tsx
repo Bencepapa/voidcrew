@@ -220,6 +220,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     nextRun,
     touch: touchBase,
     attachmentPresenceRef,
+    actorAttachmentPresenceRef,
     pickUpAttachment,
     terminal,
     closeTerminal,
@@ -3022,6 +3023,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       onStats={setStats}
       lootedProps={lootedProps}
       attachmentPresenceRef={variation ? attachmentPresenceRef : undefined}
+      actorAttachmentPresenceRef={variation ? actorAttachmentPresenceRef : undefined}
       takenItems={takenItems}
       spills={spills}
     />
