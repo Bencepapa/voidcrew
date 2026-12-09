@@ -315,18 +315,6 @@ export function DebugPanel({
           {check("showLightProbes", t("debug.showLightProbes"), inEditor ? searchAnchor("debug.lightProbes") : undefined)}
           {settings.bakedLights && (
             <>
-              {select(
-                t("debug.bakedLight"),
-                <select
-                  {...searchAnchor("debug.lights.gridMode")}
-                  value={settings.lightGridMode}
-                  onChange={(e) => set("lightGridMode", e.target.value as ViewportSettings["lightGridMode"])}
-                  className={SELECT}
-                >
-                  <option value="directional">{t("debug.directionalMainLightAmbient")}</option>
-                  <option value="cube">{t("debug.cubeSixDirections")}</option>
-                </select>,
-              )}
               {slider({ key: "lightGridQuickDensity", label: "debug.quickBakeSamplesPerCell", min: 0, max: 4, step: 1, anchor: searchAnchor("debug.lights.quickDensity") })}
               {slider({ key: "lightBounce", label: "debug.lightBounce0UnlitRoomsStayDark", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.bounce") })}
               <button type="button" {...searchAnchor("debug.lights.lightning")} className={button} onClick={() => requestLightningStrike()}>{t("effects.lightningStrike")}</button>
@@ -587,10 +575,6 @@ export function DebugPanel({
         <>
           {VIEW_SLIDERS.map(slider)}
           {CAMERA_SLIDERS.map(slider)}
-          {check("showNormals", t("debug.normalMaps"), searchAnchor("debug.camera.showNormals"))}
-          {check("showMetal", t("debug.metalGloss"), searchAnchor("debug.camera.showMetal"))}
-          {check("showGlow", t("debug.glowMaps"), searchAnchor("debug.camera.showGlow"))}
-          {check("showAO", t("debug.ambientOcclusion"), searchAnchor("debug.camera.showAO"))}
         </>,
       )}
 

@@ -12,7 +12,6 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.downloadMap", "debug.downloadMapJson", ["pálya letöltése", "download map", "export json"]),
 
   d("debug.lights.baked", "debug.bakedLightingOffEveryMapLightReal", ["sütött fény", "baked lighting", "baked light"]),
-  d("debug.lights.gridMode", "debug.bakedLight", ["sütött fény mód", "baked light mode", "light grid"]),
   d("debug.lights.quickDensity", "debug.quickBakeSamplesPerCell", ["gyors sütés", "quick bake", "samples"]),
   d("debug.lights.bounce", "debug.lightBounce0UnlitRoomsStayDark", ["fény visszaverődés", "light bounce", "bounce"]),
   d("debug.lights.probeReflections", "debug.probeReflections", ["tükröződés", "csillogás", "környezeti tükröződés", "reflection", "probe reflection", "environment reflection"]),
@@ -69,10 +68,6 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.camera.stepDuration", "debug.stepDurationMs", ["lépés idő", "step duration", "move speed"]),
   d("debug.camera.eyeHeight", "debug.eyeHeight", ["szemmagasság", "eye height"]),
   d("debug.camera.pullback", "debug.cameraPullback", ["kamera hátra", "camera pullback"]),
-  d("debug.camera.showNormals", "debug.normalMaps", ["normal nézet", "show normals"]),
-  d("debug.camera.showMetal", "debug.metalGloss", ["fém nézet", "metal gloss"]),
-  d("debug.camera.showGlow", "debug.glowMaps", ["izzás nézet", "glow maps"]),
-  d("debug.camera.showAO", "debug.ambientOcclusion", ["ao nézet", "ambient occlusion"]),
 
   d("debug.smoke.style", "debug.smokePuffs", ["füst stílus", "smoke puffs", "smoke style"]),
   d("debug.smoke.walls", "debug.smokeBumpsIntoWallsFloorsCeilings", ["füst fal", "smoke walls"]),

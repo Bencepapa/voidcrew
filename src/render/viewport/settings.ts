@@ -4,7 +4,6 @@ import { loadGraphics } from "../graphics";
 import { loadFisheye } from "../lens";
 import type { ReflectionMode } from "../reflectionMode";
 import type { SunBeamMode } from "../sunBeamMode";
-import type { LightGridMode } from "../lightGrid";
 import { loadPostSaved } from "../postSettingsStore";
 import type { TextureSetId } from "../textureSets";
 import type { ReliefMode } from "../../game/renderLook";
@@ -44,10 +43,6 @@ export interface ViewportSettings extends PostProcessSettings {
   // feature switches for looking at one thing at a time: the normal maps,
   // the metal / roughness maps and metalness, the glow and emissive maps, the
   // baked ambient occlusion
-  showNormals: boolean;
-  showMetal: boolean;
-  showGlow: boolean;
-  showAO: boolean;
   // combat: aim with the crosshair mini-game (else the hit chance is rolled)
   aimMiniGame: boolean;
   // testing: hits still take HP, but never below 1
@@ -70,7 +65,6 @@ export interface ViewportSettings extends PostProcessSettings {
   // the rough first bake after an edit (samples per cell; 0 or not under the real density: none), shown while the
   // real one is still being computed
   lightGridQuickDensity: number;
-  lightGridMode: LightGridMode;
   probeReflections: boolean;
   probeReflectionStrength: number;
   probeReflectionDensity: number;
@@ -185,10 +179,6 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   wallBacking: true,
   backingInspect: false,
   geometryView: "textured",
-  showNormals: true,
-  showMetal: true,
-  showGlow: true,
-  showAO: true,
   aimMiniGame: true,
   immortalCrew: false,
   noclip: false,
@@ -199,7 +189,6 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   showLightProbes: false,
   lightGridDensity: 3,
   lightGridQuickDensity: 1,
-  lightGridMode: "directional",
   probeReflections: false,
   probeReflectionStrength: 0.25,
   probeReflectionDensity: 1,

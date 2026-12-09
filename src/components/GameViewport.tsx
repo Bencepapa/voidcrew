@@ -512,10 +512,10 @@ export function GameViewport({
   const topdownRef = useRef({ on: false, x: 0, z: 0, h: 9, tilt: Math.PI / 2, yaw: 0, fresh: false });
   const editHoverRef = useRef<THREE.Vector2 | null>(null);
   const rebakeRef = useRef<(() => void) | null>(null);
-  const reflectionDensity = settings.reflectionMode !== "off" && settings.bakedLights && settings.lightGridMode === "directional" && settings.probeReflections
+  const reflectionDensity = settings.reflectionMode !== "off" && settings.bakedLights && settings.probeReflections
     ? settings.probeReflectionDensity : undefined;
   useEffect(() => rebakeRef.current?.(), [
-    settings.lightGridDensity, settings.lightGridMode, settings.lightBounce, reflectionDensity,
+    settings.lightGridDensity, settings.lightBounce, reflectionDensity,
     settings.skyLightIntensity, settings.skyDomeIntensity, settings.skyLightAzimuth, settings.skyLightElevation, settings.skyLightColor,
   ]);
   // the map as it is now (lights included - the scene's may be older)
@@ -1154,9 +1154,9 @@ export function GameViewport({
     const postPipeline = createPostPipeline({ renderer, scene, camera, settingsRef, latestMapRef });
     function applyMaterialViews(s: ViewportSettings) {
       const mapView = s.geometryView === "normals" || s.geometryView === "depth";
-      const active = mapView || !s.showNormals || !s.showMetal;
+      const active = mapView;
       if (!active && materialViewApplied === "") return;
-      const key = `${s.geometryView}|${s.showNormals}|${s.showMetal}`;
+      const key = s.geometryView;
       materialViewTick++;
       if (key === materialViewApplied && materialViewTick % 45 !== 0) return;
       materialViewApplied = active ? key : "";
@@ -1166,11 +1166,6 @@ export function GameViewport({
         for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
           const mat = m as THREE.MeshStandardMaterial;
           if (!mat.isMeshStandardMaterial) continue;
-          if (mat.userData.sprite) {
-            const n = s.showNormals ? (mat.userData.normalBase as number) : 0;
-            mat.normalScale.set(n, n);
-            mat.metalness = s.showMetal ? (mat.userData.metalBase as number) : 0;
-          }
           const saved = mapViewSaved.get(mat);
           if (mapView) {
             if (!saved) mapViewSaved.set(mat, { color: mat.color.clone(), emissive: mat.emissive.clone(), emissiveIntensity: mat.emissiveIntensity, emissiveMap: mat.emissiveMap });

@@ -7,7 +7,6 @@ const noSkyWall = () => false;
 const settings = {
   lightGridDensity: 8,
   lightGridQuickDensity: 2,
-  lightGridMode: "directional" as const,
   bakedLights: true,
   probeReflections: false,
   reflectionMode: "cubemap" as const,
@@ -63,7 +62,6 @@ assert.equal(preview.options.perCell, 1);
 assert.equal(preview.ambientDensity, undefined);
 assert.equal(bakeInputs({ ...map, lightGridDensity: undefined }, false, false, settings, [], 2, propTypes, isSharedPropId, noSkyWall).options.perCell, 8);
 assert.equal(bakeInputs({ ...map, lightGridAmbient: 6 }, false, false, settings, [], 2, propTypes, isSharedPropId, noSkyWall).ambientDensity, undefined);
-assert.equal(bakeInputs(map, false, false, { ...settings, lightGridMode: "cube" }, [], 2, propTypes, isSharedPropId, noSkyWall).ambientDensity, undefined);
 
 const outdoors = { ...map, textures: { ceiling: "sky" } };
 const skyInputs = (m = outdoors, s: Parameters<typeof bakeInputs>[3] = settings, quick = false, preview = false) =>
@@ -77,7 +75,6 @@ assert.notEqual(reflected.cacheKey, skyInputs(outdoors, { ...reflection, probeRe
 assert.equal(skyInputs(outdoors, reflection, true).reflectionDensity, undefined);
 assert.equal(skyInputs(outdoors, reflection, false, true).reflectionDensity, undefined);
 assert.equal(skyInputs(outdoors, { ...reflection, bakedLights: false }).reflectionDensity, undefined);
-assert.equal(skyInputs(outdoors, { ...reflection, lightGridMode: "cube" }).reflectionDensity, undefined);
 assert.deepEqual(outdoorBake.skySurfaces, Uint8Array.of(1));
 assert.equal(outdoorBake.options.sky?.quick, false);
 assert.equal(skyInputs(outdoors, settings, true).options.sky?.quick, true);
