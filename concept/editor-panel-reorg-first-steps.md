@@ -111,3 +111,8 @@ Javasolt ütem: (1) 0 + 1a–1b, mellette assetfa; (2) 1c–1e, mellette minimap
 - Élesítése külön lépés: kijelölés, szerkesztés, mozgó propok, ajtók/látás-culling és látvány ellenőrzése, fantasy és
   sci-fi pályán; ellenőrizni, hogy az általános statikus példányosítás lefedi-e a ládákat (akkor a `crateInstances` törölhető).
 - Az 1f lépésből ezért az instancing törlése kimarad; a hó/füst/fű LOD-kísérletek sorsa még nyitott.
+
+## Követelmény minden további lépéshez
+Minden csúszka, kapcsoló és gomb, amely átkerül vagy új helyre kerül, **elérhető marad a globális keresőből**: a vezérlőn
+`searchAnchor("id")` (szó szerinti string), a célpont a `src/search/*Targets.ts`-ben, és a találat kinyitja a megfelelő
+panelt/ablakot/csoportot. Ellenőrzés: `src/search/targets.test.ts`, `searchAnchorCoverage.test.ts` és böngészőben.
