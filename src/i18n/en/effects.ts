@@ -54,6 +54,7 @@ export const effectsEn = {
   "effects.intensity": "Intensity",
   "effects.indoors": "Indoors",
   "effects.lightning": "Lightning",
+  "effects.lightningBrightness": "Lightning brightness (on surfaces)",
   "effects.lightningOff": "Off",
   "effects.lightningRare": "Rare",
   "effects.lightningFrequent": "Frequent",

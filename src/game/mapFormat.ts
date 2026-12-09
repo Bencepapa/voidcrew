@@ -706,11 +706,12 @@ export function parseMap(id: string, file: MapFile): GameMap {
 // the map's lightning, cleaned: a known frequency, and four finite directions (or none)
 export function readLightning(raw: unknown): GameMap["lightning"] {
   if (!raw || typeof raw !== "object") return undefined;
-  const { frequency, directions } = raw as { frequency?: unknown; directions?: unknown };
+  const { frequency, directions, brightness } = raw as { frequency?: unknown; directions?: unknown; brightness?: unknown };
+  const bright = typeof brightness === "number" && Number.isFinite(brightness) && brightness !== 1 ? Math.max(0.25, Math.min(4, brightness)) : undefined;
   const f = frequency === "rare" || frequency === "frequent" ? frequency : undefined;
   const dirs = Array.isArray(directions) && directions.length === 4 && directions.every((d) =>
     Array.isArray(d) && d.length === 2 && d.every((v) => typeof v === "number" && Number.isFinite(v)))
     ? (directions as [number, number][]).map(([az, el]) => [((az % 360) + 360) % 360, Math.max(5, Math.min(90, el))] as [number, number])
     : undefined;
-  return f || dirs ? { ...(f && { frequency: f }), ...(dirs && { directions: dirs }) } : undefined;
+  return f || dirs || bright ? { ...(f && { frequency: f }), ...(dirs && { directions: dirs }), ...(bright && { brightness: bright }) } : undefined;
 }

@@ -305,7 +305,7 @@ export interface PropSpec extends Linked, SurfaceAlpha {
 export const AMBIENT_EFFECTS = ["smoke", "fire", "mist", "groundfog", "motes", "petals", "fireflies", "beam", "force", "haze"] as const;
 export type AmbientEffect = typeof AMBIENT_EFFECTS[number];
 export type LightningFrequency = "off" | "rare" | "frequent";
-export interface LightningSpec { frequency?: LightningFrequency; directions?: [azimuth: number, elevation: number][] }
+export interface LightningSpec { frequency?: LightningFrequency; directions?: [azimuth: number, elevation: number][]; /** how bright the flash lights the surfaces, 0.25..4 (default 1) */ brightness?: number }
 export interface Weather { wetness?: number; snowCover?: number; type: "rain" | "snow"; intensity?: number; wind?: [number, number]; indoors?: boolean }
 export interface SmokeSpec extends Linked, ParticleTuning {
   effect?: AmbientEffect;

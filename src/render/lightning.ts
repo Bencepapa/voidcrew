@@ -97,7 +97,7 @@ export function createLightning(uniforms: LightGridUniforms, random = Math.rando
   return {
     strike,
     /** Each frame: the map's setting (strikes at random intervals), and the flash and thunder running. */
-    update(dt: number, mapFrequency: LightningFrequency | undefined) {
+    update(dt: number, mapFrequency: LightningFrequency | undefined, brightness = 1) {
       time += Math.max(0, dt);
       const f = mapFrequency ?? "off";
       if (f !== frequency) {
@@ -111,8 +111,9 @@ export function createLightning(uniforms: LightGridUniforms, random = Math.rando
       }
       const last = flickers[flickers.length - 1];
       const flash = last && time - last.at < FLASH_SECONDS ? envelope(flickers, time) * strength : 0;
-      uniforms.lightningFlash.value = flash > 0.003 ? flash : 0;
-      skyFlash.value = uniforms.lightningFlash.value;
+      // (the map's brightness lights the surfaces more or less; the sky's own flash and the bolt stay as they are)
+      skyFlash.value = flash > 0.003 ? flash : 0;
+      uniforms.lightningFlash.value = skyFlash.value * brightness;
       // the bolt flickers with the flash, then fades out
       const fade = time < boltEnd ? 1 : Math.max(0, 1 - (time - boltEnd) / BOLT_FADE);
       skyBolt.intensity.value = fade > 0 && flash > 0 ? Math.min(1, 0.35 + flash * 1.2) * fade : 0;

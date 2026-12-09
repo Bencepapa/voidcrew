@@ -382,7 +382,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       const open = (weatherMap.ceilingTextureAt?.(x,z) ?? weatherMap.textures?.ceiling) === "sky";
       return { floor:floorY(x,z), ceiling:open ? Infinity : ceilingY(x,z), valid:cell!==undefined && cell!=="wall", open };
     }, weatherMap);
-    lightning.update(gameDt, weatherMap.lightning?.frequency);
+    lightning.update(gameDt, weatherMap.lightning?.frequency, weatherMap.lightning?.brightness);
     profEnd("weatherLightning");
     const every = Math.max(1, Math.round(s.particleEvery));
     if (every === 1 || particleFrame % every === 0) {

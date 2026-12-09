@@ -109,6 +109,11 @@ export function createSkyBake(
     if (incident && probes && roomProbe && ((map.skySurfaces?.[cell] ?? 0) & SKY_CEILING)) {
       incident[cell] += sun * dy + dome;
       probes[cell]++;
+    } else if (incident && probes && roomProbe && map.cells[Math.round(z)]?.[Math.round(x)] !== "wall") {
+      // a room under a roof, lit through a window or a hole: the light that gets in (the lit probes' mean, the dark
+      // ones counted too, so a patch of sun is a patch and not the whole room) bounces on into the cells about it
+      incident[cell] += sun * dy + dome;
+      probes[cell]++;
     }
     return true;
   }

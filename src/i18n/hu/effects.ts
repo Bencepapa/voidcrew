@@ -55,6 +55,7 @@ export const effectsHu = {
   "effects.indoors": "Beltérben",
   "effects.lightning": "Villámlás",
   "effects.lightningOff": "Nincs",
+  "effects.lightningBrightness": "Villám fényereje (felületeken)",
   "effects.lightningRare": "Ritka",
   "effects.lightningFrequent": "Gyakori",
   "effects.lightningOwnDirections": "Saját villámirányok",
