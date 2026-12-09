@@ -69,6 +69,12 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   sunBeams?: boolean;
 }
 
+// every key of a render block
+export const RENDER_KEYS = [
+  ...RENDER_NUMBER_KEYS,
+  "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "sunBeams", "skyLightColor", "fogColor",
+] as const;
+
 const PROFILES: WallProfile[] = ["flat", "convex", "concave", "relief"];
 const MODES: ReliefMode[] = ["steps", "smooth"];
 
@@ -98,7 +104,7 @@ export function pickRender(settings: object, defaults: object): RenderLook | und
   const s = settings as Record<string, unknown>;
   const d = defaults as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const key of [...RENDER_NUMBER_KEYS, "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "sunBeams", "skyLightColor", "fogColor"]) {
+  for (const key of RENDER_KEYS) {
     if (s[key] !== d[key]) out[key] = s[key];
   }
   return cleanRenderLook(out);
@@ -107,5 +113,5 @@ export function pickRender(settings: object, defaults: object): RenderLook | und
 // the viewer's defaults for the render keys (what a map without a render
 // block - or without some of them - gets)
 export function renderDefaults(defaults: object): RenderLook {
-  return cleanRenderLook(Object.fromEntries([...RENDER_NUMBER_KEYS, "wallProfile", "reliefMode", "headlamp", "headlampColor", "bobEnabled", "sunBeams", "skyLightColor", "fogColor"].map((k) => [k, (defaults as Record<string, unknown>)[k]]))) ?? {};
+  return cleanRenderLook(Object.fromEntries(RENDER_KEYS.map((k) => [k, (defaults as Record<string, unknown>)[k]]))) ?? {};
 }
