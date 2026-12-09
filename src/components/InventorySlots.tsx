@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { LEFT, RIGHT, halfOf, handLoc, handView, handsOf, locKey, parseLoc, pouchOf, quickCrew, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
+import { GEAR_SLOTS } from "../game/items";
+import { gearCrew, LEFT, RIGHT, halfOf, handLoc, handView, handsOf, locKey, parseLoc, pouchOf, quickCrew, slotAt, type HandIndex, type Inventory, type Slot } from "../game/inventory";
 import { INGREDIENTS } from "../game/ingredients";
 import { itemInfo, type Texts } from "../game/itemInfo";
 import { ITEM_ART } from "../game/itemArt";
@@ -423,6 +424,28 @@ export function QuickBoxes({ crew, name, skin, className = "flex gap-0.5", onUse
           tabIndex={-1}
           onUse={onUse && (() => onUse(q))}
         />
+      ))}
+    </div>
+  );
+}
+
+// A crewmate's worn armour: one box per place (head, neck, body, hands, belt, ring, feet), set around a figure.
+export function GearBoxes({ crew, name, skin, className = "fui-gear" }: { crew: string; name: string; skin?: string; className?: string }) {
+  const inventory = useInventory();
+  return (
+    <div className={className}>
+      {GEAR_SLOTS.map((g) => (
+        <div key={g} className={`gear-${g}`}>
+          <SlotBox
+            skin={skin}
+            slotKey={locKey(handLoc(gearCrew(g, crew), 0))}
+            slot={handsOf(inventory, gearCrew(g, crew))[0]}
+            onMove={moveInInventory}
+            label={t(`fantasyUi.gear.${g}`)}
+            title={`${name}: ${t(`fantasyUi.gear.${g}`)}`}
+            tabIndex={-1}
+          />
+        </div>
       ))}
     </div>
   );

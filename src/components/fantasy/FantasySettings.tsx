@@ -12,6 +12,7 @@ import { REFLECTION_MODES, isReflectionMode } from "../../render/reflectionMode"
 import { LENS_MAX_STRENGTH } from "../../render/lens";
 import { getSoundSettings, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../../audio/mapMusic";
+import { fpsCounterEnabled, setFpsCounter, subscribeRenderExperiments } from "../../render/renderExperiments";
 import { setStoredPickupMode, useStoredPickupMode } from "../../game/playPrefs";
 import type { ViewportSettings } from "../GameViewport";
 import { setFantasyUiState } from "./fantasyUiState";
@@ -60,7 +61,7 @@ function Advanced({ children }: { children: ReactNode }) {
   );
 }
 
-function useFullscreen() {
+export function useFullscreen() {
   const [on, setOn] = useState(() => !!document.fullscreenElement);
   useEffect(() => {
     const update = () => setOn(!!document.fullscreenElement);
@@ -145,8 +146,11 @@ function Gameplay({ settings: s, set }: ViewProps) {
   const prefs = useFantasyUiPrefs();
   const lang = useLang();
   const pickup = useStoredPickupMode();
+  const showFps = useSyncExternalStore(subscribeRenderExperiments, fpsCounterEnabled);
   return (
     <>
+      <Check label={t("fantasyUi.showFps")} value={showFps} onChange={setFpsCounter} />
+      <Slider label={t("fantasyUi.uiScale")} value={Math.round(prefs.uiScale * 100)} min={60} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setFantasyUiPrefs({ uiScale: v / 100 })} />
       <Check label={t("fantasyUi.mergeHands")} value={prefs.mergeHands} onChange={(v) => setFantasyUiPrefs({ mergeHands: v })} />
       <Check label={t("fantasyUi.arrows")} value={prefs.arrows} onChange={(v) => setFantasyUiPrefs({ arrows: v })} />
       <Choice<PanelMode> label={t("fantasyUi.panels")} value={prefs.panels}

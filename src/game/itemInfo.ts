@@ -57,6 +57,10 @@ export function itemInfo(item: string, texts: Texts, uid?: number, owned: readon
   } else {
     lines.push(t("itemInfo.noUse"));
   }
+  if (type.defense !== undefined) {
+    lines.push(t("itemInfo.defense", { n: type.defense }));
+    lines.push(type.gear ? t("itemInfo.gear", { slot: t(`itemInfo.gear.${type.gear}`) }) : t("itemInfo.heldDefense"));
+  }
   if (itemRules.twoHanded(item)) lines.push(t("itemInfo.twoHanded"));
   lines.push(type.value > 0 ? t("itemInfo.worthEach", { n: type.value }) : t("itemInfo.noValue"));
   return { name: itemName(item), lines };

@@ -7,6 +7,12 @@
     { "item": "potion_red", "qty": -1 },
     { "item": "potion_blue", "qty": 6 },
     { "item": "scroll", "qty": 3 },
-    { "item": "weapon:bot", "qty": 1 }
+    { "item": "weapon:bot", "qty": 1 },
+    { "item": "steel_helmet", "qty": 2 },
+    { "item": "leather_boots", "qty": 2 },
+    { "item": "chain_shirt", "qty": 1 },
+    { "item": "star_shield", "qty": 1 },
+    { "item": "bone_amulet", "qty": 2 },
+    { "item": "signet_ring", "qty": 2 }
   ]
 }

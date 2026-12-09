@@ -18,6 +18,10 @@ export const isWeaponItem = (item: string) => item.startsWith(WEAPON_PREFIX);
 export const itemRules: ItemRules = {
   ingredientMax,
   quickOk: (item) => !isWeaponItem(item) && !!ITEM_TYPES[item]?.use,
+  gearOk: (crew, item) => {
+    const type = ITEM_TYPES[item];
+    return !isWeaponItem(item) && type?.gear !== undefined && crew.split(":")[1] === type.gear;
+  },
   stackMax: (item) => (isWeaponItem(item) ? 1 : (ITEM_TYPES[item]?.stack ?? DEFAULT_STACK)),
   twoHanded(item) {
     const weapon = weaponTypeOfItem(item);

@@ -3453,6 +3453,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}
           minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} />}
+          hurtAt={hurtAt}
+          bigMinimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} big />}
           crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onUseQuick, onReorder: reorderParty, onDismiss: leaveMember }}
           log={<FantasyLog log={log} />}
           debugPanel={

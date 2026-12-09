@@ -39,6 +39,8 @@ interface MinimapProps {
   // the restricted cells shaded (the editor: the crew finds out the hard
   // way)
   showRestricted?: boolean;
+  // the whole map in one view (the big map of Void Fantasy): centred on the map, the party shown where it stands
+  big?: boolean;
   // the automap (see game/automap.ts): only these cells are drawn, and faintly the open cells beside them
   explored?: Explored | null;
   // editing the map: the whole map is shown with its bounds, and a click on a
@@ -86,7 +88,7 @@ const PLAYER_COLOR = "#7dffa8";
 // map sliding past), drawn as SVG in cell units: floors shaded by height,
 // doors, ladders (yellow) and windows (blue) on their cell's side, bridges
 // as a band along their axis, and the party as an arrow turning smoothly.
-function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, explored, edit }: MinimapProps) {
+function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, explored, edit, big }: MinimapProps) {
   const uid = useId().replace(/:/g, "");
   // (the plain minimap stays the flat chart; textures are for the enlarged one, when textures are being set)
   const [textures, setTextures] = useState(false);
@@ -98,7 +100,9 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
   const texturesVersion = useTextureVersion();
   const textured = !!edit?.zoomed && textures;
   const visible = (category: Category) => !edit?.hiddenCategories?.has(selectionLayer(category));
-  const radius = compact ? RADIUS_COMPACT : RADIUS;
+  const radius = big ? Math.ceil(Math.max(map.width, map.height) / 2) + 1 : compact ? RADIUS_COMPACT : RADIUS;
+  // (the cell the window is centred on: the party, or - the big map - the map's middle)
+  const focus = big ? { x: Math.floor(map.width / 2), y: Math.floor(map.height / 2) } : pos;
   const span = radius * 2 + 1;
 
   // Void Fantasy's map: a parchment chart - the rooms washed yellow, the walls
@@ -451,7 +455,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
         )}
         <g
           style={{
-            transform: `translate(${radius - pos.x}px, ${radius - pos.y}px)`,
+            transform: `translate(${radius - focus.x}px, ${radius - focus.y}px)`,
             transition: "transform 180ms ease-out",
           }}
         >
@@ -477,7 +481,7 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
         {/* the party: an arrowhead with a notched tail, pointing its way */}
         <g
           style={{
-            transform: `translate(${radius + 0.5}px, ${radius + 0.5}px) rotate(${angleRef.current}deg)`,
+            transform: `translate(${radius + 0.5 + pos.x - focus.x}px, ${radius + 0.5 + pos.y - focus.y}px) rotate(${angleRef.current}deg)`,
             transition: "transform 180ms ease-out",
           }}
         >
@@ -531,7 +535,7 @@ function chartKey(map: GameMap): string {
 function sameChart(a: MinimapProps, b: MinimapProps): boolean {
   if (a.map.world !== b.map.world) return false;
   if (a.explored !== b.explored) return false;
-  if (a.compact !== b.compact || a.showRestricted !== b.showRestricted || a.dir !== b.dir || a.pos.x !== b.pos.x || a.pos.y !== b.pos.y) return false;
+  if (a.big !== b.big || a.compact !== b.compact || a.showRestricted !== b.showRestricted || a.dir !== b.dir || a.pos.x !== b.pos.x || a.pos.y !== b.pos.y) return false;
   if (a.locked?.join() !== b.locked?.join() || JSON.stringify(a.loot) !== JSON.stringify(b.loot)) return false;
   if (a.map !== b.map && chartKey(a.map) !== chartKey(b.map)) return false;
   const e = a.edit;

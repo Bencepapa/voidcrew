@@ -8,17 +8,20 @@ import type { Crewmate } from "../../game/types";
 import { storyName, useStoryRevision } from "../../game/story/storyRuntime";
 import { gameClock } from "../../game/clock";
 import { LEFT, RIGHT, effectiveHand, handView, type HandIndex } from "../../game/inventory";
-import { handWeapon, useInventory } from "../../game/inventoryStore";
+import { armorOf } from "../../game/armor";
+import { shieldOf } from "../../game/statusEffects";
+import { getInventory, handWeapon, useInventory } from "../../game/inventoryStore";
 import { KNOWN_SPELLS, SPELLS } from "../../game/spells";
 import type { Weapon } from "../../game/combat";
 import type { Key } from "../../i18n";
 import { itemRules } from "../../game/itemRules";
 import { readyAtOf, type ReadyAt } from "../../game/handCooldown";
-import { HandBoxes, QuickBoxes, infoLine } from "../InventorySlots";
+import { GearBoxes, HandBoxes, QuickBoxes, infoLine } from "../InventorySlots";
 import { useDropOverCrew } from "../slotDrag";
 import { Avatar, useCooldownTick } from "../PartyPanel";
 import { setFantasyUiState } from "./fantasyUiState";
 import { useFantasyUiPrefs } from "../../game/fantasyUiPrefs";
+import { ClassIcon, StatusIcons, StatusLines } from "./CrewBadges";
 import { placeMember, slotsOf, useSlotsRevision } from "../../game/partySlots";
 
 export interface CrewProps {
@@ -131,9 +134,7 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
         const lit = (c && dropOver === c.id) || drag.over === pos ? " lit" : "";
         if (!c) {
           return (
-            <div key={pos} data-crew-pos={pos} className={`fui-panel fui-card${lit}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
-              <div className="fui-label fui-empty">{t("fantasyUi.emptyPlace")}<br /><small>{rowName(pos).toLowerCase()}</small></div>
-            </div>
+            <div key={pos} data-crew-pos={pos} className={`fui-card fui-vacant${lit}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }} />
           );
         }
         const down = c.hp <= 0;
@@ -145,7 +146,9 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
                 onPointerDown={drag.down(at)} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}>
                 <Avatar mate={c} className="h-full w-full !border-0" />
               </div>
+              <ClassIcon c={c} x={22} y={24} size={34} />
               <div className="fui-name" style={{ left: tx, top: p.mobile ? 20 : 24, width: tw + 6 }}>{c.name}</div>
+              <StatusIcons id={c.id} x={22} y={150} />
               {!p.mobile && <div className="fui-tiny" style={{ left: tx, top: 60, width: tw + 6 }}>{rowName(pos)}</div>}
               <Bars c={c} x={tx} y={p.mobile ? 62 : 84} w={tw} gap={p.mobile ? 62 : 46} h={p.mobile ? 56 : undefined} />
               <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(at, hand)}
@@ -172,7 +175,7 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
   if (!c) return null;
   const slot = slotsOf(crew.map((m) => m.id))[p.index];
   const known = KNOWN_SPELLS.map((id) => SPELLS[id]).filter((s) => s && s.caster === c.id);
-  const gear = ["head", "neck", "body", "belt", "ring", "feet"] as const;
+  const defense = armorOf(getInventory(), c.id, shieldOf(c.id, gameClock.now()));
   return (
     <div className="fui-panel fui-sheet" style={{ left: 2, top: 2, width: 596, height: p.height - 4 }}>
       <div className="fui-in" style={{ left: -20, top: -20 }}>
@@ -187,20 +190,18 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
         <div data-drop-crew={c.id} className={`fui-portrait${c.hp <= 0 ? " dead" : ""}`} style={{ left: 24, top: 120, width: 220, height: 270 }}>
           <Avatar mate={c} className="h-full w-full !border-0" />
         </div>
-        <div className="fui-title left" style={{ left: 262, top: 122, width: 310 }}>{c.name}</div>
+        <StatusIcons id={c.id} x={30} y={352} />
+        <ClassIcon c={c} x={262} y={116} size={50} />
+        <div className="fui-title left" style={{ left: 318, top: 122, width: 254 }}>{c.name}</div>
         <div className="fui-label left" style={{ left: 262, top: 172, width: 310 }}>{c.role.toLowerCase()} · {rowName(slot).toLowerCase()}</div>
         <Bars c={c} x={262} y={204} w={306} gap={52} />
-        <div className="fui-label" style={{ left: 20, top: 404, width: 560 }}>{t("fantasyUi.equipment")}</div>
-        {gear.map((g, i) => (
-          <div key={g} className="fui-slot fui-slot-off" style={{ position: "absolute", left: 26 + (i % 3) * 110, top: 440 + Math.floor(i / 3) * 100, width: 96, height: 76 }} title={t("fantasyUi.notYet")}>
-            <span className="fui-tiny" style={{ position: "static" }}>{t(`fantasyUi.gear.${g}`)}</span>
-          </div>
-        ))}
+        <div className="fui-label" style={{ left: 20, top: 404, width: 560 }}>{t("fantasyUi.equipment")} · {t("fantasyUi.defense", { n: defense })}</div>
+        <GearBoxes crew={c.id} name={c.name} skin="fui-slot" />
         <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />
         <div className="fui-tiny" style={{ left: 372, top: 560, width: 198 }}>{t("fantasyUi.hands")}</div>
         <QuickBoxes crew={c.id} name={c.name} skin="fui-slot" className="fui-quick sheet" onUse={(q) => p.onUseQuick?.(p.index, q) ?? false} />
         <div className="fui-label" style={{ left: 20, top: 652, width: 560 }}>{t("fantasyUi.statusEffects")}</div>
-        <div className="fui-text" style={{ left: 34, top: 684, width: 530 }}>{t("fantasyUi.noEffects")}</div>
+        <div className="fui-text" style={{ left: 34, top: 684, width: 530 }}><StatusLines id={c.id} /></div>
         <div className="fui-label" style={{ left: 20, top: 740, width: 560 }}>{t("fantasyUi.sheet.combat")}</div>
         <div className="fui-text fui-sheetlines" style={{ left: 34, top: 772, width: 530 }}>
           <div>{t("fantasyUi.sheet.leftHand")} · {weaponLine(handWeapon(c.id, LEFT))}</div>
@@ -242,6 +243,7 @@ export function MiniCrew(p: CrewProps & { places: { x: number; y: number }[]; on
             <span className={`fui-portrait${c.hp <= 0 ? " dead" : ""}`} style={{ left: 0, top: 0, width: 128, height: 150 }}>
               <Avatar mate={c} className="h-full w-full !border-0" />
             </span>
+            <StatusIcons id={c.id} x={4} y={114} />
             {([[c.hp, c.maxHp, "#c8261f"], [c.en, c.maxEn, "#2f55e0"]] as const).map(([v, max, color], k) => (
               <span key={k} className="fui-strip" style={{ left: 0, top: 153 + k * 11, width: 128, height: 9 }}>
                 <i style={{ width: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%`, background: color }} />

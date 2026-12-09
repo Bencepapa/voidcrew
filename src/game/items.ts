@@ -35,7 +35,14 @@ export interface ItemType {
   twoHanded?: boolean;
   // what using it from a hand does (see itemUse.ts); without it, it only is
   use?: ItemUse;
+  // worn on the crewmate (see GEAR_SLOTS) and/or held (a shield): how many points it takes off every hit
+  gear?: GearSlot;
+  defense?: number;
 }
+
+// where armour is worn (the character sheet's equipment boxes)
+export const GEAR_SLOTS = ["head", "neck", "body", "gloves", "belt", "ring", "feet"] as const;
+export type GearSlot = (typeof GEAR_SLOTS)[number];
 
 // Using an item (a click on the hand box that holds it): restores hit points
 // and/or energy - to the one holding it ("self") or to the most hurt crewmate
@@ -88,6 +95,13 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   eyeball: { name: "Eyeball", category: "supplies", value: 7 },
   death_cap: { name: "Death cap", category: "supplies", value: 6 },
   // the ui-concept's generated items (art in public/fantasy-ui, see itemArt.ts): the start kit's grimoire and food
+  // armour (the design sheet's "Páncélok": defence = the sheet's Védelem bónusz)
+  steel_helmet: { name: "Steel helmet", category: "valuables", value: 40, stack: 1, gear: "head", defense: 2 },
+  leather_boots: { name: "Leather boots", category: "valuables", value: 15, stack: 1, gear: "feet", defense: 1 },
+  chain_shirt: { name: "Chain shirt", category: "valuables", value: 120, stack: 1, gear: "body", defense: 5 },
+  star_shield: { name: "Star shield", category: "valuables", value: 70, stack: 1, defense: 2 },
+  bone_amulet: { name: "Bone amulet", category: "valuables", value: 25, stack: 1, gear: "neck", defense: 1 },
+  signet_ring: { name: "Signet ring", category: "valuables", value: 60, stack: 1, gear: "ring", defense: 1 },
   grimoire: { name: "Grimoire", category: "data", value: 120, stack: 1 },
   ark_ration: { name: "Fresh ark fruit", category: "supplies", value: 5, use: { hp: [3, 6], en: [1, 3], target: "self" } },
   // tesztsztori: remove together (+ public/textures/item_tesztsztori_*, the copied sprites; see src/story/TESZTSZTORI-REMOVE.md)
