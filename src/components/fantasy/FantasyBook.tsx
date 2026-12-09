@@ -177,7 +177,10 @@ const MEMORY = ["spells", "components", "pouch"] as const;
 
 // the journal: the open quests, the closed ones, and Balzaali's memory (how things work, to read again)
 function Journal({ height }: { height: number }) {
-  const [page, setPage] = useState<(typeof JOURNAL_PAGES)[number]>("quests");
+  const [page, setPageRaw] = useState<(typeof JOURNAL_PAGES)[number]>("quests");
+  // the memory is a table of contents: its titles, and the one picked opened with its text
+  const [entry, setEntry] = useState<(typeof MEMORY)[number] | null>(null);
+  const setPage = (p: (typeof JOURNAL_PAGES)[number]) => { setEntry(null); setPageRaw(p); };
   useStoryRevision();
   const quests = storyQuestLog();
   const shown = quests.filter((q) => (page === "done") === (q.state === "done" || q.state === "failed"));
@@ -186,9 +189,12 @@ function Journal({ height }: { height: number }) {
       <div className="fui-bookart" style={{ left: 2, top: 0, width: 398, height }} />
       <div className="fui-heading fui-ink" style={{ left: 70, top: 44, width: 290 }}>{t(`fantasyUi.journal.${page}`)}</div>
       <div className="fui-journal fui-ink" style={{ left: 70, top: 100, width: 290, height: height - 140 }}>
-        {page === "memory" ? MEMORY.map((m) => (
-          <section key={m}><h4>{t(`fantasyUi.journal.mem.${m}` as Key)}</h4><p>{t(`fantasyUi.journal.mem.${m}.text` as Key)}</p></section>
-        )) : shown.length ? shown.map((q) => (
+        {page === "memory" ? (entry ? (
+          <section><button type="button" className="fui-memlink" onClick={() => setEntry(null)}>{t("fantasyUi.journal.back")}</button>
+            <h4>{t(`fantasyUi.journal.mem.${entry}` as Key)}</h4><p>{t(`fantasyUi.journal.mem.${entry}.text` as Key)}</p></section>
+        ) : MEMORY.map((m) => (
+          <section key={m}><button type="button" className="fui-memlink" onClick={() => setEntry(m)}><h4>{t(`fantasyUi.journal.mem.${m}` as Key)}</h4></button></section>
+        ))) : shown.length ? shown.map((q) => (
           <section key={q.id}><h4>{q.title}</h4><p>{q.goal}</p><small>{t(`fantasyUi.journal.state.${q.state}` as Key)}</small></section>
         )) : <p><i>{t(page === "done" ? "fantasyUi.journal.noDone" : "fantasyUi.journal.noQuests")}</i></p>}
       </div>

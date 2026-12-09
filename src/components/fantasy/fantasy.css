@@ -194,3 +194,6 @@
 .fui-parchlines { position: absolute; left: 142px; top: 74px; width: 235px; height: 120px; margin: 0; padding-left: 16px; font-size: 15px; line-height: 1.25; overflow: hidden; }
 .fui-hands.merged .fui-slot { width: 210px; }
 .fui-hands.sheet.merged .fui-slot { width: 198px; }
+.fui-memlink { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; cursor: pointer; }
+.fui-memlink:hover { text-decoration: underline; }
+.fui-memlink h4 { margin: 0; }
