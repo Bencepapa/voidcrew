@@ -2710,7 +2710,12 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const editorSearch = useEditorSearch(editMode, map.world, {
     openShortcutHelp: () => setShortcutHelp(true),
     openMapRender: () => { setEditorDebug(false); chooseTool("select"); },
-    openDebug: () => setEditorDebug(true),
+    openDebug: (id) => {
+      if (id === "fantasy.audio.hrtf") {
+        setEditorDebug(false);
+        setFantasyUiState({ settingsOpen: true, settingsFocus: { tab: "audio", advanced: true } });
+      } else setEditorDebug(true);
+    },
     openEditorUi: (id) => {
       setEditorDebug(false);
       // (the File menu's own button: the menu keeps its open state to itself)

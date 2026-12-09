@@ -86,6 +86,8 @@ export const fantasyUiEn = {
   "fantasyUi.reverb": "Echo",
   "fantasyUi.reverbAmount": "Echo amount",
   "fantasyUi.rear": "Muffling of sounds behind",
+  "fantasyUi.hrtf": "HRTF (3D audio for headphones)",
+  "fantasyUi.hrtfHint": "Places sounds around your head over headphones: you can hear whether a sound is in front of or behind you. It only affects headphones; speakers keep the usual left-right mix.",
   "fantasyUi.language": "Language",
   "fantasyUi.pickup": "Picking up items",
   "fantasyUi.pickup.default": "The map's default",

@@ -94,6 +94,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.sound.reverbOn", "acoustics.reverbOn", ["szoba visszhang", "room echo"]),
 
   d("debug.audio.hrtf", "debug.audioHrtf", ["hrtf", "3d hang", "binaural"]),
+  { ...d("fantasy.audio.hrtf", "fantasyUi.hrtf", ["hrtf", "3d hang", "binaural", "fejhallgató", "headphones", "térhang", "hangbeállítások"], ["beállítások", "settings", "audio"]), world: "fantasy" },
 
   d("debug.sw.enabled", "debug.swEnabled", ["service worker", "gyorsítótár", "shared cache"]),
   d("debug.sw.clear", "debug.swClear", ["gyorsítótár törlése", "clear cache"]),

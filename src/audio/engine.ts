@@ -46,9 +46,11 @@ export interface SoundSettings {
   // the echo of the rooms (see reverbBus.ts): the master slider 0..1 (0.6 plays the zones' own numbers as they are), and a switch
   reverbAmount: number;
   reverbOn: boolean;
+  // the 3D panner with front / back cues (see below), kept between sessions
+  hrtf: boolean;
 }
 const STORAGE_KEY = "voidcrew-sound";
-const DEFAULT_SETTINGS: SoundSettings = { volume: 0.8, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true };
+const DEFAULT_SETTINGS: SoundSettings = { volume: 0.8, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true, hrtf: false };
 const unit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
 
 function loadSettings(): SoundSettings {
@@ -60,6 +62,7 @@ function loadSettings(): SoundSettings {
       rearStrength: unit(saved?.rearStrength, DEFAULT_SETTINGS.rearStrength),
       reverbAmount: unit(saved?.reverbAmount, DEFAULT_SETTINGS.reverbAmount),
       reverbOn: saved?.reverbOn !== false,
+      hrtf: saved?.hrtf === true,
     };
   } catch {
     // (no storage, or a damaged value: the defaults)
@@ -231,17 +234,16 @@ export function preloadWave(spec: WaveSpec) {
 // Two ways to place a voice. "stereo" (the default): a StereoPannerNode with the balance the sound logic worked out
 // (stereo.ts) - both ears always hear a sound, the near one more, as in a room. "hrtf": Howler's 3D panner with the HRTF
 // model, which makes the balance from the voice's place and adds front / back cues that show on headphones; it knows
-// nothing of the stereo rules (a loud, near or doorway sound can sit in one ear). The mode is the Debug panel's switch;
-// a voice changes over at once.
+// nothing of the stereo rules (a loud, near or doorway sound can sit in one ear). The mode is the Settings and Debug
+// panels' switch (kept between sessions); a voice changes over at once.
 type Mode = "stereo" | "hrtf";
-let hrtf = false;
-export const isHrtf = () => hrtf;
+export const isHrtf = () => settings.hrtf;
 export function setHrtf(on: boolean) {
-  if (on === hrtf) return;
-  hrtf = on;
+  if (on === settings.hrtf) return;
+  changeSettings({ ...settings, hrtf: on });
   for (const voice of [...voices]) if (voice.ready && !voice.stopping && voice.mode !== modeNow()) rebuild(voice);
 }
-const modeNow = (): Mode => (hrtf ? "hrtf" : "stereo");
+const modeNow = (): Mode => (settings.hrtf ? "hrtf" : "stereo");
 // (the 3D panner makes no distance falloff: refDistance huge, rolloff none)
 const pannerOptions = () => ({ panningModel: "HRTF" as const, distanceModel: "inverse" as const, refDistance: 1, maxDistance: 10000, rolloffFactor: 0 });
 
@@ -401,7 +403,7 @@ function unwire(voice: Voice) {
 // `stereo()` and `pos()` shut each other out: the sound has either a stereo panner or a 3D one.
 function makePanner(voice: Voice) {
   const { howl, id } = voice;
-  if (hrtf) {
+  if (settings.hrtf) {
     // (this makes the 3D panner)
     howl.pos(listener.x, listener.y, listener.z, id);
     howl.pannerAttr(pannerOptions(), id);

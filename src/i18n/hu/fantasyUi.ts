@@ -86,6 +86,8 @@ export const fantasyUiHu = {
   "fantasyUi.reverb": "Visszhang",
   "fantasyUi.reverbAmount": "Visszhang mértéke",
   "fantasyUi.rear": "Hátulról jövő hangok tompítása",
+  "fantasyUi.hrtf": "HRTF (3D hang fejhallgatóhoz)",
+  "fantasyUi.hrtfHint": "Fejhallgatón térben helyezi el a hangokat: hallani, hogy egy hang előtted vagy mögötted van. Csak fejhallgatón hat, a hangszórók a szokásos bal-jobb keverést használják.",
   "fantasyUi.language": "Nyelv",
   "fantasyUi.pickup": "Tárgyfelvétel",
   "fantasyUi.pickup.default": "A pálya szerint",

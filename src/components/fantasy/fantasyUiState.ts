@@ -10,6 +10,8 @@ export type BookMode = "spells" | "journal" | "bag" | "workshop";
 export interface FantasyUiState {
   mode: BookMode;
   settingsOpen: boolean;
+  // the tab and Advanced group the search opens the Settings window at (null: the usual first tab)
+  settingsFocus: { tab: "graphics" | "audio" | "gameplay"; advanced: boolean } | null;
   debugOpen: boolean;
   // the sliding layouts' open panels, for the layout they were opened in (another layout starts afresh)
   panels: Panels;
@@ -24,7 +26,7 @@ export interface FantasyUiState {
   uiHidden: boolean;
 }
 
-let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null, spellPinned: false, uiHidden: false };
+let state: FantasyUiState = { mode: "spells", settingsOpen: false, settingsFocus: null, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null, spellPinned: false, uiHidden: false };
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

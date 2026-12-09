@@ -10,21 +10,22 @@ import { clearPlayerView, PLAYER_VIEW_KEYS, savePlayerView, type PlayerView, typ
 import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, deviceGraphics, presetOf } from "../../render/graphics";
 import { REFLECTION_MODES, isReflectionMode } from "../../render/reflectionMode";
 import { LENS_MAX_STRENGTH } from "../../render/lens";
-import { getSoundSettings, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
+import { getSoundSettings, setHrtf, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../../audio/mapMusic";
 import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../../render/fpsCounter";
 import { setStoredPickupMode, useStoredPickupMode } from "../../game/playPrefs";
 import type { ViewportSettings } from "../GameViewport";
-import { setFantasyUiState } from "./fantasyUiState";
+import { searchAnchor } from "../../search/searchAnchor";
+import { setFantasyUiState, useFantasyUiState } from "./fantasyUiState";
 
 const TABS = ["graphics", "audio", "gameplay"] as const;
 type Tab = (typeof TABS)[number];
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="fui-row"><span>{label}</span>{children}</label>;
+function Row({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
+  return <label className="fui-row"><span title={title}>{label}</span>{children}</label>;
 }
-function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  return <Row label={label}><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /></Row>;
+function Check({ label, value, onChange, title, anchor }: { label: string; value: boolean; onChange: (v: boolean) => void; title?: string; anchor?: ReturnType<typeof searchAnchor> }) {
+  return <Row label={label} title={title}><input type="checkbox" {...anchor} checked={value} onChange={(e) => onChange(e.target.checked)} /></Row>;
 }
 function Slider({ label, value, min, max, step, show, onChange }: { label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; onChange: (v: number) => void }) {
   return (
@@ -49,8 +50,9 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const cells = (v: number) => t("fantasyUi.cells", { n: v });
 
-function Advanced({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+function Advanced({ children, forceOpen }: { children: ReactNode; forceOpen?: boolean }) {
+  const [open, setOpen] = useState(!!forceOpen);
+  useEffect(() => { if (forceOpen) setOpen(true); }, [forceOpen]);
   return (
     <>
       <button type="button" className="fui-advanced" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -125,7 +127,7 @@ function Graphics({ settings: s, set }: ViewProps) {
   );
 }
 
-function Audio() {
+function Audio({ forceAdvanced }: { forceAdvanced?: boolean }) {
   const sound = useSyncExternalStore(subscribeSoundSettings, getSoundSettings);
   const music = useSyncExternalStore(subscribeMusicSettings, getMusicSettings);
   return (
@@ -133,10 +135,11 @@ function Audio() {
       <Slider label={t("fantasyUi.effects")} value={sound.volume} min={0} max={1} step={0.05} show={pct} onChange={setMasterVolume} />
       <Slider label={t("fantasyUi.music")} value={music.volume} min={0} max={1} step={0.05} show={pct} onChange={setMusicVolume} />
       <Check label={t("fantasyUi.mute")} value={sound.muted && music.muted} onChange={(v) => { setMuted(v); setMusicMuted(v); }} />
-      <Advanced>
+      <Advanced forceOpen={forceAdvanced}>
         <Check label={t("fantasyUi.reverb")} value={sound.reverbOn} onChange={setReverbOn} />
         <Slider label={t("fantasyUi.reverbAmount")} value={sound.reverbAmount} min={0} max={1} step={0.05} show={pct} onChange={setReverbAmount} />
         <Slider label={t("fantasyUi.rear")} value={sound.rearStrength} min={0} max={1} step={0.05} show={pct} onChange={setRearStrength} />
+        <Check label={t("fantasyUi.hrtf")} value={sound.hrtf} onChange={setHrtf} title={t("fantasyUi.hrtfHint")} anchor={searchAnchor("fantasy.audio.hrtf")} />
       </Advanced>
     </>
   );
@@ -183,8 +186,10 @@ export interface FantasySettingsProps {
 }
 
 export function FantasySettings({ stageW, settings, onSettings, viewBase, onDebug }: FantasySettingsProps) {
-  const [tab, setTab] = useState<Tab>("graphics");
-  const close = () => setFantasyUiState({ settingsOpen: false });
+  const focus = useFantasyUiState().settingsFocus;
+  const [tab, setTab] = useState<Tab>(() => focus?.tab ?? "graphics");
+  useEffect(() => { if (focus) setTab(focus.tab); }, [focus]);
+  const close = () => setFantasyUiState({ settingsOpen: false, settingsFocus: null });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -232,12 +237,12 @@ export function FantasySettings({ stageW, settings, onSettings, viewBase, onDebu
         </div>
         <div className="fui-form">
           {tab === "graphics" && <Graphics settings={settings} set={set} />}
-          {tab === "audio" && <Audio />}
+          {tab === "audio" && <Audio forceAdvanced={focus?.tab === "audio"} />}
           {tab === "gameplay" && <Gameplay settings={settings} set={set} />}
         </div>
         <div className="fui-footer">
           <button type="button" className="fui-btn" onClick={defaults}>{t("fantasyUi.defaults")}</button>
-          <button type="button" className="fui-btn" onClick={onDebug ?? (() => setFantasyUiState({ settingsOpen: false, debugOpen: true }))}>{t("fantasyUi.debug")}</button>
+          <button type="button" className="fui-btn" onClick={onDebug ?? (() => setFantasyUiState({ settingsOpen: false, settingsFocus: null, debugOpen: true }))}>{t("fantasyUi.debug")}</button>
           <button type="button" className="fui-btn on" onClick={close}>{t("fantasyUi.done")}</button>
         </div>
       </div>
