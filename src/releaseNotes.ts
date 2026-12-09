@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
     version: 39,
     date: "2026-12-09",
     items: [
-      { title: "Átláthatóbb szerkesztő panelek", text: "A kiemelő faltextúra és aránya a Pályabeállítások Megjelenés részébe került, a hibakereső panelből eltűntek a máshol is elérhető beállítások, az assetfa csoportnevei pedig rövidebbek lettek." },
+      { title: "Átláthatóbb szerkesztő panelek", text: "A kiemelő faltextúra és aránya a Pályabeállítások Megjelenés részébe került, a hibakereső panelből eltűntek a máshol is elérhető beállítások, az assetfa csoportnevei rövidebbek lettek. Kikerült a hangpróba és a kísérleti kapcsolók blokkja (a HRTF a Hang alá, az FPS-számláló a Statisztika alá költözött), a hajófestés pedig a fantasy világban már nem érvényesül." },
     ],
   },
   {

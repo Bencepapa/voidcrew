@@ -326,27 +326,31 @@ export function DebugPanel({
           {check("reflectionTestCubemap", t("debug.reflectionTestCubemap"), searchAnchor("debug.lights.reflectionTestCubemap"))}
           {check("roomMaterialReflections", t("debug.roomMaterialReflections"), searchAnchor("debug.lights.roomMaterialReflections"))}
           {check("showRoomReflectionCube", t("debug.showRoomReflectionCube"), searchAnchor("debug.lights.showRoomReflectionCube"))}
-          {select(
-            t("debug.shipLivery"),
-            <select
-              {...searchAnchor("debug.lights.shipLivery")}
-              value={String(settings.shipAccent)}
-              onChange={(e) => {
-                const v = e.target.value;
-                set("shipAccent", v === "rolled" || v === "painted" ? v : Number(v));
-              }}
-              className={SELECT}
-            >
-              <option value="rolled">{t("debug.rolledForTheShip")}</option>
-              <option value="painted">{t("debug.asPainted")}</option>
-              {LIVERY_HUES.map((hue) => (
-                <option key={hue} value={hue}>
-                  {LIVERY_NAMES[hue] ? t(LIVERY_NAMES[hue]) : hue}
-                </option>
-              ))}
-            </select>,
+          {world !== "fantasy" && (
+            <>
+              {select(
+                t("debug.shipLivery"),
+                <select
+                  {...searchAnchor("debug.lights.shipLivery")}
+                  value={String(settings.shipAccent)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    set("shipAccent", v === "rolled" || v === "painted" ? v : Number(v));
+                  }}
+                  className={SELECT}
+                >
+                  <option value="rolled">{t("debug.rolledForTheShip")}</option>
+                  <option value="painted">{t("debug.asPainted")}</option>
+                  {LIVERY_HUES.map((hue) => (
+                    <option key={hue} value={hue}>
+                      {LIVERY_NAMES[hue] ? t(LIVERY_NAMES[hue]) : hue}
+                    </option>
+                  ))}
+                </select>,
+              )}
+              {ACCENT_SLIDERS.map(slider)}
+            </>
           )}
-          {ACCENT_SLIDERS.map(slider)}
         </>,
       )}
 

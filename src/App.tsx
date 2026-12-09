@@ -3015,7 +3015,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       actors={actors}
       aiming={aimWeapon}
       downAt={wipedAt}
-      shipAccent={editMode ? null : accentOf(seed)}
+      shipAccent={editMode || map.world === "fantasy" ? null : accentOf(seed)}
       aimFrameRef={aimFrameRef}
       aimFocusRef={aimFocusRef}
       partyCoverRef={partyCoverRef}
