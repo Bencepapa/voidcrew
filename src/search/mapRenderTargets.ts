@@ -1,13 +1,26 @@
 import type { Key } from "../i18n";
 import type { SearchTarget } from "./targets";
 
-const m = (id: string, titleKey: Key, synonyms: readonly string[], keywords: readonly string[] = []): SearchTarget =>
-  ({ id, kind: "mapRender", titleKey, synonyms, keywords });
+const m = (id: string, titleKey: Key, synonyms: readonly string[], keywords: readonly string[] = [], oldIds?: readonly string[]): SearchTarget =>
+  ({ id, kind: "mapRender", titleKey, synonyms, keywords, oldIds });
 
 export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.map.weather", "effects.weather", ["időjárás", "eső", "hó", "weather", "rain", "snow"]),
   m("setting.map.lightning", "effects.lightning", ["villám", "villámlás", "mennydörgés", "lightning", "thunder"]),
   m("setting.map.music", "sound.mapMusic", ["pályazene", "zene", "háttérzene", "music", "map music", "background music"]),
+
+  m("setting.map.strike", "effects.lightningStrike", ["villám", "villámcsapás", "lightning strike", "thunder"], [], ["debug.lights.lightning"]),
+  m("setting.map.timeOfDay", "inspector.timeOfDay", ["napszak", "csatolmányok napszaka", "time of day"], ["nappal", "alkony", "éjjel", "day", "dusk", "night"]),
+  m("setting.map.pickup", "pickup.mode", ["tárgyfelvétel", "item pickup"]),
+  m("setting.map.showTitle", "mapDialog.showTitle", ["cím mutatása", "pálya címe", "show title"]),
+  m("setting.reflections.room", "editorBar.roomReflections", ["szobatükröződés", "room reflections", "cubemap"]),
+  m("setting.reflections.ssr", "editorBar.surfaceSsr", ["felületi ssr", "képernyőtéri tükröződés", "screen space reflections"]),
+  m("setting.look.preset", "look.preset", ["színvilág", "színkorrekció", "color grade", "colour look"]),
+  m("setting.look.strength", "look.strength", ["színvilág erőssége", "look strength"]),
+  m("setting.look.advanced", "inspector.lookAdvanced", ["színvilág haladó", "hőmérséklet", "kontraszt", "expozíció", "temperature", "contrast", "exposure"]),
+  m("setting.look.copy", "look.copy", ["színvilág másolása", "copy look"]),
+  m("setting.look.paste", "look.paste", ["színvilág beillesztése", "paste look"]),
+  m("setting.look.viewOff", "look.viewOff", ["színvilág ki", "look off"]),
 
   m("setting.textures.wall", "debug.wallTexture", ["fal textúra", "wall texture"]),
   m("setting.textures.accent", "debug.accentTextureSomeWalls", ["kiemelő textúra", "accent texture"]),
@@ -22,7 +35,8 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
 
   m("setting.walls.profile", "debug.wallType", ["fal típus", "wall type", "wall profile"]),
   m("setting.walls.reliefMode", "debug.reliefShapePropsFollowTheWallType", ["relief forma", "relief shape", "relief mode"]),
-  m("setting.walls.reliefDepth", "debug.reliefDepthUnlessTheMapSetsIt", ["relief mélység", "relief depth"]),
+  m("setting.walls.reliefDepth", "editorBar.relief", ["relief mélység", "dombormű mélység", "relief depth"]),
+  m("setting.walls.reliefSeam", "assetManager.reliefSeamWidth", ["varratsimítás", "varrat", "relief seam"]),
   m("setting.walls.reliefMinIsland", "debug.minFeatureSizePx1Off", ["relief sziget", "min feature size"]),
   m("setting.walls.aoIntensity", "debug.aOStrengthAmbient", ["ao erő", "ao strength", "ambient occlusion"]),
   m("setting.walls.aoDirect", "debug.aOOnDirectLight", ["ao közvetlen", "ao direct light"]),
@@ -42,6 +56,9 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.light.map", "debug.mapLights", ["pálya fények", "map lights"]),
   m("setting.light.headlamp", "debug.headlamp", ["fejlámpa", "headlamp"]),
   m("setting.light.ambient", "debug.ambientLight", ["környezeti fény", "ambient light"]),
+  m("setting.light.gridDensity", "editorBar.bakedLight", ["előszámított fény", "fényminták", "baked light samples"]),
+  m("setting.light.gridAmbient", "editorBar.ambient", ["ambient rács", "baked ambient"]),
+  m("setting.light.bounce", "debug.lightBounce0UnlitRoomsStayDark", ["fény visszaverődés", "light bounce", "bounce"], [], ["debug.lights.bounce"]),
   m("setting.light.fogColor", "debug.distanceFadesToFogColourSavedWith", ["köd szín", "fog color", "fog colour"]),
   m("setting.light.fogStart", "debug.fogStart", ["köd kezdete", "fog start"]),
   m("setting.light.fogEnd", "debug.fogEnd", ["köd vége", "fog end"]),

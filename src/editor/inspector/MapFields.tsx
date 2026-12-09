@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { t, type Key } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
-import { OptionalNumber, CommitContext, Section, slider, BUTTON, idle } from "./parts";
+import { Advanced, OptionalNumber, CommitContext, Section, slider, BUTTON, idle } from "./parts";
 import { worldOfMap } from "../../game/worlds";
 import { parsePickupMode } from "../../game/pickupMode";
 import { LoadingImageField } from "./LoadingImageField";
@@ -17,7 +17,7 @@ import { ReliefSeamFields } from "../ReliefSeamFields";
 
 import { LightningFields, WeatherFields } from "../WeatherFields";
 import { MapMusicFields } from "../MapMusicFields";
-import { MapRenderSettings } from "../../components/MapRenderSettings";
+import { MapRenderFooter, useRenderControls } from "../../components/MapRenderSettings";
 import { searchAnchor } from "../../search/searchAnchor";
 import { TimeOfDayField } from "./TimeOfDayField";
 import { CreatureSpawnFields } from "./CreatureSpawnFields";
@@ -34,6 +34,8 @@ const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceili
 export function MapFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);
 const world = worldOfMap(p.mapId);
+const render = useRenderControls(p.renderSettings, p.onMapRender);
+const subheading = (label: string) => <strong className="text-neutral-200">{label}</strong>;
 
 return <>
 <Section kind="map" section="transform">
@@ -50,24 +52,7 @@ return <>
             ))}</div>
 </Section>
 <Section kind="map" section="look">
-<label className="flex items-center gap-1" title={t("mapDialog.showTitleHint")}>
-  <input type="checkbox" checked={p.mapLook.showTitle ?? false} onChange={(e) => p.onMapLook({ showTitle: e.target.checked })} />
-  {t("mapDialog.showTitle")}</label>
-<label className="flex items-center gap-1" title={t("pickup.mapHint")}>
-  {t("pickup.mode")}
-  <select className="bg-neutral-800 border border-neutral-700 text-[11px] px-1 py-0.5 rounded-sm" value={p.mapLook.pickup ?? ""} onChange={(e) => p.onMapLook({ pickup: parsePickupMode(e.target.value) })}>
-    <option value="">{t("pickup.mapDefault")}</option>
-    <option value="auto">{t("pickup.auto")}</option>
-    <option value="click">{t("pickup.click")}</option>
-  </select></label>
 <LoadingImageField value={p.mapLook.loadingImage} world={world} label="link.mapLoadingImage" hint="link.mapLoadingImageHint" onChange={(loadingImage) => p.onMapLook({ loadingImage })} />
-<WeatherFields onCommit={commit} value={p.mapLook.weather} onChange={weather=>p.onMapLook({weather})}/>
-<LightningFields mapId={p.mapId} value={p.mapLook.lightning} onChange={lightning=>p.onMapLook({lightning})}/>
-<MapMusicFields value={p.mapLook.music} world={world} onChange={music => p.onMapLook({ music })} />
-<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} />
-<TimeOfDayField value={p.mapLook.timeOfDay} lighting={p.renderSettings} onChange={(timeOfDay) => p.onMapLook({ timeOfDay })} />
-<OptionalNumber label={t("editorBar.bakedLight")} title={t("editorBar.fewSofterLightSpillsToTheCells")} value={p.mapLook.lightGridDensity} min={2} max={32} step={1} defaultValue={3} onChange={v=>p.onMapLook({lightGridDensity:v})}/>
-<OptionalNumber label={t("editorBar.ambient")} title={t("editorBar.theAmbientPartOfTheBakedLight")} value={p.mapLook.lightGridAmbient} min={2} max={4} step={1} defaultValue={3} onChange={v=>p.onMapLook({lightGridAmbient:v})}/>
 <label className="flex items-center gap-1" title={t("editorBar.theHueTheDeckSTrimIs")}>
               <input
                 type="checkbox"
@@ -94,9 +79,45 @@ return <>
 {slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onMapRender({ ...p.renderSettings, accentRatio }, "accentRatio"), 0.35)}
 </div>}
 <div {...searchAnchor("setting.textures.sky")}><SkyFields value={p.mapLook.textures} onChange={(textures) => p.onMapLook({textures}, "sky")} /></div>
-<OptionalNumber label={t("editorBar.relief")} title={t("editorBar.howDeepTheWallsReliefIsRebuilds")} value={p.mapLook.reliefDepth} min={0.01} max={0.12} step={0.01} defaultValue={0.04} onChange={v=>p.onMapLook({reliefDepth:v})}/>
-<ReliefSeamFields value={p.mapLook} inherit onChange={patch => p.onMapLook(patch, "reliefSeam")} />
+<Advanced>
+{subheading(t("inspector.walls"))}
+<div {...searchAnchor("setting.walls.reliefDepth")} tabIndex={-1}><OptionalNumber label={t("editorBar.relief")} title={t("editorBar.howDeepTheWallsReliefIsRebuilds")} value={p.mapLook.reliefDepth} min={0.01} max={0.12} step={0.01} defaultValue={0.04} onChange={v=>p.onMapLook({reliefDepth:v})}/></div>
+{render.walls}
+<div {...searchAnchor("setting.walls.reliefSeam")} tabIndex={-1}><ReliefSeamFields value={p.mapLook} inherit onChange={patch => p.onMapLook(patch, "reliefSeam")} /></div>
+{subheading(t("inspector.floors"))}
+{render.floors}
+{subheading(t("inspector.material"))}
+{render.material}
+</Advanced>
+</Section>
+<Section kind="map" section="grade">
 <LookFields value={p.mapLook.look} onChange={(look, merge) => p.onMapLook({ look }, merge)} viewOff={p.renderSettings.postLookOff} onViewOff={(postLookOff) => p.onRenderSettings({ ...p.renderSettings, postLookOff })} />
+</Section>
+<Section kind="map" section="lights">
+{render.lights}
+{subheading(t("inspector.headlamp"))}
+{render.headlamp}
+{subheading(t("inspector.bloom"))}
+{render.bloom}
+<Advanced>
+<div {...searchAnchor("setting.light.gridDensity")} tabIndex={-1}><OptionalNumber label={t("editorBar.bakedLight")} title={t("editorBar.fewSofterLightSpillsToTheCells")} value={p.mapLook.lightGridDensity} min={2} max={32} step={1} defaultValue={3} onChange={v=>p.onMapLook({lightGridDensity:v})}/></div>
+<div {...searchAnchor("setting.light.gridAmbient")} tabIndex={-1}><OptionalNumber label={t("editorBar.ambient")} title={t("editorBar.theAmbientPartOfTheBakedLight")} value={p.mapLook.lightGridAmbient} min={2} max={4} step={1} defaultValue={3} onChange={v=>p.onMapLook({lightGridAmbient:v})}/></div>
+{render.bakedLight}
+</Advanced>
+</Section>
+<Section kind="map" section="skyLight">
+<div {...searchAnchor("setting.map.timeOfDay")} tabIndex={-1}><TimeOfDayField value={p.mapLook.timeOfDay} lighting={p.renderSettings} onChange={(timeOfDay) => p.onMapLook({ timeOfDay })} /></div>
+{render.sky}
+</Section>
+<Section kind="map" section="weather">
+<WeatherFields onCommit={commit} value={p.mapLook.weather} onChange={weather=>p.onMapLook({weather})}/>
+<LightningFields mapId={p.mapId} value={p.mapLook.lightning} onChange={lightning=>p.onMapLook({lightning})}/>
+</Section>
+<Section kind="map" section="reflections">
+<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} />
+</Section>
+<Section kind="map" section="camera">
+{render.bob}
 </Section>
 <Section kind="map" section="creatures">
 <CreatureSpawnFields key={p.mapId} rows={p.mapLook.creatures} world={world} onChange={creatures => p.onMapLook({ creatures })}/>
@@ -104,6 +125,21 @@ return <>
 <Section kind="map" section="acoustics" openWhen={p.acoustics.pickCount > 0}>
 <AcousticsFields panel={p.acoustics}/>
 </Section>
-<MapRenderSettings settings={p.renderSettings} onChange={p.onMapRender} mapId={p.mapId} mapHasRender={p.mapHasRender} onClearRender={p.onClearRender}/>
+<Section kind="map" section="music">
+<MapMusicFields value={p.mapLook.music} world={world} onChange={music => p.onMapLook({ music })} />
+</Section>
+<Section kind="map" section="gameplay">
+<label className="flex items-center gap-1" title={t("pickup.mapHint")}>
+  {t("pickup.mode")}
+  <select {...searchAnchor("setting.map.pickup")} className="bg-neutral-800 border border-neutral-700 text-[11px] px-1 py-0.5 rounded-sm" value={p.mapLook.pickup ?? ""} onChange={(e) => p.onMapLook({ pickup: parsePickupMode(e.target.value) })}>
+    <option value="">{t("pickup.mapDefault")}</option>
+    <option value="auto">{t("pickup.auto")}</option>
+    <option value="click">{t("pickup.click")}</option>
+  </select></label>
+<label className="flex items-center gap-1" title={t("mapDialog.showTitleHint")}>
+  <input type="checkbox" {...searchAnchor("setting.map.showTitle")} checked={p.mapLook.showTitle ?? false} onChange={(e) => p.onMapLook({ showTitle: e.target.checked })} />
+  {t("mapDialog.showTitle")}</label>
+</Section>
+<MapRenderFooter mapId={p.mapId} mapHasRender={p.mapHasRender} onClearRender={p.onClearRender}/>
 </>;
 }

@@ -9,7 +9,7 @@ export const acousticsEn = {
   "acoustics.unnamed": "unnamed",
   "acoustics.wet": "Echo level: {wet}",
   // the inspector section and the zones' panel
-  "inspector.acoustics": "Sound zones",
+  "inspector.acoustics": "Sound",
   "acoustics.hint": "Shift+click a room on the minimap to select it (Ctrl+Shift+click adds another, Alt+Shift+click takes one off), then make a zone of it: the zone says how that area echoes. Without a zone every room gets an automatic echo from its size.",
   "acoustics.selected": "Selected: {cells} cells",
   "acoustics.noSelection": "Nothing selected",

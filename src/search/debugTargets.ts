@@ -13,14 +13,12 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
 
   d("debug.lights.baked", "debug.bakedLightingOffEveryMapLightReal", ["sütött fény", "baked lighting", "baked light"]),
   d("debug.lights.quickDensity", "debug.quickBakeSamplesPerCell", ["gyors sütés", "quick bake", "samples"]),
-  d("debug.lights.bounce", "debug.lightBounce0UnlitRoomsStayDark", ["fény visszaverődés", "light bounce", "bounce"]),
   d("debug.lights.probeReflections", "debug.probeReflections", ["tükröződés", "csillogás", "környezeti tükröződés", "reflection", "probe reflection", "environment reflection"]),
   d("debug.lights.probeReflectionStrength", "debug.probeReflectionStrength", ["tükröződés erőssége", "csillogás erőssége", "reflection strength", "reflection intensity"]),
   d("debug.lights.probeReflectionDensity", "debug.probeReflectionDensity", ["tükröződés sűrűsége", "probe sűrűség", "reflection density", "reflection probe density"]),
   d("debug.lights.reflectionTestCubemap", "debug.reflectionTestCubemap", ["cubemap", "32x32 cubemap", "tesztgömb", "test sphere", "szoba tükröződése", "room reflection"]),
   d("debug.lights.roomMaterialReflections", "debug.roomMaterialReflections", ["szobatükröződés", "fém tükröződés", "ablak tükröződés", "wall reflection", "prop reflection", "metal reflections", "window reflection"]),
   d("debug.lights.showRoomReflectionCube", "debug.showRoomReflectionCube", ["felvételi kocka", "szoba kockája", "cubemap debug", "reflection debug", "room capture cube"]),
-  d("debug.lights.lightning", "effects.lightningStrike", ["villám", "villámcsapás", "lightning", "thunder"]),
   d("debug.lights.shipLivery", "debug.shipLivery", ["hajó színe", "ship livery", "livery"]),
   d("debug.lights.accentMinSat", "debug.accentMinSaturation", ["kiemelő telítettség", "accent saturation", "accent"]),
 

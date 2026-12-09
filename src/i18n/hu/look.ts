@@ -2,7 +2,6 @@
 import type { lookEn } from "../en/look";
 
 export const lookHu: Partial<Record<keyof typeof lookEn, string>> = {
-  "look.section": "Színvilág",
   "look.hint": "Színszűrő az egész képen, mint egy filmé: egy színvilágba tereli a textúrákat. A pályával együtt mentődik, és átmásolható másik pályára.",
   "look.preset": "Hangulat",
   "look.presetDefault": "A világ alapja",

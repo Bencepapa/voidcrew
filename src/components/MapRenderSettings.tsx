@@ -1,19 +1,7 @@
-import { BrickWall, CloudSun, Gamepad2, Grid2x2, Palette, Sun, type LucideIcon } from "lucide-react";
-import { toned, type Tone } from "../editor/groupTones";
-import { GroupSummary } from "../editor/inspector/parts";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { ViewportSettings, WallProfileId } from "./GameViewport";
 import { t, formatNumber, type Key } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
-
-interface MapRenderSettingsProps {
-  settings: ViewportSettings;
-  // (`merge`: changes of one gesture share it, and undo in one step)
-  onChange: (settings: ViewportSettings, merge?: string) => void;
-  mapId?: string;
-  mapHasRender?: boolean;
-  onClearRender?: () => void;
-}
 
 const WALL_PROFILE_OPTIONS: { id: WallProfileId; label: Key }[] = [
   { id: "relief", label: "debug.reliefMeshFromDepthMap" },
@@ -33,7 +21,6 @@ interface SliderConfig {
 
 const LIGHT_SLIDERS: SliderConfig[] = [
   { key: "mapLightIntensity", label: "debug.mapLights", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.light.map") },
-  { key: "pointLightIntensity", label: "debug.headlamp", min: 0, max: 8, step: 0.1, anchor: searchAnchor("setting.light.headlamp") },
   { key: "ambientIntensity", label: "debug.ambientLight", min: 0, max: 2, step: 0.05, anchor: searchAnchor("setting.light.ambient") },
 ];
 
@@ -44,7 +31,6 @@ const FOG_SLIDERS: SliderConfig[] = [
 ];
 
 const RELIEF_SLIDERS: SliderConfig[] = [
-  { key: "reliefDepth", label: "debug.reliefDepthUnlessTheMapSetsIt", min: 0.005, max: 0.12, step: 0.005, anchor: searchAnchor("setting.walls.reliefDepth") },
   { key: "reliefMinIsland", label: "debug.minFeatureSizePx1Off", min: 1, max: 16, step: 1, anchor: searchAnchor("setting.walls.reliefMinIsland") },
   { key: "aoIntensity", label: "debug.aOStrengthAmbient", min: 0, max: 1.5, step: 0.05, anchor: searchAnchor("setting.walls.aoIntensity") },
   { key: "aoDirect", label: "debug.aOOnDirectLight", min: 0, max: 1, step: 0.05, anchor: searchAnchor("setting.walls.aoDirect") },
@@ -82,7 +68,6 @@ const MATERIAL_SLIDERS: SliderConfig[] = [
 const GLOW_SLIDERS: SliderConfig[] = [
   { key: "glowStrength", label: "debug.glowStrength", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.glow") },
   { key: "glowThreshold", label: "debug.glowThreshold", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.glowThreshold") },
-  { key: "godRays", label: "debug.godRays", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.godRays") },
 ];
 // the sun's shafts through the sky openings, and their dust
 const SUN_BEAM_SLIDERS: SliderConfig[] = [
@@ -106,13 +91,9 @@ const SKY_PRESETS: Record<string, Partial<ViewportSettings>> = {
 const SKY_LABELS: Record<string, Key> = {"Night (moon)":"debug.sky.Nightmoon","Dawn":"debug.sky.Dawn","Noon":"debug.sky.Noon","Afternoon":"debug.sky.Afternoon","Dusk":"debug.sky.Dusk","Off":"debug.sky.Off"};
 const SELECT = "bg-neutral-800 border border-neutral-700 text-[11px] px-1 py-0.5 rounded-sm";
 
-export function MapRenderSettings({
-  settings,
-  onChange,
-  mapId,
-  mapHasRender,
-  onClearRender,
-}: MapRenderSettingsProps) {
+// The map's render values (MapFile.render) as the pieces of the map settings' groups (see MapFields).
+// (`merge`: changes of one gesture share it, and undo in one step)
+export function useRenderControls(settings: ViewportSettings, onChange: (settings: ViewportSettings, merge?: string) => void) {
   // (a new number each time a slider or colour field is taken hold of)
   const gesture = useRef(0);
   const grab = { onPointerDown: () => { gesture.current++; }, onFocus: () => { gesture.current++; } };
@@ -168,178 +149,159 @@ export function MapRenderSettings({
   const beveled = settings.wallProfile === "convex" || settings.wallProfile === "concave";
   const relief = settings.wallProfile === "relief";
 
-  const group = (id: string, title: Key, children: ReactNode) => (
-    <Group id={id} title={title}>
-      {children}
-    </Group>
+  const walls = (
+    <>
+      {select(
+        t("debug.wallType"),
+        <select
+          {...searchAnchor("setting.walls.profile")}
+          value={settings.wallProfile}
+          onChange={(e) => set("wallProfile", e.target.value as WallProfileId)}
+          className={SELECT}
+        >
+          {WALL_PROFILE_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {t(opt.label)}
+            </option>
+          ))}
+        </select>,
+      )}
+      {relief &&
+        select(
+          t("debug.reliefShapePropsFollowTheWallType"),
+          <select
+            {...searchAnchor("setting.walls.reliefMode")}
+            value={settings.reliefMode}
+            onChange={(e) => set("reliefMode", e.target.value as ViewportSettings["reliefMode"])}
+            className={SELECT}
+          >
+            <option value="steps">{t("debug.stepsDistinctLevelsMachineryPanels")}</option>
+            <option value="smooth">{t("debug.smoothSlopesStoneHedgesTrees")}</option>
+          </select>,
+        )}
+      {relief && RELIEF_SLIDERS.map(slider)}
+      {beveled && BEVEL_SLIDERS.map(slider)}
+      {!relief && slider(DISPLACEMENT_SLIDER)}
+      {slider({ key: "wallHeight", label: "debug.wallHeight", min: 0.6, max: 2, step: 0.05, anchor: searchAnchor("setting.walls.height") })}
+    </>
   );
 
-  const button = "text-[11px] border border-neutral-600 rounded-sm px-2 py-1 hover:bg-neutral-800 text-left";
+  const floors = (
+    <>
+      {FLOOR_SLIDERS.map(slider)}
+    </>
+  );
 
+  const material = (
+    <>
+      {MATERIAL_SLIDERS.map(slider)}
+    </>
+  );
+
+  const lights = (
+    <>
+      {LIGHT_SLIDERS.map(slider)}
+      <label className="flex items-center justify-between gap-2 text-[11px]">
+        {t("debug.distanceFadesToFogColourSavedWith")}<input
+          {...searchAnchor("setting.light.fogColor")}
+          type="color"
+          value={settings.fogColor}
+          {...grab}
+          onChange={(e) => set("fogColor", e.target.value, true)}
+          className="w-8 h-6 bg-transparent border border-neutral-600"
+        />
+      </label>
+      {FOG_SLIDERS.map(slider)}
+    </>
+  );
+
+  const headlamp = (
+    <>
+      {check("headlamp", t("debug.headlampOnLSavedWithTheMap"), searchAnchor("setting.gameplay.headlamp"))}
+      <label className="flex items-center justify-between gap-2 text-[11px]">
+        {t("debug.headlampColour")}<input
+          {...searchAnchor("setting.gameplay.headlampColor")}
+          type="color"
+          value={settings.headlampColor}
+          {...grab}
+          onChange={(e) => set("headlampColor", e.target.value, true)}
+          className="w-8 h-6 bg-transparent border border-neutral-600"
+        />
+      </label>
+      {slider({ key: "pointLightIntensity", label: "debug.headlamp", min: 0, max: 8, step: 0.1, anchor: searchAnchor("setting.light.headlamp") })}
+    </>
+  );
+
+  const bloom = (
+    <>
+      {GLOW_SLIDERS.map(slider)}
+    </>
+  );
+
+  const bakedLight = (
+    <>
+      {slider({ key: "lightBounce", label: "debug.lightBounce0UnlitRoomsStayDark", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.light.bounce") })}
+      {slider({ key: "skyDomeIntensity", label: "debug.skyDomeStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.dome") })}
+    </>
+  );
+
+  const sky = (
+    <>
+      {select(
+        t("inspector.lightPreset"),
+        <select
+          {...searchAnchor("setting.sky.timeOfDay")}
+          value=""
+          onChange={(e) => {
+            const p = SKY_PRESETS[e.target.value];
+            if (p) onChange({ ...settings, ...p });
+          }}
+          className={SELECT}
+        >
+          <option value="">{t("debug.setFromAPreset")}</option>
+          {Object.keys(SKY_PRESETS).map((name) => (
+            <option key={name} value={name}>
+              {t(SKY_LABELS[name])}
+            </option>
+          ))}
+        </select>,
+      )}
+      {slider({ key: "skyLightIntensity", label: "debug.skyLightStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.sunStrength") })}
+      {slider({ key: "skyLightAzimuth", label: "debug.skyLightFromCompass0North", min: 0, max: 359, step: 1, anchor: searchAnchor("setting.sky.sunAzimuth") })}
+      {slider({ key: "skyLightElevation", label: "debug.skyLightHeightDegrees", min: 5, max: 90, step: 1, anchor: searchAnchor("setting.sky.sunElevation") })}
+      <label className="flex items-center justify-between gap-2 text-[11px]">
+        {t("debug.skyLightColour")}<input
+          {...searchAnchor("setting.sky.sunColor")}
+          type="color"
+          value={settings.skyLightColor}
+          {...grab}
+          onChange={(e) => set("skyLightColor", e.target.value, true)}
+          className="w-8 h-6 bg-transparent border border-neutral-600"
+        />
+      </label>
+      {check("sunBeams", t("debug.sunBeams"), searchAnchor("setting.sky.beams"))}
+      {settings.sunBeams && SUN_BEAM_SLIDERS.map(slider)}
+      {slider({ key: "godRays", label: "debug.godRays", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.godRays") })}
+    </>
+  );
+
+  const bob = check("bobEnabled", t("debug.idleHeadBobSavedWithTheMap"), searchAnchor("setting.gameplay.bob"));
+
+  return { walls, floors, material, lights, headlamp, bloom, bakedLight, sky, bob };
+}
+
+export function MapRenderFooter({ mapId, mapHasRender, onClearRender }: { mapId?: string; mapHasRender?: boolean; onClearRender?: () => void }) {
+  const button = "text-[11px] border border-neutral-600 rounded-sm px-2 py-1 hover:bg-neutral-800 text-left";
   return (
     <>
-      <div className="border-t border-neutral-700 px-2 pt-2 text-[10px] text-neutral-400">
+      <div className="mt-1 border-t border-neutral-700 px-2 pt-2 text-[10px] text-neutral-400">
         {t("debug.valuesSavedWithTheMapJsonApplied", { v1: mapId ?? "map" })}
       </div>
-      {group(
-        "walls",
-        "inspector.walls",
-        <>
-          {select(
-            t("debug.wallType"),
-            <select
-              {...searchAnchor("setting.walls.profile")}
-              value={settings.wallProfile}
-              onChange={(e) => set("wallProfile", e.target.value as WallProfileId)}
-              className={SELECT}
-            >
-              {WALL_PROFILE_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {t(opt.label)}
-                </option>
-              ))}
-            </select>,
-          )}
-          {relief &&
-            select(
-              t("debug.reliefShapePropsFollowTheWallType"),
-              <select
-                {...searchAnchor("setting.walls.reliefMode")}
-                value={settings.reliefMode}
-                onChange={(e) => set("reliefMode", e.target.value as ViewportSettings["reliefMode"])}
-                className={SELECT}
-              >
-                <option value="steps">{t("debug.stepsDistinctLevelsMachineryPanels")}</option>
-                <option value="smooth">{t("debug.smoothSlopesStoneHedgesTrees")}</option>
-              </select>,
-            )}
-          {relief && RELIEF_SLIDERS.map(slider)}
-          {beveled && BEVEL_SLIDERS.map(slider)}
-          {!relief && slider(DISPLACEMENT_SLIDER)}
-          {slider({ key: "wallHeight", label: "debug.wallHeight", min: 0.6, max: 2, step: 0.05, anchor: searchAnchor("setting.walls.height") })}
-        </>,
-      )}
-      {group("floors", "inspector.floors", <>{FLOOR_SLIDERS.map(slider)}</>)}
-      {group("material", "inspector.material", <>{MATERIAL_SLIDERS.map(slider)}</>)}
-      {group(
-        "light",
-        "inspector.light",
-        <>
-          {LIGHT_SLIDERS.map(slider)}
-          <label className="flex items-center justify-between gap-2 text-[11px]">
-            {t("debug.distanceFadesToFogColourSavedWith")}<input
-              {...searchAnchor("setting.light.fogColor")}
-              type="color"
-              value={settings.fogColor}
-              {...grab}
-              onChange={(e) => set("fogColor", e.target.value, true)}
-              className="w-8 h-6 bg-transparent border border-neutral-600"
-            />
-          </label>
-          {FOG_SLIDERS.map(slider)}
-        </>,
-      )}
-      {group(
-        "skyLight",
-        "inspector.skyLight",
-        <>
-          {select(
-            t("debug.timeOfDay"),
-            <select
-              {...searchAnchor("setting.sky.timeOfDay")}
-              value=""
-              onChange={(e) => {
-                const p = SKY_PRESETS[e.target.value];
-                if (p) onChange({ ...settings, ...p });
-              }}
-              className={SELECT}
-            >
-              <option value="">{t("debug.setFromAPreset")}</option>
-              {Object.keys(SKY_PRESETS).map((name) => (
-                <option key={name} value={name}>
-                  {t(SKY_LABELS[name])}
-                </option>
-              ))}
-            </select>,
-          )}
-          {slider({ key: "skyLightIntensity", label: "debug.skyLightStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.sunStrength") })}
-          {slider({ key: "skyDomeIntensity", label: "debug.skyDomeStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.dome") })}
-          {slider({ key: "skyLightAzimuth", label: "debug.skyLightFromCompass0North", min: 0, max: 359, step: 1, anchor: searchAnchor("setting.sky.sunAzimuth") })}
-          {slider({ key: "skyLightElevation", label: "debug.skyLightHeightDegrees", min: 5, max: 90, step: 1, anchor: searchAnchor("setting.sky.sunElevation") })}
-          <label className="flex items-center justify-between gap-2 text-[11px]">
-            {t("debug.skyLightColour")}<input
-              {...searchAnchor("setting.sky.sunColor")}
-              type="color"
-              value={settings.skyLightColor}
-              {...grab}
-              onChange={(e) => set("skyLightColor", e.target.value, true)}
-              className="w-8 h-6 bg-transparent border border-neutral-600"
-            />
-          </label>
-          {check("sunBeams", t("debug.sunBeams"), searchAnchor("setting.sky.beams"))}
-          {settings.sunBeams && SUN_BEAM_SLIDERS.map(slider)}
-          {GLOW_SLIDERS.map(slider)}
-        </>,
-      )}
-      {group(
-        "gameplay",
-        "inspector.gameplay",
-        <>
-          {check("headlamp", t("debug.headlampOnLSavedWithTheMap"), searchAnchor("setting.gameplay.headlamp"))}
-          <label className="flex items-center justify-between gap-2 text-[11px]">
-            {t("debug.headlampColour")}<input
-              {...searchAnchor("setting.gameplay.headlampColor")}
-              type="color"
-              value={settings.headlampColor}
-              {...grab}
-              onChange={(e) => set("headlampColor", e.target.value, true)}
-              className="w-8 h-6 bg-transparent border border-neutral-600"
-            />
-          </label>
-          {check("bobEnabled", t("debug.idleHeadBobSavedWithTheMap"), searchAnchor("setting.gameplay.bob"))}
-        </>,
-      )}
       {mapHasRender && onClearRender && (
-        <div className="flex gap-1 border-t border-neutral-700 px-2 py-2">
+        <div className="flex gap-1 px-2 py-2">
           <button type="button" {...searchAnchor("setting.actions.clear")} onClick={onClearRender} className={button} title={t("debug.removeTheMapSRenderValues")}>{t("debug.clear")}</button>
         </div>
       )}
     </>
-  );
-}
-
-const GROUP_LOOK: Record<string, [Tone, LucideIcon]> = {
-  walls: ["olive", BrickWall], floors: ["green", Grid2x2], material: ["purple", Palette], light: ["gold", Sun],
-  skyLight: ["cyan", CloudSun], gameplay: ["teal", Gamepad2],
-};
-
-function Group({ id, title, children }: { id: string; title: Key; children: ReactNode }) {
-  const key = "voidcrew-inspector:mapRender:" + id;
-  const [open, setOpen] = useState(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      return saved === "true";
-    } catch {
-      return false;
-    }
-  });
-  return (
-    <details
-      open={open}
-      onToggle={(e) => {
-        const next = e.currentTarget.open;
-        setOpen(next);
-        try {
-          localStorage.setItem(key, String(next));
-        } catch {
-          /* storage unavailable */
-        }
-      }}
-      {...toned(GROUP_LOOK[id]?.[0] ?? "purple")}
-      className="mx-1 mt-1 overflow-hidden"
-    >
-      <GroupSummary icon={GROUP_LOOK[id]?.[1] ?? Palette}>{t(title)}</GroupSummary>
-      <div className="flex min-w-0 flex-col gap-2 px-2 pt-2 pb-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-1 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:flex-1 [&_select]:bg-neutral-800 [&_select]:border [&_select]:border-neutral-700">{children}</div>
-    </details>
   );
 }

@@ -22,7 +22,7 @@ for (const dictionary of [{ ...debugEn, ...editorShellEn, ...effectsEn }, { ...d
   assert.equal(index.query("reflection strength")[0]?.id, "debug.lights.probeReflectionStrength");
   assert.equal(index.query("probe sűrűség")[0]?.id, "debug.lights.probeReflectionDensity");
   for (const query of ["napszak", "time of day"]) {
-    assert.equal(index.query(query)[0]?.id, "setting.sky.timeOfDay", query);
+    assert.equal(index.query(query)[0]?.id, "setting.map.timeOfDay", query);
   }
   for (const query of ["nap", "sun"]) {
     assert.ok(index.query(query).some(target => target.id === "setting.sky.timeOfDay"), query);

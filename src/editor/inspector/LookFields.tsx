@@ -20,6 +20,7 @@ import {
   withoutGradeChanges,
   type LookSpec,
 } from "../../game/look";
+import { searchAnchor } from "../../search/searchAnchor";
 import { NumberField } from "../NumberField";
 import { BUTTON, CommitContext, KindChoice, idle } from "./parts";
 
@@ -84,8 +85,8 @@ export function LookFields({ value, onChange, viewOff, onViewOff }: Props) {
   const after = swatchesCss(grade);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-sm border border-neutral-700 p-2">
-      <div className="text-neutral-200" title={t("look.hint")}>{t("look.section")}</div>
+    <div className="flex min-w-0 flex-col gap-2">
+      <div {...searchAnchor("setting.look.preset")} tabIndex={-1}>
       <KindChoice
         label={t("look.preset")}
         title={t("look.hint")}
@@ -96,8 +97,10 @@ export function LookFields({ value, onChange, viewOff, onViewOff }: Props) {
         ]}
         onChange={(next) => onChange(next === "" ? undefined : withPreset(value, next as LookPresetId))}
       />
+      </div>
       {value && (
         <>
+          <div {...searchAnchor("setting.look.strength")} tabIndex={-1}>
           <NumberField
             label={t("look.strength")}
             title={t("look.strengthHint")}
@@ -110,6 +113,7 @@ export function LookFields({ value, onChange, viewOff, onViewOff }: Props) {
             onChange={(v) => onChange(withStrength(value, v), "look")}
             onCommit={commit}
           />
+          </div>
           <div className="flex flex-col gap-0.5" title={t("look.preview")}>
             <div className="flex h-3 overflow-hidden rounded-sm border border-neutral-700">
               {before.map((color, i) => <span key={i} className="flex-1" style={{ background: color }} />)}
@@ -119,7 +123,7 @@ export function LookFields({ value, onChange, viewOff, onViewOff }: Props) {
             </div>
           </div>
           <details className="border-t border-neutral-700 pt-1">
-            <summary className="cursor-pointer select-none text-neutral-300">{t("look.advanced")}</summary>
+            <summary {...searchAnchor("setting.look.advanced")} className="cursor-pointer select-none text-neutral-300">{t("look.advanced")}</summary>
             <div className="mt-1 flex flex-col gap-2">
               {GROUPS.map((group) => (
                 <div key={group.title} className="flex flex-col gap-1">
@@ -158,12 +162,12 @@ export function LookFields({ value, onChange, viewOff, onViewOff }: Props) {
         </>
       )}
       <div className="flex flex-wrap gap-1">
-        <button type="button" className={`${BUTTON} ${idle}`} disabled={!value} onClick={copy}>{t("look.copy")}</button>
-        <button type="button" className={`${BUTTON} ${idle}`} onClick={paste}>{t("look.paste")}</button>
+        <button type="button" className={`${BUTTON} ${idle}`} disabled={!value} {...searchAnchor("setting.look.copy")} onClick={copy}>{t("look.copy")}</button>
+        <button type="button" className={`${BUTTON} ${idle}`} {...searchAnchor("setting.look.paste")} onClick={paste}>{t("look.paste")}</button>
       </div>
       {message && <div className={message.ok ? "text-neutral-400" : "text-amber-300"} role="status">{message.text}</div>}
       <label className="flex items-center gap-1" title={t("look.viewOffHint")}>
-        <input type="checkbox" checked={viewOff} onChange={(e) => onViewOff(e.target.checked)} />
+        <input type="checkbox" {...searchAnchor("setting.look.viewOff")} checked={viewOff} onChange={(e) => onViewOff(e.target.checked)} />
         {t("look.viewOff")}
       </label>
     </div>

@@ -9,7 +9,7 @@ export const acousticsHu = {
   "acoustics.unnamed": "névtelen",
   "acoustics.wet": "Visszhang szintje: {wet}",
   // az Inspector szakasza és a zónák panelje
-  "inspector.acoustics": "Hangzónák",
+  "inspector.acoustics": "Hang",
   "acoustics.hint": "Shift+kattintás a minitérképen kijelöl egy termet (Ctrl+Shift+kattintás újabbat ad hozzá, Alt+Shift+kattintás elvesz), majd csinálj belőle zónát: a zóna mondja meg, hogyan visszhangzik az a terület. Zóna nélkül minden terem a méretéből kap automatikus visszhangot.",
   "acoustics.selected": "Kijelölve: {cells} cella",
   "acoustics.noSelection": "Nincs kijelölés",

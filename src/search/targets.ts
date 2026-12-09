@@ -28,8 +28,8 @@ export interface SearchTarget {
 
 export const SEARCH_TARGETS: readonly SearchTarget[] = [
   {
-    id: "setting.sky.timeOfDay", kind: "mapRender", titleKey: "debug.timeOfDay",
-    synonyms: ["napszak", "nap", "sun", "time of day", "sky preset", "égbolt"],
+    id: "setting.sky.timeOfDay", kind: "mapRender", titleKey: "inspector.lightPreset",
+    synonyms: ["fény preset", "nap", "sun", "light preset", "sky preset", "égbolt"],
     keywords: ["hajnal", "dél", "alkonyat", "éjszaka", "dawn", "noon", "dusk", "night"],
   },
   {
