@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import { activeWorld } from "../game/worlds";
 import { DEFAULT_PICKUP, ITEM_CATEGORIES, type PickupAppearance } from "../game/items";
+import { AttachmentGripPicker } from "./AttachmentGripPicker";
 import { MAX_DECAL_NORMAL } from "../game/bundledImages";
 import { MAX_PICKUP_VALUE, categoryValue, pickupValue } from "../game/pickupValue";
 import { sharedImage } from "../render/sharedImages";
@@ -122,6 +123,7 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
       : image.surface && <p><span className="text-neutral-400">{t("assetManager.image.surface")}: </span>{surfaceLabel(image.surface)}</p>}
     {image.type === "decal" && <p><span className="text-neutral-400">{t("assetManager.normalForce")}: </span>{(image.normalStrength ?? 1).toFixed(2)}×</p>}
     {image.pickup && <>
+      <AttachmentGripPicker url={image.url} value={image.pickup.grip ?? image.grip}/>
       {!builtin && <p>{t("assetManager.pickup.category")}: {t(`assetManager.pickup.${image.pickup.category}`)}</p>}
       <p>{t("assetManager.pickup.height")}: {image.pickup.height}</p>
       <p>{t("assetManager.pickup.glow")}: {image.pickup.glow}</p>
@@ -364,6 +366,11 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     {current.type === "item" && <>
       <NumberField label={t("assetManager.pickup.height")} min={0.03} max={2} step={0.01}
         value={pickup.height} defaultValue={DEFAULT_PICKUP.height} onChange={height => autosavePickup({ height })}/>
+      <AttachmentGripPicker url={preview} value={pickup.grip ?? current.grip} disabled={locked}
+        onChange={grip => {
+          const base = latest();
+          if (base) autosave({ grip: undefined, pickup: { ...(base.pickup ?? DEFAULT_PICKUP), grip } });
+        }}/>
       <NumberField label={t("assetManager.pickup.glow")} min={0} max={2} step={0.05}
         value={pickup.glow} defaultValue={DEFAULT_PICKUP.glow} onChange={glow => autosavePickup({ glow })}/>
       {!current.builtin && <div className="flex min-w-0 flex-col gap-1" title={t("assetManager.pickup.valueHint")}>

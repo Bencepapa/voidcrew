@@ -5,9 +5,12 @@ import {
 } from "../game/builtinActorAppearance";
 import { ACTOR_VIEW_SECTORS, defaultActorView, type ActorSheetLayout } from "../game/actorSheets";
 import { ACTOR_TYPES } from "../game/actors";
+import { actorSize } from "../game/actorSize";
+import { assetWorld } from "../game/worlds";
 import { t } from "../i18n";
 import { actorSheetFiles } from "../render/actorSheetFiles";
 import { ActorAlignment } from "./ActorAlignment";
+import { ActorAttachmentFields } from "./ActorAttachmentFields";
 import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
@@ -193,10 +196,13 @@ export function BuiltinActorFields({ id }: { id: string }) {
       </details>
       <ActorAlignment key={layout.cols + "x" + layout.rows} image={image} layout={layout} offsets={alignment?.offsets ?? []}
         onOffsetsChange={offsets => {
-          if (!image) return;
+          if (!image || busy || importing || draft?.restore) return;
           change({ alignment: { cell: [image.width / layout.cols, image.height / layout.rows], offsets } });
         }}/>
     </fieldset>
+    <ActorAttachmentFields image={valid ? image : null} layout={{ ...layout, cellAspect: appearance.cellAspect }}
+      offsets={alignment?.offsets ?? []} world={assetWorld(id)} worldHeight={appearance.height}
+      actorScale={actorSize(id)} value={appearance} disabled={busy || importing || !!draft?.restore} onChange={change}/>
     {checkSockets && !!appearance.sockets?.length && <p role="status" className="text-amber-300">{t("assetManager.npcSheet.checkSockets")}</p>}
     {(error || (image && gridChanged && !valid)) && <p role="alert" className="text-red-300">{error || t("assetManager.npcSheet.invalid")}</p>}
   </section>;

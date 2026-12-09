@@ -26,6 +26,8 @@ import { ActorThumb, Thumb } from "./Thumb";
 import { actorTypeOffsets } from "../render/actorOffsets";
 import { ActorEditor } from "./ActorEditor";
 import { NpcAssetEditor } from "./NpcAssetEditor";
+import { AttachmentGripPicker } from "./AttachmentGripPicker";
+import { PublishedActorAttachments } from "./PublishedActorAttachments";
 import { NpcSizePanel } from "./NpcSizePanel";
 import { createActorDraft, discardActorDraft, loadActorDrafts, loadSharedActors, reviseActor, useActorDrafts, useSharedActorVersion, type ActorDraft } from "./sharedActors";
 import { TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
@@ -1461,6 +1463,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
               {isBuiltinActor(id) && <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>}
               {(isBuiltinActor(id) || isSharedActorId(id)) && <NpcSizePanel key={"size:" + id} id={id} world={entry.world}
                 builtin={isBuiltinActor(id)} draft={entry.actorDraft} onError={setError}/>}
+              {selectedActor && !entry.actorDraft && <PublishedActorAttachments key={id} id={id} type={selectedActor} world={entry.world}/>}
             </>}
             <details {...toned("purple")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
               {tune && !restoringTexture ? <>
@@ -1477,6 +1480,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
                   <input type="checkbox" checked={tune.skyBehind === true} onChange={e=>changeTune("skyBehind", e.target.checked || undefined)}/>{t("assetManager.skyBehind")}</label>}
                 {sample === "material" && entry && [catalog[id]?.kind].flat().includes("floor") && <FootstepTextureField world={entry.world}
                   value={tune.footstepSound} onChange={id => changeTune("footstepSound", id)} />}
+                {(sample === "item" || sample === "prop" || sample === "material") && (groups[primary]?.diffuse || previewUrl) &&
+                  <AttachmentGripPicker url={groups[primary]?.diffuse || previewUrl} value={tune.grip}
+                    onChange={tuneEditable || tuneRepoButtons ? grip => changeTune("grip", grip) : undefined}/>}
                 <div className="mt-2 flex flex-wrap items-center gap-2">{tuneRepoButtons && <button className={button+" !py-1"} onClick={dev ? saveTune : downloadTune}>{t(dev ? "assetManager.save" : "assetManager.download")}</button>}{tuneRepoButtons && !dev && <button className={button+" !py-1"} onClick={copyTune}>{t("assetManager.copy")}</button>}<button className={button+" !py-1"} onClick={()=>{if(tuneEditable)void editor.setTuning(undefined);else setTextureTuning(tuneId,undefined);setTuneStamp(n=>n+1);setSaveNote("");setCopyNote("");}}>{t("assetManager.reset")}</button></div>
                 {tuneEditable && <p className="mt-1 text-xs text-neutral-300">{t("assetManager.tuningShared")}</p>}
                 {saveNote && <p className="mt-1 text-xs text-neutral-300">{saveNote}</p>}

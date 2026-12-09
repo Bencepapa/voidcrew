@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { t, useLang, type Key } from "../i18n";
 import { defaultActorView, type ActorSheetLayout } from "../game/actorSheets";
 import { SheetViewport } from "./SheetViewport";
+import { drawFrame as drawActorFrame } from "./drawActorFrame";
 
 type PreviewMode = "walk" | "turn" | "both" | "fight" | "attack" | "hit" | "die";
 type Ghost = "none" | "idle" | "prev" | "next";
@@ -35,17 +36,7 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
   const drawFrame = useCallback(
     (ctx: CanvasRenderingContext2D, col: number, row: number, x: number, y: number, zoom: number, mirror = false) => {
       if (!image) return;
-      const [dx, dy] = offsets[index(col, row)] ?? [0, 0];
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      if (mirror) {
-        ctx.translate(x + cellW * zoom, y);
-        ctx.scale(-1, 1);
-      } else {
-        ctx.translate(x, y);
-      }
-      ctx.drawImage(image, col * cellW, row * cellH, cellW, cellH, dx * zoom, dy * zoom, cellW * zoom, cellH * zoom);
-      ctx.restore();
+      drawActorFrame(ctx, image, type, col, row, x, y, cellW * zoom, cellH * zoom, offsets[index(col, row)], mirror);
     },
     [image, offsets, cellW, cellH, type],
   );
@@ -165,7 +156,7 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!image || (e.target instanceof HTMLElement && e.target.closest("input, select, textarea, button, [contenteditable=true]"))) return;
+      if (!image || (e.target instanceof HTMLElement && e.target.closest("input, select, textarea, button, [contenteditable=true], [data-actor-anchor-editor]"))) return;
       const n = e.shiftKey ? 5 : 1;
       const moves: Record<string, [number, number]> = {
         ArrowLeft: [-n, 0],

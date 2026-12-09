@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ACTOR_ROW_ROLES, ACTOR_VIEW_SECTORS, sheetLayout, type ActorRowRole } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
 import { ActorAlignment } from "./ActorAlignment";
+import { ActorAttachmentFields } from "./ActorAttachmentFields";
 import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { ChannelCards, useBlobUrl } from "./ChannelControls";
 import type { ChannelEditor } from "./channelEditor";
@@ -253,6 +254,9 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
       }}>{t("assetManager.npcSheet.align")}</button></div>
       <ActorAlignment key={`${cols}x${roles.length}`} image={image} layout={layout} offsets={draft.offsets}
         onOffsetsChange={offsets => { if (!busy && !signIn) change({ offsets }); }}/>
+      <ActorAttachmentFields image={image} layout={{ ...layout, cellAspect: (image.width / cols) / (image.height / roles.length) }}
+        offsets={draft.offsets} world={draft.world} worldHeight={draft.worldHeight}
+        value={draft} disabled={busy || signIn} onChange={change}/>
     </>}
   </div>;
 }

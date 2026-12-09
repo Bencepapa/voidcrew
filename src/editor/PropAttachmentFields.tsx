@@ -20,7 +20,7 @@ const button = "rounded border border-neutral-700 bg-neutral-800 px-2 py-1 hover
 type Chance = NonNullable<PropAttachment["chance"]>;
 type Modifier = NonNullable<Chance["mods"]>[number];
 
-export function attachmentPreviewArt(att: PropAttachment) {
+export function attachmentPreviewArt(att: Partial<Pick<PropAttachment, "sprite" | "item" | "pickup">>) {
   if (att.sprite) {
     const paths = (TEXTURE_SETS as Record<string, TextureSetPaths>)[att.sprite] ?? textureFolder(att.sprite);
     return { paths, height: .2, glow: 0 };
