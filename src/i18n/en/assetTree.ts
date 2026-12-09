@@ -1,4 +1,4 @@
-export const assetTreeEn = {"assetTree.title": "Assets", "assetTree.search": "Search name or kind...", "assetTree.pillar": "Pillar / Chamfer", "assetTree.decals": "Decals", "assetTree.lights": "Lights", "assetTree.empty": "No matching assets", "assetTree.lock": "Lock layer", "assetTree.unlock": "Unlock layer",
+export const assetTreeEn = {"assetTree.group.texture": "Textures", "assetTree.group.prop": "Props", "assetTree.group.fence": "Fences and blocks", "assetTree.group.item": "Items", "assetTree.group.npc": "NPCs", "assetTree.group.particle": "Particles", "assetTree.group.sound": "Sounds", "assetTree.group.event": "Events", "assetTree.title": "Assets", "assetTree.search": "Search name or kind...", "assetTree.pillar": "Pillar / Chamfer", "assetTree.decals": "Decals", "assetTree.lights": "Lights", "assetTree.empty": "No matching assets", "assetTree.lock": "Lock layer", "assetTree.unlock": "Unlock layer",
 "assetTree.name.Scrap metal": "Scrap metal",
 "assetTree.name.Leather boots": "Leather boots",
 "assetTree.name.Steel helmet": "Steel helmet",
