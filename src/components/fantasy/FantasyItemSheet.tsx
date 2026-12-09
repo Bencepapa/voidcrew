@@ -1,6 +1,9 @@
 // The item sheet: what a clicked item (a backpack cell, a hand) is - its picture, name and lines - with
 // Drop (onto the floor) and Close. It sits over the 3D view's lower middle, the view keeps running.
-import { t } from "../../i18n";
+import { t, type Key } from "../../i18n";
+import { SPELLS, spellComponent } from "../../game/spells";
+import { setFantasyUiState, useFantasyUiState } from "./fantasyUiState";
+import { fantasyArt } from "./fantasyArt";
 import { getMeta } from "../../game/meta";
 import { INGREDIENTS } from "../../game/ingredients";
 import { itemInfo } from "../../game/itemInfo";
@@ -9,7 +12,37 @@ import { ItemIcon, infoTexts, slotOfKey } from "../InventorySlots";
 import { clearInfo, dropSlotAsking, usePinnedSlot } from "../slotDrag";
 import type { Rect } from "./fantasyLayout";
 
+// a spell's sheet: its picture, name and lines (cost, component, what it does)
+function SpellSheet({ id, view }: { id: string; view: Rect }) {
+  const spell = SPELLS[id];
+  if (!spell) return null;
+  const name = t(`fantasyUi.spell.${id}` as Key);
+  const component = spellComponent(spell);
+  const w = 560, h = 330;
+  const close = () => setFantasyUiState({ spellSheet: null });
+  return (
+    <div className="fui-panel fui-itemsheet" role="dialog" aria-label={name}
+      style={{ left: view.x + (view.w - w) / 2, top: view.y + view.h - h - 24, width: w, height: h }}>
+      <div className="fui-in" style={{ left: -20, top: -20 }}>
+        <div className="fui-spell" style={{ left: 22, top: 22, width: 120, height: 120 }}><img src={fantasyArt(spell.icon)} alt="" /></div>
+        <div className="fui-title left" style={{ left: 160, top: 26, width: 360, fontSize: 28 }}>{name}</div>
+        <ul className="fui-text" style={{ left: 160, top: 74, width: 370, height: 150, overflowY: "auto", margin: 0, paddingLeft: 18 }}>
+          <li>{t(`fantasyUi.spell.${id}.desc` as Key)}</li>
+          <li>{t("fantasyUi.spellMana", { n: spell.mana })} · {component === null ? t("fantasyUi.spellOnlyMana") : t("fantasyUi.spellComponent", { rarity: t(`fantasyUi.rarity.${component}`).toLowerCase() })}</li>
+          <li>{t("fantasyUi.sheet.recharge", { s: (spell.cooldownMs / 1000).toFixed(1) })}</li>
+        </ul>
+        <button type="button" className="fui-btn" style={{ left: 350, top: 240, width: 170, height: 58, fontSize: 16 }} onClick={close}>{t("dialog.close")}</button>
+      </div>
+    </div>
+  );
+}
+
 export function FantasyItemSheet({ view }: { view: Rect }) {
+  const spellId = useFantasyUiState().spellSheet;
+  return spellId ? <SpellSheet id={spellId} view={view} /> : <ItemSheet view={view} />;
+}
+
+function ItemSheet({ view }: { view: Rect }) {
   const inventory = useInventory();
   const key = usePinnedSlot();
   const slot = key ? slotOfKey(inventory, key) : null;

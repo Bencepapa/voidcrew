@@ -148,6 +148,13 @@ export function SlotBox({
   const status = useSlotStatus(slotKey);
   const dragging = useDragging();
   const shown = slot ?? ghost;
+  // a right click or a long press describes the item (pins its sheet) instead of using it
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const held = useRef(false);
+  const endHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
   const maxQty = maxQtyOf ?? shown?.qty ?? 1;
   const text = shown
     ? [
@@ -166,9 +173,20 @@ export function SlotBox({
       title={text}
       aria-label={shown ? `${title}: ${text}` : text}
       tabIndex={tabIndex}
-      onPointerDown={shown ? (e) => beginDrag(e, slotKey, shown, onMove, maxQty) : undefined}
+      onPointerDown={shown ? (e) => {
+        beginDrag(e, slotKey, shown, onMove, maxQty);
+        if (e.button !== 0) return;
+        held.current = false;
+        endHold();
+        hold.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => { held.current = true; hold.current = null; pinSlot(slotKey); }, 500) };
+      } : undefined}
+      onPointerMove={(e) => { const h = hold.current; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) endHold(); }}
+      onPointerUp={endHold}
+      onPointerCancel={endHold}
+      onContextMenu={(e) => { e.preventDefault(); if (shown) pinSlot(slotKey); }}
       onClick={(e) => {
         if (justDragged()) return;
+        if (held.current) { held.current = false; return; }
         // ctrl+click on a stack: choose how many (a split, or a deal's quantity)
         if (onSplit && slot && maxQty > 1 && (e.ctrlKey || e.metaKey)) {
           askQty({ x: e.clientX, y: e.clientY, max: maxQty, apply: (n) => onSplit(slotKey, n) });

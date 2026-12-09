@@ -16,9 +16,11 @@ export interface FantasyUiState {
   panelsLayout: PanelMode;
   // a shop is open (ShopPanel draws itself beside the backpack, into the screen's shop box)
   shopOpen: boolean;
+  // the spell whose sheet is open (a right click or a long press on it in the book)
+  spellSheet: string | null;
 }
 
-let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false };
+let state: FantasyUiState = { mode: "spells", settingsOpen: false, debugOpen: false, panels: initialPanels("full"), panelsLayout: "full", shopOpen: false, spellSheet: null };
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

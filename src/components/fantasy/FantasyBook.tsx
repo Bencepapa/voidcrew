@@ -12,7 +12,8 @@ import { QtyPopover, SlotGrid, moveInInventory, splitInInventory } from "../Inve
 import { useDropOverPack } from "../slotDrag";
 import { BAG_FILTERS, itemFrameKind, matchesFilter, type BagFilter } from "./itemFrameKind";
 import { fantasyArt } from "./fantasyArt";
-import type { BookMode } from "./fantasyUiState";
+import { setFantasyUiState, type BookMode } from "./fantasyUiState";
+import { usePressInfo } from "./usePressInfo";
 import type { Crewmate } from "../../game/types";
 import { gameClock } from "../../game/clock";
 import { BOOK_PAGES, KNOWN_SPELLS, SPELLS, castProblem, castsLeft, pageRarity, spellComponent } from "../../game/spells";
@@ -101,6 +102,18 @@ function Bag({ height, mobile }: { height: number; mobile?: boolean }) {
   );
 }
 
+// a spell's icon (it has its own frame): a click casts, a right click or a long press opens its sheet
+function SpellTile({ id, dim, icon, mana, left, tip, x, y, onCast }: { id: string; dim: boolean; icon: string; mana: number; left: number; tip: string; x: number; y: number; onCast: (id: string) => boolean }) {
+  const press = usePressInfo(() => setFantasyUiState({ spellSheet: id }));
+  return (
+    <button type="button" className={`fui-spell${dim ? " fui-dim" : ""}`} style={{ left: x, top: y, width: 84, height: 84 }}
+      title={tip} aria-label={tip} {...press.handlers} onClick={() => { if (!press.consumed()) onCast(id); }}>
+      <img src={fantasyArt(icon)} alt="" />
+      {left > 0 && <i className="fui-cool" style={{ width: `${left * 100}%` }} />}
+      <span className="fui-tiny fui-spellcost">{mana}</span>
+    </button>
+  );
+}
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 // the spell book: a page a level (I-VI); a click on a spell casts it (it does not go to a hand), as long as the
@@ -142,13 +155,7 @@ function SpellBook({ height, crew, onCast }: { height: number; crew: Crewmate[];
         const name = t(`fantasyUi.spell.${s.id}` as Key);
         const tip = `${name}: ${t("fantasyUi.spellMana", { n: s.mana })} · ${need}. ${t(`fantasyUi.spell.${s.id}.desc` as Key)} ${why}`;
         return (
-          <button key={s.id} type="button" className={`fui-slot fui-spell${problem && problem !== "cooldown" ? " fui-dim" : ""}`}
-            style={{ left: 78 + (i % 3) * 95, top: 98 + Math.floor(i / 3) * 122, width: 84, height: 84 }}
-            title={tip} aria-label={tip} onClick={() => onCast(s.id)}>
-            <img src={fantasyArt(s.icon)} alt="" />
-            {left > 0 && <i className="fui-cool" style={{ width: `${left * 100}%` }} />}
-            <span className="fui-tiny fui-spellcost">{s.mana}</span>
-          </button>
+          <SpellTile key={s.id} id={s.id} dim={!!problem && problem !== "cooldown"} icon={s.icon} mana={s.mana} left={left} tip={tip} x={78 + (i % 3) * 95} y={98 + Math.floor(i / 3) * 122} onCast={onCast} />
         );
       })}
       {!spells.length && <div className="fui-note fui-ink" style={{ left: 90, top: 190, width: 250 }}><i>{t("fantasyUi.spellNone", { n: ROMAN[page] })}</i></div>}
