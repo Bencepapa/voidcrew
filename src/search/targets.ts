@@ -2,13 +2,14 @@ import type { Key } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { DEBUG_TARGETS } from "./debugTargets";
 import { MAP_RENDER_TARGETS } from "./mapRenderTargets";
+import { MAP_MANAGER_TARGETS } from "./mapManagerTargets";
 import { ASSET_TREE_TARGETS } from "./assetTreeTargets";
 import { ASSET_MANAGER_TARGETS, type PropSearchField } from "./assetManagerTargets";
 import type { SearchAsset } from "./assetTargets";
 
 import { SHORTCUT_TARGETS } from "./shortcutTargets";
 
-export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | SearchAsset["kind"];
+export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | "fileMenu" | "mapManager" | SearchAsset["kind"];
 
 export interface SearchTarget {
   id: string;
@@ -21,6 +22,7 @@ export interface SearchTarget {
   oldIds?: readonly string[];
   asset?: SearchAsset;
   propField?: PropSearchField;
+  whenMounted?: boolean;
 }
 
 export const SEARCH_TARGETS: readonly SearchTarget[] = [
@@ -66,6 +68,7 @@ export const SEARCH_TARGETS: readonly SearchTarget[] = [
     keywords: ["sütött fény", "baked lighting", "debug"], oldIds: ["showLightProbes"],
   },
   ...MAP_RENDER_TARGETS,
+  ...MAP_MANAGER_TARGETS,
   ...DEBUG_TARGETS,
   ...ASSET_TREE_TARGETS,
   ...SHORTCUT_TARGETS,

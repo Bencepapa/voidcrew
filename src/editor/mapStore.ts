@@ -19,6 +19,10 @@ import { t } from "../i18n";
 
 const RAW = import.meta.glob<string>("../maps/**/*.json", { eager: true, query: "?raw", import: "default" });
 const idOf = (path: string) => path.replace(/^.*\/(.+)\.json$/, "$1");
+const bundledIds = new Set(Object.keys(RAW).map(idOf));
+const diskSavedIds = new Set<string>();
+
+export const isBundledMap = (id: string) => bundledIds.has(id) || diskSavedIds.has(id);
 
 interface Entry {
   file: MapFile;
@@ -215,8 +219,9 @@ export function mapText(id: string): string | null {
 // dev server only: writes src/maps/<id>.json
 export async function saveMap(id: string): Promise<string> {
   const e = entry(id);
+  const file = e?.file;
   const text = mapText(id);
-  if (!e || text === null) throw new Error(t("editorShell.error.noMap", { id }));
+  if (!e || !file || text === null) throw new Error(t("editorShell.error.noMap", { id }));
   // (a published page has no one to write the repo's files)
   if (!import.meta.env.DEV) throw new Error(t("editorShell.error.noDiskSave"));
   const res = await fetch(`${import.meta.env.BASE_URL}__voidcrew/map?id=${encodeURIComponent(id)}&world=${worldOfMap(id)}`, {
@@ -224,7 +229,8 @@ export async function saveMap(id: string): Promise<string> {
     body: text,
   });
   if (!res.ok) throw new Error(await res.text());
-  e.saved = e.file;
+  diskSavedIds.add(id);
+  e.saved = file;
   changed(id, "saved");
   return res.text();
 }

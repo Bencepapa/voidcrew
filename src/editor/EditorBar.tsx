@@ -21,7 +21,6 @@ import type { ActorWake } from "../game/types";
 
 import type { TextureSetId } from "../render/textureSets";
 import type { ViewportSettings } from "../components/GameViewport";
-import type { SharedMapHead } from "./sharedMapHeads";
 import type { EditSurface, EditTool } from "./mapEdits";
 import type { Direction, LightEffect, Linked, MapLight, MapLinkTarget, StairsDirection, StairsStyle } from "../game/types";
 import type { RoofForm } from "../game/roofAutotile";
@@ -131,18 +130,11 @@ export interface EditorBarProps {
   onDoorFlip: () => void;
   onDoorDelete: () => void;
   onDoorDeselect: () => void;
-  // the Map tool: this map (its id and size), the others, and what the
-  // panel does - grow or cut an edge, open another map, make one, copy this
+  // Map settings and the destination maps available to link fields.
   mapId: string;
   mapSize: { width: number; height: number };
   mapIds: string[];
   onResize: (edge: Direction, grow: boolean) => void;
-  onOpenMap: (id: string) => void;
-  // a shared head shown in the map picker (when automatic loading is on)
-  onOpenSharedMap?: (head: SharedMapHead) => void;
-  onNewMap: () => void;
-  onSaveMapAs: () => void;
-  onRenameMap: () => void;
   // how the map is drawn (see MapFile.lightGridDensity; undefined: the
   // viewer's default)
   mapLook: MapLook;

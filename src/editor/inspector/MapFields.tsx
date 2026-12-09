@@ -1,16 +1,11 @@
 import { useContext } from "react";
 import { t, type Key } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
-import { OptionalNumber, CommitContext, Section, slider, BUTTON, idle, active } from "./parts";
-import { MAPS } from "../../game/map";
+import { OptionalNumber, CommitContext, Section, slider, BUTTON, idle } from "./parts";
 import { worldOfMap } from "../../game/worlds";
 import { parsePickupMode } from "../../game/pickupMode";
-import { MapList } from "../MapList";
 import { LoadingImageField } from "./LoadingImageField";
 import type { Direction } from "../../game/types";
-import { useAutoLoadShared } from "../autoSharedPrefs";
-import { useSharedMapHeads } from "../sharedMapHeads";
-import { splitSharedTitle } from "../sharedMaps";
 
 import { textureSetsOfKind } from "../../render/textureSets";
 import { TexturePicker, textureOptions } from "../TexturePicker";
@@ -39,19 +34,6 @@ const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceili
 export function MapFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);
 const world = worldOfMap(p.mapId);
-const autoShared = useAutoLoadShared();
-const sharedHeads = useSharedMapHeads(world);
-const localItems = p.mapIds.filter((id) => MAPS[id]).map((id) => ({ key: id, place: MAPS[id].place, name: MAPS[id].name, active: id === p.mapId, onPick: () => p.onOpenMap(id) }));
-const sharedItems = autoShared && p.onOpenSharedMap ? sharedHeads.map((head) => {
-  const { place, name } = splitSharedTitle(head.title);
-  return {
-    key: "shared:" + head.id,
-    place: place ?? t("mapDialog.sharedPlace"),
-    name,
-    onPick: () => p.onOpenSharedMap?.(head),
-    node: <span className="flex items-center gap-1"><span>{name}</span><span className="rounded bg-amber-400/20 px-1 text-[9px] uppercase tracking-wide text-amber-200">{t("editorBar.sharedBadge")}</span></span>,
-  };
-}) : [];
 
 return <>
 <Section kind="map" section="transform">
@@ -68,17 +50,6 @@ return <>
             ))}</div>
 </Section>
 <Section kind="map" section="look">
-<span className="text-neutral-400">{t("editorBar.map")}</span>
-<MapList
-  itemClass={`${BUTTON} ${idle}`}
-  activeClass={active}
-  items={[...localItems, ...sharedItems]}
-/>
-<div className="flex flex-wrap gap-1">
-<button type="button" className={`${BUTTON} ${idle}`} onClick={p.onNewMap}>{t("editorBar.newMap")}</button>
-<button type="button" className={`${BUTTON} ${idle}`} onClick={p.onSaveMapAs}>{t("editorBar.saveAs")}</button>
-<button type="button" className={`${BUTTON} ${idle}`} onClick={p.onRenameMap}>{t("mapDialog.rename")}</button>
-</div>
 <label className="flex items-center gap-1" title={t("mapDialog.showTitleHint")}>
   <input type="checkbox" checked={p.mapLook.showTitle ?? false} onChange={(e) => p.onMapLook({ showTitle: e.target.checked })} />
   {t("mapDialog.showTitle")}</label>

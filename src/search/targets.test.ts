@@ -29,6 +29,8 @@ async function main() {
     openShortcutHelp: id => { openedShortcut = id; },
     openAssetManager: () => {},
     openAsset: () => {},
+    openFileMenu: () => {},
+    openMapManager: () => {},
   });
   const ids = new Set<string>();
   for (const target of SEARCH_TARGETS) {

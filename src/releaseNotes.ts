@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 39,
     date: "2026-12-09",
     items: [
+      { title: "Fájl menü és Pályakezelő", text: "A Fájl menüben menthetsz, a Ctrl+O-val nyíló Pályakezelőben pedig hely szerint böngészheted, szűrheted és átnevezheted a pályákat, és láthatod, ha újabb megosztott verzió érhető el." },
       { title: "Egyszerűbb mentés a pályabeállításokban", text: "A Pályabeállítások megjelenítési csúszkái közvetlenül a pályát módosítják: visszavonhatók, mentetlen változásként jelennek meg, és a Ctrl+S menti őket (a fejlámpa erőssége is), ezért a „Mentés a pályába” gomb megszűnt." },
       { title: "Átláthatóbb szerkesztő panelek", text: "A kiemelő faltextúra és aránya a Pályabeállítások Megjelenés részébe került, a hibakereső panelből eltűntek a máshol is elérhető beállítások, az assetfa csoportnevei rövidebbek lettek. Kikerült a hangpróba és a kísérleti kapcsolók blokkja (a HRTF a Hang alá, az FPS-számláló a Statisztika alá költözött), a hajófestés pedig a fantasy világban már nem érvényesül." },
     ],

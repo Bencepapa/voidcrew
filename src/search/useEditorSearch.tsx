@@ -18,7 +18,10 @@ const storage = () => window.localStorage;
 export function useEditorSearch(
   enabled: boolean,
   world: WorldId,
-  openers: { openMapRender: () => void; openDebug: () => void; openShortcutHelp: () => void; revealAssetTree: (id: string) => void },
+  openers: {
+    openMapRender: () => void; openDebug: () => void; openShortcutHelp: () => void; revealAssetTree: (id: string) => void;
+    openFileMenu: () => void; openMapManager: (id: string) => void;
+  },
 ) {
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState(() => readSearchHistory(storage));
@@ -36,6 +39,8 @@ export function useEditorSearch(
       openMapRender: () => { setAssetRequest(null); panels.current.openMapRender(); },
       openDebug: () => { setAssetRequest(null); panels.current.openDebug(); },
       openShortcutHelp: () => { setAssetRequest(null); panels.current.openShortcutHelp(); },
+      openFileMenu: () => panels.current.openFileMenu(),
+      openMapManager: (id, target) => { if (!target.whenMounted) panels.current.openMapManager(id); },
       openAssetManager: (id, target) => {
         setAssetRequest(null);
         openAssetManager("prop", "", { targetId: id, propField: target.propField });
@@ -61,7 +66,7 @@ export function useEditorSearch(
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || !isSearchShortcut(e)) return;
-      if (open || hasVisibleModal()) return;
+      if (open || hasVisibleModal(true)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) setOpen(true);
@@ -90,8 +95,9 @@ export function useEditorSearch(
   };
 }
 
-function hasVisibleModal() {
+function hasVisibleModal(allowSearchScope = false) {
   return Array.from(document.querySelectorAll('[aria-modal="true"], dialog[open]')).some(element =>
+    (!allowSearchScope || !element.hasAttribute("data-editor-search-scope")) &&
     element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible",
   );
 }

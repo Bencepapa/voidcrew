@@ -50,12 +50,19 @@ export function SearchDialog({ world, history, onHistoryChange, onClose }: Searc
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const [scope] = useState(() => Array.from(document.querySelectorAll("[data-editor-search-scope]"))
+    .filter(element => element.getClientRects().length).at(-1));
+  const available = (target: SearchTarget) => {
+    if (!scope) return !target.whenMounted;
+    if (scope.getAttribute("data-editor-search-scope") === "mapManager" && !target.whenMounted) return target.kind === "mapManager";
+    return !!scope.querySelector(`[data-search-target="${CSS.escape(target.id)}"]`);
+  };
   const searching = !!query.trim();
   const rows = searching
-    ? index.query(query, world).filter(target => !target.asset || indexedAssets === assets).map(target => ({ target, query }))
+    ? index.query(query, world).filter(target => available(target) && (!target.asset || indexedAssets === assets)).map(target => ({ target, query }))
     : history.flatMap(entry => {
       const target = assetById.get(entry.targetId) ?? findSearchTarget(entry.targetId);
-      return target ? [{ target, query: entry.query }] : [];
+      return target && available(target) ? [{ target, query: entry.query }] : [];
     });
   const active = Math.min(selected, rows.length - 1);
   const selectedId = active >= 0 ? `${listId}-${active}` : undefined;

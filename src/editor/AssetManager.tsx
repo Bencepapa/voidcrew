@@ -209,14 +209,15 @@ const TUNING: { key: "normal" | "relief" | "rough" | "metal"; label: Key; max: n
 ];
 
 
-export function openAssetManager(sample: Sample, id: string, search?: AssetManagerSearchRequest) {
-  window.dispatchEvent(new CustomEvent("voidcrew:open-asset", {detail: {sample, id, search}}));
+export function openAssetManager(sample?: Sample, id = "", search?: AssetManagerSearchRequest) {
+  window.dispatchEvent(new CustomEvent("voidcrew:open-asset", {detail: sample ? {sample, id, search} : null}));
 }
 
-export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
+export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger = true }: {
   reliefMode: ReliefMode;
   reliefDepth: number;
   wallDetail: number;
+  showTrigger?: boolean;
 }) {
   const [publishSlot, setPublishSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -246,7 +247,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
   useTextureVersion();
   useEffect(() => {
     const openAsset = (event: Event) => {
-      const {sample, id: requestedId, search} = (event as CustomEvent<{sample: Sample; id: string; search?: AssetManagerSearchRequest}>).detail;
+      const request = (event as CustomEvent<{sample: Sample; id: string; search?: AssetManagerSearchRequest} | null>).detail;
+      if (!request) { openManager(); return; }
+      const {sample, id: requestedId, search} = request;
       const id = requestedId || (search?.propField ? findSearchProp(search.propField, activeWorld(), getPropDrafts(), PROP_TYPES, assetInWorld, isBuiltinProp) : "");
       setSearchRequest(search);
       setQuery("");
@@ -1281,7 +1284,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail }: {
     : target.kind === "actor" ? !!ACTOR_TYPES[id]
     : target.kind === "prop" && !!PROP_TYPES[id]);
 
-  return <><button className={button} onClick={openManager}>{t("assetManager.title")}</button>{open && createPortal(
+  return <>{showTrigger && <button className={button} onClick={openManager}>{t("assetManager.title")}</button>}{open && createPortal(
     <div role="dialog" aria-label={t("assetManager.title")} aria-modal="true" className="fixed inset-0 z-[2147483647] bg-black/75 p-2 text-white pointer-events-auto" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation(); if(e.key==="Escape" && !npcEditor && !openingNpc)requestClose();}}>
       <section className="voidcrew-editor-controls flex h-full w-full flex-col rounded-lg border border-neutral-700 bg-neutral-950 p-3 text-neutral-200" style={neutralStyle}>
         <style>{".theme-fantasy .voidcrew-editor-controls .border { box-shadow: none; }"}</style>
