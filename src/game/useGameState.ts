@@ -37,7 +37,7 @@ import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, star
 import { LEFT, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
 // how long a rest takes (ms; the world runs on meanwhile)
-const REST_MS = 5000;
+import { REST_MS, endRestView, startRestView } from "../render/viewport/restView";
 import { SPELLS, castProblem, spellComponent } from "./spells";
 import { coolSpell, spellReadyAt } from "./spellStore";
 import { componentsNow, spendComponent } from "./workshopStore";
@@ -1113,9 +1113,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     }
     resting.current = true;
     busyUntilRef.current = performance.now() + REST_MS;
+    startRestView(performance.now());
     pushLog(t("fantasyUi.restStart"));
     afterLevelDelay(() => {
       resting.current = false;
+      endRestView();
       crewRef.current = crewRef.current.map((c) => (c.hp > 0 ? { ...c, en: c.maxEn } : c));
       setCrew(crewRef.current);
       pushLog(t("fantasyUi.restDone"), "success");

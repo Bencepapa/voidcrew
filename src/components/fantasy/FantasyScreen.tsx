@@ -144,7 +144,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
             <CharacterSheet {...p.crew} index={sheet} height={l.stageH} onSheet={setSheet} />
           </div>
         )}
-        {!logBig && <FantasyItemSheet view={l.view} />}
+        {!logBig && <FantasyItemSheet layout={l} />}
         <div className="fui-shophost" ref={setShopHost} style={{ left: 408, top: 8, width: 470, height: Math.min(l.view.h - 16, 780) }} />
         {l.floating && <div className="fui-backdrop" style={at(l.floating)} />}
         {l.context && (

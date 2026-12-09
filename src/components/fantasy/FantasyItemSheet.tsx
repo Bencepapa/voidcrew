@@ -1,7 +1,7 @@
 // The item and spell tooltips: what a thing is - its picture, name and lines - on a parchment, over the 3D view's
 // lower middle (the view keeps running). It follows the pointer's hover over an item or a spell, a right click or a
 // long press pins it; a pinned one closes with a click anywhere. It has no buttons and takes no clicks.
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { t, type Key } from "../../i18n";
 import { getMeta } from "../../game/meta";
 import { INGREDIENTS } from "../../game/ingredients";
@@ -12,14 +12,33 @@ import { ItemIcon, infoTexts, slotOfKey } from "../InventorySlots";
 import { clearInfo, pinnedSlot, useDragging, useInfoSlot } from "../slotDrag";
 import { fantasyArt } from "./fantasyArt";
 import { setFantasyUiState, useFantasyUiState } from "./fantasyUiState";
-import type { Rect } from "./fantasyLayout";
+import { LEFT_W, RIGHT_W, type FantasyLayout } from "./fantasyLayout";
 
-const W = 540, H = 300;
+const W = 400, H = 230;
+// a hovered tooltip shows after this long (a right click or a long press pins it at once)
+const HOVER_MS = 1500;
 
-function Parchment({ view, name, icon, lines }: { view: Rect; name: string; icon: ReactNode; lines: ReactNode[] }) {
+// where the pointer last was (screen pixels)
+const pointer = { x: 0, y: 0 };
+if (typeof window !== "undefined") window.addEventListener("pointermove", (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, true);
+
+// The tooltip covers the panel the pointer is in, never the 3D view: its lower part (the left column: the bag's
+// bottom and the mode buttons; the right column: the log), or the upper part when the pointer is down there itself.
+function place(l: FantasyLayout, at: { x: number; y: number }): { left: number; top: number } {
+  const x = at.x / l.scale, y = at.y / l.scale;
+  const rightX = l.stageW - RIGHT_W;
+  const inLeft = x < LEFT_W, inRight = x >= rightX;
+  const col = inLeft ? 0 : inRight ? rightX : rightX; // (anywhere else: the right column)
+  const w = inLeft ? LEFT_W : RIGHT_W;
+  const bottom = inLeft ? l.stageH - l.modeButtons.h - H - 8 : l.stageH - H - 16;
+  const top = inLeft ? l.map.y + 8 : 12;
+  return { left: col + (w - W) / 2, top: y > bottom - 20 && (inLeft || inRight) ? top : bottom };
+}
+
+function Parchment({ at, name, icon, lines }: { at: { left: number; top: number }; name: string; icon: ReactNode; lines: ReactNode[] }) {
   return (
     <div className="fui-itemsheet fui-parchment" role="tooltip" aria-label={name}
-      style={{ left: view.x + (view.w - W) / 2, top: view.y + view.h - H - 16, width: W, height: H, backgroundImage: `url(${fantasyArt("s6-00")})` }}>
+      style={{ left: at.left, top: at.top, width: W, height: H, backgroundImage: `url(${fantasyArt("s6-00")})` }}>
       <div className="fui-parchicon">{icon}</div>
       <div className="fui-parchtitle">{name}</div>
       <ul className="fui-parchlines">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
@@ -28,12 +47,12 @@ function Parchment({ view, name, icon, lines }: { view: Rect; name: string; icon
 }
 
 // a spell's tooltip: its picture, name and lines (what it does, cost, component, recharge)
-function SpellTip({ id, view }: { id: string; view: Rect }) {
+function SpellTip({ id, at }: { id: string; at: { left: number; top: number } }) {
   const spell = SPELLS[id];
   if (!spell) return null;
   const component = spellComponent(spell);
   return (
-    <Parchment view={view} name={t(`fantasyUi.spell.${id}` as Key)} icon={<img src={fantasyArt(spell.icon)} alt="" />}
+    <Parchment at={at} name={t(`fantasyUi.spell.${id}` as Key)} icon={<img src={fantasyArt(spell.icon)} alt="" />}
       lines={[
         t(`fantasyUi.spell.${id}.desc` as Key),
         `${t("fantasyUi.spellMana", { n: spell.mana })} · ${component === null ? t("fantasyUi.spellOnlyMana") : t("fantasyUi.spellComponent", { rarity: t(`fantasyUi.rarity.${component}`).toLowerCase() })}`,
@@ -42,7 +61,7 @@ function SpellTip({ id, view }: { id: string; view: Rect }) {
   );
 }
 
-function ItemTip({ view }: { view: Rect }) {
+function ItemTip({ at }: { at: { left: number; top: number } }) {
   const inventory = useInventory();
   const key = useInfoSlot();
   const dragging = useDragging();
@@ -51,15 +70,25 @@ function ItemTip({ view }: { view: Rect }) {
   const info = itemInfo(slot.item, infoTexts, slot.uid, getMeta().weapons);
   const ingredient = INGREDIENTS[slot.item];
   return (
-    <Parchment view={view} name={`${info.name}${slot.qty > 1 ? ` ×${slot.qty}` : ""}`} icon={<ItemIcon item={slot.item} uid={slot.uid} />}
+    <Parchment at={at} name={`${info.name}${slot.qty > 1 ? ` ×${slot.qty}` : ""}`} icon={<ItemIcon item={slot.item} uid={slot.uid} />}
       lines={[...info.lines, ...(ingredient ? [t("fantasyUi.ingredient", { rarity: t(`fantasyUi.rarity.${ingredient.rarity}`), per: ingredient.per, max: ingredient.max })] : [])]} />
   );
 }
 
-export function FantasyItemSheet({ view }: { view: Rect }) {
+export function FantasyItemSheet({ layout }: { layout: FantasyLayout }) {
   const { spellSheet, spellPinned } = useFantasyUiState();
-  useInfoSlot();
+  const infoKey = useInfoSlot();
   const pinned = spellPinned || pinnedSlot() !== null;
+  const target = spellSheet ?? infoKey;
+  // the pointer's place once the hover has lasted (a pinned one: at once)
+  const [shown, setShown] = useState<{ target: string; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!target) { setShown(null); return; }
+    if (pinned) { setShown({ target, x: pointer.x, y: pointer.y }); return; }
+    setShown(null);
+    const timer = window.setTimeout(() => setShown({ target, x: pointer.x, y: pointer.y }), HOVER_MS);
+    return () => window.clearTimeout(timer);
+  }, [target, pinned]);
   // a pinned tooltip closes with a click anywhere (not the press that opened it)
   useEffect(() => {
     if (!pinned) return;
@@ -76,5 +105,7 @@ export function FantasyItemSheet({ view }: { view: Rect }) {
       window.removeEventListener("pointerdown", close, true);
     };
   }, [pinned]);
-  return spellSheet ? <SpellTip id={spellSheet} view={view} /> : <ItemTip view={view} />;
+  if (!shown || shown.target !== target) return null;
+  const at = place(layout, shown);
+  return spellSheet ? <SpellTip id={spellSheet} at={at} /> : <ItemTip at={at} />;
 }

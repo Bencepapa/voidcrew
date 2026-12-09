@@ -35,7 +35,7 @@ export function buildMinimapTerrain(map: GameMap, { uid, editing, surface, textu
   // raised floors show lighter, sunken ones darker
   const floor = (x: number, y: number) => {
     const h = floorHeight(map, x, y);
-    if (paper) return `hsl(46 ${Math.round(78 + Math.min(10, h * 8))}% ${Math.round(Math.max(48, Math.min(80, 72 - h * 14)))}%)`;
+    if (paper) return `hsl(46 ${Math.round(78 - Math.min(10, Math.max(-10, h * 8)))}% ${Math.round(Math.max(48, Math.min(80, 64 + h * 14)))}%)`;
     const g = Math.round(Math.max(18, Math.min(110, 42 + h * 90)));
     const r = Math.round(Math.max(4, 10 + h * 20));
     return `rgb(${r}, ${g}, 18)`;

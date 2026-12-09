@@ -1,4 +1,5 @@
 import { applyViewShift } from "./viewShift";
+import { restView } from "./restView";
 import { isScenePreviewStaged } from "../../game/story/sceneStage";
 import { copyScenePreviewFrame } from "./scenePreviewFrame";
 import { ACCENT_UNIFORMS } from "../accent";
@@ -334,7 +335,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const transitNow = transitRef.current;
     if (transitNow) fadeLevelRef.current = smoothstep(transitNow.fadeFrom, 1, (now - transitNow.start) / transitNow.duration);
     else if (fadeLevelRef.current > 0) fadeLevelRef.current = Math.max(0, fadeLevelRef.current - dt / TRANSIT_FADE_IN_S);
-    if (fadeRef.current) fadeRef.current.style.opacity = String(fadeLevelRef.current);
+    const resting = restView(now);
+    if (fadeRef.current) fadeRef.current.style.opacity = String(Math.max(fadeLevelRef.current, resting.black));
     const shakeY = shake * (Math.sin(t * 37) * 0.006 + Math.sin(t * 23.3) * 0.004);
     // steady while editing: the bob sways the view enough to move what's
     // under the pointer between the floor and the ceiling - and with it
@@ -385,7 +387,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const fall = down < 0.8 ? (down / 0.8) ** 2 : 1 - Math.sin(((down - 0.8) / 0.2) * Math.PI) * 0.08;
     const standY = cam.y * wallHeight + s.eyeHeight + bobY * (1 - down);
     const eyeY = standY + (cam.y * wallHeight + DOWN_EYE - standY) * fall;
-    camera.position.set(camX, eyeY, camZ);
+    const floorBase = cam.y * wallHeight;
+    camera.position.set(camX, resting.sink > 0 ? floorBase + (eyeY - floorBase) * (1 - resting.sink) : eyeY, camZ);
 
     // aiming: turn to the target and zoom - framing it while a part is
     // picked, at the weapon's zoom for the mini-game - easing in and out

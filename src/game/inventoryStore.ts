@@ -38,7 +38,11 @@ const START_KIT: [string, number][] = [["potion_red", 2], ["potion_blue", 1], ["
 
 function seedRun(): Inventory {
   const meta = getMeta();
-  const typeOf = (id: number) => meta.weapons.find((w) => w.id === id)?.type;
+  const typeOf = (id: number) => {
+    // (the other world's weapons stay in the base, not in the hands)
+    const type = meta.weapons.find((w) => w.id === id)?.type;
+    return type !== undefined && weaponInWorld(type, startWorld()) ? type : undefined;
+  };
   let inv = emptyInventory();
   // (Void Fantasy's party also starts with a few things in the backpack)
   if (startWorld() === "fantasy") for (const [item, qty] of START_KIT) inv = addLoot(inv, item, qty, itemRules).inv;
@@ -69,7 +73,11 @@ function restoreRun(): Inventory {
   const saved = meta.inventory?.v === 1 ? parseInventory(meta.inventory, itemRules, isKnown) : null;
   // (a save with the other world's things in it starts over: the loadout in hand and the start kit)
   if (!saved || rejected > 0) return seedRun();
-  const typeOf = (id: number) => meta.weapons.find((w) => w.id === id)?.type;
+  const typeOf = (id: number) => {
+    // (the other world's weapons stay in the base, not in the hands)
+    const type = meta.weapons.find((w) => w.id === id)?.type;
+    return type !== undefined && weaponInWorld(type, startWorld()) ? type : undefined;
+  };
   let inv = saved;
   for (const [crew, slots] of Object.entries(meta.loadout)) {
     if (inv.hands[crew]) continue;
