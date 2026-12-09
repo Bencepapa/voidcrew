@@ -866,3 +866,17 @@ négy irányban. Az A-A pár első, hideg betöltése kiugrott (7,70 ms, a máso
 ezzel az első mintával nem teljesülne; a többi A-futás 6,2–6,8 ms (E) körüli szűk sávban volt.
 A korábbi „nincs nyereség” eredmény vsync-kötött mérésből jött. A példányosítás működését (kijelölés, szerkesztés,
 mozgó propok, látvány) ez a mérés nem ellenőrizte.
+
+### Ritkítási / LOD kísérletek nem frame-limitált Chrome-ban (2026-12-09)
+
+`scripts/performance-viewport-ab.mjs` `--snow`, `--smoke`, `--fire-smoke-lod`, `--grass-lod`, a két limit nélküli
+Chrome-kapcsolóval, ABBA, RX 580. Értékek: ms, medián / p95, a két-két futás átlaga.
+
+| Kísérlet | Képkocka alap → próba | GPU alap → próba |
+|---|---|---|
+| `snowDistanceLod` | 3,20/9,0 → 3,20/9,85 | 0,60/0,73 → 0,61/0,73 |
+| `smokeDistanceLod` | 3,45/58,8 → 3,80/64,9 | 1,31/2,57 → 1,32/3,08 |
+| `fireSmokeDistanceLod` | 3,55/7,15 → 3,55/7,10 | 0,75/1,15 → 0,73/1,09 |
+| `earlyGrassLod` | 2,50/6,45 → 2,50/5,55 | 0,31/0,61 → 0,28/0,52 |
+
+Egyik sem ad érdemi nyereséget. A fűpróba nézete sötét és kevés füvet mutat, az eredménye ezért gyenge bizonyíték.
