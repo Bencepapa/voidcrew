@@ -18,7 +18,7 @@ const byRarity = (a: Slot, b: Slot) => (INGREDIENTS[a.item]?.rarity ?? 9) - (ING
 
 function Stack({ slot, x, y, size, title, on, dim, onClick }: { slot: Slot | null; x: number; y: number; size: number; title: string; on?: boolean; dim?: boolean; onClick?: () => void }) {
   return (
-    <button type="button" className={`fui-slot${slot ? " fk-5" : ""}${on ? " fui-slot-picked" : ""}${dim ? " fui-dim" : ""}`} title={title} aria-label={title}
+    <button type="button" className={`fui-slot${slot ? " fk-5" : ""}${on ? " fui-slot-picked" : ""}${dim ? " fui-dim" : ""}`} aria-label={title}
       style={{ position: "absolute", left: x, top: y, width: size, height: size }} onClick={onClick} disabled={!onClick}>
       {slot && <ItemIcon item={slot.item} />}
       {slot && <span className="fui-count">{slot.qty}</span>}

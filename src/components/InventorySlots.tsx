@@ -172,7 +172,6 @@ export function SlotBox({
     <button
       type="button"
       data-slot={slotKey}
-      title={text}
       aria-label={shown ? `${title}: ${text}` : text}
       tabIndex={tabIndex}
       onPointerDown={shown ? (e) => {

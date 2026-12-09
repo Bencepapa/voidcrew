@@ -107,7 +107,7 @@ function SpellTile({ id, dim, icon, mana, left, tip, x, y, onCast }: { id: strin
   const press = usePressInfo(() => setFantasyUiState({ spellSheet: id, spellPinned: true }));
   return (
     <button type="button" className={`fui-spell${dim ? " fui-dim" : ""}`} style={{ left: x, top: y, width: 84, height: 84 }}
-      title={tip} aria-label={tip} onPointerEnter={(e) => e.pointerType === "mouse" && !fantasyUiState().spellPinned && setFantasyUiState({ spellSheet: id })}
+      aria-label={tip} onPointerEnter={(e) => e.pointerType === "mouse" && !fantasyUiState().spellPinned && setFantasyUiState({ spellSheet: id })}
       onPointerLeave={() => !fantasyUiState().spellPinned && setFantasyUiState({ spellSheet: null })}
       {...press.handlers} onClick={() => { if (!press.consumed()) onCast(id); }}>
       <img src={fantasyArt(icon)} alt="" />
