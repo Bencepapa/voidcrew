@@ -12,6 +12,7 @@ import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../re
 import { LOCKED_WORLD, WORLDS, switchWorld } from "../game/worlds";
 import { setAutoLoadShared, useAutoLoadShared } from "../editor/autoSharedPrefs";
 import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, effectiveViewDistance, presetOf } from "../render/graphics";
+import { SUN_BEAM_MODES, isSunBeamMode } from "../render/sunBeamMode";
 import { REFLECTION_MODES, isReflectionMode, puddleSsrMode } from "../render/reflectionMode";
 import type { WorldId } from "../game/worlds";
 import { LangSwitch } from "../i18n/LangSwitch";
@@ -639,6 +640,15 @@ export function DebugPanel({
               if (isReflectionMode(mode)) set("reflectionMode", mode);
             }} className={SELECT}>
               {REFLECTION_MODES.map(mode => <option key={mode} value={mode}>{t(`debug.reflectionMode.${mode}`)}</option>)}
+            </select>,
+          )}
+          {select(
+            t("debug.graphicsSunBeamMode"),
+            <select {...searchAnchor("debug.graphics.sunBeamMode")} value={settings.sunBeamMode} onChange={(e) => {
+              const mode = e.target.value;
+              if (isSunBeamMode(mode)) set("sunBeamMode", mode);
+            }} className={SELECT}>
+              {SUN_BEAM_MODES.map(mode => <option key={mode} value={mode}>{t(`debug.sunBeamMode.${mode}`)}</option>)}
             </select>,
           )}
           <label className="flex items-center gap-2">

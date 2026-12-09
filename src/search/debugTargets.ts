@@ -75,6 +75,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.graphics.lightPool", "debug.realLightsAtOnceTorchesFiresFlashes", ["fények száma", "light pool", "real lights"]),
   d("debug.graphics.normalMaps", "debug.surfaceNormalMapsFineBumps", ["normal map", "normal maps", "bump"]),
   d("debug.graphics.reflections", "debug.graphicsReflections", ["tükröződés", "reflection", "tükröződési minőség", "tócsa tükröződése", "cubemap ssr", "screen space reflections", "reflection quality"]),
+  d("debug.graphics.sunBeamMode", "debug.graphicsSunBeamMode", ["napnyaláb", "fénynyaláb", "sun beams", "sun shafts", "ray march", "raymarch", "god rays"]),
   d("debug.graphics.surfaceSsr", "debug.graphicsSurfaceSsr", ["fal ssr", "padló ssr", "plafon ssr", "felületi tükröződés", "surface reflections", "wall ssr", "floor ssr", "ceiling ssr"]),
   d("debug.graphics.viewDistance", "debug.viewDistanceCells", ["látótávolság", "view distance", "fog"]),
 

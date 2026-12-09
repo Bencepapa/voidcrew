@@ -21,6 +21,11 @@ assert.equal(resolveSavedGraphics({ wallDetail: 48 }, defaults).surfaceSsr, fals
 const disabled = resolveSavedGraphics({ ...defaults, surfaceSsr: false }, defaults);
 assert.equal(disabled.surfaceSsr, false);
 assert.equal(presetOf(disabled), "Custom");
+for (const name of Object.keys(GRAPHICS_PRESETS)) assert.equal(GRAPHICS_PRESETS[name].sunBeamMode, "raymarch");
+assert.equal(resolveSavedGraphics({ wallDetail: 48 }, defaults).sunBeamMode, "raymarch");
+assert.equal(resolveSavedGraphics({ ...defaults, sunBeamMode: "slices" }, defaults).sunBeamMode, "slices");
+assert.equal(resolveSavedGraphics({ ...defaults, sunBeamMode: "bogus" as never }, defaults).sunBeamMode, "raymarch");
+assert.equal(presetOf(resolveSavedGraphics({ ...defaults, sunBeamMode: "slices" }, defaults)), "Custom");
 assert.equal(puddleSsrMode("off", "hybrid"), undefined);
 assert.equal(puddleSsrMode("cubemap", null), undefined);
 assert.equal(puddleSsrMode("hybrid", null), "hybrid");
