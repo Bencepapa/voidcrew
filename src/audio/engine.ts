@@ -29,7 +29,7 @@ import { createStereoMeter, type Levels, type StereoMeter } from "./meter";
 import { Smoother, TAU, gateTimeConstant } from "./smoothing";
 import { createReverbBus, type ReverbBus } from "./reverbBus";
 import { DEFAULT_REVERB_AMOUNT } from "./roomMix";
-import { mapRearStrength, mapReverbGain } from "./mapAudioMix";
+import { mapRearStrength, mapReverbGain, MAX_REVERB_AMOUNT } from "./mapAudioMix";
 import type { Place } from "./acoustics";
 import type { Listener } from "./soundField";
 import type { SoundBackend, StartOptions, VoiceState, WaveSpec } from "./soundSystem";
@@ -54,6 +54,7 @@ export interface SoundSettings {
 const STORAGE_KEY = "voidcrew-sound";
 const DEFAULT_SETTINGS: SoundSettings = { volume: 0.8, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true, hrtf: false };
 const unit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
+const reverbUnit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(MAX_REVERB_AMOUNT, v)) : fallback);
 
 function loadSettings(): SoundSettings {
   try {
@@ -62,7 +63,7 @@ function loadSettings(): SoundSettings {
       volume: unit(saved?.volume, DEFAULT_SETTINGS.volume),
       muted: saved?.muted === true,
       rearStrength: unit(saved?.rearStrength, DEFAULT_SETTINGS.rearStrength),
-      reverbAmount: unit(saved?.reverbAmount, DEFAULT_SETTINGS.reverbAmount),
+      reverbAmount: reverbUnit(saved?.reverbAmount, DEFAULT_SETTINGS.reverbAmount),
       reverbOn: saved?.reverbOn !== false,
       hrtf: saved?.hrtf === true,
     };
@@ -106,7 +107,7 @@ export const setMasterVolume = (volume: number) => changeSettings({ ...settings,
 export const setMuted = (muted: boolean) => changeSettings({ ...settings, muted });
 // (the voices follow it at their next state: it is smoothed like everything else)
 export const setRearStrength = (strength: number) => changeSettings({ ...settings, rearStrength: unit(strength, DEFAULT_SETTINGS.rearStrength) });
-export const setReverbAmount = (amount: number) => changeSettings({ ...settings, reverbAmount: unit(amount, DEFAULT_SETTINGS.reverbAmount) });
+export const setReverbAmount = (amount: number) => changeSettings({ ...settings, reverbAmount: reverbUnit(amount, DEFAULT_SETTINGS.reverbAmount) });
 export const setReverbOn = (on: boolean) => changeSettings({ ...settings, reverbOn: on });
 applySettings();
 

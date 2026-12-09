@@ -24,6 +24,8 @@ export interface SearchTarget {
   asset?: SearchAsset;
   propField?: PropSearchField;
   whenMounted?: boolean;
+  // the switch to show when the control itself is hidden because that switch is off
+  fallbackId?: string;
 }
 
 export const SEARCH_TARGETS: readonly SearchTarget[] = [

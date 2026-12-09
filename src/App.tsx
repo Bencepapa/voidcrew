@@ -50,6 +50,7 @@ import { WORLD_SETTING_KEYS, worldDefaults } from "./game/worldRenderDefaults";
 import { saveGraphics } from "./render/graphics";
 import { useAutomap } from "./game/useAutomap";
 import { loadPlayerView } from "./game/playerViewPrefs";
+import { effectiveSettings } from "./render/effectiveSettings";
 import { saveFisheye } from "./render/lens";
 import { savePostSaved } from "./render/postSettingsStore";
 import type { AimFocus, AimFrame, EditDrag, EditTarget, ViewportSettings, ViewportStats } from "./components/GameViewport";
@@ -453,11 +454,11 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the graphics choices belong to the device: kept in this browser
   // the dark fantasy look is kept in the browser, so a reload does not lose a hand-tuned one
   useEffect(() => savePostSaved(settings), [settings.postDark, settings.postDarkness, settings.postWarm, settings.postCold, settings.postSaturation, settings.postPalette, settings.postVignette, settings.postRules, settings.postOthers]);
-  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode]);
+  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode, settings.deviceBloom]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
-  // The lens setting kept in the browser adds to the map's own lens in the viewport.
-  const lensSettings = map.render?.fisheye ? { ...settings, fisheye: settings.fisheye + map.render.fisheye } : settings;
+  // What is drawn: the map's look within the player's and the device's choices (the player's lens adds to the map's).
+  const lensSettings = effectiveSettings(settings, map.render?.fisheye);
   // EXPERIMENT: ?noclip=1 forces noclip so measurement routes never get stuck
   const viewSettings = editMode ? { ...lensSettings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...lensSettings, noclip: true } : lensSettings;
   const [stats, setStats] = useState<ViewportStats | null>(null);
@@ -1925,10 +1926,16 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     updateMapUrl(to);
   };
   // a control of the map inspector's render block: shown at once, and written into the map (one undo step per gesture)
+  // the values the map inspector's render controls show: the map's own, not the player's over them
+  const mapRenderSettings: ViewportSettings = { ...settings, fov: map.render?.fov ?? worldDefaults(map.world, DEFAULT_SETTINGS).fov, fisheye: map.render?.fisheye ?? 0 };
   const changeRender = (next: ViewportSettings, merge?: string) => {
-    setSettings(next);
-    const defaults = worldDefaults(map.world, DEFAULT_SETTINGS);
-    editRenderBlock((render) => editRender(render, settings, next, defaults), merge && `render ${merge}`);
+    const before = mapRenderSettings;
+    // (fov and fisheye are the player's in the viewer: a new map value of the fov comes through the render block,
+    // under the player's own; the lens is added when drawn)
+    const patch = Object.fromEntries(Object.entries(next).filter(([key, value]) => key !== "fov" && key !== "fisheye" && value !== before[key as keyof ViewportSettings]));
+    setSettings((s) => ({ ...s, ...patch }));
+    const defaults = { ...worldDefaults(map.world, DEFAULT_SETTINGS), fisheye: 0 };
+    editRenderBlock((render) => editRender(render, before, next, defaults), merge && `render ${merge}`);
   };
   const editRenderBlock = (change: (render: GameMap["render"]) => GameMap["render"], merge?: string) => {
     const result = applyEdit(map.id, (file) => {
@@ -2719,9 +2726,11 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     openShortcutHelp: () => setShortcutHelp(true),
     openMapRender: revealMapProperties,
     openDebug: (id) => {
-      if (id === "fantasy.audio.hrtf") {
+      // (the fantasy Settings window's own targets: fantasy.<tab>.<control>)
+      const tab = id.startsWith("fantasy.") ? id.split(".")[1] : "";
+      if (tab === "graphics" || tab === "audio" || tab === "gameplay") {
         setEditorDebug(false);
-        setFantasyUiState({ settingsOpen: true, settingsFocus: { tab: "audio", advanced: true } });
+        setFantasyUiState({ settingsOpen: true, settingsFocus: { tab, advanced: true } });
       } else setEditorDebug(true);
     },
     openEditorUi: (id) => {
@@ -3253,11 +3262,12 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           mapSize={{ width: map.width, height: map.height }}
           mapIds={mapIds(map.world)}
           onResize={resize}
-          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
+          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}
           renderSettings={settings}
+          mapRenderSettings={mapRenderSettings}
           onRenderSettings={setSettings}
           mapHasRender={!!map.render}
           onMapRender={changeRender}

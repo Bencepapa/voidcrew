@@ -1,4 +1,4 @@
-import { Camera, CloudRain, CloudSun, Cog, Flame, Gamepad2, Move, Music, Palette, PawPrint, Sparkles, Sun, SwatchBook, TriangleAlert, Volume2, Wrench, type LucideIcon } from "lucide-react";
+import { Camera, CloudFog, CloudRain, CloudSun, Cog, Flame, Gamepad2, Move, Music, Palette, PawPrint, Sparkles, Sun, SwatchBook, TriangleAlert, Volume2, Wrench, type LucideIcon } from "lucide-react";
 import { toned, type Tone } from "../groupTones";
 import { createContext, useContext, useEffect, useState, useId, type ReactNode, type CSSProperties } from "react";
 import type { Lock } from "../../game/story";
@@ -15,13 +15,13 @@ const SECTION_LOOK: Record<string, [Tone, LucideIcon]> = {
  fireType: ["olive", Flame], trap: ["red", TriangleAlert], acoustics: ["indigo", Volume2],
  creatures: ["green", PawPrint],
  grade: ["purple", SwatchBook], lights: ["gold", Sun], skyLight: ["cyan", CloudSun], weather: ["blue", CloudRain],
- reflections: ["navy", Sparkles], camera: ["olive", Camera], music: ["indigo", Music], gameplay: ["teal", Gamepad2],
+ reflections: ["navy", Sparkles], camera: ["olive", Camera], smoke: ["teal", CloudFog], music: ["indigo", Music], gameplay: ["teal", Gamepad2],
 };
 // the header of a colour-coded inspector group
 export function GroupSummary({icon: Icon, children}: {icon: LucideIcon; children: ReactNode}) {
  return <summary className="cursor-pointer select-none px-2 py-2"><Icon size={14} aria-hidden="true" className="mx-1 inline-block align-text-bottom"/>{children}</summary>;
 }
-export function Section({kind, section, children, openWhen}: {kind: string; section: "transform" | "look" | "logic" | "advanced" | "light" | "fireType" | "trap" | "acoustics" | "creatures" | "grade" | "lights" | "skyLight" | "weather" | "reflections" | "camera" | "music" | "gameplay"; children: ReactNode; openWhen?: boolean}) {
+export function Section({kind, section, children, openWhen}: {kind: string; section: "transform" | "look" | "logic" | "advanced" | "light" | "fireType" | "trap" | "acoustics" | "creatures" | "grade" | "lights" | "skyLight" | "weather" | "reflections" | "camera" | "smoke" | "music" | "gameplay"; children: ReactNode; openWhen?: boolean}) {
  const key = "voidcrew-inspector:" + kind + ":" + section;
  const [open, setOpen] = useState(() => { try { const saved = localStorage.getItem(key); return saved === "true"; } catch { return false; } });
  // (a section that has something to say opens itself: the sound zones' one when cells are picked on the minimap)

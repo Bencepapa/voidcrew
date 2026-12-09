@@ -341,7 +341,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // steady while editing: the bob sways the view enough to move what's
     // under the pointer between the floor and the ceiling - and with it
     // the surface (and the palette) a click would work on
-    const bob = s.bobEnabled && !editModeRef.current ? 1 : 0;
+    const bob = s.bobEnabled && !editModeRef.current ? s.playerBob : 0;
     const bobY = bob * Math.sin((t * 2 * Math.PI) / 3.2) * 0.035 + shakeY;
     const bobRoll = bob * Math.cos((t * 2 * Math.PI) / 1.6) * 0.015 + shake * Math.sin(t * 29) * 0.004;
 

@@ -1,6 +1,8 @@
 import type { Key } from "../i18n";
 import type { SearchTarget } from "./targets";
 
+const hidden = (target: SearchTarget, fallbackId: string): SearchTarget => ({ ...target, fallbackId });
+
 const m = (id: string, titleKey: Key, synonyms: readonly string[], keywords: readonly string[] = [], oldIds?: readonly string[]): SearchTarget =>
   ({ id, kind: "mapRender", titleKey, synonyms, keywords, oldIds });
 
@@ -64,18 +66,37 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.light.fogEnd", "debug.fogEnd", ["köd vége", "fog end"]),
 
   m("setting.sky.beams", "debug.sunBeams", ["napnyaláb", "fénynyaláb", "sun shafts", "god rays"]),
-  m("setting.sky.beamStrength", "debug.sunBeamStrength", ["napnyaláb erőssége", "sun shaft strength"]),
-  m("setting.sky.glow", "debug.glowStrength", ["izzás", "bloom", "glow"]),
-  m("setting.sky.glowThreshold", "debug.glowThreshold", ["izzás küszöbe", "bloom threshold"]),
+  hidden(m("setting.sky.beamStrength", "debug.sunBeamStrength", ["napnyaláb erőssége", "sun shaft strength"]), "setting.sky.beams"),
+  hidden(m("setting.sky.glow", "debug.glowStrength", ["izzás erőssége", "bloom strength", "glow"]), "setting.light.bloom"),
+  hidden(m("setting.sky.glowThreshold", "debug.glowThreshold", ["izzás küszöbe", "bloom threshold"]), "setting.light.bloom"),
   m("setting.sky.godRays", "debug.godRays", ["fénysugarak", "god rays"]),
-  m("setting.sky.beamSwirl", "debug.sunBeamSwirl", ["gomolygás", "swirl"]),
-  m("setting.sky.dustDensity", "debug.sunDustDensity", ["csillanó por", "dust density"]),
-  m("setting.sky.dustSize", "debug.sunDustSize", ["porszem méret", "dust size"]),
-  m("setting.sky.dustOpacity", "debug.sunDustOpacity", ["porszem áttetszőség", "dust opacity"]),
+  hidden(m("setting.sky.beamSwirl", "debug.sunBeamSwirl", ["gomolygás", "swirl"]), "setting.sky.beams"),
+  hidden(m("setting.sky.dustDensity", "debug.sunDustDensity", ["csillanó por", "dust density"]), "setting.sky.beams"),
+  hidden(m("setting.sky.dustSize", "debug.sunDustSize", ["porszem méret", "dust size"]), "setting.sky.beams"),
+  hidden(m("setting.sky.dustOpacity", "debug.sunDustOpacity", ["porszem áttetszőség", "dust opacity"]), "setting.sky.beams"),
 
   m("setting.gameplay.headlamp", "debug.headlampOnLSavedWithTheMap", ["fejlámpa be", "headlamp on"]),
   m("setting.gameplay.headlampColor", "debug.headlampColour", ["fejlámpa szín", "headlamp color"]),
   m("setting.gameplay.bob", "debug.idleHeadBobSavedWithTheMap", ["fej mozgás", "idle head bob"]),
+
+  m("setting.light.bloom", "inspector.bloomOn", ["izzás", "bloom", "glow", "izzás kapcsoló"]),
+
+  m("setting.reflections.probe", "debug.probeReflections", ["tükröződés", "csillogás", "környezeti tükröződés", "reflection", "probe reflection", "environment reflection"], [], ["debug.lights.probeReflections"]),
+  hidden(m("setting.reflections.probeStrength", "debug.probeReflectionStrength", ["tükröződés erőssége", "csillogás erőssége", "reflection strength", "reflection intensity"], [], ["debug.lights.probeReflectionStrength"]), "setting.reflections.probe"),
+  hidden(m("setting.reflections.probeDensity", "debug.probeReflectionDensity", ["tükröződés sűrűsége", "probe sűrűség", "reflection density", "reflection probe density"], [], ["debug.lights.probeReflectionDensity"]), "setting.reflections.probe"),
+
+  m("setting.camera.fov", "debug.fov", ["pálya látószöge", "látószög", "fov", "field of view"]),
+  m("setting.camera.fisheye", "debug.fisheye", ["pálya halszeme", "halszem", "fisheye", "lens distortion"]),
+  m("setting.camera.eyeHeight", "debug.eyeHeight", ["szemmagasság", "eye height"], [], ["debug.camera.eyeHeight"]),
+  m("setting.camera.pullback", "debug.cameraPullback", ["kamera hátra", "camera pullback"], [], ["debug.camera.pullback"]),
+
+  m("setting.smoke.style", "debug.smokePuffs", ["füst stílus", "smoke puffs", "smoke style"], [], ["debug.smoke.style"]),
+  m("setting.smoke.walls", "debug.smokeBumpsIntoWallsFloorsCeilings", ["füst fal", "smoke walls"], [], ["debug.smoke.walls"]),
+  m("setting.smoke.props", "debug.smokeBumpsIntoProps", ["füst tárgy", "smoke props"], [], ["debug.smoke.props"]),
+  m("setting.smoke.actors", "debug.robotsPushSmokeAside", ["füst szereplő", "füst npc", "smoke actors"], [], ["debug.smoke.actors"]),
+
+  m("setting.audio.rear", "inspector.audioRear", ["pálya hátsó tompítás", "hátsó tompítás", "map rear muffling"]),
+  m("setting.audio.reverb", "inspector.audioReverb", ["pálya visszhang", "terem visszhang", "map reverb"]),
 
   m("setting.actions.clear", "debug.clear", ["törlés", "clear render"]),
 ];

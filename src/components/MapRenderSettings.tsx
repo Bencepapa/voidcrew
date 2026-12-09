@@ -1,5 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import type { ViewportSettings, WallProfileId } from "./GameViewport";
+import type { SmokeStyle } from "../game/renderLook";
+import { LENS_MAX_STRENGTH } from "../render/lens";
+import { GraphicsOff } from "../editor/GraphicsOff";
 import { t, formatNumber, type Key } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
 
@@ -78,6 +81,26 @@ const SUN_BEAM_SLIDERS: SliderConfig[] = [
   { key: "sunDustOpacity", label: "debug.sunDustOpacity", min: 0, max: 2, step: 0.05, anchor: searchAnchor("setting.sky.dustOpacity") },
 ];
 
+const PROBE_SLIDERS: SliderConfig[] = [
+  { key: "probeReflectionStrength", label: "debug.probeReflectionStrength", min: 0, max: 1, step: 0.05, anchor: searchAnchor("setting.reflections.probeStrength") },
+  { key: "probeReflectionDensity", label: "debug.probeReflectionDensity", min: 1, max: 3, step: 1, anchor: searchAnchor("setting.reflections.probeDensity") },
+];
+const CAMERA_SLIDERS: SliderConfig[] = [
+  { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("setting.camera.fov") },
+  { key: "fisheye", label: "debug.fisheye", min: 0, max: LENS_MAX_STRENGTH, step: 0.05, anchor: searchAnchor("setting.camera.fisheye") },
+  { key: "eyeHeight", label: "debug.eyeHeight", min: 0.1, max: 0.9, step: 0.01, anchor: searchAnchor("setting.camera.eyeHeight") },
+  { key: "cameraPullback", label: "debug.cameraPullback", min: 0, max: 0.49, step: 0.01, anchor: searchAnchor("setting.camera.pullback") },
+];
+const SMOKE_OPTIONS: { id: SmokeStyle; label: Key }[] = [
+  { id: "noise", label: "debug.noiseCloudsMadeInTheGame" },
+  { id: "painted", label: "debug.paintedPuffs" },
+  { id: "animated", label: "debug.paintedPlayedAsTheyLive" },
+  { id: "paintedFew", label: "debug.paintedFewerThickerUpright" },
+  { id: "paintedFewAnimated", label: "debug.paintedFewerThickerAll36FramesOnce" },
+  { id: "squares", label: "debug.seeThroughSquaresUpright" },
+  { id: "turnedSquares", label: "debug.seeThroughSquaresTurning" },
+];
+
 // times of day for the sky's light: strength, colour, where from, how high
 const SKY_PRESETS: Record<string, Partial<ViewportSettings>> = {
   "Night (moon)": { skyDomeIntensity: 0.3, skyLightIntensity: 0.6, skyLightColor: "#8fa8ff", skyLightAzimuth: 200, skyLightElevation: 45 },
@@ -93,7 +116,8 @@ const SELECT = "bg-neutral-800 border border-neutral-700 text-[11px] px-1 py-0.5
 
 // The map's render values (MapFile.render) as the pieces of the map settings' groups (see MapFields).
 // (`merge`: changes of one gesture share it, and undo in one step)
-export function useRenderControls(settings: ViewportSettings, onChange: (settings: ViewportSettings, merge?: string) => void) {
+// (`player`: the viewer's settings with the player's and the device's choices, for the notes on what they hold back)
+export function useRenderControls(settings: ViewportSettings, onChange: (settings: ViewportSettings, merge?: string) => void, player: ViewportSettings = settings) {
   // (a new number each time a slider or colour field is taken hold of)
   const gesture = useRef(0);
   const grab = { onPointerDown: () => { gesture.current++; }, onFocus: () => { gesture.current++; } };
@@ -232,9 +256,50 @@ export function useRenderControls(settings: ViewportSettings, onChange: (setting
     </>
   );
 
+  // (a map without the switch has bloom when its glow slider is up)
+  const bloomOn = settings.bloom ?? settings.glowStrength > 0;
   const bloom = (
     <>
-      {GLOW_SLIDERS.map(slider)}
+      <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+        <input
+          type="checkbox"
+          {...searchAnchor("setting.light.bloom")}
+          checked={bloomOn}
+          onChange={(e) => onChange({ ...settings, bloom: e.target.checked, glowStrength: e.target.checked && !settings.glowStrength ? 0.6 : settings.glowStrength })}
+        />
+        {t("inspector.bloomOn")}
+      </label>
+      {bloomOn && !player.deviceBloom && <GraphicsOff />}
+      {bloomOn && GLOW_SLIDERS.map(slider)}
+    </>
+  );
+
+  const probe = (
+    <>
+      {check("probeReflections", t("debug.probeReflections"), searchAnchor("setting.reflections.probe"))}
+      {settings.probeReflections && player.reflectionMode === "off" && <GraphicsOff />}
+      {settings.probeReflections && PROBE_SLIDERS.map(slider)}
+    </>
+  );
+
+  const camera = (
+    <>
+      {CAMERA_SLIDERS.map(slider)}
+      {player.fov !== settings.fov && <div className="text-[10px] text-neutral-500">{t("inspector.ownFov", { v1: player.fov })}</div>}
+    </>
+  );
+
+  const smoke = (
+    <>
+      {select(
+        t("debug.smokePuffs"),
+        <select {...searchAnchor("setting.smoke.style")} value={settings.smokeStyle} onChange={(e) => set("smokeStyle", e.target.value as SmokeStyle)} className={SELECT}>
+          {SMOKE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{t(o.label)}</option>)}
+        </select>,
+      )}
+      {check("smokeWalls", t("debug.smokeBumpsIntoWallsFloorsCeilings"), searchAnchor("setting.smoke.walls"))}
+      {check("smokeProps", t("debug.smokeBumpsIntoProps"), searchAnchor("setting.smoke.props"))}
+      {check("smokeActors", t("debug.robotsPushSmokeAside"), searchAnchor("setting.smoke.actors"))}
     </>
   );
 
@@ -280,14 +345,20 @@ export function useRenderControls(settings: ViewportSettings, onChange: (setting
         />
       </label>
       {check("sunBeams", t("debug.sunBeams"), searchAnchor("setting.sky.beams"))}
+      {settings.sunBeams && !player.playerSunBeams && <GraphicsOff />}
       {settings.sunBeams && SUN_BEAM_SLIDERS.map(slider)}
       {slider({ key: "godRays", label: "debug.godRays", min: 0, max: 3, step: 0.05, anchor: searchAnchor("setting.sky.godRays") })}
     </>
   );
 
-  const bob = check("bobEnabled", t("debug.idleHeadBobSavedWithTheMap"), searchAnchor("setting.gameplay.bob"));
+  const bob = (
+    <>
+      {check("bobEnabled", t("debug.idleHeadBobSavedWithTheMap"), searchAnchor("setting.gameplay.bob"))}
+      {settings.bobEnabled && player.playerBob <= 0 && <GraphicsOff />}
+    </>
+  );
 
-  return { walls, floors, material, lights, headlamp, bloom, bakedLight, sky, bob };
+  return { walls, floors, material, lights, headlamp, bloom, bakedLight, sky, bob, probe, camera, smoke };
 }
 
 export function MapRenderFooter({ mapId, mapHasRender, onClearRender }: { mapId?: string; mapHasRender?: boolean; onClearRender?: () => void }) {

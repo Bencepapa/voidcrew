@@ -101,6 +101,11 @@ export interface ViewportSettings extends PostProcessSettings {
   brightness: number;
   bobEnabled: boolean;
   sunBeams: boolean;
+  // the player's own say over the map's look (see render/effectiveSettings.ts): sun beams at all, and the strength
+  // of the head bob and of the bloom (1: as the map has it, 0..2)
+  playerSunBeams: boolean;
+  playerBob: number;
+  playerBloom: number;
   sunBeamStrength: number;
   sunDustDensity: number;
   sunDustSize: number;
@@ -141,6 +146,7 @@ export interface ViewportSettings extends PostProcessSettings {
   reflectionMode: ReflectionMode;
   surfaceSsr: boolean;
   sunBeamMode: SunBeamMode;
+  deviceBloom: boolean;
   mapLightIntensity: number;
   // Directional sunlight and diffuse sky illumination in the bake.
   skyLightIntensity: number;
@@ -218,6 +224,9 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   brightness: 1,
   bobEnabled: true,
   sunBeams: true,
+  playerSunBeams: true,
+  playerBob: 1,
+  playerBloom: 1,
   sunBeamStrength: 1,
   sunDustDensity: 1,
   sunDustSize: 1,

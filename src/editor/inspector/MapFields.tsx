@@ -21,6 +21,8 @@ import { MapRenderFooter, useRenderControls } from "../../components/MapRenderSe
 import { searchAnchor } from "../../search/searchAnchor";
 import { TimeOfDayField } from "./TimeOfDayField";
 import { CreatureSpawnFields } from "./CreatureSpawnFields";
+import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
+import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
 const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceiling" | "door" | "window"; anchor: ReturnType<typeof searchAnchor> }[] = [
   { slot: "wall", label: "editorBar.wall", kind: "wall", anchor: searchAnchor("setting.textures.wall") },
   { slot: "accent", label: "debug.accentTextureSomeWalls", kind: "wall", anchor: searchAnchor("setting.textures.accent") },
@@ -34,7 +36,12 @@ const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceili
 export function MapFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);
 const world = worldOfMap(p.mapId);
-const render = useRenderControls(p.renderSettings, p.onMapRender);
+const render = useRenderControls(p.mapRenderSettings, p.onMapRender, p.renderSettings);
+const audioLevel = (key: "rear" | "reverb", value: number | undefined) => {
+  const audio = { ...p.mapLook.audio, [key]: value };
+  if (value === undefined) delete audio[key];
+  p.onMapLook({ audio: Object.keys(audio).length ? audio : undefined }, key);
+};
 const subheading = (label: string) => <strong className="text-neutral-200">{label}</strong>;
 
 return <>
@@ -76,7 +83,7 @@ return <>
 </div>
 ))}
 {p.mapLook.textures?.accent && <div {...searchAnchor("setting.textures.accentRatio")}>
-{slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onMapRender({ ...p.renderSettings, accentRatio }, "accentRatio"), 0.35)}
+{slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onMapRender({ ...p.mapRenderSettings, accentRatio }, "accentRatio"), 0.35)}
 </div>}
 <div {...searchAnchor("setting.textures.sky")}><SkyFields value={p.mapLook.textures} onChange={(textures) => p.onMapLook({textures}, "sky")} /></div>
 <Advanced>
@@ -114,15 +121,22 @@ return <>
 <LightningFields mapId={p.mapId} value={p.mapLook.lightning} onChange={lightning=>p.onMapLook({lightning})}/>
 </Section>
 <Section kind="map" section="reflections">
-<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} />
+<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} settings={p.renderSettings} />
+{render.probe}
 </Section>
 <Section kind="map" section="camera">
+{render.camera}
 {render.bob}
+</Section>
+<Section kind="map" section="smoke">
+{render.smoke}
 </Section>
 <Section kind="map" section="creatures">
 <CreatureSpawnFields key={p.mapId} rows={p.mapLook.creatures} world={world} onChange={creatures => p.onMapLook({ creatures })}/>
 </Section>
 <Section kind="map" section="acoustics" openWhen={p.acoustics.pickCount > 0}>
+<div {...searchAnchor("setting.audio.rear")} tabIndex={-1}><OptionalNumber label={t("inspector.audioRear")} title={t("inspector.audioRearHint")} value={p.mapLook.audio?.rear} min={0} max={1} step={0.05} defaultValue={DEFAULT_REAR_STRENGTH} onChange={v=>audioLevel("rear",v)}/></div>
+<div {...searchAnchor("setting.audio.reverb")} tabIndex={-1}><OptionalNumber label={t("inspector.audioReverb")} title={t("inspector.audioReverbHint")} value={p.mapLook.audio?.reverb} min={0} max={1} step={0.05} defaultValue={DEFAULT_REVERB_AMOUNT} onChange={v=>audioLevel("reverb",v)}/></div>
 <AcousticsFields panel={p.acoustics}/>
 </Section>
 <Section kind="map" section="music">

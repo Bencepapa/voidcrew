@@ -122,6 +122,7 @@ import { createSkySurface } from "../render/viewport/skySurface";
 import { createSmokeFire } from "../render/viewport/smokeFire";
 import { beamOf } from "../game/beams";
 import { createSunBeams } from "../render/sunBeams";
+import { effectiveReflectionModes } from "../render/reflectionMode";
 import { createItemsLoot } from "../render/viewport/itemsLoot";
 import { createEditorMarkers } from "../render/viewport/editorMarkers";
 import { createEventMarkers } from "../render/viewport/eventMarkers";
@@ -511,7 +512,7 @@ export function GameViewport({
   const topdownRef = useRef({ on: false, x: 0, z: 0, h: 9, tilt: Math.PI / 2, yaw: 0, fresh: false });
   const editHoverRef = useRef<THREE.Vector2 | null>(null);
   const rebakeRef = useRef<(() => void) | null>(null);
-  const reflectionDensity = settings.reflectionMode !== "off" && settings.bakedLights && settings.probeReflections
+  const reflectionDensity = effectiveReflectionModes({}, false, settings).probe
     ? settings.probeReflectionDensity : undefined;
   useEffect(() => rebakeRef.current?.(), [
     settings.lightGridDensity, settings.lightBounce, reflectionDensity,

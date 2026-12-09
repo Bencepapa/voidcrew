@@ -1,3 +1,4 @@
+import { effectiveReflectionModes } from "../reflectionMode";
 import type { LightSpec } from "../../game/lights";
 import type { PropType } from "../../game/props";
 import type { GameMap } from "../../game/types";
@@ -52,7 +53,7 @@ export function bakeInputs(
     !quick && !preview && m.lightGridAmbient && m.lightGridAmbient !== options.perCell
       ? m.lightGridAmbient
       : undefined;
-  const reflectionDensity = settings.reflectionMode !== "off" && !quick && !preview && settings.bakedLights && settings.probeReflections
+  const reflectionDensity = !quick && !preview && effectiveReflectionModes({}, false, { ...settings, surfaceSsr: false }).probe
     ? settings.probeReflectionDensity : undefined;
   const sharedPropTypes = Object.fromEntries((m.props ?? [])
     .filter(({ prop }) => isSharedPropId(prop) && propTypes[prop])

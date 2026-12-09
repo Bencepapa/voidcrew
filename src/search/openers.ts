@@ -29,7 +29,9 @@ export async function navigate(result: string | SearchTarget): Promise<boolean> 
     if (request !== navigation) return false;
     const selector = `[data-search-target="${CSS.escape(target.id)}"]`;
     const control = (mapDeletion ? document.querySelector<HTMLElement>(`${selector}:not(:disabled)`) : null)
-      ?? document.querySelector<HTMLElement>(selector);
+      ?? document.querySelector<HTMLElement>(selector)
+      // (after a few frames: the panel has had time to show the control, if it can)
+      ?? (target.fallbackId && frame > 2 ? document.querySelector<HTMLElement>(`[data-search-target="${CSS.escape(target.fallbackId)}"]`) : null);
     if (!control) continue;
     for (let parent = control.parentElement; parent; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;

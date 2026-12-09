@@ -165,7 +165,7 @@ export const debugHu = {
   "debug.seeThroughSquaresTurning": "áttetsző négyzetek, forgó",
   "debug.smokeBumpsIntoWallsFloorsCeilings": "Füst ütközése fallal, padlóval és plafonnal",
   "debug.smokeBumpsIntoProps": "Füst ütközése tárgyakkal",
-  "debug.robotsPushSmokeAside": "A robotok félretolják a füstöt",
+  "debug.robotsPushSmokeAside": "Az NPC-k félretolják a füstöt",
   "debug.restartLevel": "Pálya újraindítása",
   "debug.resetEditorActors": "Szerkesztőbe lépéskor NPC-k a kezdőhelyre",
   "debug.playTesting": "Játék és tesztelés",

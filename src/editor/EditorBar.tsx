@@ -1,3 +1,4 @@
+import type { MapAudio } from "../game/mapAudio";
 import type { HazeSpec } from "../game/haze";
 import type { ForceSpec } from "../game/forces";
 import type { ParticleTuning } from "../game/particleTuning";
@@ -35,6 +36,7 @@ import type { PuddleRipple } from "../game/puddle";
 import type { SurfaceAlpha } from "../game/surfaceAlpha";
 
 export interface MapLook extends MapReflections, ReliefSeamSettings {
+  audio?: MapAudio;
   weather?: Weather;
   // lightning strikes and their flash directions (see GameMap.lightning)
   lightning?: MapFile["lightning"];
@@ -148,6 +150,8 @@ export interface EditorBarProps {
   // current ones, their changes, and writing them into or clearing them from
   // the map
   renderSettings: ViewportSettings;
+  // the same with the map's own values where the player's go over them: what the render controls show
+  mapRenderSettings: ViewportSettings;
   onRenderSettings: (settings: ViewportSettings) => void;
   mapHasRender: boolean;
   // a change of those values (`merge`: one gesture, one undo step)

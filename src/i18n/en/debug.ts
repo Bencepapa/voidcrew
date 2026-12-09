@@ -165,7 +165,7 @@ export const debugEn = {
   "debug.seeThroughSquaresTurning": "see-through squares, turning",
   "debug.smokeBumpsIntoWallsFloorsCeilings": "Smoke bumps into walls, floors, ceilings",
   "debug.smokeBumpsIntoProps": "Smoke bumps into props",
-  "debug.robotsPushSmokeAside": "Robots push smoke aside",
+  "debug.robotsPushSmokeAside": "NPCs push smoke aside",
   "debug.restartLevel": "Restart level",
   "debug.resetEditorActors": "Reset NPCs to starting positions when entering the editor",
   "debug.playTesting": "Play & testing",

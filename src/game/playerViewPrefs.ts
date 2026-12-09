@@ -5,14 +5,14 @@
 import type { ViewportSettings } from "../components/GameViewport";
 
 export const PLAYER_VIEW_KEYS = [
-  "brightness", "aoIntensity", "viewDistance", "fov", "bobEnabled", "decalsEnabled", "vegetationImpostors", "sunBeams",
-  "gridMovement", "aimMiniGame", "moveDurationMs",
+  "brightness", "aoIntensity", "viewDistance", "fov", "playerBob", "decalsEnabled", "vegetationImpostors", "playerSunBeams",
+  "playerBloom", "gridMovement", "aimMiniGame", "moveDurationMs",
 ] as const satisfies readonly (keyof ViewportSettings)[];
 export type PlayerViewKey = (typeof PLAYER_VIEW_KEYS)[number];
 export type PlayerView = Partial<Pick<ViewportSettings, PlayerViewKey>>;
 
 const KEY = "voidcrew-player-view";
-const BOOLEAN_KEYS: readonly PlayerViewKey[] = ["bobEnabled", "decalsEnabled", "vegetationImpostors", "sunBeams", "gridMovement", "aimMiniGame"];
+const BOOLEAN_KEYS: readonly PlayerViewKey[] = ["decalsEnabled", "vegetationImpostors", "playerSunBeams", "gridMovement", "aimMiniGame"];
 
 // a stored value: the known fields of the right type, the rest dropped
 export function parsePlayerView(raw: string | null): PlayerView {
@@ -23,6 +23,9 @@ export function parsePlayerView(raw: string | null): PlayerView {
   } catch {
     /* broken: nothing kept */
   }
+  // (older saves kept the map's own keys: only an "off" is the player's wish, "on" is the map's say)
+  if (data.bobEnabled === false) data.playerBob ??= 0;
+  if (data.sunBeams === false) data.playerSunBeams ??= false;
   const out: Record<string, number | boolean> = {};
   for (const key of PLAYER_VIEW_KEYS) {
     const value = data[key];

@@ -10,6 +10,9 @@ import { clearPlayerView, PLAYER_VIEW_KEYS, savePlayerView, type PlayerView, typ
 import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, deviceGraphics, presetOf } from "../../render/graphics";
 import { REFLECTION_MODES, isReflectionMode } from "../../render/reflectionMode";
 import { LENS_MAX_STRENGTH } from "../../render/lens";
+import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
+import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
+import { MAX_REVERB_AMOUNT } from "../../audio/mapAudioMix";
 import { getSoundSettings, setHrtf, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../../audio/mapMusic";
 import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../../render/fpsCounter";
@@ -27,10 +30,10 @@ function Row({ label, title, children }: { label: string; title?: string; childr
 function Check({ label, value, onChange, title, anchor }: { label: string; value: boolean; onChange: (v: boolean) => void; title?: string; anchor?: ReturnType<typeof searchAnchor> }) {
   return <Row label={label} title={title}><input type="checkbox" {...anchor} checked={value} onChange={(e) => onChange(e.target.checked)} /></Row>;
 }
-function Slider({ label, value, min, max, step, show, onChange, title }: { label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; onChange: (v: number) => void; title?: string }) {
+function Slider({ label, value, min, max, step, show, onChange, title, anchor }: { label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; onChange: (v: number) => void; title?: string; anchor?: ReturnType<typeof searchAnchor> }) {
   return (
     <Row label={label} title={title}>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" {...anchor} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
       <output>{show(value)}</output>
     </Row>
   );
@@ -82,7 +85,7 @@ interface ViewProps {
   set: (patch: Partial<ViewportSettings>) => void;
 }
 
-function Graphics({ settings: s, set }: ViewProps) {
+function Graphics({ settings: s, set, forceAdvanced }: ViewProps & { forceAdvanced?: boolean }) {
   const [fullscreen, setFullscreen] = useFullscreen();
   const preset = presetOf(s);
   const presetNames = Object.keys(GRAPHICS_PRESETS);
@@ -103,7 +106,7 @@ function Graphics({ settings: s, set }: ViewProps) {
         onChange={(m) => { if (isReflectionMode(m)) set({ reflectionMode: m }); }} />
       <Check label={t("fantasyUi.surfaceSsr")} title={t("fantasyUi.surfaceSsrHint")} value={s.surfaceSsr && s.reflectionMode !== "off"} onChange={(v) => set({ surfaceSsr: v })} />
       <Check label={t("fantasyUi.fullscreen")} value={fullscreen} onChange={setFullscreen} />
-      <Advanced>
+      <Advanced forceOpen={forceAdvanced}>
         <Choice label={t("fantasyUi.viewDistanceCap")} title={t("fantasyUi.viewDistanceCapHint")} value={s.viewDistanceCap}
           options={[5, 6, 7, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX].map((n) => [n, n === VIEW_DISTANCE_MAX ? t("fantasyUi.noLimit") : cells(n)])}
           onChange={(v) => set({ viewDistanceCap: v })} />
@@ -119,10 +122,12 @@ function Graphics({ settings: s, set }: ViewProps) {
         <Slider label={t("fantasyUi.creatures")} title={t("fantasyUi.creaturesHint")} value={s.ambientCreatures} min={0} max={100} step={5} show={String} onChange={(v) => set({ ambientCreatures: v })} />
         <Check label={t("fantasyUi.impostors")} title={t("fantasyUi.impostorsHint")} value={s.vegetationImpostors} onChange={(v) => set({ vegetationImpostors: v })} />
         <Check label={t("fantasyUi.decals")} title={t("fantasyUi.decalsHint")} value={s.decalsEnabled} onChange={(v) => set({ decalsEnabled: v })} />
-        <Check label={t("fantasyUi.sunBeams")} title={t("fantasyUi.sunBeamsHint")} value={s.sunBeams} onChange={(v) => set({ sunBeams: v })} />
+        <Check label={t("fantasyUi.sunBeams")} title={t("fantasyUi.sunBeamsHint")} value={s.playerSunBeams} onChange={(v) => set({ playerSunBeams: v })} anchor={searchAnchor("fantasy.graphics.sunBeams")} />
+        <Check label={t("fantasyUi.bloom")} title={t("fantasyUi.bloomHint")} value={s.deviceBloom} onChange={(v) => set({ deviceBloom: v })} anchor={searchAnchor("fantasy.graphics.bloom")} />
+        <Slider label={t("fantasyUi.bloomStrength")} title={t("fantasyUi.bloomStrengthHint")} value={s.playerBloom} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ playerBloom: v })} anchor={searchAnchor("fantasy.graphics.bloomStrength")} />
         <Slider label={t("fantasyUi.fov")} title={t("fantasyUi.fovHint")} value={s.fov} min={40} max={100} step={1} show={(v) => `${v}°`} onChange={(v) => set({ fov: v })} />
         <Slider label={t("fantasyUi.fisheye")} title={t("fantasyUi.fisheyeHint")} value={s.fisheye} min={0} max={LENS_MAX_STRENGTH} step={0.05} show={(v) => v.toFixed(2)} onChange={(v) => set({ fisheye: v })} />
-        <Check label={t("fantasyUi.bob")} title={t("fantasyUi.bobHint")} value={s.bobEnabled} onChange={(v) => set({ bobEnabled: v })} />
+        <Slider label={t("fantasyUi.bob")} title={t("fantasyUi.bobHint")} value={s.playerBob} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ playerBob: v })} anchor={searchAnchor("fantasy.graphics.bob")} />
       </Advanced>
     </>
   );
@@ -138,15 +143,15 @@ function Audio({ forceAdvanced }: { forceAdvanced?: boolean }) {
       <Check label={t("fantasyUi.mute")} value={sound.muted && music.muted} onChange={(v) => { setMuted(v); setMusicMuted(v); }} />
       <Advanced forceOpen={forceAdvanced}>
         <Check label={t("fantasyUi.reverb")} title={t("fantasyUi.reverbHint")} value={sound.reverbOn} onChange={setReverbOn} />
-        <Slider label={t("fantasyUi.reverbAmount")} title={t("fantasyUi.reverbAmountHint")} value={sound.reverbAmount} min={0} max={1} step={0.05} show={pct} onChange={setReverbAmount} />
-        <Slider label={t("fantasyUi.rear")} title={t("fantasyUi.rearHint")} value={sound.rearStrength} min={0} max={1} step={0.05} show={pct} onChange={setRearStrength} />
+        <Slider label={t("fantasyUi.reverbAmount")} title={t("fantasyUi.reverbAmountHint")} value={sound.reverbAmount} min={0} max={MAX_REVERB_AMOUNT} step={DEFAULT_REVERB_AMOUNT / 20} show={(v) => pct(v / DEFAULT_REVERB_AMOUNT)} onChange={setReverbAmount} anchor={searchAnchor("fantasy.audio.reverbAmount")} />
+        <Slider label={t("fantasyUi.rear")} title={t("fantasyUi.rearHint")} value={sound.rearStrength} min={0} max={2 * DEFAULT_REAR_STRENGTH} step={DEFAULT_REAR_STRENGTH / 20} show={(v) => pct(v / DEFAULT_REAR_STRENGTH)} onChange={setRearStrength} anchor={searchAnchor("fantasy.audio.rear")} />
         <Check label={t("fantasyUi.hrtf")} value={sound.hrtf} onChange={setHrtf} title={t("fantasyUi.hrtfHint")} anchor={searchAnchor("fantasy.audio.hrtf")} />
       </Advanced>
     </>
   );
 }
 
-function Gameplay({ settings: s, set }: ViewProps) {
+function Gameplay({ settings: s, set, forceAdvanced }: ViewProps & { forceAdvanced?: boolean }) {
   const prefs = useFantasyUiPrefs();
   const lang = useLang();
   const pickup = useStoredPickupMode();
@@ -167,10 +172,10 @@ function Gameplay({ settings: s, set }: ViewProps) {
       <Choice label={t("fantasyUi.pickup")} title={t("fantasyUi.pickupHint")} value={pickup ?? "default"}
         options={[["default", t("fantasyUi.pickup.default")], ["click", t("fantasyUi.pickup.click")], ["auto", t("fantasyUi.pickup.auto")]]}
         onChange={(v) => setStoredPickupMode(v === "default" ? null : v)} />
-      <Advanced>
+      <Advanced forceOpen={forceAdvanced}>
         <Check label={t("fantasyUi.gridMovement")} title={t("fantasyUi.gridMovementHint")} value={s.gridMovement} onChange={(v) => set({ gridMovement: v })} />
         <Check label={t("fantasyUi.aimMiniGame")} title={t("fantasyUi.aimMiniGameHint")} value={s.aimMiniGame} onChange={(v) => set({ aimMiniGame: v })} />
-        <Slider label={t("fantasyUi.stepTime")} title={t("fantasyUi.stepTimeHint")} value={s.moveDurationMs} min={60} max={600} step={10} show={(v) => `${v} ms`} onChange={(v) => set({ moveDurationMs: v })} />
+        <Slider label={t("fantasyUi.stepTime")} title={t("fantasyUi.stepTimeHint")} value={s.moveDurationMs} min={0} max={2000} step={10} show={(v) => `${v} ms`} onChange={(v) => set({ moveDurationMs: v })} anchor={searchAnchor("fantasy.gameplay.stepTime")} />
       </Advanced>
     </>
   );
@@ -237,9 +242,9 @@ export function FantasySettings({ stageW, settings, onSettings, viewBase, onDebu
           ))}
         </div>
         <div className="fui-form">
-          {tab === "graphics" && <Graphics settings={settings} set={set} />}
+          {tab === "graphics" && <Graphics settings={settings} set={set} forceAdvanced={focus?.tab === "graphics"} />}
           {tab === "audio" && <Audio forceAdvanced={focus?.tab === "audio"} />}
-          {tab === "gameplay" && <Gameplay settings={settings} set={set} />}
+          {tab === "gameplay" && <Gameplay settings={settings} set={set} forceAdvanced={focus?.tab === "gameplay"} />}
         </div>
         <div className="fui-footer">
           <button type="button" className="fui-btn" onClick={defaults}>{t("fantasyUi.defaults")}</button>

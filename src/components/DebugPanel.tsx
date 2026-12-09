@@ -69,17 +69,12 @@ interface SliderConfig {
 const VIEW_SLIDERS: SliderConfig[] = [
   { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("debug.camera.fov") },
   { key: "fisheye", label: "debug.fisheye", min: 0, max: LENS_MAX_STRENGTH, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
-  { key: "moveDurationMs", label: "debug.stepDurationMs", min: 60, max: 600, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
+  { key: "moveDurationMs", label: "debug.stepDurationMs", min: 0, max: 2000, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
 ];
 
 // how vivid a texture's pixel must be to count as accent (see accent.ts)
 const ACCENT_SLIDERS: SliderConfig[] = [{ key: "accentMinSat", label: "debug.accentMinSaturation", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.lights.accentMinSat") }];
 const LIVERY_NAMES: Record<number, Key> = {"0":"debug.color.red","30":"debug.color.orange","55":"debug.color.yellow","120":"debug.color.green","185":"debug.color.cyan","215":"debug.color.blue","280":"debug.color.purple"};
-
-const CAMERA_SLIDERS: SliderConfig[] = [
-  { key: "eyeHeight", label: "debug.eyeHeight", min: 0.1, max: 0.9, step: 0.01, anchor: searchAnchor("debug.camera.eyeHeight") },
-  { key: "cameraPullback", label: "debug.cameraPullback", min: 0, max: 0.49, step: 0.01, anchor: searchAnchor("debug.camera.pullback") },
-];
 
 const GRAPHICS_LABELS: Record<string, Key> = {"Low":"debug.preset.Low","Medium":"debug.preset.Medium","High":"debug.preset.High","Ultra":"debug.preset.Ultra","Custom":"debug.preset.Custom"};
 const MOOD_LABELS: Record<string, Key> = {"light":"debug.mood.light","threat":"debug.mood.threat","clutter":"debug.mood.clutter","smoke":"debug.mood.smoke","fire":"debug.mood.fire","doors":"debug.mood.doors","locks":"debug.mood.locks","robots":"debug.mood.robots","bright":"debug.mood.bright","dim":"debug.mood.dim","dark":"debug.mood.dark","low":"debug.mood.low","medium":"debug.mood.medium","high":"debug.mood.high","sparse":"debug.mood.sparse","normal":"debug.mood.normal","cluttered":"debug.mood.cluttered","clear":"debug.mood.clear","hazy":"debug.mood.hazy","smoky":"debug.mood.smoky","cold":"debug.mood.cold","smouldering":"debug.mood.smouldering","burning":"debug.mood.burning","few":"debug.mood.few","some":"debug.mood.some","many":"debug.mood.many","dormant":"debug.mood.dormant","fooled":"debug.mood.fooled","hostile":"debug.mood.hostile"};
@@ -317,9 +312,6 @@ export function DebugPanel({
               {slider({ key: "lightGridQuickDensity", label: "debug.quickBakeSamplesPerCell", min: 0, max: 4, step: 1, anchor: searchAnchor("debug.lights.quickDensity") })}
             </>
           )}
-          {check("probeReflections", t("debug.probeReflections"), searchAnchor("debug.lights.probeReflections"))}
-          {slider({ key: "probeReflectionStrength", label: "debug.probeReflectionStrength", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.lights.probeReflectionStrength") })}
-          {slider({ key: "probeReflectionDensity", label: "debug.probeReflectionDensity", min: 1, max: 3, step: 1, anchor: searchAnchor("debug.lights.probeReflectionDensity") })}
           {check("reflectionTestCubemap", t("debug.reflectionTestCubemap"), searchAnchor("debug.lights.reflectionTestCubemap"))}
           {check("roomMaterialReflections", t("debug.roomMaterialReflections"), searchAnchor("debug.lights.roomMaterialReflections"))}
           {check("showRoomReflectionCube", t("debug.showRoomReflectionCube"), searchAnchor("debug.lights.showRoomReflectionCube"))}
@@ -555,6 +547,7 @@ export function DebugPanel({
               disabled={settings.reflectionMode === "off"} onChange={(e) => set("surfaceSsr", e.target.checked)} />
             {t("debug.graphicsSurfaceSsr")}
           </label>
+          {check("deviceBloom", t("fantasyUi.bloom"), searchAnchor("debug.graphics.bloom"))}
           {/* (past VIEW_DISTANCE_HIGH only when the limit above allows) */}
           {slider({
             key: "viewDistance",
@@ -575,33 +568,6 @@ export function DebugPanel({
         t("debug.viewCamera"),
         <>
           {VIEW_SLIDERS.map(slider)}
-          {CAMERA_SLIDERS.map(slider)}
-        </>,
-      )}
-
-      {section(
-        t("debug.smoke"),
-        <>
-          {select(
-            t("debug.smokePuffs"),
-            <select
-              {...searchAnchor("debug.smoke.style")}
-              value={settings.smokeStyle}
-              onChange={(e) => set("smokeStyle", e.target.value as ViewportSettings["smokeStyle"])}
-              className={SELECT}
-            >
-              <option value="noise">{t("debug.noiseCloudsMadeInTheGame")}</option>
-              <option value="painted">{t("debug.paintedPuffs")}</option>
-              <option value="animated">{t("debug.paintedPlayedAsTheyLive")}</option>
-              <option value="paintedFew">{t("debug.paintedFewerThickerUpright")}</option>
-              <option value="paintedFewAnimated">{t("debug.paintedFewerThickerAll36FramesOnce")}</option>
-              <option value="squares">{t("debug.seeThroughSquaresUpright")}</option>
-              <option value="turnedSquares">{t("debug.seeThroughSquaresTurning")}</option>
-            </select>,
-          )}
-          {check("smokeWalls", t("debug.smokeBumpsIntoWallsFloorsCeilings"), searchAnchor("debug.smoke.walls"))}
-          {check("smokeProps", t("debug.smokeBumpsIntoProps"), searchAnchor("debug.smoke.props"))}
-          {check("smokeActors", t("debug.robotsPushSmokeAside"), searchAnchor("debug.smoke.actors"))}
         </>,
       )}
 
