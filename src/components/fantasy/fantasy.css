@@ -227,3 +227,6 @@
 /* the crew cards fade while fighting (the sliding layouts), a pointer over them brings them back */
 .fui.cardfade .fui-cards, .fui.cardfade .fui-mini { opacity: .3; transition: opacity .3s; }
 .fui.cardfade .fui-cards:hover, .fui.cardfade .fui-mini:hover { opacity: 1; }
+/* an empty crew place: nothing drawn (still a drop target, shown only while a card is dragged over it) */
+.fui-vacant { position: absolute; background: none; border: 0; box-shadow: none; }
+.fui-vacant.lit { outline: 2px dashed #f1d58f88; outline-offset: -6px; border-radius: 8px; }

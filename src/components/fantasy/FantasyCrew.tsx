@@ -134,9 +134,7 @@ export function CrewCards(p: CrewProps & { mobile?: boolean; onSheet: (index: nu
         const lit = (c && dropOver === c.id) || drag.over === pos ? " lit" : "";
         if (!c) {
           return (
-            <div key={pos} data-crew-pos={pos} className={`fui-panel fui-card${lit}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }}>
-              <div className="fui-label fui-empty">{t("fantasyUi.emptyPlace")}<br /><small>{rowName(pos).toLowerCase()}</small></div>
-            </div>
+            <div key={pos} data-crew-pos={pos} className={`fui-card fui-vacant${lit}`} style={{ left: x + 2, top: y + 2, width: 296, height: 346 }} />
           );
         }
         const down = c.hp <= 0;
