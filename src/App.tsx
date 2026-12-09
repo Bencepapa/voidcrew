@@ -28,6 +28,7 @@ import { StoryWindow } from "./components/StoryWindow";
 import { StoryScene } from "./components/StoryScene";
 import { configureStoryUi, storyCurrentView, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
+import { FantasyEditorCorner } from "./components/fantasy/FantasyEditorCorner";
 import { getShopIds } from "./game/shopCatalog";
 import { gameClock } from "./game/clock";
 import { moveActionForKey } from "./game/controls";
@@ -3566,6 +3567,9 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       <div className="flex-1 flex gap-2 min-h-0">
         <div data-hud className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
           {editMode && editorSearch.assetRequest && <button type="button" className="hidden shrink-0 self-end rounded border border-neutral-600 px-2 text-neutral-200 max-md:block" aria-label={t("dialog.close")} onClick={editorSearch.closeAssetTree}>×</button>}
+          {editMode && !zoomed && map.world === "fantasy" && (
+            <FantasyEditorCorner title={map.name} settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} onDebug={() => setEditorDebug(true)} />
+          )}
           {editMode && !zoomed ? (
             <section {...toned("gold")} className="flex shrink-0 flex-col overflow-hidden">
               <button

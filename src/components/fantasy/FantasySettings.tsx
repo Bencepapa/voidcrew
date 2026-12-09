@@ -173,9 +173,11 @@ export interface FantasySettingsProps {
   onSettings: (next: ViewportSettings) => void;
   // the world's and the map's own values, what Defaults goes back to
   viewBase: ViewportSettings;
+  // what the Debug button does (default: close this and open the screen's debug panel)
+  onDebug?: () => void;
 }
 
-export function FantasySettings({ stageW, settings, onSettings, viewBase }: FantasySettingsProps) {
+export function FantasySettings({ stageW, settings, onSettings, viewBase, onDebug }: FantasySettingsProps) {
   const [tab, setTab] = useState<Tab>("graphics");
   const close = () => setFantasyUiState({ settingsOpen: false });
   useEffect(() => {
@@ -230,7 +232,7 @@ export function FantasySettings({ stageW, settings, onSettings, viewBase }: Fant
         </div>
         <div className="fui-footer">
           <button type="button" className="fui-btn" onClick={defaults}>{t("fantasyUi.defaults")}</button>
-          <button type="button" className="fui-btn" onClick={() => setFantasyUiState({ settingsOpen: false, debugOpen: true })}>{t("fantasyUi.debug")}</button>
+          <button type="button" className="fui-btn" onClick={onDebug ?? (() => setFantasyUiState({ settingsOpen: false, debugOpen: true }))}>{t("fantasyUi.debug")}</button>
           <button type="button" className="fui-btn on" onClick={close}>{t("fantasyUi.done")}</button>
         </div>
       </div>

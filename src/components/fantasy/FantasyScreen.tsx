@@ -16,17 +16,8 @@ import { FantasyWorkshop } from "./FantasyWorkshop";
 import { FantasyItemSheet } from "./FantasyItemSheet";
 import { CharacterSheet, CrewCards, MiniCrew, type CrewProps } from "./FantasyCrew";
 import type { ViewportSettings } from "../GameViewport";
+import { useWindowSize } from "./useWindowSize";
 import "./fantasy.css";
-
-function useWindowSize() {
-  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  useEffect(() => {
-    const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-  return size;
-}
 
 const at = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
