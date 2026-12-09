@@ -213,3 +213,6 @@
 .fui-bigmap-chart > div { width: 100%; }
 .fui-bigmap-hint { color: #d9c08a; font-size: 20px; }
 .fui-map { cursor: zoom-in; }
+/* the settings window and its shade lie over everything else (the book and the log included) */
+.fui > .fui-shade { z-index: 50; }
+.fui > .fui-window { z-index: 51; }
