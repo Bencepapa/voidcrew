@@ -10,7 +10,7 @@ import { variantOf } from "./variation";
 import { ITEM_TYPES, isSharedPickupId, itemSpot, rollLoot, stacksText, stacksValue } from "./items";
 import type { ItemStack, LootSpill } from "./items";
 import {
-  DROP_PER_CELL, armDrops, autoExempt, dropLootKey, itemsOnCell, landingCell, liveDrops, makeDrop, pickSpot, planInventoryDrop, platesKey, spotCandidates,
+  DROP_PER_CELL, armDrops, autoExempt, dropLootKey, itemsOnCell, landingCell, liveDrops, makeDrop, pickSpot, planInventoryDrop, platesKey, sameCell, spotCandidates,
   type DroppedItem,
 } from "./dropItem";
 import { PROP_TYPES, propBlocksAirborne, propHeight, propPlacement } from "./props";
@@ -57,6 +57,7 @@ import { lockedMessage } from "./keys";
 import { useOperables } from "./useOperables";
 import { emittersOn } from "./emitterStore";
 import { useLocks } from "./useLocks";
+import { useActorAttachments } from "./useActorAttachments";
 import { useAttachments } from "./useAttachments";
 import { loadGraphics } from "../render/graphics";
 import { CREATURE_ID, createCreatureWatch, spawnCreatures, tickCreatures } from "./creatureRuntime";
@@ -665,6 +666,20 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         : `${levelScope(seedRef.current, m.id)}|actor ${(fullMapRef.current.actors ?? []).indexOf(m.actors?.[id] as never)}`,
     [],
   );
+  // what the NPCs carry (see useActorAttachments.ts): drawn on them, dropped where they die
+  const { actorAttachmentPresenceRef, syncActorAttachments, actorDeathDrops, resetActorAttachments, clearActorAttachments } =
+    useActorAttachments({ active: variation !== null, mapRef, readFlags: () => new Set([...flagsRef.current, ...getMeta().story]) });
+  const dropActorLoot = (cell: Vec2, stacks: ItemStack[]) => {
+    const items = mapRef.current.items ?? [];
+    const taken = items.filter((it) => sameCell(it.cell, cell)).map((it) => itemSpot(it.offset, items.indexOf(it)));
+    const scope = levelScope(seedRef.current, fullMapRef.current.id);
+    const made = stacks.map(({ item, count }) => {
+      const spot = pickSpot(spotCandidates(false, { x: 0, y: 1 }), taken);
+      taken.push(spot);
+      return makeDrop({ id: ++dropIdRef.current, scope, item, count, cell, spot, party: posRef.current });
+    });
+    setDrops((prev) => [...prev, ...made]);
+  };
   const updateActors = useCallback(
     (next: ActorState[]) => {
       for (const a of next) {
@@ -674,12 +689,17 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           killedRef.current.add(key);
           setKills(killedRef.current.size);
           if (variationRef.current !== null) storyEvent("enemy_dead", a.type);
+          const loot = actorDeathDrops(a);
+          if (loot.length) dropActorLoot(a.cell, loot);
         }
       }
+      syncActorAttachments(next, (id) => actorKey(mapRef.current, id));
       actorsRef.current = next;
       setActors(next);
     },
-    [actorKey],
+    // (dropActorLoot reads refs and state setters only)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [actorKey, actorDeathDrops, syncActorAttachments],
   );
   const updateActorsRef = useRef(updateActors);
   updateActorsRef.current = updateActors;
@@ -721,6 +741,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       return;
     }
     nextArrivalRef.current.clear();
+    resetActorAttachments();
     updateActors(defaults);
     // Geometry edits and preference changes alone do not recreate actors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2262,6 +2283,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     startRun();
     setLooted(new Set());
     clearAttachments();
+    clearActorAttachments();
     revealedItemsRef.current = new Set();
     // (a new run: what was dropped is gone with the old one)
     setDrops([]);
@@ -2277,7 +2299,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setCrew(freshParty());
     setRunStart(gameClock.now());
     setRunEnd(null);
-  }, [haul, clearAttachments]);
+  }, [haul, clearAttachments, clearActorAttachments]);
   // An open world (see worlds.ts): the fallen party wakes again - the crew
   // whole, the alarm quiet, what it carries still with it.
   const respawn = useCallback(() => {
@@ -2313,6 +2335,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setKills(killedRef.current.size);
     setLooted(previous => clearLevelKeys(previous, scope));
     clearAttachments(scope);
+    clearActorAttachments(scope);
     revealedItemsRef.current = clearLevelKeys(revealedItemsRef.current, scope);
     setDrops(previous => previous.filter(drop => drop.scope !== scope));
     setSpills(previous => previous.filter(spill => spill.scope !== scope));
@@ -2345,7 +2368,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setRunStart(gameClock.now());
     setRunEnd(null);
     setLevelRevision(revision => revision + 1);
-  }, [inLift, endAim, closeKeypad, closeTerminal, defaultActors, updateActors, clearAttachments]);
+  }, [inLift, endAim, closeKeypad, closeTerminal, defaultActors, updateActors, clearAttachments, clearActorAttachments]);
   // standing on a way out says so
   const exitHere = (map.exits ?? []).find((e) => e.cell.x === pos.x && e.cell.y === pos.y);
   const exitName = exitHere && !exitHere.to ? (exitHere.name ?? "An airlock") : null;
@@ -2499,6 +2522,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     lootedProps,
     takenItems,
     attachmentPresenceRef,
+    actorAttachmentPresenceRef,
     pickUpAttachment,
     lootMarks,
     lockedDoors,

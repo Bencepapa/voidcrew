@@ -196,6 +196,9 @@ export interface ActorSpec extends Linked {
   // `spawn` target brings it in (see operables.ts); the map editor shows it faded. Not the same as ActorState.dormant
   // (a robot powered down, waiting for the alert).
   dormant?: boolean;
+  // its type's attachments (see actorAttachments.ts) it never carries, by id - e.g. the story's goblin is the
+  // only one with the key: the others have it switched off
+  attachOff?: string[];
 }
 
 // An actor waiting for the ship's alert level (1 suspicious, 2 alert, 3

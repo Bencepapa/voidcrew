@@ -280,6 +280,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     greeting?: string;
     // appears when an operable `spawn` target brings it in (see ActorSpec.dormant)
     dormant?: boolean;
+    // see ActorSpec.attachOff
+    attachOff?: string[];
     id?: string;
     with?: string;
     without?: string;
@@ -330,6 +332,13 @@ function checkHeight(value: number, what: string) {
 function soundsIn(raw: unknown, cells: CellType[][]): SoundSpec[] | undefined {
   const sounds = readSounds(raw).filter((s) => cells[s.y]?.[s.x] !== undefined);
   return sounds.length ? sounds : undefined;
+}
+
+// ActorSpec.attachOff: attachment ids (strings, no repeats); none or empty - unset
+function readAttachOff(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return;
+  const ids = [...new Set(raw.filter((id): id is string => typeof id === "string" && id.trim().length > 0))];
+  return ids.length ? ids : undefined;
 }
 
 export function readMapCreatures(raw: unknown) {
@@ -656,6 +665,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
         shop: typeof a.shop === "string" && a.shop ? a.shop : undefined,
         greeting: typeof a.greeting === "string" && a.greeting.trim() ? a.greeting : undefined,
         dormant: a.dormant === true ? true : undefined,
+        attachOff: readAttachOff(a.attachOff),
         id: a.id,
         with: a.with,
         without: a.without,
