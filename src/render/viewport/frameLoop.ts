@@ -249,7 +249,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       if (done) animRef.current = null;
     } else if (anim) {
       const elapsed = now - anim.start;
-      const p = Math.min(1, elapsed / s.moveDurationMs);
+      const p = s.moveDurationMs === 0 ? 1 : Math.min(1, elapsed / s.moveDurationMs);
       const e = easeOutQuad(p);
       // stepping off a ledge: walk out over the edge, then fall -
       // accelerating, so the landing reads as a drop rather than a slide

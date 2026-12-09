@@ -315,7 +315,9 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       interactionBlocksMovement.current = false;
     };
   }, [fantasySettingsOpen]);
-  const [settings, setSettings] = useState<ViewportSettings>(() => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, ...loadPlayerView() }));
+  const [settings, setSettings] = useState<ViewportSettings>(() => ({
+    ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, fisheye: DEFAULT_SETTINGS.fisheye, ...loadPlayerView(),
+  }));
   const [settingsMapId, setSettingsMapId] = useState(map.id);
   const [settingsWorld, setSettingsWorld] = useState(map.world);
   // (the open map's render block, as last applied to the viewer)
@@ -333,12 +335,19 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       ...renderDefaults(defaults),
       ...(worldChanged ? Object.fromEntries(WORLD_SETTING_KEYS.map((key) => [key, defaults[key]])) : {}),
       ...map.render,
+      bloom: map.render?.bloom,
+      fisheye: s.fisheye,
       // (and over them what the player chose in Settings)
       ...loadPlayerView(),
     }));
   } else if (settingsRender !== map.render) {
     setSettingsRender(map.render);
-    const patch = renderChanges(settingsRender, map.render, worldDefaults(map.world, DEFAULT_SETTINGS));
+    const { fisheye: _fisheye, ...patch } = renderChanges(settingsRender, map.render, worldDefaults(map.world, DEFAULT_SETTINGS));
+    if (patch.fov !== undefined || patch.moveDurationMs !== undefined) {
+      const player = loadPlayerView();
+      if (patch.fov !== undefined) patch.fov = player.fov ?? patch.fov;
+      if (patch.moveDurationMs !== undefined) patch.moveDurationMs = player.moveDurationMs ?? patch.moveDurationMs;
+    }
     if (Object.keys(patch).length) setSettings((s) => ({ ...s, ...patch }));
   }
   // the map editor (see EDITOR.md): while it's on the world holds still,
@@ -447,8 +456,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
+  // The lens setting kept in the browser adds to the map's own lens in the viewport.
+  const lensSettings = map.render?.fisheye ? { ...settings, fisheye: settings.fisheye + map.render.fisheye } : settings;
   // EXPERIMENT: ?noclip=1 forces noclip so measurement routes never get stuck
-  const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...settings, noclip: true } : settings;
+  const viewSettings = editMode ? { ...lensSettings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...lensSettings, noclip: true } : lensSettings;
   const [stats, setStats] = useState<ViewportStats | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const releaseNotes = useReleaseNotes(editMode);

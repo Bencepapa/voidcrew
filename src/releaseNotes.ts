@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-09",
     items: [
       { title: "Rendezettebb pályabeállítások", text: "A Pályabeállítások témák szerint tagolódik (Megjelenés, Színvilág, Fények, Napszak és égbolt, Időjárás, Tükröződés, Kamera, Hang, Zene, Játék), a ritkábban használt értékek a Haladó részekbe kerültek, a fényvisszaverődés csúszka pedig a Hibakeresésből a Fények alá költözött." },
+      { title: "Pályánkénti megjelenítés és hang", text: "A játék a pályafájlból is átveszi a fényprobe-csillogás, a kamera, a füst, az izzás, a hátsó tompítás és a teremvisszhang beállításait." },
       { title: "Átdolgozott kis térkép a szerkesztőben", text: "A kis térkép a csapat környékét mutatja gombok és feliratok nélkül (a nagyítás gombja a fejlécébe került), a nagy térkép egérgörgővel nagyítható, asset keresésekor a kis térkép összecsukódik, a beállítások pedig a Fájl menüből nyithatók." },
       { title: "Fájl menü és Pályakezelő", text: "A Fájl menüben menthetsz, a Ctrl+O-val nyíló Pályakezelőben pedig hely szerint böngészheted, szűrheted és átnevezheted a pályákat, és láthatod, ha újabb megosztott verzió érhető el." },
       { title: "Egyszerűbb mentés a pályabeállításokban", text: "A Pályabeállítások megjelenítési csúszkái közvetlenül a pályát módosítják: visszavonhatók, mentetlen változásként jelennek meg, és a Ctrl+S menti őket (a fejlámpa erőssége is), ezért a „Mentés a pályába” gomb megszűnt." },

@@ -107,6 +107,7 @@ export interface ViewportSettings extends PostProcessSettings {
   sunDustOpacity: number;
   sunBeamSwirl: number;
   glowStrength: number;
+  bloom?: boolean;
   glowThreshold: number;
   godRays: number;
   bevelFraction: number;

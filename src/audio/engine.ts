@@ -28,11 +28,13 @@ import { DEFAULT_REAR_STRENGTH, rearFilter } from "./rear";
 import { createStereoMeter, type Levels, type StereoMeter } from "./meter";
 import { Smoother, TAU, gateTimeConstant } from "./smoothing";
 import { createReverbBus, type ReverbBus } from "./reverbBus";
-import { DEFAULT_REVERB_AMOUNT, masterSend } from "./roomMix";
+import { DEFAULT_REVERB_AMOUNT } from "./roomMix";
+import { mapRearStrength, mapReverbGain } from "./mapAudioMix";
 import type { Place } from "./acoustics";
 import type { Listener } from "./soundField";
 import type { SoundBackend, StartOptions, VoiceState, WaveSpec } from "./soundSystem";
 import { waveKey } from "../game/sounds";
+import type { MapAudio } from "../game/mapAudio";
 import { sampleSource } from "./samples";
 
 // ---- the master: volume and mute, kept between sessions
@@ -71,6 +73,10 @@ function loadSettings(): SoundSettings {
 }
 
 let settings = loadSettings();
+let mapAudio: MapAudio | undefined;
+export function setMapAudio(audio: MapAudio | undefined) {
+  mapAudio = audio;
+}
 const listeners = new Set<() => void>();
 
 export const getSoundSettings = (): SoundSettings => settings;
@@ -179,7 +185,7 @@ function setRoom(place: Place) {
   bus?.setRoom(place.acoustics.decay, place.acoustics.softness);
 }
 // the master factor of every voice's send (the Debug panel's Echo slider and switch)
-const reverbGain = () => masterSend(settings.reverbAmount, settings.reverbOn);
+const reverbGain = () => mapReverbGain(settings.reverbAmount, settings.reverbOn, mapAudio?.reverb);
 
 // the room the echo plays now, the wet level (linear RMS) and the impulse in use (the Debug panel's lines)
 export const currentRoom = (): Place | null => room;
@@ -476,7 +482,7 @@ function apply(voice: Voice, state: VoiceState, fresh = !voice.applied) {
   const t = ctx.currentTime;
   const nyquist = ctx.sampleRate * 0.45;
   // the aims: what the sound logic says, and the shadow behind the listener (it needs the listener of this frame)
-  const ear = rearFilter(behindness(listener, state.x, state.z), settings.rearStrength);
+  const ear = rearFilter(behindness(listener, state.x, state.z), mapRearStrength(settings.rearStrength, mapAudio?.rear));
   const aim: Record<Aim, number> = {
     pan: state.pan,
     level: state.level,

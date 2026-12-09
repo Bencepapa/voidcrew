@@ -21,7 +21,7 @@ import { readOperable, type OperableSpec } from "./operables";
 import { readPropLock, type PropLock } from "./propLocks";
 import { readSurfaceAlpha } from "./surfaceAlpha";
 import type { Lock, Terminal, Trigger } from "./story";
-import { cleanRenderLook } from "./renderLook";
+import { cleanRenderLook, type RenderLook } from "./renderLook";
 import { readMapReflections, type MapReflections } from "./mapReflections";
 import { readReliefSeamSettings, type ReliefSeamSettings } from "./reliefSeamSettings";
 import { cleanLook, type LookSpec } from "./look";
@@ -29,10 +29,10 @@ import { cleanSkyGradient, type SkyGradient } from "./skyGradient";
 import { worldOfMap } from "./worlds";
 import { parsePickupMode } from "./pickupMode";
 import { PUDDLE_PROP, readPuddleRipple, type PuddleRipple } from "./puddle";
-import type { RenderLook } from "./renderLook";
 import { readSounds, type SoundSpec } from "./sounds";
 import { readZones, type AcousticZone } from "./acousticZones";
 import { readMapMusic, type MapMusic } from "./mapMusic";
+import { readMapAudio, type MapAudio } from "./mapAudio";
 
 // Map files (src/maps/*.json): a character grid for the cells plus optional
 // per-cell layers, each its own character grid with a legend. Characters
@@ -230,6 +230,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   creatures?: CreatureSpawnSpec[];
   // sound zones: areas with their own echo (see acousticZones.ts); read and cleaned by parseMap
   acoustics?: AcousticZone[];
+  audio?: MapAudio;
   // x, y: the (leftmost) cell; wall: the wall it's in; width: panels
   // glow: false - no starlight glowing in through it
   windows?: { x: number; y: number; wall: Direction; width?: number; glow?: boolean }[];
@@ -486,6 +487,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     music: readMapMusic(file.music),
     creatures: readMapCreatures(file.creatures),
     acoustics: readZones(file.acoustics, cells),
+    audio: readMapAudio(file.audio),
     structureKey: JSON.stringify({
       ...file,
       // the cleaned sky spec: a bad colour must not rebuild the scene differently
@@ -500,6 +502,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       music: undefined,
       // (the sound zones are heard, not built, too)
       acoustics: undefined,
+      audio: undefined,
       timeOfDay: undefined,
       weather: undefined,
       // (the flashes' directions are baked: the viewport rebakes on its own, see GameViewport)
