@@ -177,4 +177,9 @@ export const fantasyUiHu = {
   "fantasyUi.journal.mem.components.text": "Az úton gyűjtött összetevők a tarisznyába kerülnek. Műhelyben (alkimistánál vagy otthon) a mozsarakba teszed őket: 3 egységből közönséges, 5-ből nem gyakori, 10-ből ritka komponens készül. Hogy egy összetevő mennyit számít egy egységnek, a tárgylapján látod.",
   "fantasyUi.journal.mem.pouch": "Mit tartok a tarisznyában?",
   "fantasyUi.journal.mem.pouch.text": "Csak összetevőket: fajtánként egy helyen, fajtánként legfeljebb 10–20 darabot. Ami nem fér el, ott marad.",
+  "fantasyUi.restTip": "Pihenés: a mana visszatér (ellenség közelében nem megy)",
+  "fantasyUi.restStart": "A csapat leül pihenni…",
+  "fantasyUi.restDone": "A csapat kipihente magát: a mana teljes.",
+  "fantasyUi.restDanger": "Nem pihenhetsz, ellenség van a közelben!",
+  "fantasyUi.restNothing": "Nincs szükség pihenésre.",
 } as const satisfies Record<string, string>;

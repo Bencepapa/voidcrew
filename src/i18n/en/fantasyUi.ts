@@ -177,4 +177,9 @@ export const fantasyUiEn = {
   "fantasyUi.journal.mem.components.text": "Ingredients you gather go into the pouch. In a workshop (at an alchemist or at home) you put them into the mortars: 3 units make a common component, 5 an uncommon one, 10 a rare one. An ingredient's item sheet says how much it counts as one unit.",
   "fantasyUi.journal.mem.pouch": "What goes into the pouch?",
   "fantasyUi.journal.mem.pouch.text": "Ingredients only: one place per kind, and no more than 10-20 of each kind. What does not fit stays where it was.",
+  "fantasyUi.restTip": "Rest: the mana comes back (not with an enemy near)",
+  "fantasyUi.restStart": "The party sits down to rest...",
+  "fantasyUi.restDone": "The party is rested: the mana is full.",
+  "fantasyUi.restDanger": "You cannot rest with an enemy near!",
+  "fantasyUi.restNothing": "No need to rest.",
 } as const satisfies Record<string, string>;

@@ -252,6 +252,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     partyStrikesRef,
     activateHand,
     castSpell,
+    rest,
     cancelAim,
     resolveShot,
     setImmortalCrew,
@@ -3476,6 +3477,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           useLabel={useLabel}
           onUse={use}
           onCast={castSpell}
+          onRest={rest}
           onJumpDown={jumpDown ?? undefined}
           onTurnLeft={turnL}
           onForward={moveForward}

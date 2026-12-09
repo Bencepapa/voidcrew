@@ -46,6 +46,8 @@ export interface FantasyScreenProps {
   onUse: () => void;
   // a spell cast from the spell book (false: not now)
   onCast: (spell: string) => boolean;
+  // the Rest button: the mana comes back (false: not now)
+  onRest: () => boolean;
   onJumpDown?: () => void;
   onTurnLeft: () => void;
   onForward: () => void;
@@ -152,7 +154,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
           <div className="fui-context" style={at(l.context)}>
             <button type="button" className="fui-btn context" onClick={p.onUse}>{p.useLabel}</button>
             {p.onJumpDown && <button type="button" className="fui-btn context" onClick={p.onJumpDown}>{t("fantasyUi.jumpDown")}</button>}
-            <button type="button" className="fui-btn context off" title={t("fantasyUi.notYet")} aria-disabled="true">{t("fantasyUi.rest")}</button>
+            <button type="button" className="fui-btn context" title={t("fantasyUi.restTip")} onClick={p.onRest}>{t("fantasyUi.rest")}</button>
           </div>
         )}
         {l.arrowPad && (

@@ -35,6 +35,8 @@ import { crewTransitions, storyZoneAt } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
 import { LEFT, effectiveHand, handLoc, handView, parseLoc, slotAt, takeSlot, type HandIndex } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
+// how long a rest takes (ms; the world runs on meanwhile)
+const REST_MS = 5000;
 import { SPELLS, castProblem, spellComponent } from "./spells";
 import { coolSpell, spellReadyAt } from "./spellStore";
 import { componentsNow, spendComponent } from "./workshopStore";
@@ -1095,6 +1097,30 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [pushLog, strikeFront],
   );
+  // Rest (Void Fantasy, the Rest button): the party sits down for a few seconds - the world runs on, nobody acts -
+  // and the mana comes back. Not with an enemy in sight; not twice at once.
+  const resting = useRef(false);
+  const rest = useCallback((): boolean => {
+    if (resting.current || aimRef.current || busy()) return false;
+    if (targetsInReach(8).length) {
+      pushLog(t("fantasyUi.restDanger"), "warn");
+      return false;
+    }
+    if (crewRef.current.every((c) => c.hp <= 0 || c.en >= c.maxEn)) {
+      pushLog(t("fantasyUi.restNothing"));
+      return false;
+    }
+    resting.current = true;
+    busyUntilRef.current = performance.now() + REST_MS;
+    pushLog(t("fantasyUi.restStart"));
+    afterLevelDelay(() => {
+      resting.current = false;
+      crewRef.current = crewRef.current.map((c) => (c.hp > 0 ? { ...c, en: c.maxEn } : c));
+      setCrew(crewRef.current);
+      pushLog(t("fantasyUi.restDone"), "success");
+    }, REST_MS);
+    return true;
+  }, [pushLog, targetsInReach, afterLevelDelay]);
   // A click on a crewmate's hand box: use what the hand holds. A weapon is
   // used as the weapon button was (the one in the right hand is the one in
   // use, so a left-hand weapon swaps in first); an item with a use (items.ts)
@@ -2583,6 +2609,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     fireWeapon,
     activateHand,
     castSpell,
+    rest,
     cancelAim,
     resolveShot,
     setImmortalCrew,
