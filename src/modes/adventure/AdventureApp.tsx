@@ -12,6 +12,7 @@ import { DIR_VECTOR } from "../../game/movement";
 import type { GameMap } from "../../game/types";
 import { worldDefaults } from "../../game/worldRenderDefaults";
 import { loadSharedForMap } from "../../editor/guestShared";
+import { resolveStartupMap } from "../../editor/mapUrl";
 import { loadBuiltinAssets } from "../../editor/sharedBuiltinIndex";
 import type { ExternalView } from "../../render/viewport/externalView";
 import { bearingOf, followYaw } from "./followCamera";
@@ -32,7 +33,25 @@ const NO_DOORS: ReadonlySet<string> = new Set();
 const DOORS: DoorState = { isOpen: () => false };
 
 export function AdventureApp({ mapId }: { mapId: string }) {
-  const map = MAPS[mapId];
+  // the map as the editor opens it: a newer version saved to the shared store
+  // wins over the one in the build (null: still looking; undefined: none)
+  const [map, setMap] = useState<GameMap | null | undefined>(null);
+  useEffect(() => {
+    let off = false;
+    const query = new URLSearchParams(location.search);
+    query.set("map", mapId);
+    void resolveStartupMap(query)
+      .catch((error) => {
+        console.warn("[shared] could not load the map:", error);
+        return MAPS[mapId];
+      })
+      .then((found) => {
+        if (!off) setMap(found);
+      });
+    return () => {
+      off = true;
+    };
+  }, [mapId]);
   // Tab: the same map in the normal editor
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,6 +69,7 @@ export function AdventureApp({ mapId }: { mapId: string }) {
   useEffect(() => {
     if (map) void loadBuiltinAssets().then(() => loadSharedForMap(map)).catch(console.warn);
   }, [map]);
+  if (map === null) return <p className="p-4">Betöltés…</p>;
   if (!map) return <p role="alert" className="p-4">Nincs ilyen pálya: {mapId}</p>;
   return <Adventure map={map} />;
 }
