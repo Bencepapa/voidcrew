@@ -67,6 +67,22 @@ async function start() {
     return;
   }
 
+  // the point-and-click prototype (see src/modes/adventure); it borrows the fantasy world's assets.
+  // With &edit=1 (Tab there) the same map opens in the normal editor instead.
+  const adventure = query.get("mode") === "adventure";
+  if (adventure && (query.get("world") !== "fantasy" || !query.has("edit"))) {
+    if (query.get("world") !== "fantasy") {
+      const url = new URL(location.href);
+      url.searchParams.set("world", "fantasy");
+      location.replace(url);
+      return;
+    }
+    const { AdventureApp } = await import("./modes/adventure/AdventureApp");
+    renderApp(<AdventureApp mapId={query.get("map") ?? "adventure-hall"} />);
+    return;
+  }
+
+  const AdventureReturn = adventure ? (await import("./modes/adventure/AdventureReturn")).AdventureReturn : null;
   const id = query.get("map");
   if (id !== null) root.render(<p role="status" className="p-4">{t("app.mapLinkLoading")}</p>);
   let error: "app.mapLinkMissing" | "app.mapLinkFailed" = "app.mapLinkMissing";
@@ -74,7 +90,7 @@ async function start() {
     const map = await resolveStartupMap(query);
     if (map) {
       if (id !== null && map.id !== id) updateMapUrl(map);
-      renderApp(<App initialMap={map} />);
+      renderApp(<><App initialMap={map} />{AdventureReturn && <AdventureReturn />}</>);
       return;
     }
   } catch {
