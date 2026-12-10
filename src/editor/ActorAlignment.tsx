@@ -10,6 +10,8 @@ type Ghost = "none" | "idle" | "prev" | "next";
 const ZOOM = 4;
 const PREVIEW_ZOOM = 3;
 const SHEET_ZOOM = 1.5;
+// the three views' common box: a share of the window's height, so a 4K screen gets big ones
+const VIEW_HEIGHT = "max(20rem, 62vh)";
 type Offset = [number, number];
 
 export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }: {
@@ -192,7 +194,7 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
       <div className="grid gap-4 items-start md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-1">
           <span className="text-neutral-500">{t("editorShell.actorEditor.sheetHint")}</span>
-          <SheetViewport height="min(56vh, 32rem)"><canvas
+          <SheetViewport height={VIEW_HEIGHT}><canvas
             ref={sheetRef}
             width={cellW * type.cols * SHEET_ZOOM}
             height={cellH * type.rows * SHEET_ZOOM}
@@ -214,7 +216,7 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
           <span className="text-neutral-500">
             {t("editorShell.actorEditor.frameInfo", { col: sel.col, row: sel.row, dx, dy })}
           </span>
-          <canvas style={{maxHeight:"38vh",maxWidth:"100%",objectFit:"contain",alignSelf:"start"}} ref={frameRef} width={cellW * ZOOM} height={cellH * ZOOM} />
+          <SheetViewport height={VIEW_HEIGHT}><canvas ref={frameRef} width={cellW * ZOOM} height={cellH * ZOOM} /></SheetViewport>
           <div className="flex flex-wrap items-center gap-2">
             <span>{t("editorShell.actorEditor.ghost")}</span>
             {(["none", "idle", "prev", "next"] as Ghost[]).map((g) => (
@@ -231,7 +233,7 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
 
         <div className="flex flex-col gap-1">
           <span className="text-neutral-500">{t("editorShell.actorEditor.preview")}</span>
-          <canvas style={{maxHeight:"38vh",maxWidth:"100%",objectFit:"contain",alignSelf:"start"}} ref={previewRef} width={cellW * PREVIEW_ZOOM} height={cellH * PREVIEW_ZOOM} />
+          <SheetViewport height={VIEW_HEIGHT}><canvas ref={previewRef} width={cellW * PREVIEW_ZOOM} height={cellH * PREVIEW_ZOOM} /></SheetViewport>
           <div className="flex flex-wrap items-center gap-2">
             {(
               [

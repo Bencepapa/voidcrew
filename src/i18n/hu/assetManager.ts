@@ -486,4 +486,12 @@ export const assetManagerHu = {
   "assetManager.npcAttachments.flag": "Történetjelző",
   "assetManager.npcAttachments.flagName": "Jelző neve",
   "assetManager.npcAttachments.multiplier": "Szorzó",
+  "assetManager.slicer.title": "Rács igazítása (egyenetlen sorok és oszlopok)",
+  "assetManager.slicer.hint": "Húzd a zöld vonalakat oda, ahol a sorok és oszlopok tényleg végződnek. A még mindig kilógó képkocka egyesével is mozgatható: húzd a sárga keretén belül, vagy használd a nyilakat (Shift: 5 px). Az Alkalmazás szabályos rácsba rakja a képkockákat.",
+  "assetManager.slicer.frame": "{col}. oszlop / {row}. sor: {w} × {h} px",
+  "assetManager.slicer.cell": "Új cella: {w} × {h} px",
+  "assetManager.slicer.resetFrame": "Képkocka visszaállítása",
+  "assetManager.slicer.even": "Egyenletes rács",
+  "assetManager.slicer.apply": "Alkalmazás",
+  "assetManager.slicer.tooBig": "Az átrakott sheet {width} × {height} px lenne; a határ 2048. Vedd kisebbre a legnagyobb sort vagy oszlopot.",
 } as const satisfies Record<string, string>;

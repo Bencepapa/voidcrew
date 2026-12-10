@@ -19,7 +19,7 @@ return <>
                 className="w-32 bg-neutral-800 border border-neutral-700 px-1"
               />
             </label>
-<LinkTargetFields to={p.stairs.to} mapId={p.mapId} mapIds={p.mapIds} noneLabel="link.targetNoneStairs" onChange={(to) => p.onStairsChange({ to })} />
+<LinkTargetFields to={p.stairs.to} mapId={p.mapId} noneLabel="link.targetNoneStairs" onChange={(to) => p.onStairsChange({ to })} />
 </Section>
 <footer className="flex flex-wrap gap-2 border-t border-neutral-700 p-2"><button type="button" className={`${BUTTON} ${idle}`} onClick={p.onStairsRemove}>{t("editorBar.remove")}</button>
 <button type="button" className={`${BUTTON} ${idle}`} onClick={p.onStairsDeselect}>{t("editorBar.done")}</button></footer>

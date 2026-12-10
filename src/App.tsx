@@ -61,6 +61,7 @@ import { forgetSharedOrigin } from "./editor/sharedMaps";
 import { autoSharedSceneReady, setAutoSharedWorld } from "./editor/autoShared";
 import { useAutoLoadShared } from "./editor/autoSharedPrefs";
 import { loadOnce } from "./editor/loadGate";
+import { useLinkedSharedMaps } from "./editor/linkedSharedMaps";
 import { loadBuiltinPropTexturesForMap, loadSharedForMap } from "./editor/guestShared";
 import { bundledDefinitions } from "./game/sharedBuiltins";
 import { AssetManager, openAssetManager } from "./editor/AssetManager";
@@ -87,7 +88,6 @@ import {
   downloadMap,
   hasUnsavedEdits,
   mapFile,
-  mapIds,
   redo,
   refreshMapCreatures,
   saveMap,
@@ -286,6 +286,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     openDoorAt,
     faceActor,
   } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors);
+  // gates and stairs may lead to published maps: fetched, so the party can go there
+  useLinkedSharedMaps(map);
   // (the interface's language: everything below renders again when it changes)
   useLang();
   // The inventory (I, or the Inventory action): modal like a dialogue - the
@@ -3259,7 +3261,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           onDoorDeselect={() => setSelectedDoor(null)}
           mapId={map.id}
           mapSize={{ width: map.width, height: map.height }}
-          mapIds={mapIds(map.world)}
           onResize={resize}
           mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           roomCaptureHeight={{

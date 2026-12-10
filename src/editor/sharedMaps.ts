@@ -1,6 +1,7 @@
 // Opening a shared map revision as a local working copy. Guests can do this;
 // saving and publishing still need a signed-in editor.
 
+import { MAPS } from "../game/map";
 import { t } from "../i18n";
 import type { MapFile } from "../game/mapFormat";
 import type { GameMap } from "../game/types";
@@ -97,7 +98,8 @@ export async function readSharedMapFile(world: WorldId, head: SharedMapHead, ini
 // Fetches the revision's body and creates a new local map from it.
 export async function loadSharedMap(world: WorldId, head: SharedMapHead, init?: RequestInit): Promise<GameMap> {
   const body = await readSharedMapFile(world, head, init);
-  const id = "shared-" + crypto.randomUUID();
+  // (under its own id when that is free: gates and stairs name maps by it)
+  const id = Object.hasOwn(MAPS, head.id) ? "shared-" + crypto.randomUUID() : head.id;
   const result = createMap(id, body, undefined, world);
   if ("error" in result) throw new Error(result.error);
   rememberSharedOrigin(world, id, head);

@@ -10,9 +10,18 @@ export function SheetViewport({children, height}: {children: ReactNode; height: 
     const host = frame.current!;
     const canvas = host.querySelector("canvas")!;
     let scale = 1, x = 0, y = 0;
+    // The canvas fills the box in both axes, small sheets enlarged too (a 4K screen);
+    // its box stays the drawn image's, so pointer positions need no correction.
+    const size = () => {
+      if (!canvas.width || !canvas.height) return;
+      const by = Math.min(host.clientWidth / canvas.width, host.clientHeight / canvas.height);
+      canvas.style.width = `${canvas.width * by}px`;
+      canvas.style.height = `${canvas.height * by}px`;
+    };
     const fit = () => {
       scale = 1; x = 0; y = 0;
       canvas.style.transform = "";
+      size();
     };
     reset.current = fit;
     const wheel = (event: WheelEvent) => {
@@ -34,11 +43,48 @@ export function SheetViewport({children, height}: {children: ReactNode; height: 
     };
     const observer = new ResizeObserver(fit);
     observer.observe(host);
+    // (another sheet or cell size: refit, the zoom stays)
+    const resized = new MutationObserver(size);
+    resized.observe(canvas, { attributeFilter: ["width", "height"] });
+    // drag with the middle button to move a zoomed view
+    let held: { px: number; py: number } | null = null;
+    const place = () => {
+      const limitX = Math.max(0, (canvas.offsetWidth * scale - host.clientWidth) / 2);
+      const limitY = Math.max(0, (canvas.offsetHeight * scale - host.clientHeight) / 2);
+      x = Math.max(-limitX, Math.min(limitX, x));
+      y = Math.max(-limitY, Math.min(limitY, y));
+      canvas.style.transform = `translate(${x}px,${y}px) scale(${scale})`;
+    };
+    const grab = (event: PointerEvent) => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      host.setPointerCapture(event.pointerId);
+      held = { px: event.clientX - x, py: event.clientY - y };
+    };
+    const pan = (event: PointerEvent) => {
+      if (!held) return;
+      x = event.clientX - held.px;
+      y = event.clientY - held.py;
+      place();
+    };
+    const drop = () => { held = null; };
+    host.addEventListener("pointerdown", grab);
+    host.addEventListener("pointermove", pan);
+    host.addEventListener("pointerup", drop);
+    host.addEventListener("pointercancel", drop);
     host.addEventListener("wheel",wheel,{passive:false});
-    return () => {observer.disconnect();host.removeEventListener("wheel",wheel);};
+    return () => {
+      observer.disconnect();
+      resized.disconnect();
+      host.removeEventListener("wheel",wheel);
+      host.removeEventListener("pointerdown", grab);
+      host.removeEventListener("pointermove", pan);
+      host.removeEventListener("pointerup", drop);
+      host.removeEventListener("pointercancel", drop);
+    };
   }, []);
   return <div className="min-w-0">
-    <div ref={frame} style={{height}} className="grid place-items-center overflow-hidden bg-neutral-900 [&>canvas]:max-h-full [&>canvas]:max-w-full [&>canvas]:min-h-0 [&>canvas]:min-w-0" >{children}</div>
+    <div ref={frame} style={{height}} className="grid place-items-center overflow-hidden bg-neutral-900 [&>canvas]:min-h-0 [&>canvas]:min-w-0 [&>canvas]:[image-rendering:pixelated]" >{children}</div>
     <div className="flex items-center gap-2 text-neutral-400"><button type="button" className="rounded border border-neutral-600 px-2" onClick={()=>reset.current()}>{t("editorShell.sheet.fit")}</button>{t("editorShell.sheet.wheelToZoom")}</div>
   </div>;
 }

@@ -15,6 +15,10 @@ import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
 import { importActorSheet } from "./sharedActors";
+import { ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
+import { repackFiles } from "./sheetRepack";
+import { SheetSlicer } from "./SheetSlicer";
+import { evenSlicing, type SheetSlicing } from "./sheetSlicing";
 import { errorText } from "./TexturePanel";
 
 const field = "rounded border border-neutral-700 bg-neutral-900 px-2 py-1";
@@ -88,7 +92,7 @@ export function BuiltinActorFields({ id }: { id: string }) {
           delete replacements.normal;
         }
       }
-      await saveBuiltinDefinitionDraft({ ...current, sources, replacements });
+      await saveBuiltinDefinitionDraft({ ...current, sources, replacements, slicingSource: undefined });
       if (role === "diffuse") setCheckSockets(!!current.appearance.sockets?.length);
     } catch (reason) { setError(errorText(reason)); }
     finally { setImporting(false); }
@@ -97,8 +101,46 @@ export function BuiltinActorFields({ id }: { id: string }) {
     const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
     void saveBuiltinDefinitionDraft({
       ...current, sources: { ...current.sources, normal: undefined }, replacements: { ...current.replacements, normal: undefined },
+      slicingSource: undefined,
     }).catch(reason => setError(errorText(reason)));
   };
+  const fetchFile = async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(t("assetManager.npcSheet.loadError"));
+    return response.blob();
+  };
+  async function sheetSource() {
+    const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+    if (current.slicingSource) return current.slicingSource;
+    const read = (role: "diffuse" | "normal" | "emissive") => current.replacements[role] ??
+      (current.sources[role] ? fetchFile(current.sources[role]!) : undefined);
+    const [diffuse, normal, emissive] = await Promise.all([read("diffuse"), read("normal"), read("emissive")]);
+    return { diffuse: diffuse!, normal, emissive };
+  }
+  async function loadSlicing() {
+    const source = await sheetSource();
+    // (the frames' alignment so far, as moved source rects: nothing jumps on the first cut)
+    const offsets = alignment?.offsets;
+    const initial = "slicing" in source ? source.slicing : image && offsets?.length === layout.cols * layout.rows
+      ? { ...evenSlicing(image.width, image.height, layout.cols, layout.rows), shifts: offsets.map(([x, y]): [number, number] => [-x, -y]) }
+      : undefined;
+    return { image: source.diffuse, initial };
+  }
+  async function applySlicing(slicing: SheetSlicing) {
+    const source = await sheetSource();
+    const out = await repackFiles(source, slicing);
+    const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+    // (the figure keeps its size on the map when its cell grows or shrinks)
+    const grown = image ? out.cell[1] / (image.height / layout.rows) : 1;
+    const height = Math.min(ACTOR_HEIGHT_MAX, Math.max(ACTOR_HEIGHT_MIN, Math.round(current.appearance.height * grown * 100) / 100));
+    await saveBuiltinDefinitionDraft({
+      ...current, sources: { diffuse: current.sources.diffuse },
+      replacements: { diffuse: out.diffuse, normal: out.normal ?? undefined, emissive: out.emissive ?? undefined },
+      appearance: { ...current.appearance, height, cellAspect: out.cell[0] / out.cell[1], alignment: undefined },
+      slicingSource: { ...source, slicing },
+    });
+    setCheckSockets(!!current.appearance.sockets?.length);
+  }
   return <section className="space-y-3 text-xs">
     <BuiltinDefinitionActions kind="actors" id={id} name={type.name} valid={valid && !importing} onBusy={setBusy}/>
     <fieldset disabled={busy || importing || draft?.restore} className="space-y-3">
@@ -194,6 +236,8 @@ export function BuiltinActorFields({ id }: { id: string }) {
           })}
         </div>
       </details>
+      <SheetSlicer cols={layout.cols} rows={layout.rows} disabled={busy || importing || !!draft?.restore}
+        version={draft?.slicingSource?.diffuse ?? files.diffuse} load={loadSlicing} onApply={applySlicing}/>
       <ActorAlignment key={layout.cols + "x" + layout.rows} image={image} layout={layout} offsets={alignment?.offsets ?? []}
         onOffsetsChange={offsets => {
           if (!image || busy || importing || draft?.restore) return;

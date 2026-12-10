@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "NPC sheet rácsának igazítása", text: "Ha egy feltöltött kép sorai vagy oszlopai nem egyforma méretűek, a vágóvonalak és az egyes képkockák az NPC-szerkesztőben a helyükre húzhatók, az Alkalmazás pedig szabályos rácsba rakja őket. A nézetek egyforma, a képernyőhöz igazodó méretűek, és görgővel nagyíthatók." },
+      { title: "Kapu közzétett pályára", text: "A kapu és a lépcső célpályájának a még meg nem nyitott közzétett pályák is választhatók, és a játék is eljut oda." },
       { title: "Gyorsabb propok", text: "Az azonos, álló propokat a játék most egyszerre rajzolja ki, ezért a sűrű pályák gyorsabban futnak." },
       { title: "Égbolt a horizonton", text: "Nyitott ég alatt a távoli terep alapból az égboltba olvad, a pályaszerkesztőben pedig külön választható az égbolt vagy a ködszín." },
       { title: "Naplemente a történetből", text: "A Twine-történet az @sun paranccsal állíthatja a naplemente mértékét és az átmenet idejét a játékban és a kalandmódban." },

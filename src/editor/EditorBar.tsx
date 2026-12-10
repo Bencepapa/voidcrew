@@ -138,7 +138,6 @@ export interface EditorBarProps {
   // Map settings and the destination maps available to link fields.
   mapId: string;
   mapSize: { width: number; height: number };
-  mapIds: string[];
   onResize: (edge: Direction, grow: boolean) => void;
   // how the map is drawn (see MapFile.lightGridDensity; undefined: the
   // viewer's default)
