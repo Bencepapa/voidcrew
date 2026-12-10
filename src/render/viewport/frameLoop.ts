@@ -33,6 +33,7 @@ import type { AccentUniforms } from "../accent";
 import type { GameMap, Vec2 } from "../../game/types";
 import type { DecalLibrary } from "../decals";
 import type { ViewportSettings } from "./settings";
+import { skyTint } from "./sky";
 import type { WallKit } from "./walls";
 import type { TopdownState } from "./sightView";
 import type { ReliefStats, AimFrame, AimFocus, ViewportStats } from "./contracts";
@@ -192,7 +193,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     updateEventMarkers();
     updateLockMarkers();
     profEnd("actorsAndEditor");
-    const s = settingsRef.current;
+    let s = settingsRef.current;
     const now = performance.now();
     const t = (now - startedAt) / 1000;
     // standing water: its ripples' clock, and the few lights nearest the eye
@@ -434,6 +435,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
     const outside = !overhead && !previewStaged ? externalViewRef.current : undefined;
     const outsideEars = outside?.apply(camera, dt, wallHeight);
+    // (the glow pass and the sun beams read the same settings after this)
+    skyTint.value.setRGB(...(outsideEars?.skyTint ?? ([1, 1, 1] as const)));
+    if (outsideEars?.look) s = (settingsRef as { current: ViewportSettings }).current = { ...s, ...outsideEars.look };
     if (!overhead || wasPreviewStaged) {
       profBegin("sceneStage");
       applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
@@ -630,7 +634,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       gameSound.frame(
         overhead
           ? { x: topdown.x, y: floorY(Math.round(topdown.x), Math.round(topdown.z)) + s.eyeHeight, z: topdown.z, fx: Math.sin(topdown.yaw), fz: -Math.cos(topdown.yaw) }
-          : { x: camX, y: eyeY, z: camZ, ...(outsideEars ?? { fx: fwdX / fwdLen, fz: fwdZ / fwdLen }) },
+          : { x: camX, y: eyeY, z: camZ, ...(outsideEars ? { fx: outsideEars.fx, fz: outsideEars.fz } : { fx: fwdX / fwdLen, fz: fwdZ / fwdLen }) },
       );
       profEnd("audio");
     }

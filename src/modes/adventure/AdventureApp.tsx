@@ -18,6 +18,8 @@ import type { ExternalView } from "../../render/viewport/externalView";
 import { bearingOf, followYaw } from "./followCamera";
 import { findPath, type Point } from "./navigation";
 import { createPlayerSprite } from "./playerSprite";
+import { duskLook, duskSkyTint, sunCommandAt, SUNSET_SECONDS } from "./sunset";
+import { fantasyArt } from "../../components/fantasy/fantasyArt";
 import { nearestThing, thingUnder, walkMap, withinReach, type Thing } from "./props";
 
 // the one camera stands at the map's start, looking the way it faces (so the
@@ -97,7 +99,17 @@ function Adventure({ map }: { map: GameMap }) {
   const moved = useRef(0);
   const camera = useRef<THREE.PerspectiveCamera | null>(null);
   const [cell, setCell] = useState(() => ({ x: Math.round(spawn.x), y: Math.round(spawn.z) }));
-  const [message, setMessage] = useState("");
+  // what is on the parchment; it goes by itself
+  const [message, setNote] = useState<{ text: string; seconds: number } | null>(null);
+  const setMessage = useCallback((text: string, seconds?: number) => {
+    // (with no timeout of its own: long enough to read)
+    setNote(text ? { text, seconds: seconds ?? Math.max(3, text.length / 12) } : null);
+  }, []);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setNote(null), message.seconds * 1000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
 
   const freeTick = useCallback((dt: number) => {
     const path = route.current;
@@ -128,7 +140,7 @@ function Adventure({ map }: { map: GameMap }) {
       if (thing) {
         const near = withinReach(thing, pose.current.x, pose.current.z);
         if (near) pose.current = { ...pose.current, yaw: bearingOf(pose.current, thing.goal) };
-        setMessage(near ? thing.text : "Nem érem el.");
+        setMessage(near ? thing.text : "Nem érem el.", near ? thing.seconds : undefined);
         const item = thing.item;
         if (near && item !== undefined) setTaken((old) => new Set([...old, item]));
       } else if (!path.reached) setMessage("Nem érem el.");
@@ -146,7 +158,7 @@ function Adventure({ map }: { map: GameMap }) {
       e.preventDefault();
       const thing = nearestThing(map, pose.current.x, pose.current.z, settings.wallHeight, taken);
       if (!thing) return;
-      setMessage(thing.text);
+      setMessage(thing.text, thing.seconds);
       const item = thing.item;
       if (item !== undefined) setTaken((old) => new Set([...old, item]));
     };
@@ -163,6 +175,9 @@ function Adventure({ map }: { map: GameMap }) {
     const dir = DIR_VECTOR[map.start.facing];
     const eye = { x: map.start.cell.x - dir.x * CAMERA.back, z: map.start.cell.y - dir.y * CAMERA.back };
     let yaw = yawOf(map.start.facing);
+    // how far the sun has gone towards dusk, and where it is heading
+    let dusk = 0;
+    let duskGoal = 0;
     const base = floorHeight(map, map.start.cell.x, map.start.cell.y);
     return {
       attach(scene, light) {
@@ -188,10 +203,16 @@ function Adventure({ map }: { map: GameMap }) {
         const end = route.current?.points.at(-1);
         target.visible = !!end;
         if (end) target.position.set(end.x, floorHeight(map, Math.round(end.x), Math.round(end.z)) * wallHeight + 0.01, end.z);
-        return { fx: Math.sin(yaw), fz: -Math.cos(yaw) };
+        const sun = sunCommandAt(map, { x: Math.round(x), y: Math.round(z) });
+        if (sun) duskGoal = sun === "down" ? 1 : 0;
+        const before = dusk;
+        const step = dt / SUNSET_SECONDS;
+        dusk += Math.max(-step, Math.min(step, duskGoal - dusk));
+        const look = dusk > 0 || before > 0 ? duskLook(settings, dusk) : undefined;
+        return { fx: Math.sin(yaw), fz: -Math.cos(yaw), look, skyTint: look && duskSkyTint(settings, dusk) };
       },
     };
-  }, [map]);
+  }, [map, settings]);
 
   const walkTo = (event: PointerEvent<HTMLDivElement>) => {
     const cam = camera.current;
@@ -225,9 +246,15 @@ function Adventure({ map }: { map: GameMap }) {
         takenItems={taken}
       />
       {message && (
-        <p role="status" className="pointer-events-none absolute inset-x-0 bottom-8 whitespace-pre-line text-center text-lg text-amber-100 drop-shadow">
-          {message}
-        </p>
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
+          <p
+            role="status"
+            className="min-w-72 max-w-xl whitespace-pre-line px-14 py-9 text-center text-lg font-semibold drop-shadow-lg"
+            style={{ backgroundImage: `url(${fantasyArt("s6-00")})`, backgroundSize: "100% 100%", color: "#3a2410" }}
+          >
+            {message.text}
+          </p>
+        </div>
       )}
     </div>
   );
