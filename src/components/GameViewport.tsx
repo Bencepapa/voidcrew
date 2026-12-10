@@ -1513,6 +1513,11 @@ export function GameViewport({
       settings, settingsRef, sky, smokeFire, track, wallHeight, wallKitFor,
     });
 
+    // (a view from outside draws its own figure, lit as the NPCs are)
+    externalViewRef.current?.attach(scene, (material, normal, normalMap) => {
+      markSprite(material, normal, normalMap);
+      useLightGrid(material, lightGrid);
+    });
     const actorRendering = createActorRendering({
       map, group, wallHeight, reliefDepth, lightGrid, smokeBodies, bust, busted, kitTexture,
       textures: cache.textures, markSprite, ceilingY, getSightCells,
