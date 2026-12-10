@@ -4,6 +4,8 @@ import * as THREE from "three";
 // The sun in the sky, for the god rays to come from (see glowPass.ts): which way it stands and how brightly it is
 // drawn (black: not at all). One for all sky panes; the post pipeline sets it every frame.
 export const skySun = { direction: { value: new THREE.Vector3(0, 1, 0) }, color: { value: new THREE.Color(0) } };
+// The sky panes' colours scaled (1: as painted): an outside view dims them towards dusk.
+export const skyTint = { value: new THREE.Color(1, 1, 1) };
 // A lightning flash lights the whole sky up white-blue for a moment (see lightning.ts): 0 none, 1 full.
 export const skyFlash = { value: 0 };
 // the lightning bolt (see lightning.ts / lightningBolt.ts): segment ends as unit directions toward the sky, `a.w` the
@@ -74,7 +76,7 @@ export function makeSkyGradientTexture(spec: SkyGradient): THREE.CanvasTexture {
 // whatever the pane's distance. Not lit, not fogged.
 export function makeSkyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
+    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, tint: skyTint, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec3 vWorld;
@@ -86,7 +88,7 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
     fragmentShader: `
       uniform sampler2D map;
       uniform float gradientMode;
-      uniform vec3 sunDirection, sunColor;
+      uniform vec3 sunDirection, sunColor, tint;
       uniform float flash;
       uniform vec4 boltA[${SKY_BOLT_SEGMENTS}];
       uniform vec3 boltB[${SKY_BOLT_SEGMENTS}];
@@ -106,7 +108,7 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
           color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
         }
         // (the colours so far are as the screen shows them: a post-process's target takes them linear)
-        color = sRGBTransferEOTF(vec4(color, 1.0)).rgb;
+        color = sRGBTransferEOTF(vec4(color, 1.0)).rgb * tint;
         // a disc with a narrow halo about it
         float near = max(dot(dir, sunDirection), 0.0);
         color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));

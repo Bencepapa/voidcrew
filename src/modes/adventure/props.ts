@@ -28,6 +28,8 @@ export interface Thing {
   maxZ: number;
   // where to walk to for it
   goal: { x: number; z: number };
+  // how long its text stays (the event's own timeout)
+  seconds?: number;
   // a loose item to pick up (its index in map.items)
   item?: number;
 }
@@ -40,6 +42,7 @@ export function walkMap(map: GameMap): GameMap {
 }
 
 const message = (interaction: Interaction | undefined) => (interaction?.kind === "message" ? interaction.text : undefined);
+const timeout = (interaction: Interaction | undefined) => (interaction?.kind === "message" ? interaction.timeout : undefined);
 
 interface Target {
   thing: Thing;
@@ -48,7 +51,7 @@ interface Target {
 
 // a wall face or door with something written on it: a thin upright slab on the
 // side of its cell (a door: across the cell)
-function slab(cell: Vec2, side: Direction | null, bottom: number, top: number, text: string, wallHeight: number): Target {
+function slab(cell: Vec2, side: Direction | null, bottom: number, top: number, text: string, wallHeight: number, seconds?: number): Target {
   const dir = side ? DIR_VECTOR[side] : { x: 0, y: 0 };
   const x = cell.x + dir.x * 0.5;
   const z = cell.y + dir.y * 0.5;
@@ -58,6 +61,7 @@ function slab(cell: Vec2, side: Direction | null, bottom: number, top: number, t
     box: new THREE.Box3(new THREE.Vector3(x - halfX, bottom * wallHeight, z - halfZ), new THREE.Vector3(x + halfX, top * wallHeight, z + halfZ)),
     thing: {
       text,
+      seconds,
       minX: side ? x - (dir.x ? 0 : 0.5) : x,
       maxX: side ? x + (dir.x ? 0 : 0.5) : x,
       minZ: side ? z - (dir.y ? 0 : 0.5) : z,
@@ -93,7 +97,7 @@ function targets(map: GameMap, wallHeight: number, taken: ReadonlySet<number>): 
         new THREE.Vector3(x - Math.max(reachX, 0.12), base, z - Math.max(reachZ, 0.12)),
         new THREE.Vector3(x + Math.max(reachX, 0.12), base + propHeight(map, prop) * wallHeight, z + Math.max(reachZ, 0.12)),
       ),
-      thing: { text, minX: x - reachX, maxX: x + reachX, minZ: z - reachZ, maxZ: z + reachZ, goal: { x, z } },
+      thing: { text, seconds: timeout(prop.interaction), minX: x - reachX, maxX: x + reachX, minZ: z - reachZ, maxZ: z + reachZ, goal: { x, z } },
     });
   }
   for (const wall of map.wallInteractions ?? []) {
@@ -107,13 +111,13 @@ function targets(map: GameMap, wallHeight: number, taken: ReadonlySet<number>): 
       part === "riser" ? [floor, Math.max(floor + 1, floorHeight(map, cell.x + dir.x, cell.y + dir.y))]
       : part === "header" ? [ceilingHeight(map, cell.x + dir.x, cell.y + dir.y), ceiling]
       : [floor, Math.min(ceiling, floor + 1)];
-    out.push(slab(cell, side, bottom, top, text, wallHeight));
+    out.push(slab(cell, side, bottom, top, text, wallHeight, timeout(wall.interaction)));
   }
   for (const door of map.doors ?? []) {
     const text = message(door.interaction);
     if (!text) continue;
     const floor = floorHeight(map, door.cell.x, door.cell.y);
-    out.push(slab(door.cell, null, floor, floor + 1, text, wallHeight));
+    out.push(slab(door.cell, null, floor, floor + 1, text, wallHeight, timeout(door.interaction)));
   }
   return out;
 }
