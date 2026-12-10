@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Takarásban is látszó kalandfigura", text: "A bokor, boltív vagy fal mögé került figura halvány sziluettként átsejlik, így játék közben nem lehet elveszíteni." },
       { title: "A kalandfigura áthelyezése", text: "A pályaszerkesztőben a figura egérrel arrébb húzható, a „Játék innen” gomb (Shift+Tab) pedig a kamera elé teszi, és onnan indítja a játékot." },
       { title: "Kattintásra cselekvés a kalandmódban", text: "A szereplő odasétál a kiválasztott NPC-hez, ajtóhoz, tárgyhoz vagy kapcsolóhoz, és ott beszélget, nyit, felvesz vagy használ; a Szóköz a keze ügyében lévő dologra hat." },
       { title: "Kalandmód batyu és beállítások", text: "A kalandmód sarkaiból megnyithatod a játék közben használható batyut és a kalandnézethez igazított beállításokat." },

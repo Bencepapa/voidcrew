@@ -192,7 +192,7 @@ function AdventureMode({
         picking.current = views;
         // (fresh each time play starts: the figure may have been moved to another camera's ground)
         applyCamera = createAdventureCamera(map);
-        sprite = createPlayerSprite("mage1", light);
+        sprite = createPlayerSprite("mage1", light, true);
         target = new THREE.Mesh(
           new THREE.RingGeometry(0.1, 0.14, 24).rotateX(-Math.PI / 2),
           new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.7, depthWrite: false }),
