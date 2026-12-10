@@ -19,9 +19,10 @@ const cells = (v: number) => t("fantasyUi.cells", { n: v });
 export interface ViewProps {
   settings: ViewportSettings;
   set: (patch: Partial<ViewportSettings>) => void;
+  pointAndClick?: boolean;
 }
 
-export function SettingsGraphics({ settings: s, set }: ViewProps) {
+export function SettingsGraphics({ settings: s, set, pointAndClick }: ViewProps) {
   const [fullscreen, setFullscreen] = useFullscreen();
   const preset = presetOf(s);
   const presetNames = Object.keys(GRAPHICS_PRESETS);
@@ -32,13 +33,15 @@ export function SettingsGraphics({ settings: s, set }: ViewProps) {
         options={[...(preset === "Custom" ? [["Custom", t("debug.preset.Custom")] as [string, string]] : []), ...presetNames.map((n) => [n, t(`debug.preset.${n}` as "debug.preset.Low")] as [string, string])]}
         onChange={(name) => {
           const p = GRAPHICS_PRESETS[name];
-          if (p) set({ ...p, viewDistance: p.viewDistanceCap });
+          if (p) set(pointAndClick ? p : { ...p, viewDistance: p.viewDistanceCap });
         }} />
       <Slider label={t("fantasyUi.brightness")} anchor={searchAnchor("playerSettings.graphics.brightness")} title={t("fantasyUi.brightnessHint")} value={s.brightness} min={0.5} max={1.8} step={0.05} show={pct} onChange={(v) => set({ brightness: v })} />
+      {!pointAndClick && <>
       <Slider label={t("fantasyUi.viewDistance")} anchor={searchAnchor("playerSettings.graphics.viewDistance")} value={s.viewDistance} min={5} max={Math.max(VIEW_DISTANCE_HIGH, s.viewDistanceCap)} step={0.5} show={cells} onChange={(v) => set({ viewDistance: v })} />
       {effectiveViewDistance(s) < s.viewDistance && (
         <small>{t("debug.limitedToByThisDeviceSSetting", { v1: effectiveViewDistance(s) })}</small>
       )}
+      </>}
       <Slider label={t("fantasyUi.ao")} anchor={searchAnchor("playerSettings.graphics.ao")} title={t("fantasyUi.aoHint")} value={s.aoIntensity} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ aoIntensity: v })} />
       <Choice label={t("fantasyUi.reflections")} anchor={searchAnchor("playerSettings.graphics.reflections")} title={t("fantasyUi.reflectionsHint")} value={s.reflectionMode}
         options={REFLECTION_MODES.map((m) => [m, t(`fantasyUi.reflections.${m}`)])}
@@ -52,9 +55,9 @@ export function SettingsGraphics({ settings: s, set }: ViewProps) {
         <Choice label={t("debug.graphicsSunBeamMode")} title={t("fantasyUi.sunBeamModeHint")} anchor={searchAnchor("playerSettings.graphics.sunBeamMode")} value={s.sunBeamMode}
           options={SUN_BEAM_MODES.map((mode) => [mode, t(`debug.sunBeamMode.${mode}`)])}
           onChange={(v) => set({ sunBeamMode: v })} />
-        <Choice label={t("fantasyUi.viewDistanceCap")} anchor={searchAnchor("playerSettings.graphics.viewDistanceCap")} title={t("fantasyUi.viewDistanceCapHint")} value={s.viewDistanceCap}
+        {!pointAndClick && <Choice label={t("fantasyUi.viewDistanceCap")} anchor={searchAnchor("playerSettings.graphics.viewDistanceCap")} title={t("fantasyUi.viewDistanceCapHint")} value={s.viewDistanceCap}
           options={[5, 6, 7, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX].map((n) => [n, n === VIEW_DISTANCE_MAX ? t("fantasyUi.noLimit") : cells(n)])}
-          onChange={(v) => set({ viewDistanceCap: v })} />
+          onChange={(v) => set({ viewDistanceCap: v })} />}
         <Choice label={t("fantasyUi.resolution")} anchor={searchAnchor("playerSettings.graphics.resolution")} title={t("fantasyUi.resolutionHint")} value={s.pixelRatioCap} options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((n) => [n, `${n}×`])} onChange={(v) => set({ pixelRatioCap: v })} />
         <Check label={t("fantasyUi.antialias")} anchor={searchAnchor("playerSettings.graphics.antialias")} title={t("fantasyUi.antialiasHint")} value={s.antialias === 1} onChange={(v) => set({ antialias: v ? 1 : 0 })} />
         <Choice label={t("fantasyUi.lightPool")} anchor={searchAnchor("playerSettings.graphics.lightPool")} title={t("fantasyUi.lightPoolHint")} value={s.lightPool} options={[2, 4, 6, 8].map((n) => [n, String(n)])} onChange={(v) => set({ lightPool: v })} />
@@ -70,9 +73,11 @@ export function SettingsGraphics({ settings: s, set }: ViewProps) {
         <Check label={t("fantasyUi.sunBeams")} anchor={searchAnchor("playerSettings.graphics.sunBeams")} title={t("fantasyUi.sunBeamsHint")} value={s.playerSunBeams} onChange={(v) => set({ playerSunBeams: v })} />
         <Check label={t("fantasyUi.bloom")} anchor={searchAnchor("playerSettings.graphics.bloom")} title={t("fantasyUi.bloomHint")} value={s.deviceBloom} onChange={(v) => set({ deviceBloom: v })} />
         <Slider label={t("fantasyUi.bloomStrength")} anchor={searchAnchor("playerSettings.graphics.bloomStrength")} title={t("fantasyUi.bloomStrengthHint")} value={s.playerBloom} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ playerBloom: v })} />
+        {!pointAndClick && <>
         <Slider label={t("fantasyUi.fov")} anchor={searchAnchor("playerSettings.graphics.fov")} title={t("fantasyUi.fovHint")} value={s.fov} min={40} max={100} step={1} show={(v) => `${v}°`} onChange={(v) => set({ fov: v })} />
         <Slider label={t("fantasyUi.fisheye")} anchor={searchAnchor("playerSettings.graphics.fisheye")} title={t("fantasyUi.fisheyeHint")} value={s.fisheye} min={0} max={1} step={0.01} show={pct} onChange={(v) => set({ fisheye: v })} />
         <Slider label={t("fantasyUi.bob")} anchor={searchAnchor("playerSettings.graphics.bob")} title={t("fantasyUi.bobHint")} value={s.playerBob} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ playerBob: v })} />
+        </>}
       </Advanced>
     </>
   );
@@ -96,7 +101,7 @@ export function SettingsAudio() {
   );
 }
 
-export function SettingsGameplay({ settings: s, set, children }: ViewProps & { children?: ReactNode }) {
+export function SettingsGameplay({ settings: s, set, children, pointAndClick }: ViewProps & { children?: ReactNode }) {
   const lang = useLang();
   const pickup = useStoredPickupMode();
   const showFps = useSyncExternalStore(subscribeFpsCounter, fpsCounterEnabled);
@@ -108,11 +113,11 @@ export function SettingsGameplay({ settings: s, set, children }: ViewProps & { c
       <Choice label={t("fantasyUi.pickup")} anchor={searchAnchor("playerSettings.gameplay.pickup")} title={t("fantasyUi.pickupHint")} value={pickup ?? "default"}
         options={[["default", t("fantasyUi.pickup.default")], ["click", t("fantasyUi.pickup.click")], ["auto", t("fantasyUi.pickup.auto")]]}
         onChange={(v) => setStoredPickupMode(v === "default" ? null : v)} />
-      <Advanced anchor={searchAnchor("playerSettings.gameplay.advanced")}>
+      {!pointAndClick && <Advanced anchor={searchAnchor("playerSettings.gameplay.advanced")}>
         <Check label={t("fantasyUi.gridMovement")} anchor={searchAnchor("playerSettings.gameplay.gridMovement")} title={t("fantasyUi.gridMovementHint")} value={s.gridMovement} onChange={(v) => set({ gridMovement: v })} />
         <Check label={t("fantasyUi.aimMiniGame")} anchor={searchAnchor("playerSettings.gameplay.aimMiniGame")} title={t("fantasyUi.aimMiniGameHint")} value={s.aimMiniGame} onChange={(v) => set({ aimMiniGame: v })} />
         <Slider label={t("fantasyUi.stepTime")} anchor={searchAnchor("playerSettings.gameplay.stepTime")} title={t("fantasyUi.stepTimeHint")} value={s.moveDurationMs} min={0} max={2000} step={10} show={(v) => `${v} ms`} onChange={(v) => set({ moveDurationMs: v })} />
-      </Advanced>
+      </Advanced>}
     </>
   );
 }

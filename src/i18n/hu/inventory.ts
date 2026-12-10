@@ -4,6 +4,7 @@ export const inventoryHu = {
   "inventory.cells": "{used}/{total} hely",
   "inventory.close": "Bezár (I)",
   "inventory.helpTitle": "Használat",
+  "inventory.backpackHelp": "Húzd a tárgyakat a rekeszek között, vagy a pályára az eldobáshoz. A leíráshoz válassz ki egy tárgyat. A kupac egy részéhez húzáskor tartsd lenyomva a Shiftet, vagy kattints a Ctrl billentyűvel.",
   "inventory.worth": "Értéke a bázison",
   "inventory.worthFantasy": "Értéke",
   "inventory.worthValue": "{n} cr",

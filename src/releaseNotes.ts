@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Kalandmód batyu és beállítások", text: "A kalandmód sarkaiból megnyithatod a játék közben használható batyut és a kalandnézethez igazított beállításokat." },
       { title: "Kalandmód helyben", text: "Tabbal újratöltés nélkül válthatsz játék és szerkesztés között, a mentetlen pályamódosítások pedig azonnal kipróbálhatók a kalandmódban." },
       { title: "Gyorsabb propok", text: "Az azonos, álló propokat a játék most egyszerre rajzolja ki, ezért a sűrű pályák gyorsabban futnak." },
       { title: "Égbolt a horizonton", text: "Nyitott ég alatt a távoli terep alapból az égboltba olvad, a pályaszerkesztőben pedig külön választható az égbolt vagy a ködszín." },

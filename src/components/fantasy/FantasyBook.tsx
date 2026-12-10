@@ -49,7 +49,7 @@ const POUCH_SORTS: [Key, (a: Slot, b: Slot) => number][] = [
   ["fantasyUi.sortCount", (a, b) => b.qty - a.qty || byName(a, b)],
 ];
 
-function Bag({ height, mobile }: { height: number; mobile?: boolean }) {
+export function FantasyBackpack({ height, mobile }: { height: number; mobile?: boolean }) {
   const inventory = useInventory();
   const overPack = useDropOverPack();
   const [filter, setFilter] = useState<BagFilter | "pouch">("all");
@@ -204,7 +204,7 @@ function Journal({ height }: { height: number }) {
 }
 
 export function FantasyBook({ mode, height, mobile, crew, onCast }: { mode: BookMode; height: number; mobile?: boolean; crew: Crewmate[]; onCast: (id: string) => boolean }) {
-  if (mode === "bag") return <Bag height={height} mobile={mobile} />;
+  if (mode === "bag") return <FantasyBackpack height={height} mobile={mobile} />;
   if (mode === "spells") return <SpellBook height={height} crew={crew} onCast={onCast} />;
   // (the workshop has a taller box of its own: FantasyWorkshop.tsx)
   if (mode === "workshop") return null;
