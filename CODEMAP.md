@@ -7,11 +7,13 @@ Voidcrew is a React 19, TypeScript, three.js and Vite game with an in-game grid 
 - `npm run dev` serves Vite on port **3000**. `npm run build` builds the static app in `dist`. `npm run preview` serves that build locally.
 - `npm run pack -- --world fantasy --out dist-fantasy-release` refreshes published Supabase content in a temporary copy, then builds a standalone ZIP for one world. The ZIP runs from localhost and includes `release-content.json` with bundled shared map revisions. Use a fresh output directory for each release. `--offline` explicitly uses the existing local snapshot.
 - `src/main.tsx` installs bundled definitions, initializes the shared-file service worker and mounts the React shell.
+- `VITE_ADDONS=adventure` includes the point-and-click prototype and its trial map in a production build. Vite dev serves it automatically, GitHub Pages opts in, and world packs build with it disabled. Run `npm run check:addons` to verify both bundles in temporary directories.
 
 | Query parameter | Effect and source |
 | --- | --- |
 | `?world=fantasy` or `?world=scifi` | Requests the starting world in a multi-world build. A single-world package stays in its packaged world. See `src/game/worlds.ts`. |
 | `?map=tesztsztori` | Opens a local map or the latest revision of a shared map. Startup resolution and portable editor URLs live in `src/editor/mapUrl.ts`. |
+| `?mode=adventure&map=adventure-hall` | Opens point-and-click play in the main app when bundled. Add `&edit=1` to open in the editor. Tab switches in place and keeps unsaved edits. Without the add-on, the standard first-person loader resolves available maps. |
 | `?reflectionTest=1` | Adds a chrome test sphere at the starting position. The `reflectiontest-room1` map shows it by default. |
 | `?puddleSSR=off`, `?puddleSSR=only` or `?puddleSSR=hybrid` | Overrides the puddle SSR mode for this page load. The Graphics → Reflections setting controls the default and takes precedence when set to Off. |
 | `?roomCaptureHeight=eye` | Overrides the map's capture height and captures low everywhere, half a block above the local floor or halfway up a room shorter than one block. The map defaults to mid-height. |
@@ -41,6 +43,10 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/game/mapFormat.ts` | JSON-facing `MapFile` and `parseMap`, which converts it to runtime data. |
 | `src/game/types.ts` | Runtime `GameMap` and game types. The parsed map carries derived cells, runtime specs and `structureKey`. |
 | `src/maps/` | Bundled JSON content under `src/maps/fantasy/` and `src/maps/scifi/`, loaded by `src/game/map.ts`. |
+| `src/addons/registry.ts` | Build-gated imports for optional modes and their maps. The bootstrap registers those maps with the editor store before opening a map. |
+| `src/addons/gameMode.ts` | The mode contract used by App for play inputs, a custom camera and HUD. Modes share the live map, game state, story and editor with first-person play. |
+| `src/modes/adventure/AdventureMode.tsx`, `src/modes/adventure/adventurePose.ts` | Point-and-click input, figure rendering, parchment messages, and the walkable position restored after editing. |
+| `src/modes/adventure/maps/fantasy/adventure-hall.json` | Adventure trial map. Add-on maps stay under their mode so the core map globs and world pack closure exclude them. |
 | `src/modes/adventure/cameraSelection.ts`, `src/modes/adventure/adventureCamera.ts` | Adventure camera areas and view zones, cuts, eased pans and yaw follow. |
 | `src/editor/` | Tools, edits, selection UI, asset management, validation and map storage. |
 | `src/editor/EditorBar.tsx` | Editor tool configuration and types shared by editor UI. |

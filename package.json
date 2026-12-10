@@ -13,6 +13,7 @@
     "test": "node scripts/test-all.mjs",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
+    "check:addons": "node scripts/check-addons.mjs",
     "rpg:manifest": "node scripts/export-rpg-manifest.mjs",
     "pull:shared": "tsx scripts/pull-shared.ts",
     "builtin:ledger": "tsx scripts/builtinLedger.ts",

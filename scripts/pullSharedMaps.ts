@@ -5,6 +5,7 @@ import type { WorldId } from "../src/game/worlds";
 import { isMissingMapTombstoneView, MAP_TOMBSTONE_FIELDS, mapTombstonesPath } from "../src/editor/mapTombstoneStore";
 import type { SharedMapHead } from "../src/editor/sharedMapHeads";
 import { confirmMapRemoval } from "./confirmMapRemoval";
+import { addonMapFiles } from "./addonMapFiles";
 
 type MapVersions = Partial<Record<WorldId, Record<string, number>>>;
 interface MapCatalog {
@@ -51,9 +52,11 @@ export async function pullSharedMaps(root: string, world: WorldId, catalog: MapC
   const retired = catalog.retiredMaps?.[world] ?? {};
   const headVersions = new Map(heads.map(({ id, revision }) => [id, revision]));
   const targetOf = (id: string, where: WorldId = world) => join(root, "src/maps", where, id + ".json");
+  const addonIds = new Set(addonMapFiles(root).filter(map => map.world === world).map(map => map.id));
 
   for (const tombstone of tombstones) {
     const { id, revision } = tombstone;
+    if (addonIds.has(id)) continue;
     if (revision < Math.max(headVersions.get(id) ?? 0, versionOf(versions, id), versionOf(retired, id))) continue;
     const target = targetOf(id);
     const hasFile = existsSync(target);
@@ -73,6 +76,8 @@ export async function pullSharedMaps(root: string, world: WorldId, catalog: MapC
 
   const incomingDeletions = new Map(tombstones.map(({ id, revision }) => [id, revision]));
   for (const { id, revision } of heads) {
+    // Keep a published revision available to the running app without copying it into the core maps.
+    if (addonIds.has(id)) continue;
     const priorDeletion = versionOf(retired, id);
     if (revision <= Math.max(priorDeletion, incomingDeletions.get(id) ?? 0)) continue;
     const target = targetOf(id);

@@ -93,13 +93,17 @@ export function createHalfShafts() {
       renderer.setRenderTarget(into);
       const to = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer;
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
-      gl.blitFramebuffer(viewport.x, viewport.y, viewport.x + width, viewport.y + height, 0, 0, width, height, from ? gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT : gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      const blit = (bit: number) => gl.blitFramebuffer(viewport.x, viewport.y, viewport.x + width, viewport.y + height, 0, 0, width, height, bit, gl.NEAREST);
+      // (apart: a depth that does not match fails the whole blit, and a colour left black paints the shafts black)
+      if (from) blit(gl.COLOR_BUFFER_BIT);
+      blit(gl.DEPTH_BUFFER_BIT);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, to);
     };
     // The copy must be of the very same kind of depth as what it is taken from, which the screen does not tell
     // truly: tried, once for each size and sort of target.
     const type = target?.texture.type ?? THREE.UnsignedByteType;
-    const kind = `${width}x${height} ${from ? type : "screen"}`;
+    // (targets alike in size and colour may still differ in their depth)
+    const kind = `${width}x${height} ${from ? `${type} ${target?.stencilBuffer} ${target?.depthTexture?.type} ${target?.samples}` : "screen"}`;
     let held = depths.get(kind);
     if (held) copy(held);
     else {

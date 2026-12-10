@@ -2,7 +2,7 @@
 // using the same collision the free movement uses, so a path never leads
 // where the body can't go.
 
-import { floorHeight } from "../../game/map";
+import { floorHeight } from "../../game/mapGeometry";
 import { spotBlocked, type DoorState } from "../../game/freeMovement";
 import { MAX_STEP } from "../../game/heights";
 import type { GameMap } from "../../game/types";

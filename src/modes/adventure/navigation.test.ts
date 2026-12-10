@@ -15,6 +15,7 @@ export async function load(url, context, nextLoad) {
 const { parseMap } = await import("../../game/mapFormat");
 const { spotBlocked } = await import("../../game/freeMovement");
 const { findPath } = await import("./navigation");
+const { resumeAdventurePose, spawnAdventurePose } = await import("./adventurePose");
 
 const doors = { isOpen: () => false };
 const map = parseMap("t", {
@@ -50,5 +51,22 @@ assert.equal(findPath(map, from, { x: 3, z: 3 }, doors).points.length, 1);
 const sealed = findPath(map, from, { x: 8, z: 2 }, doors);
 assert.equal(sealed.reached, false);
 assert.ok(sealed.points.at(-1)!.x > 6 && sealed.points.at(-1)!.x < 6.5);
+
+const spawn = spawnAdventurePose(map, doors);
+assert.ok(spawn.x > 4, "spawns ahead of the start, on the far side of the opening");
+const parked = { x: 2.98, z: 2.2, y: 0, yaw: 2, fallSpeed: 0 };
+assert.deepEqual(resumeAdventurePose(map, parked, doors), parked, "keeps the continuous pose when the editor leaves room");
+
+const edited = {
+  ...map,
+  cells: map.cells.map((row, y) => row.map((cell, x) => (
+    x === 3 && y >= 1 && y <= 4 ? "wall" as const : cell
+  ))),
+};
+const relocated = resumeAdventurePose(edited, parked, doors);
+assert.equal(relocated.yaw, parked.yaw);
+assert.equal(spotBlocked(edited, relocated.x, relocated.z, relocated.y, doors), false);
+assert.ok(relocated.x < 2.5 && Math.abs(relocated.z - parked.z) <= 1 / 8, "resumes at the nearest open side of the new wall");
+assert.equal(findPath(edited, relocated, { x: 6, z: 2 }, doors).reached, false, "an unsaved partition blocks the route");
 
 console.log("navigation ok");

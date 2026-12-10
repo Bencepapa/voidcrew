@@ -29,6 +29,8 @@ export interface StoryUiHandlers {
   openShop?: (shop: string) => void;
   /** a line for the game's log (a story beat, a party remark) */
   log?: (text: string, kind?: "success" | "warn") => void;
+  /** Show a story line over a view that has no game log. */
+  text?: (text: string) => void;
 }
 
 const LOG_SIZE = 50;
@@ -122,7 +124,7 @@ function effectTarget(): StoryEffectTarget {
       else console.warn("[story] @shop has no id and the NPC has no shop");
     },
     end: () => { /* the view already carries ended: true; the box shows its close button */ },
-    text: (text) => ui.log?.(text),
+    text: (text) => { ui.log?.(text); ui.text?.(text); },
     banter: (speaker, text, reply) => {
       ui.log?.(speaker ? `${speakerName(speaker)}: ${text}` : text);
       if (reply) setTimeout(() => ui.log?.(`${speakerName(reply.speaker)}: ${reply.text}`), reply.delayMs);

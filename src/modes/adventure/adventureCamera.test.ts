@@ -18,7 +18,7 @@ export async function load(url, context, nextLoad) {
 const { parseMap } = await import("../../game/mapFormat");
 const { createAdventureCamera } = await import("./adventureCamera");
 
-const text = readFileSync(new URL("../../maps/fantasy/adventure-hall.json", import.meta.url), "utf8");
+const text = readFileSync(new URL("./maps/fantasy/adventure-hall.json", import.meta.url), "utf8");
 const file = JSON.parse(text) as MapFile;
 const map = parseMap("adventure-hall", file);
 assert.equal(file.cameras?.length, 2);

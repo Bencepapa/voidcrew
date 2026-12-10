@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { renormal } from "./scripts/normalMap";
+import { addonMapFiles } from "./scripts/addonMapFiles";
 
 // Files in public/ aren't part of Vite's module graph, so saving a texture
 // normally does nothing until a manual reload. This notifies the running game
@@ -136,7 +137,7 @@ function actorOffsets(): Plugin {
 }
 
 // The map editor's save (see src/editor/mapStore.ts): POST
-// __voidcrew/map?id=<map id> with the file's text writes src/maps/<id>.json.
+// __voidcrew/map?id=<map id> writes the map's source file.
 // The game already shows what it saved, so that write doesn't hot-reload it
 // (a reload would drop the party back at the deck's start); editing a map
 // file by hand still does.
@@ -150,6 +151,8 @@ function mapFiles(): Plugin {
       // the file of a map: wherever it already is under src/maps/<world>/, else
       // in the world's folder (a new map)
       const fileOf = (id: string, world: string) => {
+        const addonMap = addonMapFiles(server.config.root).find(map => map.id === id && map.world === world);
+        if (addonMap) return addonMap.path;
         if (fs.existsSync(dir)) {
           for (const sub of fs.readdirSync(dir, { withFileTypes: true })) {
             if (!sub.isDirectory()) continue;

@@ -1,6 +1,7 @@
 // Run: npx tsx src/modes/adventure/cameraSelection.test.ts
 import assert from "node:assert/strict";
-import { chooseCamera, readAdventureCameras, type AdventureCamera, type CameraView } from "./cameraSelection";
+import type { AdventureCamera, CameraView } from "../../game/adventureCameraTypes";
+import { chooseCamera, readAdventureCameras } from "./cameraSelection";
 
 const main: CameraView = { id: "main", pos: [2, 0.8, 3], lookAt: [3, 0.2, 2], fov: 50 };
 const side: CameraView = { ...main, id: "side" };

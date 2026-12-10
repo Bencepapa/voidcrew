@@ -1,5 +1,5 @@
 import type { CreatureSpawnSpec } from "./creatureSpawns";
-import type { AdventureCamera } from "../modes/adventure/cameraSelection";
+import type { AdventureCamera } from "./adventureCameraTypes";
 import type { HazeSpec } from "./haze";
 import type { ForceSpec } from "./forces";
 import type { ParticleTuning } from "./particleTuning";

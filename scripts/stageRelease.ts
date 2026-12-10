@@ -21,6 +21,7 @@ import { assetKey, isDepthFile, object, releaseClosure, type Ref, type ReleaseAs
 import { restrictReleaseRegistries } from "./releaseRegistries";
 import type { PropType } from "../src/game/props";
 import { type BuiltinLedger, type BuiltinSnapshot } from "../src/game/builtinTextureIndex";
+import { addonMapFiles } from "./addonMapFiles";
 
 type Entry = ReleaseAsset & { files: Map<string, boolean>; metadataBytes: number };
 type ReportKind = { included: { count: number; bytes: number }; dropped: { count: number; bytes: number }; droppedIds: string[] };
@@ -40,6 +41,8 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
       .map(entry => path.relative(stage, path.join(entry.parentPath, entry.name)).replaceAll(path.sep, "/")).sort()
     : [];
   const remove = (file: string) => fs.rmSync(full(file), { force: true });
+  // An older shared snapshot may still have a copy under src/maps.
+  for (const { id, world: owner } of addonMapFiles(stage)) remove(`src/maps/${owner}/${id}.json`);
   const catalogFile = "src/game/sharedBuiltins.json";
   const catalog = object(json(catalogFile));
   const builtinSnapshot = catalog.builtinTextures as BuiltinSnapshot | undefined;

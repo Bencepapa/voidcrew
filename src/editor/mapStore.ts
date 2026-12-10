@@ -19,10 +19,17 @@ import { t } from "../i18n";
 
 const RAW = import.meta.glob<string>("../maps/**/*.json", { eager: true, query: "?raw", import: "default" });
 const idOf = (path: string) => path.replace(/^.*\/(.+)\.json$/, "$1");
-const bundledIds = new Set(Object.keys(RAW).map(idOf));
+const bundledText = new Map(Object.entries(RAW).map(([path, text]) => [idOf(path), text]));
 const diskSavedIds = new Set<string>();
 
-export const isBundledMap = (id: string) => bundledIds.has(id) || diskSavedIds.has(id);
+export const isBundledMap = (id: string) => bundledText.has(id) || diskSavedIds.has(id);
+
+export function registerBundledMap(id: string, world: WorldId, text: string) {
+  const file = JSON.parse(text) as MapFile;
+  registerMapWorld(id, world);
+  MAPS[id] = parseMap(id, file);
+  bundledText.set(id, text);
+}
 
 interface Entry {
   file: MapFile;
@@ -47,8 +54,7 @@ const UNDO_LIMIT = 200;
 function entry(id: string): Entry | null {
   let e = entries.get(id);
   if (!e) {
-    if (!bundledIds.has(id)) return null;
-    const text = Object.entries(RAW).find(([path]) => idOf(path) === id)?.[1];
+    const text = bundledText.get(id);
     if (text === undefined) return null;
     const file = JSON.parse(text) as MapFile;
     const eol = text.includes(CRLF) ? CRLF : "\n";
@@ -217,7 +223,7 @@ export function mapText(id: string): string | null {
   return e ? formatMapJson(e.file, e.layout).split("\n").join(e.eol) : null;
 }
 
-// dev server only: writes src/maps/<id>.json
+// dev server only: writes the map's source file
 export async function saveMap(id: string): Promise<string> {
   const e = entry(id);
   const file = e?.file;

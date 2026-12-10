@@ -69,7 +69,8 @@ try {
   console.log(`Building ${world}...`);
   fs.mkdirSync(gameDir, { recursive: true });
   run("node_modules/vite/bin/vite.js", ["build", stage, "--config", path.join(root, "vite.config.ts"), "--configLoader", "runner", "--outDir", gameDir], {
-    ...process.env, VITE_WORLD: world, VOID_BASE: "/", VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: "",
+    ...process.env, NODE_ENV: "production", VITE_WORLD: world, VITE_ADDONS: "",
+    VOID_BASE: "/", VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: "",
   });
   fs.writeFileSync(path.join(pkgDir, "release-content.json"), JSON.stringify({
     ...release, sharedRefreshed: !args.offline,

@@ -8,7 +8,7 @@ export type LightSprite = (material: MeshStandardMaterial, normalStrength: numbe
 // doors and sound stay at the player - only the picture is taken elsewhere.
 export interface ExternalView {
   // a scene has been built: add what this view draws to it
-  attach(scene: Scene, light: LightSprite): void;
+  attach(scene: Scene, light: LightSprite): () => void;
   // called every frame after the first-person camera is placed: puts the
   // camera where it belongs, and returns the heading the ears should have
   apply(camera: PerspectiveCamera, dt: number, wallHeight: number): { fx: number; fz: number };

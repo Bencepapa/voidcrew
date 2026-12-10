@@ -1,0 +1,221 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import * as THREE from "three";
+import type { GameMode, GameModeProps } from "../../addons/gameMode";
+import { playFootstep } from "../../audio/footstepPlayback";
+import { footstepForCell } from "../../audio/footsteps";
+import { fantasyArt } from "../../components/fantasy/fantasyArt";
+import { useSharedSounds } from "../../editor/sharedSounds";
+import { FREE_MOVE_SPEED, nearestDirection, poseCell, stepFreePose, type FreePose } from "../../game/freeMovement";
+import { standingHeight } from "../../game/heights";
+import { floorHeight } from "../../game/mapGeometry";
+import { t } from "../../i18n";
+import { isTextEntry } from "../../keyboardFocus";
+import { textureTuning } from "../../render/textureTuning";
+import type { ExternalView } from "../../render/viewport/externalView";
+import { createAdventureCamera } from "./adventureCamera";
+import { resumeAdventurePose, spawnAdventurePose } from "./adventurePose";
+import { bearingOf } from "./followCamera";
+import { heardByCamera } from "./heardByCamera";
+import { findPath, type Path } from "./navigation";
+import { createPlayerSprite } from "./playerSprite";
+import { nearestThing, thingUnder, walkMap, withinReach, type Thing } from "./props";
+
+const STRIDE = 0.55;
+const HALL_REACH = 20;
+
+function AdventureMode({
+  active, blocked, map, loadRevision, settings, openDoors, openingDoor, takenItems,
+  syncPose, pickUpItem, storyText, children,
+}: GameModeProps) {
+  const walk = useMemo(() => walkMap(map), [map]);
+  const doors = useMemo(() => ({
+    isOpen: ({ x, y }: { x: number; y: number }) =>
+      openDoors.has(`${x},${y}`) && !(openingDoor?.x === x && openingDoor.y === y),
+  }), [openDoors, openingDoor]);
+  const pose = useRef<FreePose | null>(null);
+  const route = useRef<{ path: Path; thing: Thing | null } | null>(null);
+  const moved = useRef(0);
+  const stride = useRef(STRIDE / 2);
+  const camera = useRef<THREE.PerspectiveCamera | null>(null);
+  const sounds = useSharedSounds();
+  const { wallHeight } = settings;
+
+  const [message, setNote] = useState<{ text: string; seconds: number } | null>(null);
+  const setMessage = useCallback((text: string, seconds?: number) => {
+    setNote(text ? { text, seconds: seconds ?? Math.max(3, text.length / 12) } : null);
+  }, []);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setNote(null), message.seconds * 1000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  useEffect(() => {
+    if (active && storyText) setMessage(storyText.text);
+  }, [active, storyText, setMessage]);
+
+  const lastSync = useRef("");
+  const sync = useCallback((at: FreePose) => {
+    const cell = poseCell(at);
+    const facing = nearestDirection(at.yaw);
+    const height = standingHeight(map, cell, at.y);
+    const key = `${cell.x},${cell.y},${facing},${height}`;
+    if (key === lastSync.current) return;
+    lastSync.current = key;
+    syncPose(cell, facing, height);
+  }, [map, syncPose]);
+  const positionMap = useRef<{ id: string; revision: number } | null>(null);
+  const currentDoors = useRef(doors);
+  currentDoors.current = doors;
+  useLayoutEffect(() => {
+    route.current = null;
+    moved.current = 0;
+    stride.current = STRIDE / 2;
+    lastSync.current = "";
+    setNote(null);
+    if (!active) return;
+    const sameMap = positionMap.current?.id === map.id && positionMap.current.revision === loadRevision;
+    const at = sameMap && pose.current
+      ? resumeAdventurePose(walk, pose.current, currentDoors.current)
+      : spawnAdventurePose(walk, currentDoors.current);
+    positionMap.current = { id: map.id, revision: loadRevision };
+    pose.current = at;
+    sync(at);
+  }, [active, loadRevision, map.id, walk, sync]);
+
+  const act = useCallback((thing: Thing) => {
+    if (thing.item === undefined || pickUpItem(thing.item)) setMessage(thing.text, thing.seconds);
+  }, [pickUpItem, setMessage]);
+  const tick = (dt: number) => {
+    const pending = route.current;
+    let at = pose.current!;
+    if (blocked || !pending || dt <= 0) return at;
+    const { path, thing } = pending;
+    let left = FREE_MOVE_SPEED * dt;
+    while (left > 1e-6 && path.points.length) {
+      const target = path.points[0];
+      const gap = Math.hypot(target.x - at.x, target.z - at.z);
+      if (gap < 0.02) {
+        path.points.shift();
+        continue;
+      }
+      const step = Math.min(left, gap);
+      const heading = { ...at, yaw: bearingOf(at, target) };
+      const next = stepFreePose(heading, { moveX: 0, moveY: step / (FREE_MOVE_SPEED * dt), turn: 0 }, dt, walk, doors).pose;
+      const went = Math.hypot(next.x - at.x, next.z - at.z);
+      at = next;
+      moved.current += went;
+      stride.current += went;
+      if (stride.current >= STRIDE) {
+        stride.current -= STRIDE;
+        const under = poseCell(at);
+        const sound = footstepForCell({ sounds, world: map.world, map, cell: under, tuningFor: textureTuning }).id;
+        const heard = camera.current ? heardByCamera(camera.current, { x: at.x, y: at.y * wallHeight, z: at.z }) : undefined;
+        if (sound) playFootstep(sound, map, under.x, under.y, undefined, undefined, heard);
+      }
+      left -= step;
+      if (went < step * 0.2) {
+        path.points.length = 0;
+        path.reached = false;
+      }
+    }
+    if (!path.points.length) {
+      route.current = null;
+      stride.current = STRIDE / 2;
+      if (thing && withinReach(thing, at.x, at.z)) {
+        at = { ...at, yaw: bearingOf(at, thing.goal) };
+        act(thing);
+      } else if (thing || !path.reached) setMessage(t("app.modeUnreachable"));
+    }
+    pose.current = at;
+    sync(at);
+    return at;
+  };
+
+  useEffect(() => {
+    if (!active || blocked) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || e.defaultPrevented || isTextEntry(e.target)) return;
+      const at = pose.current;
+      if (!at) return;
+      e.preventDefault();
+      const thing = nearestThing(map, at.x, at.z, wallHeight, takenItems);
+      if (thing) act(thing);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, blocked, map, wallHeight, takenItems, act]);
+
+  const externalView = useMemo<ExternalView>(() => {
+    let sprite: ReturnType<typeof createPlayerSprite> | undefined;
+    let target: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | undefined;
+    const applyCamera = createAdventureCamera(map);
+    return {
+      attach(scene, light) {
+        sprite = createPlayerSprite("mage1", light);
+        target = new THREE.Mesh(
+          new THREE.RingGeometry(0.1, 0.14, 24).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.7, depthWrite: false }),
+        );
+        target.visible = false;
+        scene.add(sprite.mesh, target);
+        return () => {
+          sprite?.dispose();
+          target?.removeFromParent();
+          target?.geometry.dispose();
+          target?.material.dispose();
+          sprite = target = undefined;
+          camera.current = null;
+        };
+      },
+      apply(cam, dt, height) {
+        camera.current = cam;
+        const at = pose.current!;
+        const ears = applyCamera(cam, dt, height, at);
+        sprite?.update(at.x, at.y, at.z, at.yaw, cam, moved.current, height);
+        moved.current = 0;
+        const end = route.current?.path.points.at(-1);
+        if (target) {
+          target.visible = !!end;
+          if (end) target.position.set(end.x, floorHeight(map, Math.round(end.x), Math.round(end.z)) * height + 0.01, end.z);
+        }
+        return ears;
+      },
+    };
+  }, [map]);
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const cam = camera.current;
+    const at = pose.current;
+    if (!cam || !at || blocked || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return;
+    const box = event.target.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2), cam);
+    const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -at.y * wallHeight);
+    const hit = ray.ray.intersectPlane(floor, new THREE.Vector3());
+    if (!hit) return;
+    setMessage("");
+    const under = thingUnder(map, ray.ray, wallHeight, takenItems);
+    const thing = under && under.distance < hit.distanceTo(ray.ray.origin) + 0.2 ? under.thing : null;
+    route.current = { path: findPath(walk, at, thing?.goal ?? hit, doors), thing };
+  };
+
+  const overlay = message && (
+    <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
+      <p
+        role="status"
+        className="min-w-72 max-w-xl whitespace-pre-line px-14 py-9 text-center text-lg font-semibold drop-shadow-lg"
+        style={{ backgroundImage: `url(${fantasyArt("s6-00")})`, backgroundSize: "100% 100%", color: "#3a2410" }}
+      >
+        {message.text}
+      </p>
+    </div>
+  );
+  return children(active ? { tick, externalView, onPointerDown, overlay } : undefined);
+}
+
+export const gameMode = {
+  Component: AdventureMode,
+  viewSettings: (settings) => ({
+    ...settings, fisheye: 0, bobEnabled: false, viewDistance: HALL_REACH, viewDistanceCap: HALL_REACH, brightness: 1.8,
+  }),
+} satisfies GameMode;
