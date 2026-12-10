@@ -1605,14 +1605,14 @@ export function GameViewport({
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,
       updateLockMarkers: () => updateLockMarkers(), updatePartyCover, updateTracers, wallHeight,
-      updateLoot: (x, z, y) => {
+      updateLoot: (x, z, y, faceX, faceZ) => {
         const present = getAttachmentPresence();
         if (present !== attachmentPresence) {
           attachmentPresence = present;
           propScene.setAttachmentPresence(present);
           pointerInput.clearAttachmentHover();
         }
-        updateLoot(x, z, y);
+        updateLoot(x, z, y, faceX, faceZ);
       },
     });
     const events = createEventMarkers({
