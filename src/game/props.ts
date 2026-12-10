@@ -504,12 +504,15 @@ export function flamePosition(spec: PropSpec): [number, number, number] | null {
   return [Math.round((at.x - spec.cell.x) * 100) / 100, Math.round(((spec.elevation ?? 0) + flame.up) * 100) / 100, Math.round((at.z - spec.cell.y) * 100) / 100];
 }
 
+// a flat picture (billboard, cutout, panel: a cobweb, a bush, an arch) not marked "blocks" is walked through
+const passable = (type: PropType) => (type.kind === "billboard" || type.kind === "panel" || type.kind === "cross") && !type.blocks;
+
 // footprints of the props in a cell (axis-aligned around their turn), with
 // their heights above the cell's floor
 export function propBoxes(map: GameMap, cx: number, cy: number) {
   const boxes = (map.props ?? [])
     // (a roof is decoration: it hangs over the cell, never in the way; a fence has boxes of its own, below; a plate is walked over)
-    .filter((p) => p.cell.x === cx && p.cell.y === cy && PROP_TYPES[p.prop] && PROP_TYPES[p.prop].kind !== "roof" && PROP_TYPES[p.prop].kind !== "fence" && PROP_TYPES[p.prop].kind !== "puddle" && PROP_TYPES[p.prop].kind !== "blocker" && !isFloorOperable(PROP_TYPES[p.prop]))
+    .filter((p) => p.cell.x === cx && p.cell.y === cy && PROP_TYPES[p.prop] && PROP_TYPES[p.prop].kind !== "roof" && PROP_TYPES[p.prop].kind !== "fence" && PROP_TYPES[p.prop].kind !== "puddle" && PROP_TYPES[p.prop].kind !== "blocker" && !isFloorOperable(PROP_TYPES[p.prop]) && !passable(PROP_TYPES[p.prop]))
     .map((p) => {
       const { x, z, reachX, reachZ } = propPlacement(p);
       return { minX: x - reachX, maxX: x + reachX, minZ: z - reachZ, maxZ: z + reachZ, height: (p.elevation ?? 0) + propHeight(map, p) };
