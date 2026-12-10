@@ -13,6 +13,7 @@ import { isTextEntry } from "../../keyboardFocus";
 import { textureTuning } from "../../render/textureTuning";
 import type { ExternalView, PickedTarget, ViewPicking } from "../../render/viewport/externalView";
 import { createAdventureCamera } from "./adventureCamera";
+import { createFigureEditor, type FigureState } from "./editorFigure";
 import { AdventurePlayHud } from "./AdventurePlayHud";
 import { resumeAdventurePose, spawnAdventurePose } from "./adventurePose";
 import { bearingOf } from "./followCamera";
@@ -27,7 +28,7 @@ const HALL_REACH = 20;
 
 function AdventureMode({
   active, blocked, map, loadRevision, settings, openDoors, openingDoor, takenItems,
-  syncPose, pickUpItem, use, openDoor, storyText, children,
+  syncPose, pickUpItem, use, openDoor, storyText, setEditor, children,
 }: GameModeProps) {
   const walk = useMemo(() => walkMap(map), [map]);
   const doors = useMemo(() => ({
@@ -79,15 +80,27 @@ function AdventureMode({
     stride.current = STRIDE / 2;
     lastSync.current = "";
     setNote(null);
-    if (!active) return;
+    // (kept while editing too: the editor draws the figure)
     const sameMap = positionMap.current?.id === map.id && positionMap.current.revision === loadRevision;
     const at = sameMap && pose.current
       ? resumeAdventurePose(walk, pose.current, currentDoors.current)
       : spawnAdventurePose(walk, currentDoors.current);
     positionMap.current = { id: map.id, revision: loadRevision };
     pose.current = at;
-    sync(at);
+    if (active) sync(at);
   }, [active, loadRevision, map.id, walk, sync]);
+
+  const figure = useRef<Omit<FigureState, "pose">>(null!);
+  figure.current = { map: walk, doors, wallHeight };
+  const editor = useMemo(() => createFigureEditor(
+    () => (pose.current ? { ...figure.current, pose: pose.current } : null),
+    (next) => { pose.current = next; },
+  ), []);
+  useEffect(() => {
+    if (active) return;
+    setEditor(editor);
+    return () => setEditor(null);
+  }, [active, editor, setEditor]);
 
   const act = useCallback((thing: Thing) => {
     if (thing.item === undefined || pickUpItem(thing.item)) setMessage(thing.text, thing.seconds);
@@ -173,10 +186,12 @@ function AdventureMode({
   const externalView = useMemo<ExternalView>(() => {
     let sprite: ReturnType<typeof createPlayerSprite> | undefined;
     let target: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | undefined;
-    const applyCamera = createAdventureCamera(map);
+    let applyCamera: ReturnType<typeof createAdventureCamera>;
     return {
       attach(scene, light, views) {
         picking.current = views;
+        // (fresh each time play starts: the figure may have been moved to another camera's ground)
+        applyCamera = createAdventureCamera(map);
         sprite = createPlayerSprite("mage1", light);
         target = new THREE.Mesh(
           new THREE.RingGeometry(0.1, 0.14, 24).rotateX(-Math.PI / 2),

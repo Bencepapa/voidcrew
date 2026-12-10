@@ -436,7 +436,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ + lookZ + (aimLookAt.z - camZ - lookZ) * aimBlend,
     );
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
-    const outside = !overhead && !previewStaged ? externalViewRef.current : undefined;
+    const outside = !previewStaged && (!overhead || externalViewRef.current?.keepsCamera) ? externalViewRef.current : undefined;
     const outsideEars = outside?.apply(camera, dt, wallHeight);
     const dusk = stageSun(now);
     if (dusk > 0) {

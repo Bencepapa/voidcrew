@@ -1,5 +1,5 @@
 import { hazeOf } from "./game/haze";
-import type { GameMode, GameModeView } from "./addons/gameMode";
+import type { GameMode, GameModeView, ModeEditor } from "./addons/gameMode";
 import { forceOf } from "./game/forces";
 import { particleTuningOf } from "./game/particleTuning";
 import { BEAM_COLOR, beamOf } from "./game/beams";
@@ -194,6 +194,10 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
   const [editMode, setEditMode] = useState(initialEditMode);
   const modeActive = !!gameMode && !editMode;
   const Mode = gameMode?.Component;
+  const [modeEditor, setModeEditor] = useState<ModeEditor | null>(null);
+  const modeEditorRef = useRef(modeEditor);
+  modeEditorRef.current = modeEditor;
+  const bindModeEditor = useCallback((element: HTMLDivElement | null) => element ? modeEditor?.bind(element) : undefined, [modeEditor]);
   const [modeStoryText, setModeStoryText] = useState<{ text: string } | null>(null);
   useLayoutEffect(() => {
     if (!gameMode) return;
@@ -1911,6 +1915,8 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
       if (e.key === "Tab" && !aimRef.current) {
         e.preventDefault();
         if (e.repeat) return;
+        // (Shift+Tab out of the editor: a mode may start from what the camera sees)
+        if (e.shiftKey) modeEditorRef.current?.playHere();
         setEditMode((on) => !on);
         return;
       }
@@ -3096,7 +3102,7 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
       onEditAdjust={onEditAdjust}
       onReady={(id) => { sceneReady(id); autoSharedSceneReady(); }}
       freeTick={mode?.tick ?? (grid ? undefined : free.tick)}
-      externalView={mode?.externalView}
+      externalView={mode ? mode.externalView : modeEditor?.externalView}
       peekRef={mode ? undefined : view.peekRef}
       settings={viewSettings}
       onStats={setStats}
@@ -3107,7 +3113,18 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
       spills={spills}
     />
   );
-  const viewport = modeActive ? null : renderViewport();
+  // (the wrapper is always there with a mode: adding it later would rebuild the view)
+  const viewport = modeActive ? null : !gameMode ? renderViewport() : (
+    <div className="contents" ref={bindModeEditor}>
+      {renderViewport()}
+      {editMode && modeEditor && (
+        <button type="button" title="Shift+Tab" onClick={() => { modeEditor.playHere(); setEditMode(false); }}
+          className="absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded border border-amber-700/80 bg-neutral-950/95 px-3 py-1.5 text-sm text-amber-100 hover:bg-neutral-800">
+          {t("app.modePlayHere")}
+        </button>
+      )}
+    </div>
+  );
   const viewInput = view.handlers;
   // over the view: the aiming overlay, and a red flash when the crew is hit
   // the crew brought back for the next run: the downed as clones (a medkit
@@ -3513,6 +3530,7 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
       use={use}
       openDoor={openDoorAt}
       storyText={modeStoryText}
+      setEditor={setModeEditor}
     >
       {(mode) => mode && (
         <div className="relative h-[100dvh] w-screen overflow-hidden bg-black">

@@ -5,6 +5,7 @@ export const appEn = {
   "app.mapLinkFailed": "Could not load map: {id}",
   "app.mapLinkHome": "Open the default map",
   "app.modeUnreachable": "I can't reach it.",
+  "app.modePlayHere": "Play from here",
   "app.modeOpenBackpack": "Open backpack",
   "app.modeCloseBackpack": "Close backpack",
   "app.modePickedUp": "Picked up: {name}.",

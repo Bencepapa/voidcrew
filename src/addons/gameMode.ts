@@ -11,7 +11,16 @@ export interface GameModeView {
   overlay: ReactNode;
 }
 
+// What a mode adds to the editor: its own things drawn in the editor's view
+// (`bind`: the element around it, for pointer handling), and a jump into play.
+export interface ModeEditor {
+  externalView: ExternalView;
+  bind: (element: HTMLElement) => () => void;
+  playHere: () => void;
+}
+
 export interface GameModeProps {
+  setEditor: (editor: ModeEditor | null) => void;
   active: boolean;
   blocked: boolean;
   map: GameMap;
