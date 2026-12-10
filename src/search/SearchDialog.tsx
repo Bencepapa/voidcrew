@@ -10,6 +10,7 @@ import { isSearchShortcut, setSearchKeyHandler } from "./searchKeyboard";
 import { buildSearchIndex } from "./searchIndex";
 import { findSearchTarget, SEARCH_TARGETS, type SearchTarget } from "./targets";
 import { useAssetSearchTargets } from "./useAssetSearchTargets";
+import { addons } from "../addons/registry";
 
 function displayTitle(target: SearchTarget) {
   return target.asset && !target.asset.nameKey ? target.asset.name : t(target.titleKey);
@@ -53,6 +54,7 @@ export function SearchDialog({ world, history, onHistoryChange, onClose }: Searc
   const [scope] = useState(() => Array.from(document.querySelectorAll("[data-editor-search-scope]"))
     .filter(element => element.getClientRects().length).at(-1));
   const available = (target: SearchTarget) => {
+    if (target.id === "setting.map.playMode" && !addons.length) return false;
     if (target.kind === "playerSettings" && target.world && target.world !== world) return false;
     if (!scope) return !target.whenMounted;
     if (scope.getAttribute("data-editor-search-scope") === "mapManager" && !target.whenMounted) return target.kind === "mapManager";

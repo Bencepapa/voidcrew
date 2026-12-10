@@ -192,10 +192,11 @@ function directionTo(from: Vec2, to: Vec2): Direction | undefined {
   );
 }
 
-export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean, externalControls = false) {
+export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean, usesExternalControls: (map: GameMap) => boolean) {
   // the deck as its map has it; `map` - what's played - is its variation
   // (see variation.ts), unless there's none (the editor shows everything)
   const [fullMap, setMap] = useState<GameMap>(initialMap);
+  const externalControls = usesExternalControls(fullMap);
   const [loadRevision, setLoadRevision] = useState(0);
   const loadMap = useCallback((to: GameMap) => {
     setMap(to);
@@ -2027,7 +2028,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     if (externalControls || variationRef.current === null) return;
     if (!stepCollects(resolvePickupMode(mapRef.current, storedPickupMode()))) return;
     pickUpRef.current(false, true);
-  }, [pos, elevation, map.id]);
+  }, [pos, elevation, map.id, externalControls]);
   // the party has left the cell it dropped something in: stepping back takes it (auto mode)
   useEffect(() => {
     setDrops((prev) => armDrops(prev, dropScope, pos) as DroppedItem[]);

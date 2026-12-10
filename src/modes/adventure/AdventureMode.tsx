@@ -27,7 +27,7 @@ const STRIDE = 0.55;
 const HALL_REACH = 20;
 
 function AdventureMode({
-  active, blocked, map, loadRevision, settings, openDoors, openingDoor, takenItems,
+  active, blocked, map, loadRevision, arrivalPose, settings, openDoors, openingDoor, takenItems,
   syncPose, pickUpItem, use, openDoor, storyText, setEditor, children,
 }: GameModeProps) {
   const walk = useMemo(() => walkMap(map), [map]);
@@ -73,6 +73,8 @@ function AdventureMode({
   const positionMap = useRef<{ id: string; revision: number } | null>(null);
   const currentDoors = useRef(doors);
   currentDoors.current = doors;
+  const arrival = useRef(arrivalPose);
+  arrival.current = arrivalPose;
   useLayoutEffect(() => {
     route.current = null;
     window.clearTimeout(later.current);
@@ -84,7 +86,9 @@ function AdventureMode({
     const sameMap = positionMap.current?.id === map.id && positionMap.current.revision === loadRevision;
     const at = sameMap && pose.current
       ? resumeAdventurePose(walk, pose.current, currentDoors.current)
-      : spawnAdventurePose(walk, currentDoors.current);
+      : arrival.current
+        ? resumeAdventurePose(walk, arrival.current, currentDoors.current)
+        : spawnAdventurePose(walk, currentDoors.current);
     positionMap.current = { id: map.id, revision: loadRevision };
     pose.current = at;
     if (active) sync(at);

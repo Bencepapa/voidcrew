@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Pályánkénti játéknézet", text: "A pályabeállításokban mentett játéknézet megnyitáskor és kapun vagy lépcsőn érkezve is automatikusan érvényesül." },
       { title: "A kalandfigura áthelyezése", text: "A pályaszerkesztőben a figura egérrel arrébb húzható, a „Játék innen” gomb (Shift+Tab) pedig a kamera elé teszi, és onnan indítja a játékot." },
       { title: "Kattintásra cselekvés a kalandmódban", text: "A szereplő odasétál a kiválasztott NPC-hez, ajtóhoz, tárgyhoz vagy kapcsolóhoz, és ott beszélget, nyit, felvesz vagy használ; a Szóköz a keze ügyében lévő dologra hat." },
       { title: "Kalandmód batyu és beállítások", text: "A kalandmód sarkaiból megnyithatod a játék közben használható batyut és a kalandnézethez igazított beállításokat." },

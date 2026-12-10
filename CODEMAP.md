@@ -13,7 +13,7 @@ Voidcrew is a React 19, TypeScript, three.js and Vite game with an in-game grid 
 | --- | --- |
 | `?world=fantasy` or `?world=scifi` | Requests the starting world in a multi-world build. A single-world package stays in its packaged world. See `src/game/worlds.ts`. |
 | `?map=tesztsztori` | Opens a local map or the latest revision of a shared map. Startup resolution and portable editor URLs live in `src/editor/mapUrl.ts`. |
-| `?mode=adventure&map=adventure-hall` | Opens point-and-click play in the main app when bundled. Add `&edit=1` to open in the editor. Tab switches in place and keeps unsaved edits. Without the add-on, the standard first-person loader resolves available maps. |
+| `?map=adventure-hall` | Opens the bundled trial map in its configured point-and-click view. Add `&edit=1` to open in the editor. Tab switches in place and keeps unsaved edits. A bundled `?mode=adventure` overrides the map's view. |
 | `?reflectionTest=1` | Adds a chrome test sphere at the starting position. The `reflectiontest-room1` map shows it by default. |
 | `?puddleSSR=off`, `?puddleSSR=only` or `?puddleSSR=hybrid` | Overrides the puddle SSR mode for this page load. The Graphics → Reflections setting controls the default and takes precedence when set to Off. |
 | `?roomCaptureHeight=eye` | Overrides the map's capture height and captures low everywhere, half a block above the local floor or halfway up a room shorter than one block. The map defaults to mid-height. |
@@ -43,7 +43,8 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/game/mapFormat.ts` | JSON-facing `MapFile` and `parseMap`, which converts it to runtime data. |
 | `src/game/types.ts` | Runtime `GameMap` and game types. The parsed map carries derived cells, runtime specs and `structureKey`. |
 | `src/maps/` | Bundled JSON content under `src/maps/fantasy/` and `src/maps/scifi/`, loaded by `src/game/map.ts`. |
-| `src/addons/registry.ts` | Build-gated imports for optional modes and their maps. The bootstrap registers those maps with the editor store before opening a map. |
+| `src/addons/registry.ts` | Build-gated imports and editor labels for optional play modes and their trial maps. The bootstrap registers the maps and loads the mode definitions. |
+| `src/game/mapPlayMode.ts`, `src/editor/inspector/MapPlayModeField.tsx` | Per-map `playMode` storage, add-on lookup, and the Map Settings control. Missing or unavailable modes use first person. The stored ID survives round trips through builds without the add-on. |
 | `src/addons/gameMode.ts` | The mode contract used by App for play inputs, a custom camera and HUD. Modes share the live map, game state, story and editor with first-person play. |
 | `src/modes/adventure/AdventureMode.tsx`, `src/modes/adventure/adventurePose.ts` | Point-and-click input, figure rendering, parchment messages, and the walkable position restored after editing. |
 | `src/modes/adventure/editorFigure.ts` | The figure in the map editor: drawn into the editor's view, dragged, and moved by "play from here" (`ModeEditor` in `src/addons/gameMode.ts`). |

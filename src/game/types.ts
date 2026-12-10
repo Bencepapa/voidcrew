@@ -156,6 +156,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   wallInteractions?: (Omit<WallInteractionTarget, "kind"> & { interaction: Interaction })[];
   // set by the map author (the light alone can't tell sun from moon); unset: day
   timeOfDay?: "day" | "dusk" | "night";
+  playMode?: string;
   weather?: Weather;
   // lightning strikes (see render/lightning.ts), independent of the rain: how often, and optionally the four
   // directions the flashes come from (compass degrees, degrees above the horizon); unset: seeded from the map id

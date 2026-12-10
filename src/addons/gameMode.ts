@@ -25,6 +25,7 @@ export interface GameModeProps {
   blocked: boolean;
   map: GameMap;
   loadRevision: number;
+  arrivalPose?: FreePose;
   settings: ViewportSettings;
   openDoors: ReadonlySet<string>;
   openingDoor: Vec2 | null;

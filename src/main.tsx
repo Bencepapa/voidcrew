@@ -12,7 +12,8 @@ import { installBundledDefinitions } from "./editor/bundledDefinitions";
 import { initSharedServiceWorker } from "./editor/sharedServiceWorker";
 import { editorPerformanceEnabled, recordEditorReactRender } from "./editor/editPerformance";
 import { registerBundledMap } from "./editor/mapStore";
-import { addons } from "./addons/registry";
+import { addons, loadGameModes } from "./addons/registry";
+import { resolveMapPlayMode } from "./game/mapPlayMode";
 import "./index.css";
 
 installBundledDefinitions();
@@ -84,10 +85,11 @@ async function start() {
   if (id !== null) root.render(<p role="status" className="p-4">{t("app.mapLinkLoading")}</p>);
   let error: "app.mapLinkMissing" | "app.mapLinkFailed" = "app.mapLinkMissing";
   try {
-    const [map, mode] = await Promise.all([resolveStartupMap(query), addon?.loadMode()]);
+    const [map, gameModes] = await Promise.all([resolveStartupMap(query), loadGameModes()]);
     if (map) {
       if (id !== null && map.id !== id) updateMapUrl(map);
-      renderApp(<App initialMap={map} initialEditMode={!!addon && query.get("edit") === "1"} gameMode={mode?.gameMode} />);
+      const initialMode = resolveMapPlayMode(gameModes, map.playMode, addon?.id);
+      renderApp(<App initialMap={map} initialEditMode={!!initialMode && query.get("edit") === "1"} gameModes={gameModes} modeOverride={addon?.id} />);
       return;
     }
   } catch {
