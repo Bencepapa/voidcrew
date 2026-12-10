@@ -33,4 +33,10 @@ export interface GameMode {
   // The mode supplies play inputs and the play HUD. The editor uses its own controls.
   Component: ComponentType<GameModeProps>;
   viewSettings: (settings: ViewportSettings) => ViewportSettings;
+  PlayHud?: ComponentType<{
+    world: GameMap["world"];
+    settings: ViewportSettings;
+    onSettings: (settings: ViewportSettings) => void;
+    viewBase: ViewportSettings;
+  }>;
 }

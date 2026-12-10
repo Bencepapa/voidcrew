@@ -48,9 +48,10 @@ export function focusNeighbor(root: HTMLElement, key: string) {
 // box); a click on one shows what it is (the info area). The keys are the
 // panel's while it's open (arrows move, Enter and Space pick up and put down,
 // I and Esc close).
-export function InventoryPanel({ partyDock, onClose }: {
+export function InventoryPanel({ partyDock, onClose, embedded = false }: {
   partyDock: HTMLElement | null;
   onClose: () => void;
+  embedded?: boolean;
 }) {
   const inventory = useInventory();
   const selected = useSelectedSlot();
@@ -94,6 +95,7 @@ export function InventoryPanel({ partyDock, onClose }: {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (embedded && (e.key === "Escape" || !(e.target instanceof Node && root.current?.contains(e.target)))) return;
       // (the quantity chooser takes its own typing; only Esc is the panel's)
       if (e.key !== "Escape" && e.target instanceof Element && e.target.closest("[data-qty]")) return;
       const swallow = () => {
@@ -133,7 +135,7 @@ export function InventoryPanel({ partyDock, onClose }: {
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, []);
+  }, [embedded]);
 
   const haul = haulOf(inventory);
   const worth = Object.entries(haul).reduce((sum, [item, count]) => sum + count * itemValue(item), 0);
@@ -145,18 +147,11 @@ export function InventoryPanel({ partyDock, onClose }: {
   const pinned = usePinnedSlot();
   const canDrop = !!shown && !!infoKey && infoKey === pinned;
 
-  return (
-    <div
-      data-drop-world
-      className="fixed inset-x-0 top-0 z-[70] flex items-center justify-center bg-black/40 p-3"
-      style={{ bottom: bottomInset }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerUp={(e) => e.stopPropagation()}
-    >
+  const panel = (
       <section
         ref={root}
-        role="dialog"
-        aria-modal="true"
+        role={embedded ? undefined : "dialog"}
+        aria-modal={embedded ? undefined : true}
         aria-label={t("inventory.title")}
         data-drop-pack
         className={`pointer-events-auto flex max-h-full w-full max-w-md flex-col gap-2 overflow-auto rounded border bg-neutral-950 p-3 font-mono text-[11px] text-neutral-200 shadow-xl ${overPack ? "border-emerald-400" : "border-neutral-500"}`}
@@ -166,7 +161,7 @@ export function InventoryPanel({ partyDock, onClose }: {
             {t("inventory.title").toUpperCase()} <span className="text-neutral-500">{t("inventory.cells", { used: usedCells(inventory), total: inventory.pack.length })}</span>
           </span>
           <span className="flex items-center gap-1">
-            <HelpTip text={`${t("inventory.hint")} ${t("inventory.help")}`} />
+            <HelpTip text={embedded ? t("inventory.backpackHelp") : `${t("inventory.hint")} ${t("inventory.help")}`} />
             <button type="button" onClick={onClose} className="px-1 text-neutral-400 hover:text-neutral-100" title={t("inventory.close")} aria-label={t("inventory.close")}>
               ×
             </button>
@@ -193,6 +188,17 @@ export function InventoryPanel({ partyDock, onClose }: {
           {notice ? <span className="text-red-300">{t(`inventory.fail.${notice}` as "inventory.fail.full")}</span> : picked ? <span className="text-amber-200">{t("inventory.selected", { item: itemName(picked.item) })}</span> : null}
         </p>
       </section>
+  );
+  if (embedded) return panel;
+  return (
+    <div
+      data-drop-world
+      className="fixed inset-x-0 top-0 z-[70] flex items-center justify-center bg-black/40 p-3"
+      style={{ bottom: bottomInset }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
+      {panel}
     </div>
   );
 }

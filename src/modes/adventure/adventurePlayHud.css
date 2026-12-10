@@ -1,0 +1,35 @@
+.adventure-backpack-button,
+.adventure-settings-button,
+.adventure-backpack {
+  right: max(0.5rem, env(safe-area-inset-right));
+}
+
+.adventure-backpack-button {
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.adventure-settings-button {
+  top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.adventure-backpack {
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.25rem);
+  max-width: calc(100% - max(0.5rem, env(safe-area-inset-right)) - max(0.5rem, env(safe-area-inset-left)));
+  max-height: calc(100% - max(0.5rem, env(safe-area-inset-top)) - max(0.5rem, env(safe-area-inset-bottom)) - 6.5rem);
+  animation: adventure-backpack-in 180ms ease-out;
+}
+
+.adventure-fantasy-pack {
+  /* The fantasy book is laid out in fixed logical coordinates. */
+  width: 488px;
+  zoom: 0.62;
+  background: #17110b;
+}
+
+@keyframes adventure-backpack-in {
+  from { transform: translateX(calc(100% + env(safe-area-inset-right) + 0.5rem)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-backpack { animation: none; }
+}

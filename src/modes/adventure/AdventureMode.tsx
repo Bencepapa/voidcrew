@@ -13,6 +13,7 @@ import { isTextEntry } from "../../keyboardFocus";
 import { textureTuning } from "../../render/textureTuning";
 import type { ExternalView, PickedTarget, ViewPicking } from "../../render/viewport/externalView";
 import { createAdventureCamera } from "./adventureCamera";
+import { AdventurePlayHud } from "./AdventurePlayHud";
 import { resumeAdventurePose, spawnAdventurePose } from "./adventurePose";
 import { bearingOf } from "./followCamera";
 import { heardByCamera } from "./heardByCamera";
@@ -247,7 +248,8 @@ function AdventureMode({
 
 export const gameMode = {
   Component: AdventureMode,
+  PlayHud: AdventurePlayHud,
   viewSettings: (settings) => ({
-    ...settings, fisheye: 0, bobEnabled: false, viewDistance: HALL_REACH, viewDistanceCap: HALL_REACH, brightness: 1.8,
+    ...settings, fisheye: 0, bobEnabled: false, viewDistance: HALL_REACH, viewDistanceCap: HALL_REACH, brightness: settings.brightness * 1.8,
   }),
 } satisfies GameMode;

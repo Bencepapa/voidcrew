@@ -5,6 +5,8 @@ export const appEn = {
   "app.mapLinkFailed": "Could not load map: {id}",
   "app.mapLinkHome": "Open the default map",
   "app.modeUnreachable": "I can't reach it.",
+  "app.modeOpenBackpack": "Open backpack",
+  "app.modeCloseBackpack": "Close backpack",
   "app.modePickedUp": "Picked up: {name}.",
   "app.modeBarrel": "A full barrel.",
   "app.modePillar": "A stone column.",
