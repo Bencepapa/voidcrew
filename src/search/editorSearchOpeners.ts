@@ -3,13 +3,14 @@ import { registerOpener, type OpenForTarget } from "./openers";
 
 export function registerEditorSearchOpeners(openers: {
   openMapRender: OpenForTarget; openAssetTree: OpenForTarget; openDebug: OpenForTarget; openShortcutHelp: OpenForTarget;
-  openAssetManager: OpenForTarget; openAsset: OpenForTarget; openEditorUi: OpenForTarget;
+  openAssetManager: OpenForTarget; openAsset: OpenForTarget; openEditorUi: OpenForTarget; openPlayerSettings: OpenForTarget;
   openFileMenu: OpenForTarget; openMapManager: OpenForTarget;
 }) {
   const unregister = [
     registerOpener("mapRender", openers.openMapRender),
     registerOpener("assetTree", openers.openAssetTree),
     registerOpener("debug", openers.openDebug),
+    registerOpener("playerSettings", openers.openPlayerSettings),
     registerOpener("shortcut", openers.openShortcutHelp),
     registerOpener("editorUi", openers.openEditorUi),
     registerOpener("assetManager", openers.openAssetManager),

@@ -5,14 +5,12 @@ import { LIVERY_HUES, MOOD_LEVELS, moodOf } from "../game/variation";
 import type { ShipMood } from "../game/variation";
 import type { ViewportSettings, ViewportStats } from "./GameViewport";
 import { downloadMap } from "../editor/mapStore";
-import { LENS_MAX_STRENGTH } from "../render/lens";
 import { defaultPostSettings, hueOfHex, hueToHex } from "../render/postSettings";
 import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../render/postSettings";
 import { LOCKED_WORLD, WORLDS, switchWorld } from "../game/worlds";
 import { setAutoLoadShared, useAutoLoadShared } from "../editor/autoSharedPrefs";
-import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, effectiveViewDistance, presetOf } from "../render/graphics";
-import { SUN_BEAM_MODES, isSunBeamMode } from "../render/sunBeamMode";
-import { REFLECTION_MODES, isReflectionMode, puddleSsrMode } from "../render/reflectionMode";
+import { presetOf } from "../render/graphics";
+import { puddleSsrMode } from "../render/reflectionMode";
 import type { WorldId } from "../game/worlds";
 import { LangSwitch } from "../i18n/LangSwitch";
 import { storyEnabled, useStoryRevision } from "../game/story/storyRuntime";
@@ -65,12 +63,6 @@ interface SliderConfig {
   step: number;
   anchor?: ReturnType<typeof searchAnchor>;
 }
-
-const VIEW_SLIDERS: SliderConfig[] = [
-  { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("debug.camera.fov") },
-  { key: "fisheye", label: "debug.fisheye", min: 0, max: LENS_MAX_STRENGTH, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
-  { key: "moveDurationMs", label: "debug.stepDurationMs", min: 0, max: 2000, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
-];
 
 // how vivid a texture's pixel must be to count as accent (see accent.ts)
 const ACCENT_SLIDERS: SliderConfig[] = [{ key: "accentMinSat", label: "debug.accentMinSaturation", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.lights.accentMinSat") }];
@@ -305,6 +297,16 @@ export function DebugPanel({
       {section(
         t("debug.lights"),
         <>
+          {select(
+            t("debug.doorDetail"),
+            <select {...searchAnchor("debug.lights.doorDetail")} value={settings.doorDetail} onChange={(e) => set("doorDetail", Number(e.target.value))} className={SELECT} title={t("debug.doorDetailHint")}>
+              <option value={0}>{t("debug.doorDetailAuto")}</option>
+              <option value={16}>16</option>
+              <option value={32}>32</option>
+              <option value={64}>64</option>
+              <option value={96}>96</option>
+            </select>,
+          )}
           {check("bakedLights", t("debug.bakedLightingOffEveryMapLightReal"), searchAnchor("debug.lights.baked"))}
           {check("showLightProbes", t("debug.showLightProbes"), inEditor ? searchAnchor("debug.lightProbes") : undefined)}
           {settings.bakedLights && (
@@ -414,160 +416,6 @@ export function DebugPanel({
               </button>
             </>
           )}
-        </>,
-      )}
-
-      {section(
-        t("debug.graphics"),
-        <>
-          <div className="text-[10px] text-neutral-300">{t("debug.forAWeakerDeviceFewerParticlesCoarser")}</div>
-          {select(
-            t("debug.preset"),
-            <select
-              {...searchAnchor("debug.graphics.preset")}
-              value={presetOf(settings)}
-              onChange={(e) => {
-                const preset = GRAPHICS_PRESETS[e.target.value];
-                // (the view distance goes out to the preset's limit: Ultra
-                // is for seeing far, and High at 7 cells of its 9 left a
-                // lit hall 7 cells off in the dark; Low's and Medium's are
-                // their limits anyway)
-                if (preset) onChange({ ...settings, ...preset, viewDistance: preset.viewDistanceCap });
-              }}
-              className={SELECT}
-            >
-              {presetOf(settings) === "Custom" && <option value="Custom">{t("debug.custom")}</option>}
-              {Object.keys(GRAPHICS_PRESETS).map((name) => (
-                <option key={name} value={name}>
-                  {t(GRAPHICS_LABELS[name])}
-                </option>
-              ))}
-            </select>,
-          )}
-          {slider({ key: "ambientCreatures", label: "debug.ambientCreatures", min: 0, max: 100, step: 5, anchor: searchAnchor("debug.graphics.ambientCreatures") })}
-          {slider({ key: "particleQuality", label: "debug.particlesSmokeFlamesPetals", min: 0.1, max: 1, step: 0.05, anchor: searchAnchor("debug.graphics.particles") })}
-          {select(
-            t("debug.particleUpdates"),
-            <select {...searchAnchor("debug.graphics.particleUpdates")} value={settings.particleEvery} onChange={(e) => set("particleEvery", Number(e.target.value))} className={SELECT}>
-              <option value={1}>{t("debug.everyFrame")}</option>
-              <option value={2}>{t("debug.every2ndFrame")}</option>
-              <option value={3}>{t("debug.every3rdFrame")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.smoothWallPolygons"),
-            <select {...searchAnchor("debug.graphics.wallDetail")} value={settings.wallDetail} onChange={(e) => set("wallDetail", Number(e.target.value))} className={SELECT}>
-              <option value={16}>{t("debug.low512TrianglesAWall")}</option>
-              <option value={32}>{t("debug.medium2048")}</option>
-              <option value={64}>{t("debug.high8192")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.doorDetail"),
-            <select {...searchAnchor("debug.graphics.doorDetail")} value={settings.doorDetail} onChange={(e) => set("doorDetail", Number(e.target.value))} className={SELECT} title={t("debug.doorDetailHint")}>
-              <option value={0}>{t("debug.doorDetailAuto")}</option>
-              <option value={16}>16</option>
-              <option value={32}>32</option>
-              <option value={64}>64</option>
-              <option value={96}>96</option>
-            </select>,
-          )}
-          {select(
-            t("debug.resolutionDevicePixelsPerPixel"),
-            <select {...searchAnchor("debug.graphics.resolution")} value={settings.pixelRatioCap} onChange={(e) => set("pixelRatioCap", Number(e.target.value))} className={SELECT}>
-              <option value={0.5}>{t("debug.05xBlurryLightest")}</option>
-              <option value={0.75}>{t("debug.075xSoft")}</option>
-              <option value={1}>{t("debug.1x")}</option>
-              <option value={1.25}>{t("debug.125x")}</option>
-              <option value={1.5}>{t("debug.15x")}</option>
-              <option value={2}>{t("debug.2xSharpest")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.viewDistanceLimitFogClosesIn"),
-            <select {...searchAnchor("debug.graphics.viewDistanceCap")} value={settings.viewDistanceCap} onChange={(e) => set("viewDistanceCap", Number(e.target.value))} className={SELECT}>
-              <option value={5}>{t("debug.5Cells")}</option>
-              <option value={6}>{t("debug.6Cells")}</option>
-              <option value={7}>{t("debug.7Cells")}</option>
-              <option value={VIEW_DISTANCE_HIGH}>{t("debug.cells", { v1: VIEW_DISTANCE_HIGH })}</option>
-              <option value={VIEW_DISTANCE_MAX}>{t("debug.noneCells", { v1: VIEW_DISTANCE_MAX })}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.distantDetailWallsDoorsProps"),
-            <select {...searchAnchor("debug.graphics.lod")} value={settings.lodScale} onChange={(e) => set("lodScale", Number(e.target.value))} className={SELECT}>
-              <option value={1}>{t("debug.normalCoarserFrom2Cells")}</option>
-              <option value={3}>{t("debug.farCoarserFrom7Cells")}</option>
-              <option value={0}>{t("debug.fullDetailEverywhere")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.smoothedEdgesAntialiasing"),
-            <select {...searchAnchor("debug.graphics.antialias")} value={settings.antialias} onChange={(e) => set("antialias", Number(e.target.value))} className={SELECT}>
-              <option value={0}>{t("debug.off")}</option>
-              <option value={1}>{t("debug.on")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.realLightsAtOnceTorchesFiresFlashes"),
-            <select {...searchAnchor("debug.graphics.lightPool")} value={settings.lightPool} onChange={(e) => set("lightPool", Number(e.target.value))} className={SELECT}>
-              <option value={2}>{t("debug.2Lightest")}</option>
-              <option value={4}>4</option>
-              <option value={6}>6</option>
-              <option value={8}>{t("debug.8All")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.surfaceNormalMapsFineBumps"),
-            <select {...searchAnchor("debug.graphics.normalMaps")} value={settings.normalMaps} onChange={(e) => set("normalMaps", Number(e.target.value))} className={SELECT}>
-              <option value={0}>{t("debug.off")}</option>
-              <option value={1}>{t("debug.on")}</option>
-            </select>,
-          )}
-          {select(
-            t("debug.graphicsReflections"),
-            <select {...searchAnchor("debug.graphics.reflections")} value={settings.reflectionMode} onChange={(e) => {
-              const mode = e.target.value;
-              if (isReflectionMode(mode)) set("reflectionMode", mode);
-            }} className={SELECT}>
-              {REFLECTION_MODES.map(mode => <option key={mode} value={mode}>{t(`debug.reflectionMode.${mode}`)}</option>)}
-            </select>,
-          )}
-          {select(
-            t("debug.graphicsSunBeamMode"),
-            <select {...searchAnchor("debug.graphics.sunBeamMode")} value={settings.sunBeamMode} onChange={(e) => {
-              const mode = e.target.value;
-              if (isSunBeamMode(mode)) set("sunBeamMode", mode);
-            }} className={SELECT}>
-              {SUN_BEAM_MODES.map(mode => <option key={mode} value={mode}>{t(`debug.sunBeamMode.${mode}`)}</option>)}
-            </select>,
-          )}
-          <label className="flex items-center gap-2">
-            <input type="checkbox" {...searchAnchor("debug.graphics.surfaceSsr")} checked={settings.surfaceSsr}
-              disabled={settings.reflectionMode === "off"} onChange={(e) => set("surfaceSsr", e.target.checked)} />
-            {t("debug.graphicsSurfaceSsr")}
-          </label>
-          {check("deviceBloom", t("fantasyUi.bloom"), searchAnchor("debug.graphics.bloom"))}
-          {/* (past VIEW_DISTANCE_HIGH only when the limit above allows) */}
-          {slider({
-            key: "viewDistance",
-            label: "debug.viewDistanceCells",
-            min: 5,
-            max: Math.max(VIEW_DISTANCE_HIGH, settings.viewDistanceCap),
-            step: 0.5,
-            anchor: searchAnchor("debug.graphics.viewDistance"),
-          })}
-          {effectiveViewDistance(settings) < settings.viewDistance && (
-            <div className="text-[10px] text-neutral-300">{t("debug.limitedToByThisDeviceSSetting", { v1: effectiveViewDistance(settings) })}</div>
-          )}
-        </>,
-        t("debug.particlesWallPolygonsResolutionViewDistanceLights"),
-      )}
-
-      {section(
-        t("debug.viewCamera"),
-        <>
-          {VIEW_SLIDERS.map(slider)}
         </>,
       )}
 

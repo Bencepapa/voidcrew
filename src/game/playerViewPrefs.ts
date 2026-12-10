@@ -1,4 +1,4 @@
-// The view settings a player changed in the fantasy Settings window, kept in this browser. Only what was
+// The view settings a player changed in Settings, kept in this browser. Only what was
 // actually changed is kept, and it goes over the world's and the map's own values (see App.tsx), so a map
 // that saves its own field of view still yields to the player's choice. (The device's graphics choices
 // have their own store: render/graphics.ts; the fisheye: render/lens.ts.)
@@ -52,9 +52,12 @@ export function savePlayerView(patch: PlayerView) {
   }
 }
 
-export function clearPlayerView() {
+export function clearPlayerView(keys: readonly PlayerViewKey[] = PLAYER_VIEW_KEYS) {
   try {
-    window.localStorage.removeItem(KEY);
+    const remaining = loadPlayerView();
+    for (const key of keys) delete remaining[key];
+    if (Object.keys(remaining).length) window.localStorage.setItem(KEY, JSON.stringify(remaining));
+    else window.localStorage.removeItem(KEY);
   } catch {
     /* nothing to clear */
   }

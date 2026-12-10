@@ -20,7 +20,7 @@ export function useEditorSearch(
   world: WorldId,
   openers: {
     openMapRender: () => void; openDebug: (id: string) => void; openShortcutHelp: () => void; revealAssetTree: (id: string) => void;
-    openEditorUi: (id: string) => void; openFileMenu: () => void; openMapManager: (id: string) => void;
+    openEditorUi: (id: string) => void; openFileMenu: () => void; openMapManager: (id: string) => void; openPlayerSettings: (id: string) => void;
   },
 ) {
   const [open, setOpen] = useState(false);
@@ -38,6 +38,7 @@ export function useEditorSearch(
     return registerEditorSearchOpeners({
       openMapRender: () => { setAssetRequest(null); panels.current.openMapRender(); },
       openDebug: (id) => { setAssetRequest(null); panels.current.openDebug(id); },
+      openPlayerSettings: id => { setAssetRequest(null); panels.current.openPlayerSettings(id); },
       openShortcutHelp: () => { setAssetRequest(null); panels.current.openShortcutHelp(); },
       openEditorUi: id => { setAssetRequest(null); panels.current.openEditorUi(id); },
       openFileMenu: () => panels.current.openFileMenu(),

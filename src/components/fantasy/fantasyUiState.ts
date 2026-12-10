@@ -2,6 +2,7 @@
 // Settings window or the Debug panel is open. A small store so App.tsx (the I key, the world pause) and the
 // screen's components share it without new App state.
 import { useSyncExternalStore } from "react";
+import type { SettingsTab } from "../settings/playerSettings";
 import { fantasyUiPrefs, type PanelMode } from "../../game/fantasyUiPrefs";
 import { closeExtra, initialPanels, openLeft, openRight, type Panels } from "./fantasyPanels";
 
@@ -11,7 +12,7 @@ export interface FantasyUiState {
   mode: BookMode;
   settingsOpen: boolean;
   // the tab and Advanced group the search opens the Settings window at (null: the usual first tab)
-  settingsFocus: { tab: "graphics" | "audio" | "gameplay"; advanced: boolean } | null;
+  settingsFocus: { tab: SettingsTab } | null;
   debugOpen: boolean;
   // the sliding layouts' open panels, for the layout they were opened in (another layout starts afresh)
   panels: Panels;

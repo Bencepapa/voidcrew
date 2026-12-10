@@ -164,6 +164,8 @@ import type { Lock } from "./game/story";
 import { RunSummary } from "./components/RunSummary";
 import { ITEM_TYPES, isSharedPickupId, itemSpot } from "./game/items";
 import { DebugPanel } from "./components/DebugPanel";
+import { ScifiSettings, ScifiSettingsButton } from "./components/settings/ScifiSettings";
+import { SETTINGS_TABS, type SettingsTab } from "./components/settings/playerSettings";
 import { useMediaQuery } from "./components/useMediaQuery";
 import { useViewControls } from "./components/useViewControls";
 import { VirtualJoysticks } from "./components/VirtualJoysticks";
@@ -295,27 +297,22 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const explored = useAutomap(map, pos, openDoors, fantasyUi);
   const fantasyState = useFantasyUiState();
   const fantasySettingsOpen = fantasyUi && fantasyState.settingsOpen;
-  const inventoryShown = inventoryOpen && !fantasyUi && !editMode && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
+  const [scifiSettingsTab, setScifiSettingsTab] = useState<SettingsTab | null>(null);
+  const scifiSettingsOpen = map.world === "scifi" && scifiSettingsTab !== null;
+  const settingsPause = fantasySettingsOpen || (scifiSettingsOpen && !editMode);
+  const openScifiSettings = () => setScifiSettingsTab("graphics");
+  const inventoryShown = inventoryOpen && !fantasyUi && !editMode && !scifiSettingsOpen && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
   useEffect(() => {
     if (inventoryOpen && !inventoryShown) setInventoryOpen(false);
   }, [inventoryOpen, inventoryShown]);
   useLayoutEffect(() => {
-    if (!inventoryShown) return;
+    if (!inventoryShown && !settingsPause) return;
     interactionBlocksMovement.current = true;
     if (document.pointerLockElement) document.exitPointerLock();
     return () => {
       interactionBlocksMovement.current = false;
     };
-  }, [inventoryShown]);
-  // (the fantasy Settings window holds the party still too)
-  useLayoutEffect(() => {
-    if (!fantasySettingsOpen) return;
-    interactionBlocksMovement.current = true;
-    if (document.pointerLockElement) document.exitPointerLock();
-    return () => {
-      interactionBlocksMovement.current = false;
-    };
-  }, [fantasySettingsOpen]);
+  }, [inventoryShown, settingsPause]);
   const [settings, setSettings] = useState<ViewportSettings>(() => ({
     ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, fisheye: DEFAULT_SETTINGS.fisheye, ...loadPlayerView(),
   }));
@@ -454,7 +451,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the graphics choices belong to the device: kept in this browser
   // the dark fantasy look is kept in the browser, so a reload does not lose a hand-tuned one
   useEffect(() => savePostSaved(settings), [settings.postDark, settings.postDarkness, settings.postWarm, settings.postCold, settings.postSaturation, settings.postPalette, settings.postVignette, settings.postRules, settings.postOthers]);
-  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode, settings.deviceBloom]);
+  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.vegetationImpostorDistance, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode, settings.deviceBloom]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
   // What is drawn: the map's look within the player's and the device's choices (the player's lens adds to the map's).
@@ -472,7 +469,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   useStoryRevision();
   const storyWindowOpen = storyCurrentWindow() !== null;
   const worldPaused = worldPause(activeInteraction, inventoryShown, fantasyUi);
-  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || fantasySettingsOpen;
+  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || settingsPause;
   useLayoutEffect(() => {
     setWorldFrozen(editMode || !!runEnd || phase !== "run" || interactionPausesWorld);
     gameClock.setPaused(interactionPausesWorld);
@@ -695,7 +692,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const free = useFreeMovement({
     enabled: !grid,
     levelRevision,
-    frozen: inLift || aim !== null || worldPaused.blocksParty || storyWindowOpen || fantasySettingsOpen,
+    frozen: inLift || aim !== null || worldPaused.blocksParty || storyWindowOpen || settingsPause,
     noclip: viewSettings.noclip,
     map,
     pos,
@@ -708,7 +705,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   });
   const view = useViewControls({
     grid,
-    blocked: worldPaused.blocksView || storyWindowOpen || fantasySettingsOpen,
+    blocked: worldPaused.blocksView || storyWindowOpen || settingsPause,
     onForward: moveForward,
     onBack: moveBackward,
     onTurnLeft: turnL,
@@ -2725,13 +2722,13 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     openMapManager: (id) => { setFileMenuOpen(false); setMapManager(current => ({ ...current, search: id })); },
     openShortcutHelp: () => setShortcutHelp(true),
     openMapRender: revealMapProperties,
-    openDebug: (id) => {
-      // (the fantasy Settings window's own targets: fantasy.<tab>.<control>)
-      const tab = id.startsWith("fantasy.") ? id.split(".")[1] : "";
-      if (tab === "graphics" || tab === "audio" || tab === "gameplay") {
-        setEditorDebug(false);
-        setFantasyUiState({ settingsOpen: true, settingsFocus: { tab, advanced: true } });
-      } else setEditorDebug(true);
+    openDebug: () => setEditorDebug(true),
+    openPlayerSettings: (id) => {
+      const [, requestedTab] = id.split(".");
+      const tab = SETTINGS_TABS.find(name => name === requestedTab) ?? "graphics";
+      setEditorDebug(false);
+      if (map.world === "fantasy") setFantasyUiState({ settingsOpen: true, settingsFocus: { tab } });
+      else setScifiSettingsTab(tab);
     },
     openEditorUi: (id) => {
       setEditorDebug(false);
@@ -3524,6 +3521,11 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     );
   }
 
+  const scifiSettings = scifiSettingsOpen && (
+    <ScifiSettings tab={scifiSettingsTab} onTab={setScifiSettingsTab} onClose={() => setScifiSettingsTab(null)}
+      settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} />
+  );
+
   if (compact && !editMode) {
     // The game fills the screen; panels float on top with translucent
     // backgrounds. The left column and party strip ignore pointer events so
@@ -3537,7 +3539,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           <FpsCounter fps={stats?.fps} />
         </div>
 
-        <div data-hud className="absolute top-2 left-2 flex gap-1 pointer-events-none portrait:right-12 landscape:w-52 landscape:max-w-[48vw] landscape:flex-col">
+        <div data-hud className="absolute top-2 left-2 flex gap-1 pointer-events-none portrait:right-24 landscape:w-52 landscape:max-w-[48vw] landscape:flex-col">
           <div className="w-28 shrink-0">
             <Minimap map={map} pos={pos} dir={dir} compact loot={editMode ? undefined : lootMarks} locked={lockedDoors} showRestricted={editMode} />
           </div>
@@ -3546,6 +3548,9 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           </div>
         </div>
 
+        <div data-hud className="absolute top-2 right-12">
+          <ScifiSettingsButton compact onClick={openScifiSettings} />
+        </div>
         <button
           data-hud
           onClick={() => setMenuOpen((open) => !open)}
@@ -3584,6 +3589,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           )}
         </div>
         <ReleaseNotes {...releaseNotes} />
+        {scifiSettings}
         {!editMode && <DragGhost />}
       </div>
     );
@@ -3593,6 +3599,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     <div className="relative h-[100dvh] w-screen flex flex-col p-2 gap-2 overflow-hidden bg-neutral-950 font-sans">
       <ReleaseNotes {...releaseNotes} />
         {!editMode && <DragGhost />}
+      {scifiSettings}
       {editMode && map.world === "fantasy" && (
         <FantasyEditorSettings settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} onDebug={() => setEditorDebug(true)} />
       )}
@@ -3705,12 +3712,13 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           {overlays}
           <FpsCounter fps={stats?.fps} />
           {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap}
-            onGameSettings={map.world === "fantasy" ? () => setFantasyUiState({ settingsOpen: true }) : undefined}
+            onGameSettings={map.world === "fantasy" ? () => setFantasyUiState({ settingsOpen: true }) : openScifiSettings}
             fileOpen={fileMenuOpen} onFileOpen={setFileMenuOpen} onMaps={browseMaps} onSaveAs={() => saveMapAs(!import.meta.env.DEV && sharedConfigured)}
             onAssets={() => openAssetManager()} onMapProps={revealMapProperties} compact={compact} hint={areaClip.hint} />}
         </div>
 
         <div data-hud className={`${editMode ? "w-64 xl:w-80 max-md:w-44" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0`}>
+          {!editMode && <ScifiSettingsButton onClick={openScifiSettings} />}
           {SHOW_ACTION_MENU && actionMenu}
           {/* the map editor's tools dock here while editing (see EditorBar) */}
           {editMode && <section {...toned("gold")} className="tone-boxed flex min-h-0 flex-1 flex-col bg-neutral-900 p-2 text-neutral-200"><strong className="tone-head flex items-center gap-2 text-xs"><Settings size={14} aria-hidden="true"/>{t("editorShell.properties")}</strong><div ref={setEditDock} className="min-h-0 flex-1 overflow-auto"/>

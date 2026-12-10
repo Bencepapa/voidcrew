@@ -1,6 +1,7 @@
 import type { Key } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { DEBUG_TARGETS } from "./debugTargets";
+import { PLAYER_SETTINGS_TARGETS } from "./playerSettingsTargets";
 import { MAP_RENDER_TARGETS } from "./mapRenderTargets";
 import { MAP_MANAGER_TARGETS } from "./mapManagerTargets";
 import { ASSET_TREE_TARGETS } from "./assetTreeTargets";
@@ -10,7 +11,7 @@ import type { SearchAsset } from "./assetTargets";
 import { EDITOR_UI_TARGETS } from "./editorUiTargets";
 import { SHORTCUT_TARGETS } from "./shortcutTargets";
 
-export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | "editorUi" | "fileMenu" | "mapManager" | SearchAsset["kind"];
+export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "playerSettings" | "shortcut" | "assetManager" | "editorUi" | "fileMenu" | "mapManager" | SearchAsset["kind"];
 
 export interface SearchTarget {
   id: string;
@@ -73,6 +74,7 @@ export const SEARCH_TARGETS: readonly SearchTarget[] = [
   ...MAP_RENDER_TARGETS,
   ...MAP_MANAGER_TARGETS,
   ...DEBUG_TARGETS,
+  ...PLAYER_SETTINGS_TARGETS,
   ...ASSET_TREE_TARGETS,
   ...SHORTCUT_TARGETS,
   ...ASSET_MANAGER_TARGETS,

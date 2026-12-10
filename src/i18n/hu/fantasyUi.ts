@@ -4,6 +4,8 @@ export const fantasyUiHu = {
   "fantasyUi.tab.graphics": "Grafika",
   "fantasyUi.tab.audio": "Hang",
   "fantasyUi.tab.gameplay": "Játékmenet",
+  "fantasyUi.particleUpdatesHint": "A részecskék ritkább frissítése csökkenti a grafikai terhelést.",
+  "fantasyUi.sunBeamModeHint": "A sugármenet folytonos, a szeletelt mód réteges napnyalábokat rajzol.",
   "fantasyUi.defaults": "Alapértékek",
   "fantasyUi.done": "Kész",
   "fantasyUi.debug": "Hibakeresés",

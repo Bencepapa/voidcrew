@@ -53,6 +53,7 @@ export function SearchDialog({ world, history, onHistoryChange, onClose }: Searc
   const [scope] = useState(() => Array.from(document.querySelectorAll("[data-editor-search-scope]"))
     .filter(element => element.getClientRects().length).at(-1));
   const available = (target: SearchTarget) => {
+    if (target.kind === "playerSettings" && target.world && target.world !== world) return false;
     if (!scope) return !target.whenMounted;
     if (scope.getAttribute("data-editor-search-scope") === "mapManager" && !target.whenMounted) return target.kind === "mapManager";
     return !!scope.querySelector(`[data-search-target="${CSS.escape(target.id)}"]`);

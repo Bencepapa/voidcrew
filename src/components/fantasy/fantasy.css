@@ -40,17 +40,17 @@
 .fui-form { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 0 30px; }
 .fui-footer { display: flex; justify-content: center; gap: 30px; padding-bottom: 20px; }
 .fui-footer .fui-btn { position: relative; width: 260px; height: 76px; }
-.fui-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 52px; border-bottom: 1px solid #6d542655; cursor: pointer; }
-.fui-row > span { flex: 1; }
-.fui-row output { width: 80px; text-align: right; }
-.fui-row select { font: 21px Georgia, serif; background: #1b120b; color: #ecd9a8; border: 2px solid #b58a35; border-radius: 6px; padding: 6px 12px; min-width: 260px; }
-.fui-row input[type=checkbox] { appearance: none; width: 40px; height: 40px; border: 3px solid #c99b3c; border-radius: 8px; background: #1b120b; box-shadow: inset 0 0 8px #000; cursor: pointer; }
-.fui-row input[type=checkbox]:checked { background: radial-gradient(circle, #ffc54a, #8a5510); }
-.fui-row input[type=checkbox]:checked::after { content: "✔"; display: block; text-align: center; font: bold 25px/34px system-ui; color: #241405; }
-.fui-row input[type=range] { appearance: none; width: 380px; height: 14px; border-radius: 8px; border: 2px solid #8f6b28; background: linear-gradient(#0d0805, #3a2814); }
-.fui-row input[type=range]::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; transform: rotate(45deg); border-radius: 7px; border: 3px solid #ffd87a; background: radial-gradient(circle, #e0452f, #5a120a); cursor: pointer; }
-.fui-row input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 3px solid #ffd87a; background: #8a2216; }
-.fui-advanced { background: none; border: 0; border-bottom: 1px solid #6d542655; color: #f1d58f; font: bold 22px Georgia, serif; text-align: left; padding: 10px 0; cursor: pointer; }
+.fui .player-settings-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 52px; border-bottom: 1px solid #6d542655; cursor: pointer; }
+.fui .player-settings-row > span { flex: 1; }
+.fui .player-settings-row output { width: 80px; text-align: right; }
+.fui .player-settings-row select { font: 21px Georgia, serif; background: #1b120b; color: #ecd9a8; border: 2px solid #b58a35; border-radius: 6px; padding: 6px 12px; min-width: 260px; }
+.fui .player-settings-row input[type=checkbox] { appearance: none; width: 40px; height: 40px; border: 3px solid #c99b3c; border-radius: 8px; background: #1b120b; box-shadow: inset 0 0 8px #000; cursor: pointer; }
+.fui .player-settings-row input[type=checkbox]:checked { background: radial-gradient(circle, #ffc54a, #8a5510); }
+.fui .player-settings-row input[type=checkbox]:checked::after { content: "✔"; display: block; text-align: center; font: bold 25px/34px system-ui; color: #241405; }
+.fui .player-settings-row input[type=range] { appearance: none; width: 380px; height: 14px; border-radius: 8px; border: 2px solid #8f6b28; background: linear-gradient(#0d0805, #3a2814); }
+.fui .player-settings-row input[type=range]::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; transform: rotate(45deg); border-radius: 7px; border: 3px solid #ffd87a; background: radial-gradient(circle, #e0452f, #5a120a); cursor: pointer; }
+.fui .player-settings-row input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 3px solid #ffd87a; background: #8a2216; }
+.fui .player-settings-advanced > summary { background: none; border: 0; border-bottom: 1px solid #6d542655; color: #f1d58f; font: bold 22px Georgia, serif; text-align: left; padding: 10px 0; cursor: pointer; }
 
 /* crew cards and the character sheet (FantasyCrew.tsx) */
 .fui-in { position: absolute; width: 0; height: 0; }
@@ -144,7 +144,7 @@
 .fui.mobile .fui-mark.on { width: 134px; }
 .fui.mobile .fui-mark.small { font-size: 17px; }
 .fui.mobile .fui-slot span { font-size: 19px !important; }
-.fui.mobile .fui-window, .fui.mobile .fui-row { font-size: 26px; }
+.fui.mobile .fui-window, .fui.mobile .player-settings-row { font-size: 26px; }
 .fui-rotate { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #120d09ee; color: #f1d58f; font: 22px Georgia, serif; }
 /* the workshop (FantasyWorkshop.tsx) */
 .fui-count { position: absolute; right: 2px; bottom: 0; font: bold 17px system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; pointer-events: none; }
@@ -233,3 +233,5 @@
 /* an empty crew place: nothing drawn (still a drop target, shown only while a card is dragged over it) */
 .fui-vacant { position: absolute; background: none; border: 0; box-shadow: none; }
 .fui-vacant.lit { outline: 2px dashed #f1d58f88; outline-offset: -6px; border-radius: 8px; }
+
+.fui .player-settings-advanced-body { display: flex; flex-direction: column; gap: 14px; }

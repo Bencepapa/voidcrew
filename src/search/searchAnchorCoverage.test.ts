@@ -5,11 +5,12 @@ import ts from "typescript";
 const files = [
   "components/DebugPanel.tsx", "components/MapRenderSettings.tsx",
   "components/SoundSection.tsx",
+  "components/settings/SettingsSections.tsx", "components/settings/ScifiSettings.tsx",
   "components/SharedCacheDebugSection.tsx", "components/StoryDebugSection.tsx",
   "editor/PropAssetFields.tsx", "editor/PrismPropFields.tsx",
   "editor/MapManager.tsx", "editor/MapManagerList.tsx", "editor/MapDialog.tsx",
 ];
-const controls = new Set(["input", "select", "textarea", "button", "NumberField"]);
+const controls = new Set(["input", "select", "textarea", "button", "NumberField", "Check", "Choice", "Slider", "Advanced"]);
 const helpers = new Set(["range", "check", "slider", "textureSelect"]);
 const exceptions = new Map<string, string>([
   ["components/DebugPanel.tsx textarea onChange={(e) => setPostBox({ ...postBox, text: e.target.value })}", "Transient editor opened by the anchored copy and paste controls."],
@@ -38,7 +39,7 @@ for (const file of files) {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(source);
       const attributes = node.attributes.getText(source);
-      if (controls.has(tag) && !/\bsearchAnchor\(|\{\.\.\.(?:(?:s\.)?anchor\b|sizeAnchors\[key\]\})|\banchor=\{sizeAnchors\[axis\]\}/.test(attributes)) {
+      if (controls.has(tag) && !/\bsearchAnchor\(|\{\.\.\.(?:(?:s\.)?anchor\b|sizeAnchors\[key\]\}|TAB_ANCHORS\[name\]\})|\banchor=\{sizeAnchors\[axis\]\}/.test(attributes)) {
         const property = node.attributes.properties.find(prop =>
           ts.isJsxAttribute(prop) && (prop.name.getText(source) === "onClick" || prop.name.getText(source) === "onChange"));
         missing(node, tag, property?.getText(source) ?? attributes);

@@ -120,6 +120,8 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 - [x] **Sötét fantasy utófeldolgozás** (Debug panel) a hue-szabályokkal, a maszk-nézettel; a teljesítménye.
 
 ## Játék
+
+- [x] **Sci-fi Beállítások.** Nyiss meg egy sci-fi pályát asztali és keskeny nézetben, majd nyomd meg a fogaskereket. Állítsd át a grafikai minőséget, a látószöget, a halszemet, a lépésidőt és a HRTF-et. Várt: a világ megáll, az Esc és a Kész bezárja az ablakot, és az értékek újratöltés után is megmaradnak. A szerkesztő Fájl menüje ugyanezt az ablakot nyitja, a „fisheye”, „step time” és „HRTF” találat a megfelelő fül Haladó részére ugrik, a Hibakeresésből eltűnik a Grafika és a Nézet és kamera csoport.
 - [x] **Tárgyfelvétel egérrel.** Játék módban állj egy füstforrás közelében fekvő tárgy mellé. Kattints az egyik tárgyra, egy másikat húzz a hátizsák gombjára. Mindkettő eltűnik a földről és megjelenik a hátizsákban. A tárgy mellől indított húzás továbbra is mozgatja a nézetet. Ellenőrizve headless Edge-ben a Fantasy pályán.
 - [x] **Esemény aktiválása Space-szel** (üzenet, boltablak, ajtó „Zárva”): normál játékban, 1–2 cellányira, a célkereszt az elemen (a CPU-terhelés miatti előző kudarc újrapróbálása).
 - [x] **Beszélgetés (H2):** Assets → Párbeszédek → minta importja + tesztablak; NPC-eszköz `smith1` (Inspector „Beszélgetés”: `void-fantasy`, `Start Smith`); játékban 1,8 egységen belül Space/kattintás: megfordul, a világ megáll, 1–9/fel-le+Enter/Esc.

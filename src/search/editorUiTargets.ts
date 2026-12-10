@@ -2,11 +2,11 @@ import type { Key } from "../i18n";
 import type { SearchTarget } from "./targets";
 
 // controls of the editor's shell: the File menu and the minimap
-const u = (id: string, titleKey: Key, synonyms: readonly string[], world?: SearchTarget["world"]): SearchTarget =>
-  ({ id, kind: "editorUi", titleKey, synonyms, keywords: ["minimap", "térkép"], world });
+const u = (id: string, titleKey: Key, synonyms: readonly string[]): SearchTarget =>
+  ({ id, kind: "editorUi", titleKey, synonyms, keywords: ["minimap", "térkép"] });
 
 export const EDITOR_UI_TARGETS: readonly SearchTarget[] = [
-  { ...u("setting.editor.gameSettings", "fantasyUi.settings", ["beállítások", "fogaskerék", "settings", "gear", "options"], "fantasy"), keywords: [] },
+  { ...u("setting.editor.gameSettings", "fantasyUi.settings", ["beállítások", "fogaskerék", "settings", "gear", "options"]), keywords: [] },
   u("tool.minimap.enlarge", "minimap.enlargeTheMinimap", ["nagy térkép", "big minimap", "enlarge map"]),
   u("tool.minimap.floor", "minimap.floor", ["padló szerkesztése térképen", "minimap floor"]),
   u("tool.minimap.ceiling", "minimap.ceiling", ["plafon szerkesztése térképen", "minimap ceiling"]),

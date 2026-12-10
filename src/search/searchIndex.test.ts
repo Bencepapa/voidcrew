@@ -17,7 +17,7 @@ for (const dictionary of [{ ...debugEn, ...editorShellEn, ...effectsEn }, { ...d
     assert.equal(index.query(query)[0]?.id, "setting.map.weather", query);
   }
   for (const query of ["tükröződés", "reflection", "cubemap ssr"]) {
-    assert.ok(index.query(query).slice(0, 3).some(target => target.id === "debug.graphics.reflections"), query);
+    assert.ok(index.query(query).slice(0, 3).some(target => target.id === "playerSettings.graphics.reflections"), query);
   }
   assert.equal(index.query("reflection strength")[0]?.id, "setting.reflections.probeStrength");
   assert.equal(index.query("probe sűrűség")[0]?.id, "setting.reflections.probeDensity");

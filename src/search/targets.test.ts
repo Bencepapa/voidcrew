@@ -26,6 +26,7 @@ async function main() {
     openMapRender: () => {},
     openAssetTree: () => {},
     openDebug: () => {},
+    openPlayerSettings: () => {},
     openShortcutHelp: id => { openedShortcut = id; },
     openAssetManager: () => {},
     openAsset: () => {},
@@ -51,6 +52,9 @@ async function main() {
     const target = assetTarget({ kind, id: "catalog-item_1", name: "Fixture", category: "test" });
     assert.ok(hasOpener(target.kind), `Missing opener for ${target.kind}`);
     for (const lang of ["en", "hu"] as const) assert.ok(dictionaryText(target.titleKey, lang), `Missing ${lang} ${target.titleKey}`);
+  }
+  for (const id of anchored) {
+    if (id.startsWith("playerSettings.")) assert.equal(findSearchTarget(id)?.id, id, `Unregistered Settings control ${id}`);
   }
   assert.deepEqual(searchAnchor("tool.roofAuto"), { "data-search-target": "tool.roofAuto" });
   await assert.doesNotReject(async () => assert.equal(await navigate("missing"), false));
