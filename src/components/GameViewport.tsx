@@ -205,6 +205,7 @@ export function GameViewport({
   selectedActor,
   onReady,
   freeTick,
+  externalView,
   peekRef,
   settings,
   onStats,
@@ -445,6 +446,8 @@ export function GameViewport({
 
   const freeTickRef = useRef(freeTick);
   freeTickRef.current = freeTick;
+  const externalViewRef = useRef(externalView);
+  externalViewRef.current = externalView;
   const freeMode = !!freeTick;
   // back to grid movement: glide from wherever free movement left the camera
   // onto the current cell and facing
@@ -1498,7 +1501,7 @@ export function GameViewport({
     const topdown = topdownRef.current;
     const sightView = createSightView({
       getLiveMap: () => liveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips,
-      onTopdownExitRef, openDoorsRef, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
+      onTopdownExitRef, openDoorsRef, seesAll: () => !!externalViewRef.current, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
       wallHeight, getPlacementRevision, propsHidden: () => !!editModeRef.current && hiddenLayersRef.current.has("prop"),
     });
     const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;
@@ -1588,7 +1591,7 @@ export function GameViewport({
       applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       playDoorMotion: doorSounds.motion,
-      fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
+      externalViewRef, fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef, scene,

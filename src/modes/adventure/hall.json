@@ -1,0 +1,33 @@
+{
+  "name": "Kastélyterem",
+  "showTitle": false,
+  "deck": 2,
+  "textures": { "wall": "fantasywall1", "floor": "fantasyfloor1", "ceiling": "fantasywall1" },
+  "render": { "headlamp": false, "ambientIntensity": 3 },
+  "start": { "x": 8, "y": 4, "facing": "E" },
+  "layout": [
+    "WWWWWWWWWWWWWWWWWW",
+    "W................W",
+    "W................W",
+    "W................W",
+    "W................W",
+    "W..WW............W",
+    "W................W",
+    "W................W",
+    "W................W",
+    "WWWWWWWWWWWWWWWWWW"
+  ],
+  "lights": [
+    { "x": 3, "y": 2, "color": "#ffb066", "intensity": 2.4 },
+    { "x": 9, "y": 3, "color": "#ffc98a", "intensity": 2.4 },
+    { "x": 14, "y": 2, "color": "#ffb066", "intensity": 2.4 },
+    { "x": 5, "y": 7, "color": "#ffb066", "intensity": 1.8 },
+    { "x": 13, "y": 7, "color": "#8fa4e0", "intensity": 1.6 }
+  ],
+  "props": [
+    { "prop": "pillar1", "x": 7, "y": 3 },
+    { "prop": "pillar1", "x": 11, "y": 3 },
+    { "prop": "barrel1", "x": 2, "y": 1 },
+    { "prop": "barrel1", "x": 15, "y": 6 }
+  ]
+}

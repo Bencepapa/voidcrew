@@ -67,6 +67,19 @@ async function start() {
     return;
   }
 
+  // the point-and-click prototype (see src/modes/adventure); it borrows the fantasy world's assets
+  if (query.get("mode") === "adventure") {
+    if (query.get("world") !== "fantasy") {
+      const url = new URL(location.href);
+      url.searchParams.set("world", "fantasy");
+      location.replace(url);
+      return;
+    }
+    const { AdventureApp } = await import("./modes/adventure/AdventureApp");
+    renderApp(<AdventureApp />);
+    return;
+  }
+
   const id = query.get("map");
   if (id !== null) root.render(<p role="status" className="p-4">{t("app.mapLinkLoading")}</p>);
   let error: "app.mapLinkMissing" | "app.mapLinkFailed" = "app.mapLinkMissing";

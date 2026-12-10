@@ -158,6 +158,11 @@ function blockingCell(map: GameMap, x: number, z: number, feet: number, doors: D
   return null;
 }
 
+// whether the player's body fits at (x, z), feet at `feet` (for path finding)
+export function spotBlocked(map: GameMap, x: number, z: number, feet: number, doors: DoorState): boolean {
+  return blockingCell(map, x, z, feet, doors) !== null;
+}
+
 // Advances the pose by `dt` seconds. Movement is resolved one axis at a time
 // so the player slides along walls instead of sticking to them. Returns the
 // new pose and the closed door cell bumped into, if any (bumping opens it).
