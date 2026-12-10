@@ -86,6 +86,7 @@ interface FrameLoopDeps {
   floorY: (x: number, y: number) => number;
   fog: THREE.Fog;
   fogBackground: THREE.Color;
+  externalViewRef: RefObject<import("./externalView").ExternalView | undefined>;
   freeTickRef: RefObject<((dt: number) => FreePose) | undefined>;
   hiddenLayersRef: RefObject<ReadonlySet<string>>;
   itemsLoot: Pick<ReturnType<typeof import("./itemsLoot").createItemsLoot>, "hideItems">;
@@ -131,7 +132,7 @@ interface FrameLoopDeps {
   updateEventMarkers: () => void;
   updateLightPool: (party: { x: number; z: number; }, cam: { x: number; y: number; z: number; fwdX: number; fwdZ: number; }, intensityScale: number, dt: number) => void;
   updateLockMarkers: () => void;
-  updateLoot: (camX: number, camZ: number, feetY: number) => void;
+  updateLoot: (camX: number, camZ: number, feetY: number, faceX?: number, faceZ?: number) => void;
   updatePartyCover: (camX: number, floorY: number, camZ: number, eye: number) => void;
   updateTracers: () => void;
   wallHeight: number;
@@ -142,7 +143,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
     bakeRuntime, billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing, syncPropShadows, decals, doorAnimsRef, doorPreview, playDoorMotion,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
-    fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
+    fogBackground, externalViewRef, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
     pointLight, postPipeline, propObjects, propInstances, markedProps, applySceneStage, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, scene, selectionBox, settings, settingsRef,
     setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, actorEffects, topdown, topdownControls, transitRef,
@@ -431,6 +432,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ + lookZ + (aimLookAt.z - camZ - lookZ) * aimBlend,
     );
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
+    const outside = !overhead && !previewStaged ? externalViewRef.current : undefined;
+    const outsideEars = outside?.apply(camera, dt, wallHeight);
     if (!overhead || wasPreviewStaged) {
       profBegin("sceneStage");
       applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
@@ -596,9 +599,12 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ,
     );
     profBegin("actorsAndEditor");
-    updateActors(camX, camZ);
+    // (sprites turn to whoever looks: the outside camera, if there is one)
+    const faceX = outside ? camera.position.x : camX;
+    const faceZ = outside ? camera.position.z : camZ;
+    updateActors(faceX, faceZ);
     actorEffects.update(actorsRef.current, actorMeshes, gameNow);
-    updateLoot(camX, camZ, cam.y * wallHeight);
+    updateLoot(camX, camZ, cam.y * wallHeight, faceX, faceZ);
     profEnd("actorsAndEditor");
     profBegin("particlesSmoke");
     smokeFire.updateParticles(gameDt, t, s, getSightCells(), smokeBodies);
@@ -624,7 +630,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       gameSound.frame(
         overhead
           ? { x: topdown.x, y: floorY(Math.round(topdown.x), Math.round(topdown.z)) + s.eyeHeight, z: topdown.z, fx: Math.sin(topdown.yaw), fz: -Math.cos(topdown.yaw) }
-          : { x: camX, y: eyeY, z: camZ, fx: fwdX / fwdLen, fz: fwdZ / fwdLen },
+          : { x: camX, y: eyeY, z: camZ, ...(outsideEars ?? { fx: fwdX / fwdLen, fz: fwdZ / fwdLen }) },
       );
       profEnd("audio");
     }

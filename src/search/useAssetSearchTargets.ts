@@ -41,10 +41,10 @@ export function useAssetSearchTargets() {
       prop.kind === "billboard" || prop.kind === "cross" ? "billboard" : "3D";
     const tree = prop.kind === "fence" ? { group: "fence", entry: `fence:${prop.form}` } :
       prop.kind === "operable" ? { group: "operable", entry: id } : { group: "prop", entry: id, tab };
-    const nameKey = prop.kind === "fence" ? `fence.${prop.form}` as Key : prop.name ? undefined : translatedName(id);
+    const nameKey = prop.kind === "fence" ? `fence.${prop.form}` as Key : prop.name && prop.kind !== "blocker" ? undefined : translatedName(id);
     return [assetTarget({
       kind: "assetProp", id, name: prop.name ?? id, nameKey, world, category: prop.kind, tree,
-      tags: ["prop", "tárgy", ...propTextureIds(prop), ...(prop.kind === "prism" ? ["csillag", "sokszög", "polygon", "star"] : [])],
+      tags: ["prop", "tárgy", ...(prop.kind === "blocker" ? ["láthatatlan fal", "invisible wall"] : []), ...propTextureIds(prop), ...(prop.kind === "prism" ? ["csillag", "sokszög", "polygon", "star"] : [])],
     })];
   }), [props]);
 

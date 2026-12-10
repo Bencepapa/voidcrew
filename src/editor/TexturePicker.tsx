@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { hasKey, t, type Key } from "../i18n";
 import { TEXTURE_SETS } from "../render/textureSets";
 import { BUTTON, CommitContext, idle } from "./inspector/parts";
@@ -37,6 +37,8 @@ export function TexturePicker({ label, title, value, options, onChange }: {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const root = useRef<HTMLDivElement>(null);
+  // (the opened list is scrolled into sight, once)
+  const reveal = useCallback((list: HTMLDivElement | null) => list?.scrollIntoView({ block: "nearest" }), []);
   // (the selected one may be a texture that isn't listed - a shared one still loading: its id stands in)
   const selected = options.find((o) => o.value === value) ?? { value, label: value, image: (TEXTURE_SETS as Record<string, { diffuse: string } | undefined>)[value]?.diffuse };
 
@@ -85,8 +87,9 @@ export function TexturePicker({ label, title, value, options, onChange }: {
         <span className="min-w-0 flex-1 truncate">{selected.label || t("texturePicker.choose")}</span>
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
+      {/* (in the flow, not floating: the inspector's sections clip what hangs out of them) */}
       {open && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 flex max-h-72 flex-col border border-neutral-600 bg-neutral-900 shadow-lg">
+        <div ref={reveal} className="mt-1 flex max-h-72 w-full flex-col border border-neutral-600 bg-neutral-900 shadow-lg">
           {options.length > 8 && (
             <input
               type="search"

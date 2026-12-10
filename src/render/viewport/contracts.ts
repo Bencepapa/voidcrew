@@ -227,6 +227,8 @@ export interface GameViewportProps {
   // free movement: called every frame with the frame time (s), returns the
   // camera pose; when absent the camera follows pos/dir on the grid
   freeTick?: (dt: number) => FreePose;
+  // a camera outside the player (see externalView.ts); unset: first person
+  externalView?: import("./externalView").ExternalView;
   // grid movement: glance-around yaw offset (see useViewControls); eased
   // back to 0 here once its input goes idle
   peekRef?: MutableRefObject<PeekState>;

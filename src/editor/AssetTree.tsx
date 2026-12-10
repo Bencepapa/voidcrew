@@ -1,4 +1,4 @@
-import { CalendarClock, Cog, Grid2x2, Lightbulb, Music, Package, Shapes, Skull, Sparkles, Star, Sticker, type LucideIcon } from "lucide-react";
+import { CalendarClock, Cog, Grid2x2, Lightbulb, Music, Package, Shapes, Skull, Sparkles, Star, Sticker, type LucideIcon, X } from "lucide-react";
 import { toned, toneStyle, TREE_TONES } from "./groupTones";
 import { createImageDraft } from "./sharedImages";
 import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
@@ -156,8 +156,12 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     if (!query && kind!==propTab) return [];
     const tex = v.kind==="views" ? v.views+"_front" : v.kind==="box" ? v.side : v.kind==="cabin" ? v.door : "texture" in v && v.texture || p.wallTexture || "wall4";
     const image = v.kind === "puddle" ? (sharedImages.find(image => image.id === "puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`) : (TEXTURE_SETS[tex as keyof typeof TEXTURE_SETS] ?? textureFolder(tex)).diffuse;
-    return [{id,label:v.name ?? propName(id),kind:kind==="pillar"?t("assetTree.pillar"):kind,image,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
+    // (the invisible wall has no look: its icon is the red X its marker shows, and it is found by both names)
+    const blocker = v.kind==="blocker";
+    return [{id,label:blocker ? propName(id) : v.name ?? propName(id),search:blocker ? `${v.name} Láthatatlan fal` : undefined,kind:kind==="pillar"?t("assetTree.pillar"):kind,image:blocker ? undefined : image,icon:blocker ? <X size={40} strokeWidth={3} color="#ef4444"/> : undefined,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
   });
+  // (the invisible wall leads the list)
+  props.sort((a,b) => Number(PROP_TYPES[b.id]?.kind==="blocker") - Number(PROP_TYPES[a.id]?.kind==="blocker"));
   // the door entry shows the map's own door (a fantasy map's gate, a ship's sliding door), else the default one
   const doorSet = (TEXTURE_SETS as Record<string,{diffuse:string}>)[p.doorTexture ?? ""] ? p.doorTexture! : "door1";
   const traverse: Entry[] = [toolEntry("ladder",t("editorBar.ladder"),<ArrowUpFromLine size={28}/>), toolEntry("bridge",t("editorBar.bridge"),<AlignJustify size={28}/>), {...toolEntry("door",t("editorBar.door"),null,(TEXTURE_SETS as Record<string,{diffuse:string}>)[doorSet].diffuse),managerId:doorSet}];
@@ -248,7 +252,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
       <div className="min-h-0 flex-1 overflow-y-auto">
       {groups.map(group=>{const entries=group.entries.filter(e=>!term||`${e.label} ${e.search??""} ${e.id} ${e.kind} ${group.label}`.toLocaleLowerCase().includes(term));const expanded = term ? entries.length > 0 : openGroup === group.id;const GroupIcon = GROUP_ICONS[group.id] ?? Shapes;return <section key={group.id} {...toned(TREE_TONES[group.id] ?? "gold")} className="mx-1 mb-1 overflow-hidden">
         <div className="tone-head flex items-center">
-          <button type="button" {...(group.id === "roof" ? searchAnchor("tool.roofAuto") : {})} className="flex min-w-0 flex-1 items-center gap-1 px-1 py-1.5 text-left" aria-expanded={expanded} onClick={() => { search(""); setOpenGroup(expanded ? null : group.id); }}>{expanded?"▾":"▸"}<GroupIcon size={14} aria-hidden="true" className="shrink-0"/><span className="min-w-0 break-words">{group.label}</span></button>
+          <button type="button" {...(group.id === "roof" ? searchAnchor("tool.roofAuto") : {})} className="flex min-w-0 flex-1 items-center gap-1 px-1 py-1.5 text-left" aria-expanded={expanded} onClick={() => setOpenGroup(expanded ? null : group.id)}>{expanded?"▾":"▸"}<GroupIcon size={14} aria-hidden="true" className="shrink-0"/><span className="min-w-0 break-words">{group.label}</span></button>
           {!group.bare&&<button type="button" className="p-1" aria-label={`${t(p.hiddenLayers.has(group.id)?"editorBar.show":"editorBar.hide")} ${group.label}`} aria-pressed={p.hiddenLayers.has(group.id)} onClick={()=>p.source.current.onToggleLayer(group.id)}>{p.hiddenLayers.has(group.id)?<EyeOff size={14}/>:<Eye size={14}/>}</button>}
           {!group.bare&&<button type="button" className={`p-1 rounded ${p.lockedLayers.has(group.id)?"bg-amber-500/25 text-amber-300":"opacity-60 hover:opacity-100"}`} title={`${t(p.lockedLayers.has(group.id)?"assetTree.unlock":"assetTree.lock")} ${group.label}`} aria-label={`${t(p.lockedLayers.has(group.id)?"assetTree.unlock":"assetTree.lock")} ${group.label}`} aria-pressed={p.lockedLayers.has(group.id)} onClick={()=>p.source.current.onToggleLayerLock(group.id)}>{p.lockedLayers.has(group.id)?<Lock size={14}/>:<LockOpen size={14}/>}</button>}
         </div>
@@ -268,7 +272,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
             }}/>
           </div>}
           {group.id === "decal" && decalUploadError && <p role="alert" className="p-1 text-red-300">{decalUploadError}</p>}
-          {entries.map(e=><button key={e.id} type="button" {...entryAnchor(group.id, e.id)} title={e.id.includes("_shared_") ? e.label : `${e.label} (${e.id})`} aria-pressed={p.tool===(e.tool??group.id)&&!!e.active} className="flex w-full items-center gap-1 border border-transparent p-1 text-left hover:bg-neutral-800 aria-pressed:border-amber-400" onClick={event=>{setOpenGroup(group.id);search("");e.pick(event.currentTarget);}} onDoubleClick={()=>{if(e.manager)openAssetManager(e.manager,e.managerId??e.id);}}>
+          {entries.map(e=><button key={e.id} type="button" {...entryAnchor(group.id, e.id)} title={e.id.includes("_shared_") ? e.label : `${e.label} (${e.id})`} aria-pressed={p.tool===(e.tool??group.id)&&!!e.active} className="flex w-full items-center gap-1 border border-transparent p-1 text-left hover:bg-neutral-800 aria-pressed:border-amber-400" onClick={event=>{setOpenGroup(group.id);e.pick(event.currentTarget);}} onDoubleClick={()=>{if(e.manager)openAssetManager(e.manager,e.managerId??e.id);}}>
             {e.actor?<ActorThumb type={e.actor} className="block h-12 w-12 shrink-0"/>:(e.image||e.style||e.icon)&&<span className="flex h-12 w-12 shrink-0 items-center justify-center bg-contain bg-center bg-no-repeat" style={{...e.style,imageRendering:"auto"}}>{e.icon}{e.image&&<Thumb src={e.image} className="h-full w-full object-contain"/>}</span>}<span className="min-w-0 break-words">{e.label}</span>
           </button>)}
           {!entries.length&&<p className="p-1 text-neutral-500">{t("assetTree.empty")}</p>}

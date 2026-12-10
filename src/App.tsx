@@ -190,7 +190,8 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     const query = new URLSearchParams(location.search);
     return query.has("map") || query.has("seed") || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
-  const [editMode, setEditMode] = useState(false);
+  // (the adventure prototype's Tab opens its map straight in the editor, see main.tsx)
+  const [editMode, setEditMode] = useState(() => new URLSearchParams(location.search).get("mode") === "adventure");
   const [resetEditorActors, setResetEditorActors] = useState(readResetEditorActors);
   const changeResetEditorActors = (value: boolean) => {
     setResetEditorActors(value);

@@ -30,6 +30,7 @@ interface SightViewDeps {
   group: THREE.Group;
   joinedStrips: JoinedStrips[];
   onTopdownExitRef: RefObject<((cell: Vec2) => void) | undefined>;
+  seesAll: () => boolean;
   openDoorsRef: RefObject<ReadonlySet<string>>;
   reliefDepth: number;
   scene: THREE.Scene;
@@ -43,7 +44,7 @@ interface SightViewDeps {
 
 export function createSightView(deps: SightViewDeps) {
   const { getLiveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips, onTopdownExitRef,
-    openDoorsRef, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef, wallHeight, getPlacementRevision, propsHidden } = deps;
+    openDoorsRef, seesAll, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef, wallHeight, getPlacementRevision, propsHidden } = deps;
   // The cells seen from the party's cell (see visibility.ts) - from its
   // center and near its corners, so moving about in it (free movement)
   // shows nothing new. Redone when the party changes cell or a door opens
@@ -112,7 +113,8 @@ export function createSightView(deps: SightViewDeps) {
   let sight = { key: "", cells: new Set<string>() };
   function updateSight(party: { x: number; z: number }, range: number) {
     const liveMap = getLiveMap();
-    if (topdown.on) {
+    // (from above, or by a camera away from the party, any cell may be in the picture)
+    if (topdown.on || seesAll()) {
       if (sight.key === "topdown") return false;
       const all = new Set<string>();
       for (let y = 0; y < liveMap.height; y++) for (let x = 0; x < liveMap.width; x++) all.add(cellKey(x, y));
