@@ -1,4 +1,5 @@
 import type { MapAudio } from "../game/mapAudio";
+import type { RoomCaptureHeight } from "../game/roomCaptureHeight";
 import type { HazeSpec } from "../game/haze";
 import type { ForceSpec } from "../game/forces";
 import type { ParticleTuning } from "../game/particleTuning";
@@ -152,6 +153,7 @@ export interface EditorBarProps {
   renderSettings: ViewportSettings;
   // the same with the map's own values where the player's go over them: what the render controls show
   mapRenderSettings: ViewportSettings;
+  roomCaptureHeight: { value: RoomCaptureHeight; onChange: (mode: RoomCaptureHeight) => void };
   onRenderSettings: (settings: ViewportSettings) => void;
   mapHasRender: boolean;
   // a change of those values (`merge`: one gesture, one undo step)

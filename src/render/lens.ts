@@ -78,23 +78,3 @@ export function shownPoint<P extends Point>(camera: LensCamera, p: P): P {
   const k = cameraLens(camera);
   return k ? cameraToScreen(p, aspectOf(camera), k) : p;
 }
-
-// ---- the browser's own copy of the setting ----
-
-const KEY = "voidcrew.fisheye";
-
-export function loadFisheye(): number {
-  try {
-    return clampStrength(Number(localStorage.getItem(KEY) ?? 0));
-  } catch {
-    return 0; // (no storage: off)
-  }
-}
-
-export function saveFisheye(strength: number) {
-  try {
-    localStorage.setItem(KEY, String(strength));
-  } catch {
-    // (it lasts as long as the page)
-  }
-}

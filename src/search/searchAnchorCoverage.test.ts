@@ -6,6 +6,7 @@ const files = [
   "components/DebugPanel.tsx", "components/MapRenderSettings.tsx",
   "components/SoundSection.tsx",
   "components/settings/SettingsSections.tsx", "components/settings/ScifiSettings.tsx",
+  "editor/inspector/MapReflectionFields.tsx",
   "components/SharedCacheDebugSection.tsx", "components/StoryDebugSection.tsx",
   "editor/PropAssetFields.tsx", "editor/PrismPropFields.tsx",
   "editor/MapManager.tsx", "editor/MapManagerList.tsx", "editor/MapDialog.tsx",

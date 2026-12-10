@@ -1,7 +1,7 @@
 import { defaultPostSettings, type PostProcessSettings } from "../postSettings";
 import { type SmokeStyle } from "../smoke";
 import { loadGraphics } from "../graphics";
-import { loadFisheye } from "../lens";
+import { loadFisheye } from "../playerFisheye";
 import type { ReflectionMode } from "../reflectionMode";
 import type { SunBeamMode } from "../sunBeamMode";
 import { loadPostSaved } from "../postSettingsStore";
@@ -93,7 +93,7 @@ export interface ViewportSettings extends PostProcessSettings {
   cameraPullback: number;
   moveDurationMs: number;
   fov: number;
-  // the fisheye lens's strength (0..8, 0: off; the player's, kept in the browser - see render/lens.ts)
+  // Player contribution (0..1) in settings, raw lens strength after effectiveSettings.
   fisheye: number;
   pointLightIntensity: number;
   ambientIntensity: number;

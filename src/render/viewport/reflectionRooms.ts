@@ -1,4 +1,5 @@
 import { ceilingHeight, floorHeight } from "../../game/mapGeometry";
+import type { RoomCaptureHeight } from "../../game/roomCaptureHeight";
 import type { GameMap } from "../../game/types";
 import { reflectionCorridors } from "./reflectionCorridors";
 
@@ -25,11 +26,13 @@ vec3 roomReflectionDirection(vec3 position, vec3 direction) {
 // Separate narrow passages from adjoining rooms even when there is no door.
 // Room cells fill at least one 2×2 square. Two square-filled rooms can also
 // meet across a single open edge, so check the square along that edge as well.
-export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeCapture = false) {
+export function reflectionRooms(map: RoomMap, wallHeight: number, mode: RoomCaptureHeight = "middle") {
   const rooms = new Map<number, ReflectionRoom>();
-  const captureY = (floor: number, ceiling: number) => {
+  const openSky = (x: number, z: number) => (map.ceilingTextureAt?.(x, z) ?? map.textures?.ceiling) === "sky";
+  const captureY = (floor: number, ceiling: number, x: number, z: number) => {
     const halfHeight = (ceiling - floor) / 2;
-    return (floor + (floorRelativeCapture ? Math.min(0.5, halfHeight) : halfHeight)) * wallHeight;
+    const low = mode === "low" || (mode === "lowSky" && openSky(x, z));
+    return (floor + (low ? Math.min(0.5, halfHeight) : halfHeight)) * wallHeight;
   };
   const open = (x: number, z: number) => {
     const cell = map.cells[z]?.[x];
@@ -38,6 +41,8 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
   const square = (x: number, z: number) => open(x, z) && open(x + 1, z) && open(x, z + 1) && open(x + 1, z + 1);
   const wide = (x: number, z: number) => square(x, z) || square(x - 1, z) || square(x, z - 1) || square(x - 1, z - 1);
   const corridors = reflectionCorridors(map, open, wide);
+  const crossesSkyBoundary = (x: number, z: number, nx: number, nz: number) =>
+    mode === "lowSky" && openSky(x, z) !== openSky(nx, nz);
   const connected = (x: number, z: number, nx: number, nz: number) => {
     const broad = wide(x, z);
     if (broad !== wide(nx, nz)) return false;
@@ -52,25 +57,30 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
     if (known) return known;
     const floor = floorHeight(map, x, z);
     const ceiling = ceilingHeight(map, x, z);
-    const room: ReflectionRoom = { origin: [x, captureY(floor, ceiling), z] };
+    const room: ReflectionRoom = { origin: [x, captureY(floor, ceiling, x, z), z] };
     const cells = [start];
     rooms.set(start, room);
     let x0 = x, x1 = x, z0 = z, z1 = z;
     let sumX = 0, sumZ = 0;
     let flat = true;
-    let openCorridorEnd = false;
+    let openBoundary = false;
     const narrow = !wide(x, z);
     for (const cell of cells) {
       const cx = cell % map.width, cz = Math.floor(cell / map.width);
       sumX += cx; sumZ += cz;
       x0 = Math.min(x0, cx); x1 = Math.max(x1, cx);
       z0 = Math.min(z0, cz); z1 = Math.max(z1, cz);
-      if (floorHeight(map, cx, cz) !== floor || ceilingHeight(map, cx, cz) !== ceiling || (map.ceilingTextureAt?.(cx, cz) ?? map.textures?.ceiling) === "sky") flat = false;
+      if (floorHeight(map, cx, cz) !== floor || ceilingHeight(map, cx, cz) !== ceiling || openSky(cx, cz)) flat = false;
       for (const [nx, nz] of [[cx - 1, cz], [cx + 1, cz], [cx, cz - 1], [cx, cz + 1]]) {
         const next = nz * map.width + nx;
         if (!open(nx, nz)) continue;
+        // A connected indoor room and outdoor strip need different cubemaps in sky-only mode.
+        if (crossesSkyBoundary(cx, cz, nx, nz)) {
+          openBoundary = true;
+          continue;
+        }
         if (!connected(cx, cz, nx, nz)) {
-          if (narrow) openCorridorEnd = true;
+          if (narrow) openBoundary = true;
           continue;
         }
         if (rooms.has(next)) continue;
@@ -80,7 +90,7 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
     }
     const windowCells = narrow ? cells.filter(cell => corridors.windows.has(cell)) : [];
     const hasBridge = narrow && cells.some(cell => corridors.bridges.has(cell));
-    if (flat && !openCorridorEnd && !hasBridge && !windowCells.length && ceiling > floor && cells.length === (x1 - x0 + 1) * (z1 - z0 + 1)) {
+    if (flat && !openBoundary && !hasBridge && !windowCells.length && ceiling > floor && cells.length === (x1 - x0 + 1) * (z1 - z0 + 1)) {
       room.bounds = { min: [x0 - 0.5, floor * wallHeight, z0 - 0.5], max: [x1 + 0.5, ceiling * wallHeight, z1 + 0.5] };
       room.origin = [(x0 + x1) / 2, room.origin[1], (z0 + z1) / 2];
     } else {
@@ -97,7 +107,7 @@ export function reflectionRooms(map: RoomMap, wallHeight: number, floorRelativeC
       const cx = closest % map.width, cz = Math.floor(closest / map.width);
       const base = floorHeight(map, cx, cz), top = ceilingHeight(map, cx, cz);
       const deck = narrow ? corridors.bridges.get(closest)?.height : undefined;
-      room.origin = [cx, captureY(deck !== undefined && deck > base && deck < top ? deck : base, top), cz];
+      room.origin = [cx, captureY(deck !== undefined && deck > base && deck < top ? deck : base, top, cx, cz), cz];
     }
     return room;
   };

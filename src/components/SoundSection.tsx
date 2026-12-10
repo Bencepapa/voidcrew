@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import { currentRoom, engineStatus, getSoundSettings, outputLevels, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings, wetLevel, setHrtf } from "../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../audio/mapMusic";
+import { MAX_VOLUME_MULTIPLIER } from "../audio/mapAudioMix";
 import { dbText } from "../audio/meter";
 import { searchAnchor } from "../search/searchAnchor";
 
@@ -29,13 +30,13 @@ export function SoundSection() {
   return (
     <>
       <p className="text-[10px] text-neutral-400">{t("sound.hint")}</p>
-      <label className="flex items-center gap-2 text-[11px]">
-        {t("sound.volume")}
+      <label className="flex items-center gap-2 text-[11px]" title={t("sound.volumeMultiplierHint")}>
+        {t("sound.effectsMultiplier")}
         <input
           type="range"
           {...searchAnchor("debug.sound.volume")}
           min={0}
-          max={1}
+          max={MAX_VOLUME_MULTIPLIER}
           step={0.05}
           value={settings.volume}
           onChange={(e) => setMasterVolume(Number(e.target.value))}
@@ -47,13 +48,13 @@ export function SoundSection() {
         <input type="checkbox" {...searchAnchor("debug.sound.mute")} checked={settings.muted} onChange={(e) => setMuted(e.target.checked)} />
         {t("sound.mute")}
       </label>
-      <label className="flex items-center gap-2 text-[11px]">
-        {t("sound.musicVolume")}
+      <label className="flex items-center gap-2 text-[11px]" title={t("sound.volumeMultiplierHint")}>
+        {t("sound.musicMultiplier")}
         <input
           type="range"
           {...searchAnchor("debug.sound.musicVolume")}
           min={0}
-          max={1}
+          max={MAX_VOLUME_MULTIPLIER}
           step={0.05}
           value={music.volume}
           onChange={(e) => setMusicVolume(Number(e.target.value))}

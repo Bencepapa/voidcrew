@@ -61,6 +61,7 @@ interface SliderConfig {
   min: number;
   max: number;
   step: number;
+  format?: (value: number) => string;
   anchor?: ReturnType<typeof searchAnchor>;
 }
 
@@ -99,11 +100,12 @@ export function DebugPanel({
   }
 
   function slider(s: SliderConfig) {
+    const value = settings[s.key] as number;
     return (
       <div key={s.key} className="flex flex-col gap-0.5">
         <div className="flex justify-between text-[10px] text-neutral-300">
           <span>{t(s.label)}</span>
-          <span>{formatNumber(settings[s.key] as number, s.step >= 1 ? 0 : s.step >= 0.01 ? 2 : 3)}</span>
+          <span>{s.format?.(value) ?? formatNumber(value, s.step >= 1 ? 0 : s.step >= 0.01 ? 2 : 3)}</span>
         </div>
         <input
           type="range"
@@ -111,7 +113,7 @@ export function DebugPanel({
           min={s.min}
           max={s.max}
           step={s.step}
-          value={settings[s.key] as number}
+          value={value}
           onChange={(e) => set(s.key, parseFloat(e.target.value) as ViewportSettings[typeof s.key])}
           className="w-full"
         />

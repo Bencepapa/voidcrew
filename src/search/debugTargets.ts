@@ -55,7 +55,8 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.play.enemiesInactive", "debug.enemiesInactive", ["ellenségek ki", "enemies off"]),
   d("debug.play.debugMortars", "fantasyUi.debugMortars", ["mozsár", "mortar", "műhely", "workshop"]),
 
-  d("debug.sound.volume", "sound.volume", ["hangerő", "volume", "master volume"]),
+  d("debug.sound.volume", "sound.effectsMultiplier", ["hangerő", "volume", "master volume", "effects volume", "effekthangerő"]),
+  d("debug.sound.musicVolume", "sound.musicMultiplier", ["zene hangereje", "zenehangerő", "music volume"]),
   d("debug.sound.mute", "sound.mute", ["némítás", "mute"]),
   d("debug.sound.rear", "sound.rear", ["hátsó hangerő", "rear strength", "dulling behind"]),
   d("debug.sound.reverb", "acoustics.reverb", ["visszhang", "reverb", "echo"]),

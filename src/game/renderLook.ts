@@ -1,3 +1,5 @@
+import { readRoomCaptureHeight, type RoomCaptureHeight } from "./roomCaptureHeight";
+
 // The render values a map can carry (MapFile.render): the viewer's debug
 // sliders that belong to a deck's look rather than to the testing session.
 // Opening a map applies them over the viewer's defaults; the map inspector's
@@ -91,6 +93,7 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   // the sun's shafts are drawn
   sunBeams?: boolean;
   probeReflections?: boolean;
+  roomCaptureHeight?: RoomCaptureHeight;
   // absent on older maps: the glow strength decides whether bloom is drawn
   bloom?: boolean;
   smokeStyle?: SmokeStyle;
@@ -107,7 +110,7 @@ export const RENDER_KEYS = [
   ...RENDER_NUMBER_KEYS,
   ...RENDER_BOOLEAN_KEYS,
   ...RENDER_COLOR_KEYS,
-  "wallProfile", "reliefMode", "smokeStyle",
+  "wallProfile", "reliefMode", "smokeStyle", "roomCaptureHeight",
 ] as const;
 
 const PROFILES: WallProfile[] = ["flat", "convex", "concave", "relief"];
@@ -136,6 +139,8 @@ export function cleanRenderLook(raw: unknown): RenderLook | undefined {
   if (PROFILES.includes(src.wallProfile as WallProfile)) out.wallProfile = src.wallProfile as WallProfile;
   if (MODES.includes(src.reliefMode as ReliefMode)) out.reliefMode = src.reliefMode as ReliefMode;
   if (SMOKE_STYLES.includes(src.smokeStyle as SmokeStyle)) out.smokeStyle = src.smokeStyle as SmokeStyle;
+  const captureHeight = readRoomCaptureHeight(src.roomCaptureHeight);
+  if (captureHeight !== undefined) out.roomCaptureHeight = captureHeight;
   return Object.keys(out).length ? out : undefined;
 }
 

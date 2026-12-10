@@ -54,7 +54,7 @@ The reflection test and mode overrides also work in regular builds.
 | `puddleSSR=off`, `only`, `hybrid` | Override the puddle SSR mode. The main Reflections setting must be enabled. |
 | `surfaceSSR=off`, `all`, `wall`, `floor`, `ceiling` | Override the reflective-surface SSR scope. |
 | `surfaceSSRTest=1`, `surfaceSSRTest=cubemap` | Polish the test surfaces. The cubemap variant uses the same polish for comparison. |
-| `roomCaptureHeight=eye` | Capture at half a cell above the local floor, capped at half the local room height. |
+| `roomCaptureHeight=eye` | Override the map's cubemap height and capture everywhere at half a cell above the local floor, capped at half the local room height. |
 | `roomCapturePerf=1` | Record room-capture phases in the browser Performance timeline. |
 | `roomCapturePrecompile=0` | Disable capture shader precompilation for comparison. |
 | `roomCaptureDeferPublish=0` | Apply the cubemap in the frame that filters it, for comparison. |

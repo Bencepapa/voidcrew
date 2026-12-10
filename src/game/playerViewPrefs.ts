@@ -1,7 +1,7 @@
 // The view settings a player changed in Settings, kept in this browser. Only what was
 // actually changed is kept, and it goes over the world's and the map's own values (see App.tsx), so a map
 // that saves its own field of view still yields to the player's choice. (The device's graphics choices
-// have their own store: render/graphics.ts; the fisheye: render/lens.ts.)
+// have their own store: render/graphics.ts; the fisheye: render/playerFisheye.ts.)
 import type { ViewportSettings } from "../components/GameViewport";
 
 export const PLAYER_VIEW_KEYS = [

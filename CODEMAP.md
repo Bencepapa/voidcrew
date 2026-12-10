@@ -14,7 +14,7 @@ Voidcrew is a React 19, TypeScript, three.js and Vite game with an in-game grid 
 | `?map=tesztsztori` | Opens a local map or the latest revision of a shared map. Startup resolution and portable editor URLs live in `src/editor/mapUrl.ts`. |
 | `?reflectionTest=1` | Adds a chrome test sphere at the starting position. The `reflectiontest-room1` map shows it by default. |
 | `?puddleSSR=off`, `?puddleSSR=only` or `?puddleSSR=hybrid` | Overrides the puddle SSR mode for this page load. The Graphics → Reflections setting controls the default and takes precedence when set to Off. |
-| `?roomCaptureHeight=eye` | Captures room cubemaps half a block above the local floor, or halfway up a room shorter than one block. Without it captures use the room's mid-height. |
+| `?roomCaptureHeight=eye` | Overrides the map's capture height and captures low everywhere, half a block above the local floor or halfway up a room shorter than one block. The map defaults to mid-height. |
 | `?play=on` or `?play=off` | Starts in Play or Wander mode. The in-page Play toggle takes precedence after use. See `src/game/playModeLogic.ts`. |
 | `?shared=on` or `?shared=off` | Overrides automatic shared-store loading for this page load. `?shared=none` disables shared-store configuration. See `src/editor/autoSharedPolicy.ts` and `src/editor/sharedAuth.ts`. |
 | `?story=on` or `?story=off` | Forces the bundled test campaign on or off ahead of its stored preference and the implicit `tesztsztori` map-prefix trigger. See `src/story/tesztsztori-switch.ts`. |

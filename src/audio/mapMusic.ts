@@ -2,26 +2,27 @@
 // room echo). It crossfades when the map changes, keeps the same track running across maps that use it, waits for the
 // first user gesture (browser autoplay), and pauses while the page is hidden.
 //
-// Its volume and mute are the listener's own, kept between sessions and separate from the effects' master volume in
-// engine.ts. A map's own volume multiplies them (see game/mapMusic.ts).
+// The listener's volume and mute are stored independently of the effects settings.
 import { sampleSource } from "./samples";
 import { musicSwitch, type MapMusic } from "../game/mapMusic";
+import { DEFAULT_MUSIC_VOLUME } from "../game/mapAudio";
+import { readVolumeMultiplier, volumeMultiplier } from "./mapAudioMix";
+import { createMusicOutput } from "./musicOutput";
 
 export interface MusicSettings {
-  // 0..1
+  // 0..2 times the map's music level
   volume: number;
   muted: boolean;
 }
 
 const STORAGE_KEY = "voidcrew-map-music";
-const DEFAULT_SETTINGS: MusicSettings = { volume: 0.7, muted: false };
+const DEFAULT_SETTINGS: MusicSettings = { volume: 1, muted: false };
 const FADE_MS = 1200;
-const unit = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback);
 
 function loadSettings(): MusicSettings {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<MusicSettings> | null;
-    return { volume: unit(saved?.volume, DEFAULT_SETTINGS.volume), muted: saved?.muted === true };
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as (Partial<MusicSettings> & { volumeMultiplier?: number }) | null;
+    return { volume: readVolumeMultiplier(saved, DEFAULT_MUSIC_VOLUME), muted: saved?.muted === true };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -37,21 +38,22 @@ export function subscribeMusicSettings(listener: () => void): () => void {
 function changeSettings(next: MusicSettings) {
   settings = next;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    const { volume, ...rest } = next;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...rest, volumeMultiplier: volume }));
   } catch {
     /* (not kept) */
   }
   applyVolumes();
   for (const listener of listeners) listener();
 }
-export const setMusicVolume = (volume: number) => changeSettings({ ...settings, volume: unit(volume, 0) });
+export const setMusicVolume = (volume: number) => changeSettings({ ...settings, volume: volumeMultiplier(volume, 0) });
 export const setMusicMuted = (muted: boolean) => changeSettings({ ...settings, muted });
 
 interface Slot {
   sound: string;
   url: string;
-  audio: HTMLAudioElement;
-  // the map's own volume; the player's volume and mute are applied on top
+  output: ReturnType<typeof createMusicOutput>;
+  // The track level times the map's music level.
   base: number;
   // the crossfade, 0..1
   level: number;
@@ -67,18 +69,16 @@ let hidden = typeof document !== "undefined" && document.hidden;
 let gestureBound = false;
 
 const volumeOf = (slot: Slot) =>
-  Math.max(0, Math.min(1, slot.base * settings.volume * (settings.muted ? 0 : 1) * slot.level));
+  settings.muted ? 0 : slot.base * settings.volume * slot.level;
 
 function applyVolumes() {
-  if (active) active.audio.volume = volumeOf(active);
-  if (retiring) retiring.audio.volume = volumeOf(retiring);
+  if (active) active.output.setVolume(volumeOf(active));
+  if (retiring) retiring.output.setVolume(volumeOf(retiring));
 }
 
 function destroy(slot: Slot) {
   try {
-    slot.audio.pause();
-    slot.audio.removeAttribute("src");
-    slot.audio.load();
+    slot.output.dispose();
   } catch {
     /* (already gone) */
   }
@@ -86,7 +86,7 @@ function destroy(slot: Slot) {
 
 function playSlot(slot: Slot) {
   if (hidden) return;
-  const attempt = slot.audio.play();
+  const attempt = slot.output.play();
   if (attempt) attempt.catch((error: unknown) => {
     if ((error as DOMException)?.name === "NotAllowedError") bindGesture();
     else console.warn("[music] could not play", error);
@@ -142,23 +142,22 @@ function startFade() {
   fadeTimer = window.setInterval(tick, 30);
 }
 
-function makeSlot(music: MapMusic): Slot | null {
+function makeSlot(music: MapMusic, mapVolume: number): Slot | null {
   if (typeof Audio === "undefined") return null;
   const source = sampleSource(music.sound, import.meta.env.BASE_URL);
   if (!source) return null;
-  const audio = new Audio();
+  const output = createMusicOutput(source.url);
+  const { audio } = output;
   audio.preload = "auto";
   audio.loop = music.loop;
-  audio.volume = 0;
-  audio.src = source.url;
-  const slot: Slot = { sound: music.sound, url: source.url, audio, base: music.volume, level: 0, target: 1 };
+  const slot: Slot = { sound: music.sound, url: source.url, output, base: music.volume * mapVolume, level: 0, target: 1 };
   playSlot(slot);
   return slot;
 }
 
 // The map now wants this music (null: none). The same track keeps playing; a different one crossfades in. Called for
 // every map edit too, so it must be cheap and must not restart a track that is already playing.
-export function setMapMusic(music: MapMusic | null | undefined) {
+export function setMapMusic(music: MapMusic | null | undefined, mapVolume = DEFAULT_MUSIC_VOLUME) {
   const next = music ?? null;
   const nextSound = next?.sound ?? null;
   const nextUrl = next && sampleSource(next.sound, import.meta.env.BASE_URL)?.url;
@@ -166,14 +165,14 @@ export function setMapMusic(music: MapMusic | null | undefined) {
   desired = nextSound;
   if (change === "keep") {
     if (active && next) {
-      active.base = next.volume;
-      active.audio.loop = next.loop;
+      active.base = next.volume * mapVolume;
+      active.output.audio.loop = next.loop;
       applyVolumes();
       return;
     }
     // (the same track was unknown before - a shared sound that has just loaded: start it now)
     if (next && !active) {
-      const slot = makeSlot(next);
+      const slot = makeSlot(next, mapVolume);
       if (slot) {
         active = slot;
         startFade();
@@ -199,13 +198,13 @@ export function setMapMusic(music: MapMusic | null | undefined) {
     active.target = 1;
     if (retiring) retiring.target = 0;
     if (next) {
-      active.base = next.volume;
-      active.audio.loop = next.loop;
+      active.base = next.volume * mapVolume;
+      active.output.audio.loop = next.loop;
     }
     startFade();
     return;
   }
-  const slot = next ? makeSlot(next) : null;
+  const slot = next ? makeSlot(next, mapVolume) : null;
   if (!slot) {
     if (active) {
       if (retiring) destroy(retiring);
@@ -239,8 +238,8 @@ if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     hidden = document.hidden;
     if (hidden) {
-      active?.audio.pause();
-      retiring?.audio.pause();
+      active?.output.audio.pause();
+      retiring?.output.audio.pause();
       stopFade();
     } else {
       // (finish a crossfade that was cut short: keep the incoming track only)

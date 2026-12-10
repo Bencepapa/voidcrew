@@ -3,10 +3,9 @@ import { LANGS, setLang, t, useLang } from "../../i18n";
 import { GRAPHICS_PRESETS, VIEW_DISTANCE_HIGH, VIEW_DISTANCE_MAX, effectiveViewDistance, presetOf } from "../../render/graphics";
 import { REFLECTION_MODES } from "../../render/reflectionMode";
 import { SUN_BEAM_MODES } from "../../render/sunBeamMode";
-import { LENS_MAX_STRENGTH } from "../../render/lens";
 import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
 import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
-import { MAX_REVERB_AMOUNT } from "../../audio/mapAudioMix";
+import { MAX_REVERB_AMOUNT, MAX_VOLUME_MULTIPLIER } from "../../audio/mapAudioMix";
 import { getSoundSettings, setHrtf, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings } from "../../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../../audio/mapMusic";
 import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../../render/fpsCounter";
@@ -72,7 +71,7 @@ export function SettingsGraphics({ settings: s, set }: ViewProps) {
         <Check label={t("fantasyUi.bloom")} anchor={searchAnchor("playerSettings.graphics.bloom")} title={t("fantasyUi.bloomHint")} value={s.deviceBloom} onChange={(v) => set({ deviceBloom: v })} />
         <Slider label={t("fantasyUi.bloomStrength")} anchor={searchAnchor("playerSettings.graphics.bloomStrength")} title={t("fantasyUi.bloomStrengthHint")} value={s.playerBloom} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ playerBloom: v })} />
         <Slider label={t("fantasyUi.fov")} anchor={searchAnchor("playerSettings.graphics.fov")} title={t("fantasyUi.fovHint")} value={s.fov} min={40} max={100} step={1} show={(v) => `${v}°`} onChange={(v) => set({ fov: v })} />
-        <Slider label={t("fantasyUi.fisheye")} anchor={searchAnchor("playerSettings.graphics.fisheye")} title={t("fantasyUi.fisheyeHint")} value={s.fisheye} min={0} max={LENS_MAX_STRENGTH} step={0.05} show={(v) => v.toFixed(2)} onChange={(v) => set({ fisheye: v })} />
+        <Slider label={t("fantasyUi.fisheye")} anchor={searchAnchor("playerSettings.graphics.fisheye")} title={t("fantasyUi.fisheyeHint")} value={s.fisheye} min={0} max={1} step={0.01} show={pct} onChange={(v) => set({ fisheye: v })} />
         <Slider label={t("fantasyUi.bob")} anchor={searchAnchor("playerSettings.graphics.bob")} title={t("fantasyUi.bobHint")} value={s.playerBob} min={0} max={2} step={0.05} show={pct} onChange={(v) => set({ playerBob: v })} />
       </Advanced>
     </>
@@ -84,8 +83,8 @@ export function SettingsAudio() {
   const music = useSyncExternalStore(subscribeMusicSettings, getMusicSettings);
   return (
     <>
-      <Slider label={t("fantasyUi.effects")} anchor={searchAnchor("playerSettings.audio.effects")} value={sound.volume} min={0} max={1} step={0.05} show={pct} onChange={setMasterVolume} />
-      <Slider label={t("fantasyUi.music")} anchor={searchAnchor("playerSettings.audio.music")} value={music.volume} min={0} max={1} step={0.05} show={pct} onChange={setMusicVolume} />
+      <Slider label={t("sound.effectsMultiplier")} title={t("sound.volumeMultiplierHint")} anchor={searchAnchor("playerSettings.audio.effects")} value={sound.volume} min={0} max={MAX_VOLUME_MULTIPLIER} step={0.05} show={pct} onChange={setMasterVolume} />
+      <Slider label={t("sound.musicMultiplier")} title={t("sound.volumeMultiplierHint")} anchor={searchAnchor("playerSettings.audio.music")} value={music.volume} min={0} max={MAX_VOLUME_MULTIPLIER} step={0.05} show={pct} onChange={setMusicVolume} />
       <Check label={t("fantasyUi.mute")} anchor={searchAnchor("playerSettings.audio.mute")} value={sound.muted && music.muted} onChange={(v) => { setMuted(v); setMusicMuted(v); }} />
       <Advanced anchor={searchAnchor("playerSettings.audio.advanced")}>
         <Check label={t("fantasyUi.reverb")} anchor={searchAnchor("playerSettings.audio.reverb")} title={t("fantasyUi.reverbHint")} value={sound.reverbOn} onChange={setReverbOn} />

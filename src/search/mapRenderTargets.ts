@@ -10,12 +10,14 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.map.weather", "effects.weather", ["időjárás", "eső", "hó", "weather", "rain", "snow"]),
   m("setting.map.lightning", "effects.lightning", ["villám", "villámlás", "mennydörgés", "lightning", "thunder"]),
   m("setting.map.music", "sound.mapMusic", ["pályazene", "zene", "háttérzene", "music", "map music", "background music"]),
+  hidden(m("setting.map.musicTrackVolume", "sound.musicTrackVolume", ["zeneszám hangereje", "track volume", "track gain"]), "setting.map.music"),
 
   m("setting.map.strike", "effects.lightningStrike", ["villám", "villámcsapás", "lightning strike", "thunder"], [], ["debug.lights.lightning"]),
   m("setting.map.timeOfDay", "inspector.timeOfDay", ["napszak", "csatolmányok napszaka", "time of day"], ["nappal", "alkony", "éjjel", "day", "dusk", "night"]),
   m("setting.map.pickup", "pickup.mode", ["tárgyfelvétel", "item pickup"]),
   m("setting.map.showTitle", "mapDialog.showTitle", ["cím mutatása", "pálya címe", "show title"]),
   m("setting.reflections.room", "editorBar.roomReflections", ["szobatükröződés", "room reflections", "cubemap"]),
+  m("setting.reflections.captureHeight", "editorBar.roomCaptureHeight", ["tócsa", "szabad ég", "tükröződés magassága", "puddle", "reflection capture height", "open sky"]),
   m("setting.reflections.ssr", "editorBar.surfaceSsr", ["felületi ssr", "képernyőtéri tükröződés", "screen space reflections"]),
   m("setting.look.preset", "look.preset", ["színvilág", "színkorrekció", "color grade", "colour look"]),
   m("setting.look.strength", "look.strength", ["színvilág erőssége", "look strength"]),
@@ -97,6 +99,8 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
 
   m("setting.audio.rear", "inspector.audioRear", ["pálya hátsó tompítás", "hátsó tompítás", "map rear muffling"]),
   m("setting.audio.reverb", "inspector.audioReverb", ["pálya visszhang", "terem visszhang", "map reverb"]),
+  m("setting.audio.effectsVolume", "inspector.audioEffectsVolume", ["pálya hangerő", "effekthangerő", "map effects volume", "effects base level"]),
+  m("setting.audio.musicVolume", "inspector.audioMusicVolume", ["pálya zenehangerő", "map music volume", "music base level"]),
 
   m("setting.actions.clear", "debug.clear", ["törlés", "clear render"]),
 ];

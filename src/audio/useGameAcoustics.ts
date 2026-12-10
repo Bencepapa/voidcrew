@@ -13,6 +13,6 @@ export function useGameAcoustics(map: GameMap) {
   }, [map]);
   useEffect(() => {
     setMapAudio(map.audio);
-    return () => setMapAudio(undefined);
   }, [map.audio]);
+  useEffect(() => () => setMapAudio(undefined), []);
 }
