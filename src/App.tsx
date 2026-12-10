@@ -1,4 +1,5 @@
 import { hazeOf } from "./game/haze";
+import type { GameMode, GameModeView } from "./addons/gameMode";
 import { forceOf } from "./game/forces";
 import { particleTuningOf } from "./game/particleTuning";
 import { BEAM_COLOR, beamOf } from "./game/beams";
@@ -182,7 +183,7 @@ const linksOf = (item: Linked): Linked => ({ id: item.id, with: item.with, witho
 
 const BEAM_HEX = `#${BEAM_COLOR.toString(16).padStart(6, "0")}`;
 
-export default function App({ initialMap, initialEditMode = false }: { initialMap: GameMap; initialEditMode?: boolean }) {
+export default function App({ initialMap, initialEditMode = false, gameMode }: { initialMap: GameMap; initialEditMode?: boolean; gameMode?: GameMode }) {
   const [seed, setSeed] = useState(() => Number(new URLSearchParams(location.search).get("seed")) || newSeed());
   // A direct map/seed link opens a deck. Otherwise only the open world
   // starts in the viewport; Void Crew starts at the base.
@@ -190,8 +191,18 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
     const query = new URLSearchParams(location.search);
     return query.has("map") || query.has("seed") || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
-  // (the adventure prototype's Tab opens its map straight in the editor, see main.tsx)
   const [editMode, setEditMode] = useState(initialEditMode);
+  const modeActive = !!gameMode && !editMode;
+  const Mode = gameMode?.Component;
+  const [modeStoryText, setModeStoryText] = useState<{ text: string } | null>(null);
+  useLayoutEffect(() => {
+    if (!gameMode) return;
+    const url = new URL(location.href);
+    if (editMode) url.searchParams.set("edit", "1");
+    else url.searchParams.delete("edit");
+    history.replaceState(history.state, "", url);
+    setModeStoryText(null);
+  }, [gameMode, editMode]);
   const [resetEditorActors, setResetEditorActors] = useState(readResetEditorActors);
   const changeResetEditorActors = (value: boolean) => {
     setResetEditorActors(value);
@@ -210,6 +221,8 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   const variation = useMemo(() => editMode || phase !== "run" ? null : { seed, mood }, [editMode, phase, seed, mood]);
   const {
     map,
+    loadRevision,
+    pickUpClicked,
     pos,
     dir,
     elevation,
@@ -285,7 +298,8 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
     syncPose,
     openDoorAt,
     faceActor,
-  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors);
+  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors, !!gameMode);
+  const pickUpModeItem = useCallback((index: number) => pickUpClicked(index, true), [pickUpClicked]);
   // (the interface's language: everything below renders again when it changes)
   useLang();
   // The inventory (I, or the Inventory action): modal like a dialogue - the
@@ -293,7 +307,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   // while the party is free to act.
   const [inventoryOpen, setInventoryOpen] = useState(false);
   // the fantasy world's own screen (components/fantasy): its backpack is a side panel, not this window
-  const fantasyUi = map.world === "fantasy" && !editMode;
+  const fantasyUi = map.world === "fantasy" && !editMode && !modeActive;
   // the cells the party has seen (the fantasy screen's minimap shows only those)
   const explored = useAutomap(map, pos, openDoors, fantasyUi);
   const fantasyState = useFantasyUiState();
@@ -459,7 +473,9 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   // What is drawn: the map's look within the player's and the device's choices (the player's lens adds to the map's).
   const lensSettings = effectiveSettings(settings, map.render?.fisheye);
   // EXPERIMENT: ?noclip=1 forces noclip so measurement routes never get stuck
-  const viewSettings = editMode ? { ...lensSettings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...lensSettings, noclip: true } : lensSettings;
+  const viewSettings = modeActive ? gameMode.viewSettings(lensSettings)
+    : editMode ? { ...lensSettings, noclip: true, headlamp: editLamp }
+    : new URLSearchParams(location.search).has("noclip") ? { ...lensSettings, noclip: true } : lensSettings;
   const [stats, setStats] = useState<ViewportStats | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const releaseNotes = useReleaseNotes(editMode);
@@ -473,10 +489,10 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   const worldPaused = worldPause(activeInteraction, inventoryShown, fantasyUi);
   const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || settingsPause;
   useLayoutEffect(() => {
-    setWorldFrozen(editMode || !!runEnd || phase !== "run" || interactionPausesWorld);
+    setWorldFrozen(editMode || modeActive || !!runEnd || phase !== "run" || interactionPausesWorld);
     gameClock.setPaused(interactionPausesWorld);
     return () => gameClock.setPaused(false);
-  }, [editMode, runEnd, phase, interactionPausesWorld, setWorldFrozen]);
+  }, [editMode, modeActive, runEnd, phase, interactionPausesWorld, setWorldFrozen]);
   useEffect(() => {
     if (storyWindowOpen) interactionBlocksMovement.current = true;
     else if (!activeInteractionRef.current) interactionBlocksMovement.current = false;
@@ -507,6 +523,11 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
     configureStoryUi({ log: (text, kind) => pushLog(text, kind) });
     storyEnabled();
   }, [pushLog]);
+  useLayoutEffect(() => {
+    if (!modeActive) return;
+    configureStoryUi({ text: (text) => setModeStoryText({ text }) });
+    return () => configureStoryUi({ text: undefined });
+  }, [modeActive]);
   useLayoutEffect(() => {
     closeInteraction();
     setEventTarget(null);
@@ -689,10 +710,10 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
     return () => { active = false; };
   }, [map, sharedFull, interactionImage]);
   const compact = useMediaQuery(COMPACT_QUERY);
-  const grid = settings.gridMovement;
+  const grid = !modeActive && settings.gridMovement;
   const finePointer = useMediaQuery("(pointer: fine)");
   const free = useFreeMovement({
-    enabled: !grid,
+    enabled: !grid && !modeActive,
     levelRevision,
     frozen: inLift || aim !== null || worldPaused.blocksParty || storyWindowOpen || settingsPause,
     noclip: viewSettings.noclip,
@@ -707,7 +728,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   });
   const view = useViewControls({
     grid,
-    blocked: worldPaused.blocksView || storyWindowOpen || settingsPause,
+    blocked: modeActive || worldPaused.blocksView || storyWindowOpen || settingsPause,
     onForward: moveForward,
     onBack: moveBackward,
     onTurnLeft: turnL,
@@ -1744,7 +1765,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   // (the map's own background music, crossfading on a map change)
   useMapMusic(map);
   // (a step into another cell: the cell's floor texture, snow or water; the editor and the free camera stay silent)
-  useFootsteps(map, pos, !editMode, levelRevision);
+  useFootsteps(map, pos, !editMode && !modeActive, levelRevision);
   const skyLoaded = isSharedSkyId(map.textures?.sky) && !!sharedImage(map.textures.sky);
   const repairProblems = (code:"inWall"|"duplicate") => {
     const result=applyEdit(map.id,code==="inWall"?removeInWall:removeDuplicates);
@@ -2989,14 +3010,14 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const n = /^Digit[1-9]$/.test(e.code) ? Number(e.code.slice(5)) : NaN;
-      if (n >= 1 && n <= crew.length && !aim && !editMode && !activeInteractionRef.current) {
+      if (n >= 1 && n <= crew.length && !aim && !editMode && !modeActive && !activeInteractionRef.current) {
         if (document.pointerLockElement) document.exitPointerLock();
         activateHand(n - 1, e.shiftKey ? LEFT : RIGHT);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [crew.length, aim, activateHand, editMode]);
+  }, [crew.length, aim, activateHand, editMode, modeActive]);
   // a click on a crewmate's hand box: use what it holds (false: not now, the box shows what it is)
   const onUseHand = (index: number, hand: HandIndex): boolean => {
     if (editMode || activeInteractionRef.current || inventoryShown) return false;
@@ -3018,16 +3039,16 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
   // Use (Space or Enter) works in both movement modes
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (editMode || runEnd || isTextEntry(e.target)) return;
+      if (modeActive || editMode || runEnd || isTextEntry(e.target)) return;
       if ((e.key === " " || e.key === "Enter") && !aimRef.current && !e.repeat) use();
       if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !aimRef.current) toggleInventory();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [use, editMode, runEnd, phase]);
+  }, [use, editMode, modeActive, runEnd, phase]);
 
-  const viewport = (
+  const renderViewport = (mode?: GameModeView) => (
     <GameViewport
       onTopdownExit={placePartyAt}
       map={map}
@@ -3048,8 +3069,8 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
       onTouch={touch}
       onInteraction={openInteraction}
       onEditInteraction={selectEventTarget}
-      interactionUseRef={interactionUseRef}
-      interactionOpen={!!activeInteraction || inventoryShown}
+      interactionUseRef={mode ? undefined : interactionUseRef}
+      interactionOpen={!!mode || !!activeInteraction || inventoryShown}
       editMode={editMode}
       hiddenLayers={hiddenLayers}
       lockedLayers={lockedLayers}
@@ -3072,8 +3093,9 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
       onEditDrag={onEditDrag}
       onEditAdjust={onEditAdjust}
       onReady={(id) => { sceneReady(id); autoSharedSceneReady(); }}
-      freeTick={grid ? undefined : free.tick}
-      peekRef={view.peekRef}
+      freeTick={mode?.tick ?? (grid ? undefined : free.tick)}
+      externalView={mode?.externalView}
+      peekRef={mode ? undefined : view.peekRef}
       settings={viewSettings}
       onStats={setStats}
       lootedProps={lootedProps}
@@ -3083,6 +3105,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
       spills={spills}
     />
   );
+  const viewport = modeActive ? null : renderViewport();
   const viewInput = view.handlers;
   // over the view: the aiming overlay, and a red flash when the crew is hit
   // the crew brought back for the next run: the downed as clones (a medkit
@@ -3110,7 +3133,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
           onClose={() => setMapDialog(null)}
         />
       )}
-      {!editMode && phase === "run" && !runEnd && <MapTitle key={map.id} map={map} />}
+      {!editMode && !modeActive && phase === "run" && !runEnd && <MapTitle key={map.id} map={map} />}
       {!editMode && phase === "run" && !runEnd && <StoryCaption />}
       {inventoryShown && <InventoryPanel partyDock={partyDock} onClose={() => setInventoryOpen(false)} />}
       <LoadingImagePreloader ids={loadingImageIds} />
@@ -3173,7 +3196,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
           )}
         </div>
       )}
-      {aim && aimWeapon && (
+      {!modeActive && aim && aimWeapon && (
         <AimOverlay
           key={aim.crew}
           frameRef={aimFrameRef}
@@ -3186,7 +3209,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
           onCancel={cancelAim}
         />
       )}
-      {hurtAt > 0 && <div key={hurtAt} className="hurt-flash absolute inset-0 pointer-events-none" />}
+      {!modeActive && hurtAt > 0 && <div key={hurtAt} className="hurt-flash absolute inset-0 pointer-events-none" />}
       {activeInteraction && !editMode && !storyScene && ((activeInteraction.kind === "dialogue" || activeInteraction.kind === "shop") && storyTalking
         ? <StoryDialoguePopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>
         : activeInteraction.kind === "dialogue"
@@ -3472,6 +3495,33 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
     />
   );
 
+  const modeHost = Mode && (
+    <Mode
+      active={modeActive}
+      blocked={worldPaused.blocksView || storyWindowOpen || !!terminal || !!keypad || !!linkPrompt || inLift || !!runEnd || wipedAt !== null}
+      map={map}
+      loadRevision={loadRevision}
+      settings={viewSettings}
+      openDoors={openDoors}
+      openingDoor={openingDoor}
+      takenItems={takenItems}
+      syncPose={syncPose}
+      pickUpItem={pickUpModeItem}
+      storyText={modeStoryText}
+    >
+      {(mode) => mode && (
+        <div className="relative h-[100dvh] w-screen overflow-hidden bg-black">
+          <div className="absolute inset-0" onPointerDownCapture={mode.onPointerDown}>
+            {renderViewport(mode)}
+          </div>
+          {mode.overlay}
+          {overlays}
+        </div>
+      )}
+    </Mode>
+  );
+  if (modeActive) return <>{modeHost}</>;
+
   if (fantasyUi) {
     return (
       <>
@@ -3601,7 +3651,7 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
     );
   }
 
-  return (
+  const desktop = (
     <div className="relative h-[100dvh] w-screen flex flex-col p-2 gap-2 overflow-hidden bg-neutral-950 font-sans">
       <ReleaseNotes {...releaseNotes} />
         {!editMode && <DragGhost />}
@@ -3780,5 +3830,6 @@ export default function App({ initialMap, initialEditMode = false }: { initialMa
       )}
     </div>
   );
+  return <>{modeHost}{desktop}</>;
 }
 

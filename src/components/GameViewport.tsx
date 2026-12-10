@@ -446,6 +446,7 @@ export function GameViewport({
   freeTickRef.current = freeTick;
   const externalViewRef = useRef(externalView);
   externalViewRef.current = externalView;
+  const attachExternalViewRef = useRef<((view: typeof externalView) => void) | null>(null);
   const freeMode = !!freeTick;
   // back to grid movement: glide from wherever free movement left the camera
   // onto the current cell and facing
@@ -1510,10 +1511,19 @@ export function GameViewport({
     });
 
     // (a view from outside draws its own figure, lit as the NPCs are)
-    externalViewRef.current?.attach(scene, (material, normal, normalMap) => {
-      markSprite(material, normal, normalMap);
-      useLightGrid(material, lightGrid);
-    });
+    let attachedView: typeof externalView;
+    let detachView: (() => void) | undefined;
+    const attachExternalView = (view: typeof externalView) => {
+      if (view === attachedView) return;
+      detachView?.();
+      attachedView = view;
+      detachView = view?.attach(scene, (material, normal, normalMap) => {
+        markSprite(material, normal, normalMap);
+        useLightGrid(material, lightGrid);
+      });
+    };
+    attachExternalViewRef.current = attachExternalView;
+    attachExternalView(externalViewRef.current);
     const actorRendering = createActorRendering({
       map, group, wallHeight, reliefDepth, lightGrid, smokeBodies, bust, busted, kitTexture,
       textures: cache.textures, markSprite, ceilingY, getSightCells,
@@ -1637,6 +1647,8 @@ export function GameViewport({
 
     return () => {
       disposed = true;
+      attachExternalViewRef.current = null;
+      detachView?.();
       offDoorSounds?.();
       reflectionTest?.dispose();
       puddles.dispose();
@@ -1726,6 +1738,8 @@ export function GameViewport({
     settings.aoRadius,
     textureVersion,
   ]);
+
+  useEffect(() => attachExternalViewRef.current?.(externalView), [externalView]);
 
   // On unmount, the scene effect above must release its render targets
   // before WebGLRenderer.dispose() clears their framebuffer properties.

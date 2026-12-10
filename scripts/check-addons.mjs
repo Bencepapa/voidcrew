@@ -23,15 +23,14 @@ async function check(enabled) {
     .map(id => id.replaceAll("\\", "/"))
     .filter(id => id.includes("/src/modes/adventure/"));
   const output = await readdir(outDir, { recursive: true });
-  assert.equal(addonModules.some(id => id.endsWith("/AdventureApp.tsx")), enabled, "adventure app chunk");
-  assert.equal(addonModules.some(id => id.endsWith("/AdventureReturn.tsx")), enabled, "adventure editor return chunk");
+  assert.equal(addonModules.some(id => id.endsWith("/AdventureMode.tsx")), enabled, "adventure mode chunk");
   assert.equal(addonModules.some(id => id.endsWith(`/${trialMap}?raw`)), enabled, "trial map module");
   assert.equal(chunks.some(chunk => chunk.code.includes(mapName)), enabled, "trial map data in JavaScript");
   if (!enabled) {
     assert.deepEqual(addonModules, [], "disabled add-on modules in emitted chunks");
     assert.ok(!output.some(file => /adventure/i.test(basename(file))), "disabled add-on files in build output");
   }
-  console.log(`Adventure ${enabled ? "enabled: app, editor return and trial map are present" : "disabled: no add-on chunks or trial map"}.`);
+  console.log(`Adventure ${enabled ? "enabled: mode and trial map are present" : "disabled: no add-on chunks or trial map"}.`);
 }
 
 try {

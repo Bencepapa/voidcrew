@@ -28,6 +28,13 @@ export function createPlayerSprite(sheet: keyof typeof ACTOR_TYPES, light: Light
 
   return {
     mesh,
+    dispose() {
+      mesh.removeFromParent();
+      geometry.dispose();
+      material.dispose();
+      texture.dispose();
+      normals.dispose();
+    },
     update(x: number, y: number, z: number, yaw: number, camera: THREE.Camera, moved: number, wallHeight: number) {
       const height = type.height * wallHeight;
       mesh.position.set(x, y * wallHeight, z);

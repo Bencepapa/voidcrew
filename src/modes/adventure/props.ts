@@ -4,7 +4,9 @@
 
 import * as THREE from "three";
 import { itemSpot, ITEM_TYPES } from "../../game/items";
-import { ceilingHeight, floorHeight } from "../../game/map";
+import { ceilingHeight, floorHeight } from "../../game/mapGeometry";
+import { t } from "../../i18n";
+import type { Key } from "../../i18n";
 import { DIR_VECTOR } from "../../game/movement";
 import { PROP_TYPES, propHeight, propPlacement } from "../../game/props";
 import type { Interaction } from "../../game/interactions";
@@ -12,11 +14,11 @@ import type { Direction, GameMap, PropSpec, Vec2 } from "../../game/types";
 
 // what is said of a prop with no text of its own (in the editor, a prop's
 // "message" event gives it one)
-const DESCRIPTIONS: Record<string, string> = {
-  barrel1: "Egy teli hordó.",
-  pillar1: "Egy kőoszlop.",
-  pillar2: "Egy kőoszlop.",
-  torch1: "Egy fali fáklya.",
+const DESCRIPTIONS: Record<string, Key> = {
+  barrel1: "app.modeBarrel",
+  pillar1: "app.modePillar",
+  pillar2: "app.modePillar",
+  torch1: "app.modeTorch",
 };
 
 export interface Thing {
@@ -83,12 +85,13 @@ function targets(map: GameMap, wallHeight: number, taken: ReadonlySet<number>): 
     const name = spec.name ?? ITEM_TYPES[spec.item]?.name ?? spec.item;
     out.push({
       box: new THREE.Box3(new THREE.Vector3(x - 0.2, base, z - 0.2), new THREE.Vector3(x + 0.2, base + 0.35 * wallHeight, z + 0.2)),
-      thing: { text: `Felvetted: ${name}.`, minX: x, maxX: x, minZ: z, maxZ: z, goal: { x, z }, item: index },
+      thing: { text: t("app.modePickedUp", { name }), minX: x, maxX: x, minZ: z, maxZ: z, goal: { x, z }, item: index },
     });
   });
   for (const prop of map.props ?? []) {
     const type = PROP_TYPES[prop.prop];
-    const text = message(prop.interaction) ?? DESCRIPTIONS[prop.prop];
+    const description = DESCRIPTIONS[prop.prop];
+    const text = message(prop.interaction) ?? (description && t(description));
     if (!type || !text) continue;
     const { x, z, reachX, reachZ } = propPlacement(prop);
     const base = (floorHeight(map, prop.cell.x, prop.cell.y) + (prop.elevation ?? 0)) * wallHeight;

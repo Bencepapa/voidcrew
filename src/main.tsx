@@ -73,29 +73,21 @@ async function start() {
     return;
   }
 
-  // With &edit=1 (Tab in adventure mode), the map opens in the main editor.
   const addon = addons.find(({ id }) => id === query.get("mode"));
-  if (addon && (query.get("world") !== addon.world || !query.has("edit"))) {
-    if (query.get("world") !== addon.world) {
-      const url = new URL(location.href);
-      url.searchParams.set("world", addon.world);
-      location.replace(url);
-      return;
-    }
-    const { AdventureApp } = await addon.loadApp();
-    renderApp(<AdventureApp mapId={query.get("map") ?? addon.trialMap.id} />);
-    return;
+  if (addon) {
+    query.set("world", addon.world);
+    if (!query.has("map")) query.set("map", addon.trialMap.id);
+    history.replaceState(history.state, "", `?${query}${location.hash}`);
   }
 
-  const AdventureReturn = addon ? (await addon.loadReturn()).AdventureReturn : null;
   const id = query.get("map");
   if (id !== null) root.render(<p role="status" className="p-4">{t("app.mapLinkLoading")}</p>);
   let error: "app.mapLinkMissing" | "app.mapLinkFailed" = "app.mapLinkMissing";
   try {
-    const map = await resolveStartupMap(query);
+    const [map, mode] = await Promise.all([resolveStartupMap(query), addon?.loadMode()]);
     if (map) {
       if (id !== null && map.id !== id) updateMapUrl(map);
-      renderApp(<><App initialMap={map} initialEditMode={!!addon} />{AdventureReturn && <AdventureReturn />}</>);
+      renderApp(<App initialMap={map} initialEditMode={!!addon && query.get("edit") === "1"} gameMode={mode?.gameMode} />);
       return;
     }
   } catch {

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { GameMode } from "./gameMode";
 import type { WorldId } from "../game/worlds";
 
 interface Addon {
@@ -8,8 +8,7 @@ interface Addon {
     id: string;
     load: () => Promise<{ default: string }>;
   };
-  loadApp: () => Promise<{ AdventureApp: ComponentType<{ mapId: string }> }>;
-  loadReturn: () => Promise<{ AdventureReturn: ComponentType }>;
+  loadMode: () => Promise<{ gameMode: GameMode }>;
 }
 
 // Keep the build-time test around the imports so disabled add-ons emit no chunks.
@@ -22,7 +21,6 @@ export const addons: readonly Addon[] =
           id: "adventure-hall",
           load: () => import("../modes/adventure/maps/fantasy/adventure-hall.json?raw"),
         },
-        loadApp: () => import("../modes/adventure/AdventureApp"),
-        loadReturn: () => import("../modes/adventure/AdventureReturn"),
+        loadMode: () => import("../modes/adventure/AdventureMode"),
       }]
     : [];

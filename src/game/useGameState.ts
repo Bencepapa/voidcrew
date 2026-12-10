@@ -192,7 +192,7 @@ function directionTo(from: Vec2, to: Vec2): Direction | undefined {
   );
 }
 
-export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean) {
+export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean, externalControls = false) {
   // the deck as its map has it; `map` - what's played - is its variation
   // (see variation.ts), unless there's none (the editor shows everything)
   const [fullMap, setMap] = useState<GameMap>(initialMap);
@@ -215,10 +215,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const [levelRevision, setLevelRevision] = useState(0);
   const playedMap = useMemo(
     () =>
-      variation === null
+      variation === null || externalControls
         ? fullMap
         : variantOf(fullMap, variation.seed, lightsUp ? { ...variation.mood, light: "bright" } : variation.mood),
-    [fullMap, variation, lightsUp],
+    [fullMap, variation, lightsUp, externalControls],
   );
   // the drops of this deck, appended to the played map's items (so they are picked up, clicked, dragged and drawn
   // like the rest); never while editing - the editor's map is the map file's
@@ -1594,6 +1594,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   };
   // the deck arrived on, then each cell stepped into; the named zone it entered
   const storyLocation = useRef<ReturnType<typeof storyLocationEvents>["location"] | undefined>(undefined);
+  const lastExternalEntry = useRef<string | undefined>(undefined);
   // (not while editing: the story waits for a variation to be played)
   useEffect(() => {
     if (variation === null) {
@@ -1603,6 +1604,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       }
       return;
     }
+    // The mode can correct its position in a layout effect after an editor edit.
+    // Wait for that cell to render before dispatching its entry events.
+    if (externalControls && pos !== posRef.current) return;
     const entry = storyLocationEvents(storyLocation.current, map, pos, typeof location !== "undefined" ? location.search : "");
     storyLocation.current = entry.location;
     if (entry.mapEntered) {
@@ -1611,8 +1615,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       storyEvent("map_entered", entry.mapEntered);
     }
     if (entry.areaEntered) storyEvent("area_entered", entry.areaEntered);
-    fireEvent({ on: "enter", cell: pos });
-  }, [pos, map.id, map.acoustics, variation, fireEvent]);
+    const cellKey = `${map.id}:${pos.x},${pos.y}`;
+    if (!externalControls || entry.mapEntered || cellKey !== lastExternalEntry.current) fireEvent({ on: "enter", cell: pos });
+    lastExternalEntry.current = cellKey;
+  }, [pos, map.id, map.acoustics, variation, fireEvent, externalControls]);
   // doors that just opened reach the story once (door_opened: the door's id, else its cell)
   const prevOpenDoorsRef = useRef<ReadonlySet<string> | null>(null);
   const doorMapRef = useRef<string | null>(null);
@@ -2018,7 +2024,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   useEffect(() => {
     // (not while the map is being edited - no variation is played then:
     // the editor walks over what lies about)
-    if (variationRef.current === null) return;
+    if (externalControls || variationRef.current === null) return;
     if (!stepCollects(resolvePickupMode(mapRef.current, storedPickupMode()))) return;
     pickUpRef.current(false, true);
   }, [pos, elevation, map.id]);
@@ -2029,22 +2035,23 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // A click on a loose item in the view (the "pickup:<index>" touch, the index in the played map's
   // items): taken if it is within a short reach; else it says so.
   const pickUpClicked = useCallback(
-    (index: number) => {
+    (index: number, modeReach?: boolean) => {
       const it = map.items?.[index];
-      if (!it || variationRef.current === null || (isSharedPickupId(it.item) && !Object.hasOwn(ITEM_TYPES, it.item))) return;
+      if (!it || variationRef.current === null || (isSharedPickupId(it.item) && !Object.hasOwn(ITEM_TYPES, it.item))) return false;
       const outcome = clickPickup({
         taken: looted.has(itemKey(it)),
         busy: busy(),
-        reach: inPickupReach(pos, elevation, it.cell, floorHeight(map, it.cell.x, it.cell.y)),
+        reach: modeReach ?? inPickupReach(pos, elevation, it.cell, floorHeight(map, it.cell.x, it.cell.y)),
       });
       if (outcome === "far") pushLog(t("pickup.tooFar"), "warn");
-      if (outcome !== "take") return;
+      if (outcome !== "take") return false;
       const stacks = [{ item: it.item, count: it.count ?? 1 }];
       pushLog(it.name ? `You pick up the ${it.name}.` : `You pick up ${stacksText(stacks)}.`, "success");
       addToHaul(stacks);
       setLooted((prev) => new Set([...prev, itemKey(it)]));
       if (it.sets) raiseFlag(it.sets, true);
       fireEvent({ on: "pickup", item: it.item });
+      return true;
     },
     [map, pos, elevation, looted, itemKey, pushLog, addToHaul, raiseFlag, fireEvent],
   );
@@ -2590,10 +2597,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // free movement: the continuous pose drives the grid state (nearest cell,
   // facing and the surface underfoot), which the minimap and door logic read
   const syncPose = useCallback((cell: Vec2, facing: Direction, height: number) => {
+    if (externalControls && (posRef.current.x !== cell.x || posRef.current.y !== cell.y)) posRef.current = cell;
     setPos((p) => (p.x === cell.x && p.y === cell.y ? p : cell));
     setDir(facing);
     setElevation(height);
-  }, []);
+  }, [externalControls]);
 
   // free movement: bumping into a closed door opens it
   const openDoorAt = useCallback(
@@ -2673,6 +2681,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
   return {
     map,
+    loadRevision,
+    pickUpClicked,
     haul,
     faceActor,
     leaveMember,
