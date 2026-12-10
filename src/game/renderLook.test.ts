@@ -40,3 +40,6 @@ assert.equal(mapGlowStrength({ glowStrength: 0 }), 0);
 assert.equal(mapGlowStrength({ glowStrength: 0.8 }), 0.8);
 assert.equal(mapGlowStrength({ bloom: false, glowStrength: 0.8 }), 0);
 assert.equal(mapGlowStrength({ bloom: true, glowStrength: 0.8 }), 0.8);
+
+assert.equal(cleanRenderLook({ horizon: "auto" }), undefined);
+assert.equal(editRender({ horizon: "fog" }, { horizon: "fog" }, { horizon: undefined }, {}), undefined);

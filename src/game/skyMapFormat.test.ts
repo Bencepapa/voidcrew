@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import type { MapFile } from "./mapFormat";
+import { mapHorizon } from "./renderLook";
 
 // (the game's modules read Vite's import.meta.env, which plain node lacks: an empty one is put in their place)
 register("data:text/javascript," + encodeURIComponent(`
@@ -25,5 +26,18 @@ assert.equal(parseMap("b", base({ sky: shared })).textures?.sky, shared);
 // a different sky rebuilds the scene (the structure key changes), the same one does not
 assert.notEqual(parseMap("k", base({ sky: shared })).structureKey, parseMap("k", base({ sky: "nappal" })).structureKey);
 assert.equal(parseMap("k", base({ sky: shared })).structureKey, parseMap("k", base({ sky: shared })).structureKey);
+
+const closed: MapFile = { name: "Horizon", deck: 1, layout: ["."], start: { x: 0, y: 0, facing: "N" } };
+const sky: MapFile = { ...closed, layers: { ceilingTexture: { rows: ["s"], legend: { s: "sky" } } } };
+assert.equal(mapHorizon(parseMap("closed", closed)), "fog");
+assert.equal(mapHorizon(parseMap("open", sky)), "sky");
+assert.equal(mapHorizon(parseMap("open-fog", { ...sky, render: { horizon: "fog" } })), "fog");
+assert.equal(mapHorizon(parseMap("closed-sky", { ...closed, render: { horizon: "sky" } })), "sky");
+assert.equal(mapHorizon(parseMap("unused-sky", {
+  ...closed, layers: { ceilingTexture: { rows: ["x"], legend: { s: "sky" } } },
+})), "fog");
+assert.equal(mapHorizon(parseMap("default-sky", {
+  ...closed, layers: { ceilingTexture: { rows: ["x"], legend: {}, default: "sky" } },
+})), "sky");
 
 console.log("skyMapFormat: ok");

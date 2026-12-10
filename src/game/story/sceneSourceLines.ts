@@ -6,7 +6,7 @@ type Kind = Exclude<SceneBeat["k"], "wait"> | "wait";
 
 const commandKind: Record<string, Kind> = {
   party: "notice", move: "walk", show: "hide", hide: "hide", black: "black", image: "image", camera: "camera",
-  glow: "glow", blur: "blur", object: "object", clear: "clear", sfx: "sfx", ambient: "ambient", wait: "wait",
+  glow: "glow", blur: "blur", sun: "sun", object: "object", clear: "clear", sfx: "sfx", ambient: "ambient", wait: "wait",
 };
 
 /** The beat a body line would give (none: not a scene beat), and its key (text, id or target). */

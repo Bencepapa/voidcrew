@@ -20,6 +20,7 @@ const sceneText = (beat: SceneBeat): string => beat.k === "line" ? `${beat.speak
   : beat.k === "black" ? `@black ${beat.on ? "on" : "off"} ${beat.ms / 1000}`
   : beat.k === "sfx" ? `@sfx ${beat.id}` : beat.k === "camera" ? `@camera ${beat.pose ? "…" : "game"} ${beat.ms / 1000}`
   : beat.k === "notice" ? `@party ${beat.action} ${beat.who}` : beat.k === "walk" ? `@move ${beat.cells}` : beat.k === "clear" ? "@clear" : beat.k === "image" ? `@image ${beat.src ?? "off"} ${beat.ms / 1000}` : beat.k === "hide" ? `@${beat.on ? "hide" : "show"} ${beat.target}`
+  : beat.k === "sun" ? `@sun ${beat.amount} ${beat.ms / 1000}`
   : beat.k === "object" ? `@object ${beat.target} ${beat.ms / 1000}`
   : beat.k === "ambient" ? `@ambient ${beat.id ?? "off"}` : `@wait ${beat.ms / 1000}`;
 
@@ -28,6 +29,7 @@ function effectText(effect: Effect): string {
     case "give": case "take": return `@${effect.kind} ${effect.item} ${effect.n}`;
     case "reward": return `@reward ${effect.what} ${effect.n}`;
     case "shop": return effect.shop ? t("dialogue.wouldShop", { shop: effect.shop }) : t("dialogue.wouldShopOwn");
+    case "sun": return `@sun ${effect.amount} ${effect.ms / 1000}`;
     case "lightning": return t("dialogue.wouldLightning");
     case "emit": return `@emit ${effect.event}${effect.arg ? ` ${effect.arg}` : ""}`;
     case "questChanged": return `@quest ${effect.id} ${effect.state}`;

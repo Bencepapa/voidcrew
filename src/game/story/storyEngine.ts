@@ -33,6 +33,7 @@ export interface EngineOptions {
 }
 
 export type Effect =
+  | { kind: "sun"; amount: number; ms: number }
   | { kind: "give" | "take"; item: string; n: number }
   | { kind: "reward"; what: string; n: number }
   | { kind: "emit"; event: string; arg?: string }
@@ -642,6 +643,10 @@ export class StoryEngine {
       }
       case "object": this.beat(run, { k: "object", target: cmd.target, move: cmd.move, ms: cmd.ms }); break;
       case "glow": this.beat(run, { k: "glow", ...(cmd.glow && { glow: cmd.glow }), ms: cmd.ms }); break;
+      case "sun":
+        if (run.scene) this.beat(run, { k: "sun", amount: cmd.amount, ms: cmd.ms });
+        else eff.push({ kind: "sun", amount: cmd.amount, ms: cmd.ms });
+        break;
       case "blur": this.beat(run, { k: "blur", amount: cmd.amount, ms: cmd.ms }); break;
       case "name": {
         // `@name who $variable` takes the variable's value

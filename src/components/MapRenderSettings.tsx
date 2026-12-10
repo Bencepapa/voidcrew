@@ -235,6 +235,18 @@ export function useRenderControls(settings: ViewportSettings, onChange: (setting
           className="w-8 h-6 bg-transparent border border-neutral-600"
         />
       </label>
+      {select(t("debug.horizon"), (
+        <select
+          {...searchAnchor("setting.light.horizon")}
+          value={settings.horizon ?? ""}
+          onChange={(e) => set("horizon", (e.target.value || undefined) as ViewportSettings["horizon"])}
+          className={SELECT}
+        >
+          <option value="">{t("debug.horizonAuto")}</option>
+          <option value="fog">{t("debug.horizonFog")}</option>
+          <option value="sky">{t("debug.horizonSky")}</option>
+        </select>
+      ))}
       {FOG_SLIDERS.map(slider)}
     </>
   );

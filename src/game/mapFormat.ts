@@ -1,4 +1,5 @@
 import { ACTOR_TYPES } from "./actors";
+import type { AdventureCamera } from "../modes/adventure/cameraSelection";
 import { readCreatureSpawns, type CreatureSpawnSpec } from "./creatureSpawns";
 import { hazeOf } from "./haze";
 import { forceOf } from "./forces";
@@ -214,6 +215,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   // the deck's story (see story.ts): terminals by id, and triggers
   terminals?: Record<string, Terminal>;
   triggers?: Trigger[];
+  cameras?: AdventureCamera[];
   // walls left to chance (see ChanceWall): their cells are walls in the
   // layout
   chanceWalls?: { x: number; y: number; chance?: number; id?: string; with?: string; without?: string }[];
@@ -313,12 +315,16 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
 const HEIGHT_STEP = 0.25;
 
 // a layer's value per cell (undefined = the layer's default, or unset)
-function readLayer<T>(layer: LayerFile<T> | undefined, width: number, height: number, name: string) {
+function readLayer<T>(layer: LayerFile<T> | undefined, width: number, height: number, name: string, onValue?: (value: T | undefined) => void) {
   const grid: (T | undefined)[][] = [];
   for (let y = 0; y < height; y++) {
     const row = layer?.rows[y] ?? "";
     if (layer && row.length !== width) throw new Error(`map layer "${name}" row ${y} isn't ${width} wide`);
-    grid.push(Array.from({ length: width }, (_, x) => layer?.legend[row[x]] ?? layer?.default));
+    grid.push(Array.from({ length: width }, (_, x) => {
+      const value = layer?.legend[row[x]] ?? layer?.default;
+      onValue?.(value);
+      return value;
+    }));
   }
   return grid;
 }
@@ -414,7 +420,10 @@ export function parseMap(id: string, file: MapFile): GameMap {
 
   const floorTextures = readLayer(file.layers?.floorTexture, width, height, "floorTexture");
   const wallTextures = readLayer(file.layers?.wallTexture, width, height, "wallTexture");
-  const ceilingTextures = readLayer(file.layers?.ceilingTexture, width, height, "ceilingTexture");
+  let hasOpenSky = false;
+  const ceilingTextures = readLayer(file.layers?.ceilingTexture, width, height, "ceilingTexture", value => {
+    if ((value ?? file.textures?.ceiling) === "sky") hasOpenSky = true;
+  });
   // (stale entries - a cell turned into wall, a bad side - are ignored, not errors)
   const faceTextures = new Map<string, string>();
   const faceLevels: NonNullable<GameMap["faceLevels"]> = [];
@@ -458,6 +467,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     faceTextureAt: faceTextures.size ? (x, y, side) => faceTextures.get(`${x},${y},${side}`) : undefined,
     ...(faceLevels.length ? { faceLevels, faceLevelTextureAt: (x: number, y: number, side: Direction, level: number) => levelTextures.get(`${x},${y},${side},${level}`) } : {}),
     ceilingTextureAt: (x, y) => ceilingTextures[y]?.[x],
+    hasOpenSky,
     doors: (file.doors ?? []).map((d) => ({
       type: typeof d.type === "string" ? d.type : undefined,
       interaction: readInteraction(d.interaction),
@@ -478,6 +488,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     })),
     terminals: file.terminals,
     triggers: file.triggers,
+    cameras: file.cameras,
     restricted: (file.restricted ?? []).map(([x, y]) => ({ x, y })),
     chanceWalls: (file.chanceWalls ?? []).map((w) => ({ cell: { x: w.x, y: w.y }, chance: w.chance, id: w.id, with: w.with, without: w.without })),
     ladders,
@@ -511,6 +522,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       creatures: undefined,
       terminals: undefined,
       triggers: undefined,
+      cameras: undefined,
       accent: undefined,
       restricted: undefined,
       // (redone in place by the viewport - see applyLightsRef)

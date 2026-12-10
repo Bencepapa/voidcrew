@@ -17,6 +17,7 @@ function markerLabel({ beat, atMs }: TimelineItem) {
     : beat.k === "notice" ? t("story.player.previewOnly", { command: `@party ${beat.action} ${beat.who}` })
     : beat.k === "walk" ? t("story.player.previewOnly", { command: `@move ${beat.cells}` })
     : "id" in beat && beat.id ? `@${beat.k} ${beat.id}`
+    : beat.k === "sun" ? `@sun ${beat.amount}`
     : beat.k === "image" && beat.src ? `@image ${beat.src}`
     : "target" in beat ? `@${beat.k === "hide" && !beat.on ? "show" : beat.k} ${beat.target}`
     : `@${beat.k}`;

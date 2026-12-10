@@ -14,7 +14,8 @@ const FOOTSTEP_MAX_MS = 8000;
 let lastPlayed = -Infinity;
 let lastVoice: Voice | null = null;
 
-export function playFootstep(soundId: string, map: GameMap, x: number, y: number, now = performance.now(), random = Math.random): boolean {
+// `heard`: from somewhere else than the middle at full loudness (an outside camera's view of the step)
+export function playFootstep(soundId: string, map: GameMap, x: number, y: number, now = performance.now(), random = Math.random, heard = { pan: 0, gain: 1 }): boolean {
   const sample = sharedSample(soundId);
   if (!sample) return false;
   if (now - lastPlayed < FOOTSTEP_MIN_GAP_MS) return false;
@@ -29,7 +30,7 @@ export function playFootstep(soundId: string, map: GameMap, x: number, y: number
   if (!voice) return false;
   engine.set(voice, {
     x: listener.x, y: listener.y, z: listener.z,
-    pan: 0, level, gate: 1, attack: 0, release: 0,
+    pan: heard.pan, level: level * heard.gain, gate: 1, attack: 0, release: 0,
     cutoff: 18000, wallGain: 1,
     send: wetSend(place.acoustics.reverb, 0),
   });

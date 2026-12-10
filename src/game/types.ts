@@ -1,4 +1,5 @@
 import type { CreatureSpawnSpec } from "./creatureSpawns";
+import type { AdventureCamera } from "../modes/adventure/cameraSelection";
 import type { HazeSpec } from "./haze";
 import type { ForceSpec } from "./forces";
 import type { ParticleTuning } from "./particleTuning";
@@ -75,6 +76,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   faceLevelTextureAt?: (x: number, y: number, side: Direction, level: number) => string | undefined;
   // ceiling texture set of a walkable cell; omitted = the renderer's choice
   ceilingTextureAt?: (x: number, y: number) => string | undefined;
+  hasOpenSky?: boolean;
   // the deck's own look: its default texture sets (renderer ids) - any
   // omitted falls back to the renderer's settings
   textures?: {
@@ -150,6 +152,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   // the deck's story (see story.ts): its terminals by id, and its triggers
   terminals?: Record<string, Terminal>;
   triggers?: Trigger[];
+  cameras?: AdventureCamera[];
   wallInteractions?: (Omit<WallInteractionTarget, "kind"> & { interaction: Interaction })[];
   // set by the map author (the light alone can't tell sun from moon); unset: day
   timeOfDay?: "day" | "dusk" | "night";

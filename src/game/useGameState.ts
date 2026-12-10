@@ -29,12 +29,12 @@ import { AIM_TIME_RATE, applyHit, rollAmount, type Weapon } from "./combat";
 import { MISSILE_HEIGHT, frontAttack, isMelee, missileStop, strikeEnd, type PartyStrike } from "./frontAttack";
 import { resolveFrontStrike } from "./frontStrike";
 import { getMeta, getParty, saveParty, setCredits, setStoryFlag } from "./meta";
-import { mapEntryArg } from "../story/tesztsztori-switch";
+import { resetStageSun } from "./story/sceneStage";
 import { storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
 import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
 import { setStoryGameBridge } from "./story/storyGameBridge";
-import { crewTransitions, storyZoneAt } from "./story/storyEvents";
+import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
 import { LEFT, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
@@ -1593,23 +1593,24 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
   };
   // the deck arrived on, then each cell stepped into; the named zone it entered
-  const storyMapRef = useRef<string | null>(null);
-  const storyZoneRef = useRef<string | null>(null);
+  const storyLocation = useRef<ReturnType<typeof storyLocationEvents>["location"] | undefined>(undefined);
   // (not while editing: the story waits for a variation to be played)
   useEffect(() => {
-    if (variation === null) return;
-    if (storyMapRef.current !== map.id) {
-      storyMapRef.current = map.id;
-      storyZoneRef.current = null;
+    if (variation === null) {
+      if (storyLocation.current && storyLocation.current.map !== map.id) {
+        storyLocation.current = undefined;
+        resetStageSun();
+      }
+      return;
+    }
+    const entry = storyLocationEvents(storyLocation.current, map, pos, typeof location !== "undefined" ? location.search : "");
+    storyLocation.current = entry.location;
+    if (entry.mapEntered) {
+      resetStageSun();
       fireEvent({ on: "start" });
-      storyEvent("map_entered", mapEntryArg(map.id, typeof location !== "undefined" ? location.search : ""));
+      storyEvent("map_entered", entry.mapEntered);
     }
-    const zone = storyZoneAt(map.acoustics, pos.x, pos.y);
-    const zoneKey = zone ? `${map.id}:${zone}` : null;
-    if (zoneKey !== storyZoneRef.current) {
-      storyZoneRef.current = zoneKey;
-      if (zoneKey) storyEvent("area_entered", zoneKey);
-    }
+    if (entry.areaEntered) storyEvent("area_entered", entry.areaEntered);
     fireEvent({ on: "enter", cell: pos });
   }, [pos, map.id, map.acoustics, variation, fireEvent]);
   // doors that just opened reach the story once (door_opened: the door's id, else its cell)
@@ -2435,7 +2436,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     flagsRef.current = new Set();
     setFlags(flagsRef.current);
     firedRef.current = new Set();
-    storyMapRef.current = null;
+    storyLocation.current = undefined;
+    resetStageSun();
     setTerminal(null);
     timedStatsRef.current = [];
     setCrew(freshParty());

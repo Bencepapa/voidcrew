@@ -49,6 +49,7 @@ export type StoryCommand =
   /** `@glow [strength= rays= threshold= source=prop time=]`, `@glow off [seconds]` */
   | { kind: "glow"; glow?: SceneGlow; ms: number }
   | { kind: "blur"; amount: number; ms: number }
+  | { kind: "sun"; amount: number; ms: number }
   | { kind: "object"; target: string; move: ObjectMove; ms: number }
   /** who says the following lines of a scene; none: the narrator */
   | { kind: "as"; who?: string }
@@ -248,6 +249,13 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
       if (!values || !parts.length) return bad(diagnostic("glowSyntax")`Malformed @glow (want \`@glow strength= rays= threshold= source= time=\` or \`@glow off [seconds]\`)`);
       const { time = 0, ...glow } = values;
       return { kind: "glow", glow: { ...glow, ...(source && { source }) }, ms: Math.round(time * 1000) };
+    }
+    case "sun": {
+      const amount = parts[0] === "down" ? 1 : parts[0] === "up" ? 0
+        : /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(parts[0] ?? "") ? Number(parts[0]) : NaN;
+      const ms = parts[1] === undefined ? 0 : parseDelay(parts[1]);
+      return parts.length <= 2 && amount >= 0 && amount <= 1 && ms !== undefined && Number.isFinite(ms)
+        ? { kind: "sun", amount, ms } : bad(diagnostic("sunSyntax")`Malformed @sun (want \`@sun down|up|0..1 [seconds]\`)`);
     }
     case "blur": {
       const amount = Number(parts[0]);

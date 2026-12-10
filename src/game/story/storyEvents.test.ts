@@ -1,6 +1,6 @@
 // Run: npx tsx src/game/story/storyEvents.test.ts
 import assert from "node:assert/strict";
-import { crewTransitions, storyZoneAt } from "./storyEvents";
+import { crewTransitions, storyLocationEvents, storyZoneAt } from "./storyEvents";
 
 // transitions, once per change
 {
@@ -28,6 +28,30 @@ import { crewTransitions, storyZoneAt } from "./storyEvents";
   assert.equal(storyZoneAt(zones, 7, 2), undefined); // unnamed
   assert.equal(storyZoneAt(zones, 2, 3), undefined); // no such row
   assert.equal(storyZoneAt(undefined, 2, 2), undefined);
+}
+
+{
+  const id = "tesztsztori-pointandclick";
+  const map = { id };
+  const enter = (x: number, previous?: ReturnType<typeof storyLocationEvents>["location"]) =>
+    storyLocationEvents(previous, map, { x, y: 1 }, "?intro=2");
+  const east = enter(11);
+  assert.equal(east.mapEntered, `${id}#2`);
+  assert.equal(east.areaEntered, `${id}:kelet`);
+  assert.equal(enter(12, east.location).areaEntered, undefined);
+  const outside = enter(10, east.location);
+  assert.equal(outside.areaEntered, undefined);
+  assert.equal(enter(11, outside.location).areaEntered, `${id}:kelet`);
+  const west = enter(5, east.location);
+  assert.equal(west.mapEntered, undefined);
+  assert.equal(west.areaEntered, `${id}:nyugat`);
+  assert.equal(enter(6, west.location).areaEntered, undefined);
+
+  const authored = { id, acoustics: [{ name: "kelet", cells: [[0, 0, 1]] as [number, number, number][] }] };
+  assert.equal(storyLocationEvents(undefined, authored, { x: 11, y: 1 }, "").areaEntered, undefined);
+  assert.equal(storyLocationEvents(undefined, authored, { x: 1, y: 0 }, "").areaEntered, `${id}:kelet`);
+  assert.equal(storyLocationEvents(undefined, authored, { x: 1, y: 1 }, "").areaEntered, `${id}:nyugat`);
+  assert.equal(storyLocationEvents(east.location, { id: "another-map" }, { x: 11, y: 1 }, "").areaEntered, undefined);
 }
 
 console.log("storyEvents ok");

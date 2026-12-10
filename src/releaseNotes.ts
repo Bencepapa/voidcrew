@@ -19,6 +19,9 @@ export const RELEASES: Release[] = [
     date: "2026-12-10",
     items: [
       { title: "Gyorsabb propok", text: "Az azonos, álló propokat a játék most egyszerre rajzolja ki, ezért a sűrű pályák gyorsabban futnak." },
+      { title: "Égbolt a horizonton", text: "Nyitott ég alatt a távoli terep alapból az égboltba olvad, a pályaszerkesztőben pedig külön választható az égbolt vagy a ködszín." },
+      { title: "Naplemente a történetből", text: "A Twine-történet az @sun paranccsal állíthatja a naplemente mértékét és az átmenet idejét a játékban és a kalandmódban." },
+      { title: "Kameranézetek a kalandprototípusban", text: "A kastély két terme között átsétálva a kép kamerát vált, a termen belül pedig a kijelölt helyeken finoman átúszik a következő nézetbe. A szereplő lépései a talaj hangján szólnak, a kamera felől hallva: oldalról és a távolsággal halkulva." },
       { title: "Áttekinthető közzé nem tett módosítások", text: "Az Eszközkezelő sárga sávjára kattintva listát látsz minden közzé nem tett módosításról (NPC-k, hangok és beépített elemek is), mindegyiknél Odaugrás, Közzététel és Elvetés gombbal, a „Közzététel mind” pedig mindet közzéteszi; a közzétett párbeszéd és bolt piszkozata eltűnik, a közzétettel egyező piszkozat pedig nem számít változásnak." },
       { title: "NPC közzététele az Eszközkezelőből", text: "A módosított feltöltött NPC a tulajdonságpanelről is közzétehető vagy elvethető, és a normál térképe ugyanott feltölthető vagy kikapcsolható, az NPC-szerkesztő megnyitása nélkül." },
       { title: "Decalok és tárgyképek normál- és mélységtérképe", text: "A textúrákhoz hasonlóan a decaloknál, tárgyaknál és képeknél is választható a Saját, Auto vagy Nincs (törlés, saját feltöltés, AI-mélység, normál a mélységből), a közzétett elemen közvetlenül is, és a választás a játékban is érvényes." },
