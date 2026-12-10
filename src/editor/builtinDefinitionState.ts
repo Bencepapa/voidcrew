@@ -11,6 +11,7 @@ import { actorOffsets, setActorTypeOffsets } from "../render/actorOffsets";
 import { notifyActorsChanged } from "./sharedActors";
 import { notifyPropsChanged } from "./sharedProps";
 import { idb } from "./idb";
+import type { SheetSource } from "./sheetRepack";
 
 const base = import.meta.env.BASE_URL;
 const repoActors = { ...ACTOR_TYPES };
@@ -29,6 +30,8 @@ type DraftBase = BuiltinMediaDraft & { id: string };
 export type BuiltinPropDraft = DraftBase & { kind: "props"; appearance: PropAppearance };
 export type BuiltinActorDraft = DraftBase & {
   kind: "actors"; appearance: ActorAppearance; sources: ActorFiles; replacements: Partial<Record<ActorFileRole, Blob>>;
+  // the sheet before its grid was adjusted (draft only, never published)
+  slicingSource?: SheetSource;
 };
 export type DefinitionDraft = BuiltinPropDraft | BuiltinActorDraft;
 

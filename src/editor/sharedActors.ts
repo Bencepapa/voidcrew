@@ -17,6 +17,7 @@ import { t } from "../i18n";
 import { idb } from "./idb";
 import { applyTransparency, decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
 import { encodeSmallestLossless } from "./losslessImage";
+import type { SheetSource } from "./sheetRepack";
 import { SharedHttpError } from "./sharedAuth";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import { loadDefinitions, publishDefinition } from "./sharedDefinitions";
@@ -34,6 +35,8 @@ export interface ActorDraft extends Omit<ActorDefinition, "hasNormal"> {
   diffuse: Blob | null;
   normal: Blob | null;
   transparency: Transparency;
+  // the sheet before its grid was adjusted (draft only, never published)
+  source?: SheetSource & { transparency: Transparency };
 }
 
 interface PublishedActor extends DefinitionHead<ActorDefinition> {

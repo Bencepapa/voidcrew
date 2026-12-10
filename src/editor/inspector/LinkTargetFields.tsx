@@ -1,9 +1,17 @@
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { t, type Key } from "../../i18n";
 import { MAPS } from "../../game/map";
 import { namedPlaces } from "../../game/mapLinks";
 import type { Direction, MapLinkTarget } from "../../game/types";
 import { worldOfMap } from "../../game/worlds";
+import { linkTargetOptions } from "../linkTargets";
+import { loadOnce } from "../loadGate";
+import { mapIds } from "../mapStore";
+import { currentMapTombstones } from "../mapTombstoneStore";
+import { sharedConfigured } from "../sharedAuth";
+import { applyCachedSharedMapHeads, refreshSharedMapHeads, useSharedMapHeads } from "../sharedMapHeads";
+import { cachedMapTombstones } from "../sharedMapTombstones";
+import { loadedSharedOrigin } from "../sharedMaps";
 import { LoadingImageField } from "./LoadingImageField";
 import { CommitContext } from "./parts";
 
@@ -13,15 +21,26 @@ const FACINGS: Direction[] = ["N", "E", "S", "W"];
 // The fields of where a link between maps leads (a gate's, a staircase's - see
 // mapLinks.ts): the target map, where in it the party arrives and which way it
 // faces. `noneLabel`: what no target means (a gate: it ends the run).
-export function LinkTargetFields({ to, mapId, mapIds, noneLabel, onChange }: {
+export function LinkTargetFields({ to, mapId, noneLabel, onChange }: {
   to: MapLinkTarget | undefined;
   mapId: string;
-  mapIds: string[];
   noneLabel: Key;
   onChange: (to: MapLinkTarget | undefined) => void;
 }) {
   const commit = useContext(CommitContext);
-  const targetIds = mapIds.filter((id) => id !== mapId && MAPS[id]);
+  const world = worldOfMap(mapId);
+  const heads = useSharedMapHeads(world);
+  // (published maps not opened yet are targets too: their list is fetched when a link is being set)
+  useEffect(() => {
+    if (!sharedConfigured) return;
+    applyCachedSharedMapHeads(world);
+    loadOnce("heads", world, () => refreshSharedMapHeads(world)).catch((error) => console.warn("[shared] map list:", error));
+  }, [world]);
+  const locals = mapIds(world).map((id) => ({
+    id, originId: loadedSharedOrigin(world, id)?.id, place: MAPS[id].place, name: MAPS[id].name,
+  }));
+  const hidden = new Set(currentMapTombstones(cachedMapTombstones(world), heads).keys());
+  const options = linkTargetOptions(locals, heads, mapId, hidden);
   const target = to ? MAPS[to.map] : undefined;
   const places = target ? namedPlaces(target) : [];
   // the arrival, as the dropdown's value: "" the default, "name:<name>", "cell"
@@ -33,8 +52,8 @@ export function LinkTargetFields({ to, mapId, mapIds, noneLabel, onChange }: {
     <label>{t("link.target")}
       <select className={FIELD} value={to?.map ?? ""} onFocus={commit} onChange={(e) => onChange(e.target.value ? { map: e.target.value } : undefined)}>
         <option value="">{t(noneLabel)}</option>
-        {to && !target && <option value={to.map}>{t("link.targetMissing", { id: to.map })}</option>}
-        {targetIds.map((id) => <option key={id} value={id}>{`${MAPS[id].place} - ${MAPS[id].name}`}</option>)}
+        {to && !options.some((o) => o.id === to.map) && <option value={to.map}>{t("link.targetMissing", { id: to.map })}</option>}
+        {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>
     </label>
     {to && <>
@@ -55,7 +74,7 @@ export function LinkTargetFields({ to, mapId, mapIds, noneLabel, onChange }: {
           {FACINGS.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
       </label>
-      <LoadingImageField value={to.loadingImage} world={worldOfMap(mapId)} label="link.loadingImage" hint="link.loadingImageHint" onChange={(loadingImage) => change({ loadingImage })} />
+      <LoadingImageField value={to.loadingImage} world={world} label="link.loadingImage" hint="link.loadingImageHint" onChange={(loadingImage) => change({ loadingImage })} />
     </>}
   </>;
 }

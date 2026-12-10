@@ -79,7 +79,7 @@ export function ActorAnchorGrid({ image, layout, alignment, cell, onCell, socket
     style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 19rem), 1fr))" }}>
     <div className="min-w-0 space-y-2">
       <p className="text-neutral-400">{label(onChange ? "gridHint" : "readOnly")}</p>
-      <SheetViewport key={`${layout.cols}x${layout.rows}`} height="min(43vh, 23rem)">
+      <SheetViewport key={`${layout.cols}x${layout.rows}`} height="max(16rem, 50vh)">
         <canvas ref={sheet} width={w * layout.cols} height={h * layout.rows} className="cursor-pointer"
           tabIndex={0} aria-label={label("sheet")} onKeyDown={nextFrame}
           onClick={event => {

@@ -20,7 +20,7 @@ return <>
                 className="w-32 bg-neutral-800 border border-neutral-700 px-1"
               />
             </label>
-{worldOfMap(p.mapId) === "fantasy" && <LinkTargetFields to={p.exit.to} mapId={p.mapId} mapIds={p.mapIds} noneLabel="link.targetNone" onChange={(to) => p.onExitChange({ to })} />}
+{worldOfMap(p.mapId) === "fantasy" && <LinkTargetFields to={p.exit.to} mapId={p.mapId} noneLabel="link.targetNone" onChange={(to) => p.onExitChange({ to })} />}
 </Section>
 <footer className="flex flex-wrap gap-2 border-t border-neutral-700 p-2"><button type="button" className={`${BUTTON} ${idle}`} onClick={p.onExitRemove}>{t("editorBar.remove")}</button>
 <button type="button" className={`${BUTTON} ${idle}`} onClick={p.onExitDeselect}>{t("editorBar.done")}</button></footer>

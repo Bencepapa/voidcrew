@@ -486,4 +486,12 @@ export const assetManagerEn = {
   "assetManager.npcAttachments.flag": "Story flag",
   "assetManager.npcAttachments.flagName": "Flag name",
   "assetManager.npcAttachments.multiplier": "Multiplier",
+  "assetManager.slicer.title": "Adjust the grid (uneven rows and columns)",
+  "assetManager.slicer.hint": "Drag the green lines to where the rows and columns really end. A frame that still sticks out can be moved on its own: drag inside its yellow rect, or use the arrow keys (Shift: 5 px). Apply packs the frames into an even grid.",
+  "assetManager.slicer.frame": "Frame {col} / {row}: {w} × {h} px",
+  "assetManager.slicer.cell": "New cell: {w} × {h} px",
+  "assetManager.slicer.resetFrame": "Reset frame",
+  "assetManager.slicer.even": "Even grid",
+  "assetManager.slicer.apply": "Apply",
+  "assetManager.slicer.tooBig": "The repacked sheet would be {width} × {height} px; the limit is 2048. Make the largest row or column smaller.",
 } as const satisfies Record<string, string>;

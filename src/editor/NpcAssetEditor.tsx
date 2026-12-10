@@ -11,6 +11,10 @@ import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { ChannelCards, useBlobUrl } from "./ChannelControls";
 import type { ChannelEditor } from "./channelEditor";
 import { decode, MAX_PNG_BYTES } from "./imageTools";
+import { ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
+import { repackFiles } from "./sheetRepack";
+import { SheetSlicer } from "./SheetSlicer";
+import type { SheetSlicing } from "./sheetSlicing";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import {
   actorDiffuse, actorGridValid, alignActorFrames, defaultActorDirections, discardActorDraft, importActorSheet,
@@ -37,6 +41,8 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   const { diffuse, transparency, cols, roles } = draft;
   const layout = useMemo(() => sheetLayout(cols, roles, draft.directions), [cols, roles, draft.directions]);
   const validGrid = actorGridValid(draft.width, draft.height, cols, roles.length);
+  // what the grid adjuster cuts: the stored original, else the sheet as it is with its transparency
+  const sliceVersion = useMemo(() => ({}), [draft.source?.diffuse ?? diffuse, draft.source ? null : transparency]);
   const change = (patch: Partial<ActorDraft>) => { setDraft(current => ({ ...current, ...patch })); setStatus(""); };
 
   useEffect(() => {
@@ -69,9 +75,9 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
       const { png, width, height } = await importActorSheet(file);
       if (normal) {
         if (width !== draft.width || height !== draft.height) throw new Error(t("assetManager.npcSheet.normalSize"));
-        change({ normal: png });
+        change({ normal: png, source: undefined });
       } else {
-        change({ diffuse: png, width, height, offsets: [], normal: width === draft.width && height === draft.height ? draft.normal : null });
+        change({ diffuse: png, width, height, offsets: [], source: undefined, normal: width === draft.width && height === draft.height ? draft.normal : null });
         setCheckSockets(!!draft.sockets?.length);
       }
     });
@@ -88,16 +94,30 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
     setMode: (key, mode, open) => {
       if (key !== "normal") return;
       if (mode === "uploaded") { if (!draft.normal) open?.(); }
-      else change({ normal: null });
+      else change({ normal: null, source: undefined });
     },
-    remove: async key => { if (key === "normal") change({ normal: null }); },
+    remove: async key => { if (key === "normal") change({ normal: null, source: undefined }); },
     diffuseBlob: () => actorDiffuse(draft),
     applyAiMaps: async (_depth, normal) => {
       if (normal && normal.size > MAX_PNG_BYTES) throw new Error(t("assetManager.npcSheet.fileError"));
-      if (normal) change({ normal });
+      if (normal) change({ normal, source: undefined });
     },
     onError: setError,
   };
+
+  async function applySlicing(slicing: SheetSlicing) {
+    const from = draft.source ?? { diffuse: draft.diffuse!, normal: draft.normal, transparency };
+    const diffuse = (await actorDiffuse(from))!;
+    const out = await repackFiles({ diffuse, normal: from.normal }, slicing);
+    // (the figure keeps its size on the map when its cell grows or shrinks)
+    const grown = out.cell[1] / (draft.height / roles.length);
+    const worldHeight = Math.min(ACTOR_HEIGHT_MAX, Math.max(ACTOR_HEIGHT_MIN, Math.round(draft.worldHeight * grown * 100) / 100));
+    change({
+      diffuse: out.diffuse, normal: out.normal, width: out.width, height: out.height, offsets: [], worldHeight,
+      transparency: { ...transparency, source: "alpha" }, source: { ...from, slicing },
+    });
+    setCheckSockets(!!draft.sockets?.length);
+  }
 
   function resizeGrid(nextCols: number, nextRows: number) {
     const nextRoles = Array.from({ length: nextRows }, (_, i) => roles[i] ?? "unused");
@@ -244,6 +264,11 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
       </details>
     </div>
     {!roles.includes("idle") && <p className="text-amber-300">{t("assetManager.npcSheet.needIdle")}</p>}
+    {diffuse && <SheetSlicer cols={cols} rows={roles.length} disabled={busy || signIn} version={sliceVersion}
+      load={async () => ({
+        image: (await actorDiffuse(draft.source ?? { diffuse, transparency }))!, initial: draft.source?.slicing,
+      })}
+      onApply={applySlicing}/>}
     {validGrid && image && <>
       <div><button className={button} disabled={busy || signIn} onClick={() => {
         if (draft.offsets.some(([x, y]) => x || y) && !window.confirm(t("assetManager.npcSheet.alignConfirm"))) return;
