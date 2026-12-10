@@ -27,6 +27,7 @@ import { createActorRendering } from "../render/viewport/actorRendering";
 import { createInteractionRaycasts } from "../render/viewport/interactionRaycasts";
 import { createCombatAiming } from "../render/viewport/combatAiming";
 import { createEditPicking, objectLayer } from "../render/viewport/editPicking";
+import type { ViewPicking } from "../render/viewport/externalView";
 import { createPointerInput } from "../render/viewport/pointerInput";
 import { createSelectionBox } from "../render/viewport/selectionBox";
 import { createTopdownControls } from "../render/viewport/topdownControls";
@@ -1513,6 +1514,8 @@ export function GameViewport({
     // (a view from outside draws its own figure, lit as the NPCs are)
     let attachedView: typeof externalView;
     let detachView: (() => void) | undefined;
+    // (called only on a click or Use, after the scene and its raycasts exist)
+    const viewPicking: ViewPicking = { at: (ndc) => interactionRaycasts.pickTarget(ndc), talkNear: (x, z) => interactionRaycasts.talkNear(x, z) };
     const attachExternalView = (view: typeof externalView) => {
       if (view === attachedView) return;
       detachView?.();
@@ -1520,7 +1523,7 @@ export function GameViewport({
       detachView = view?.attach(scene, (material, normal, normalMap) => {
         markSprite(material, normal, normalMap);
         useLightGrid(material, lightGrid);
-      });
+      }, viewPicking);
     };
     attachExternalViewRef.current = attachExternalView;
     attachExternalView(externalViewRef.current);

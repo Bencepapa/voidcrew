@@ -5,6 +5,8 @@ export const appHu = {
   "app.mapLinkFailed": "A pálya nem tölthető be: {id}",
   "app.mapLinkHome": "Alapértelmezett pálya megnyitása",
   "app.modeUnreachable": "Nem érem el.",
+  "app.modeOpenBackpack": "Batyu kinyitása",
+  "app.modeCloseBackpack": "Batyu bezárása",
   "app.modePickedUp": "Felvetted: {name}.",
   "app.modeBarrel": "Egy teli hordó.",
   "app.modePillar": "Egy kőoszlop.",

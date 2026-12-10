@@ -318,7 +318,7 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
   const scifiSettingsOpen = map.world === "scifi" && scifiSettingsTab !== null;
   const settingsPause = fantasySettingsOpen || (scifiSettingsOpen && !editMode);
   const openScifiSettings = () => setScifiSettingsTab("graphics");
-  const inventoryShown = inventoryOpen && !fantasyUi && !editMode && !scifiSettingsOpen && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
+  const inventoryShown = inventoryOpen && !fantasyUi && !modeActive && !editMode && !scifiSettingsOpen && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
   useEffect(() => {
     if (inventoryOpen && !inventoryShown) setInventoryOpen(false);
   }, [inventoryOpen, inventoryShown]);
@@ -3496,10 +3496,12 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
     />
   );
 
+  const ModePlayHud = gameMode?.PlayHud;
+  const modeBlocked = worldPaused.blocksView || storyWindowOpen || !!terminal || !!keypad || !!linkPrompt || inLift || !!runEnd || wipedAt !== null;
   const modeHost = Mode && (
     <Mode
       active={modeActive}
-      blocked={worldPaused.blocksView || storyWindowOpen || !!terminal || !!keypad || !!linkPrompt || inLift || !!runEnd || wipedAt !== null}
+      blocked={modeBlocked}
       map={map}
       loadRevision={loadRevision}
       settings={viewSettings}
@@ -3508,6 +3510,8 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
       takenItems={takenItems}
       syncPose={syncPose}
       pickUpItem={pickUpModeItem}
+      use={use}
+      openDoor={openDoorAt}
       storyText={modeStoryText}
     >
       {(mode) => mode && (
@@ -3516,6 +3520,11 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
             {renderViewport(mode)}
           </div>
           {mode.overlay}
+          <div className="pointer-events-none absolute bottom-0 left-0 w-24"><FpsCounter fps={stats?.fps} /></div>
+          {ModePlayHud && phase === "run" && !modeBlocked && !activeInteraction && (
+            <ModePlayHud key={loadRevision} world={map.world} settings={settings} onSettings={setSettings}
+              viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} />
+          )}
           {overlays}
         </div>
       )}

@@ -4,6 +4,7 @@ export const inventoryEn = {
   "inventory.cells": "{used}/{total} cells",
   "inventory.close": "Close (I)",
   "inventory.helpTitle": "How to use",
+  "inventory.backpackHelp": "Drag items between slots or onto the level to drop them. Select an item to see its description. Shift-drag or Ctrl-click to choose part of a stack.",
   "inventory.worth": "Worth at the base",
   "inventory.worthFantasy": "Worth",
   "inventory.worthValue": "{n} cr",

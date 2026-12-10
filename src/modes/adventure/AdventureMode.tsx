@@ -11,12 +11,14 @@ import { floorHeight } from "../../game/mapGeometry";
 import { t } from "../../i18n";
 import { isTextEntry } from "../../keyboardFocus";
 import { textureTuning } from "../../render/textureTuning";
-import type { ExternalView } from "../../render/viewport/externalView";
+import type { ExternalView, PickedTarget, ViewPicking } from "../../render/viewport/externalView";
 import { createAdventureCamera } from "./adventureCamera";
+import { AdventurePlayHud } from "./AdventurePlayHud";
 import { resumeAdventurePose, spawnAdventurePose } from "./adventurePose";
 import { bearingOf } from "./followCamera";
 import { heardByCamera } from "./heardByCamera";
 import { findPath, type Path } from "./navigation";
+import { doorAhead, standOff, targetReached } from "./targets";
 import { createPlayerSprite } from "./playerSprite";
 import { nearestThing, thingUnder, walkMap, withinReach, type Thing } from "./props";
 
@@ -25,7 +27,7 @@ const HALL_REACH = 20;
 
 function AdventureMode({
   active, blocked, map, loadRevision, settings, openDoors, openingDoor, takenItems,
-  syncPose, pickUpItem, storyText, children,
+  syncPose, pickUpItem, use, openDoor, storyText, children,
 }: GameModeProps) {
   const walk = useMemo(() => walkMap(map), [map]);
   const doors = useMemo(() => ({
@@ -33,7 +35,11 @@ function AdventureMode({
       openDoors.has(`${x},${y}`) && !(openingDoor?.x === x && openingDoor.y === y),
   }), [openDoors, openingDoor]);
   const pose = useRef<FreePose | null>(null);
-  const route = useRef<{ path: Path; thing: Thing | null } | null>(null);
+  const route = useRef<{ path: Path; thing: Thing | null; target: PickedTarget | null } | null>(null);
+  const picking = useRef<ViewPicking | null>(null);
+  // a target is worked once the pose it is worked from has rendered (Use reads where the party stands and faces)
+  const later = useRef(0);
+  useEffect(() => () => window.clearTimeout(later.current), []);
   const moved = useRef(0);
   const stride = useRef(STRIDE / 2);
   const camera = useRef<THREE.PerspectiveCamera | null>(null);
@@ -68,6 +74,7 @@ function AdventureMode({
   currentDoors.current = doors;
   useLayoutEffect(() => {
     route.current = null;
+    window.clearTimeout(later.current);
     moved.current = 0;
     stride.current = STRIDE / 2;
     lastSync.current = "";
@@ -85,21 +92,30 @@ function AdventureMode({
   const act = useCallback((thing: Thing) => {
     if (thing.item === undefined || pickUpItem(thing.item)) setMessage(thing.text, thing.seconds);
   }, [pickUpItem, setMessage]);
+  const work = useRef({ use, openDoor });
+  work.current = { use, openDoor };
+  const workTarget = useCallback((target: PickedTarget) => {
+    window.clearTimeout(later.current);
+    later.current = window.setTimeout(() => {
+      if (target.door) work.current.openDoor(target.door);
+      else target.run?.();
+    }, 50);
+  }, []);
   const tick = (dt: number) => {
     const pending = route.current;
     let at = pose.current!;
     if (blocked || !pending || dt <= 0) return at;
-    const { path, thing } = pending;
+    const { path, thing, target } = pending;
     let left = FREE_MOVE_SPEED * dt;
     while (left > 1e-6 && path.points.length) {
-      const target = path.points[0];
-      const gap = Math.hypot(target.x - at.x, target.z - at.z);
+      const waypoint = path.points[0];
+      const gap = Math.hypot(waypoint.x - at.x, waypoint.z - at.z);
       if (gap < 0.02) {
         path.points.shift();
         continue;
       }
       const step = Math.min(left, gap);
-      const heading = { ...at, yaw: bearingOf(at, target) };
+      const heading = { ...at, yaw: bearingOf(at, waypoint) };
       const next = stepFreePose(heading, { moveX: 0, moveY: step / (FREE_MOVE_SPEED * dt), turn: 0 }, dt, walk, doors).pose;
       const went = Math.hypot(next.x - at.x, next.z - at.z);
       at = next;
@@ -121,7 +137,11 @@ function AdventureMode({
     if (!path.points.length) {
       route.current = null;
       stride.current = STRIDE / 2;
-      if (thing && withinReach(thing, at.x, at.z)) {
+      if (target && targetReached(target, at.x, at.z)) {
+        at = { ...at, yaw: bearingOf(at, target.point) };
+        workTarget(target);
+      } else if (target) setMessage(t("app.modeUnreachable"));
+      else if (thing && withinReach(thing, at.x, at.z)) {
         at = { ...at, yaw: bearingOf(at, thing.goal) };
         act(thing);
       } else if (thing || !path.reached) setMessage(t("app.modeUnreachable"));
@@ -139,18 +159,24 @@ function AdventureMode({
       if (!at) return;
       e.preventDefault();
       const thing = nearestThing(map, at.x, at.z, wallHeight, takenItems);
-      if (thing) act(thing);
+      if (thing) return act(thing);
+      const talk = picking.current?.talkNear(at.x, at.z);
+      if (talk) return workTarget(talk);
+      const door = doorAhead(map, at, openDoors);
+      if (door) openDoor(door);
+      else use();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, blocked, map, wallHeight, takenItems, act]);
+  }, [active, blocked, map, wallHeight, takenItems, openDoors, act, workTarget, openDoor, use]);
 
   const externalView = useMemo<ExternalView>(() => {
     let sprite: ReturnType<typeof createPlayerSprite> | undefined;
     let target: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | undefined;
     const applyCamera = createAdventureCamera(map);
     return {
-      attach(scene, light) {
+      attach(scene, light, views) {
+        picking.current = views;
         sprite = createPlayerSprite("mage1", light);
         target = new THREE.Mesh(
           new THREE.RingGeometry(0.1, 0.14, 24).rotateX(-Math.PI / 2),
@@ -165,6 +191,7 @@ function AdventureMode({
           target?.material.dispose();
           sprite = target = undefined;
           camera.current = null;
+          picking.current = null;
         };
       },
       apply(cam, dt, height) {
@@ -189,14 +216,20 @@ function AdventureMode({
     if (!cam || !at || blocked || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return;
     const box = event.target.getBoundingClientRect();
     const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2), cam);
+    const ndc = new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
+    ray.setFromCamera(ndc, cam);
     const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -at.y * wallHeight);
     const hit = ray.ray.intersectPlane(floor, new THREE.Vector3());
     if (!hit) return;
     setMessage("");
+    window.clearTimeout(later.current);
     const under = thingUnder(map, ray.ray, wallHeight, takenItems);
-    const thing = under && under.distance < hit.distanceTo(ray.ray.origin) + 0.2 ? under.thing : null;
-    route.current = { path: findPath(walk, at, thing?.goal ?? hit, doors), thing };
+    const picked = picking.current?.at(ndc) ?? null;
+    // (a loose item lying before what is picked wins)
+    const target = under?.thing.item === undefined ? picked : null;
+    const thing = !target && under && under.distance < hit.distanceTo(ray.ray.origin) + 0.2 ? under.thing : null;
+    const goal = target ? standOff(target.point, at) : thing?.goal ?? hit;
+    route.current = { path: findPath(walk, at, goal, doors), thing, target };
   };
 
   const overlay = message && (
@@ -215,7 +248,8 @@ function AdventureMode({
 
 export const gameMode = {
   Component: AdventureMode,
+  PlayHud: AdventurePlayHud,
   viewSettings: (settings) => ({
-    ...settings, fisheye: 0, bobEnabled: false, viewDistance: HALL_REACH, viewDistanceCap: HALL_REACH, brightness: 1.8,
+    ...settings, fisheye: 0, bobEnabled: false, viewDistance: HALL_REACH, viewDistanceCap: HALL_REACH, brightness: settings.brightness * 1.8,
   }),
 } satisfies GameMode;

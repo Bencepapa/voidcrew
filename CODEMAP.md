@@ -46,6 +46,7 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/addons/registry.ts` | Build-gated imports for optional modes and their maps. The bootstrap registers those maps with the editor store before opening a map. |
 | `src/addons/gameMode.ts` | The mode contract used by App for play inputs, a custom camera and HUD. Modes share the live map, game state, story and editor with first-person play. |
 | `src/modes/adventure/AdventureMode.tsx`, `src/modes/adventure/adventurePose.ts` | Point-and-click input, figure rendering, parchment messages, and the walkable position restored after editing. |
+| `src/modes/adventure/targets.ts` | Click-to-act: where the figure stands for an NPC, door or lever the main game works (picked by `interactionRaycasts.pickTarget`). |
 | `src/modes/adventure/maps/fantasy/adventure-hall.json` | Adventure trial map. Add-on maps stay under their mode so the core map globs and world pack closure exclude them. |
 | `src/modes/adventure/cameraSelection.ts`, `src/modes/adventure/adventureCamera.ts` | Adventure camera areas and view zones, cuts, eased pans and yaw follow. |
 | `src/editor/` | Tools, edits, selection UI, asset management, validation and map storage. |
