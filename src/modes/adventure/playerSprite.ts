@@ -9,7 +9,7 @@ import type { LightSprite } from "../../render/viewport/externalView";
 // walk frames per cell walked
 const FRAMES_PER_CELL = 5;
 // how strongly the figure shows through what covers it
-const COVERED_OPACITY = 0.35;
+const COVERED_OPACITY = 0.45;
 
 export function createPlayerSprite(sheet: keyof typeof ACTOR_TYPES, light: LightSprite, showCovered = false) {
   const type = ACTOR_TYPES[sheet];
@@ -31,13 +31,18 @@ export function createPlayerSprite(sheet: keyof typeof ACTOR_TYPES, light: Light
   let covered: THREE.MeshBasicMaterial | undefined;
   if (showCovered) {
     covered = new THREE.MeshBasicMaterial({
-      map: texture, color: "#ffe2a0", transparent: true, opacity: COVERED_OPACITY,
+      map: texture, color: "#ffd98a", transparent: true, opacity: COVERED_OPACITY,
       // (the cut is made on the alpha with the opacity already in it)
       alphaTest: COVERED_OPACITY / 2,
       depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false,
       // (a touch nearer than the figure itself, so it never counts as its own cover)
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
     });
+    // (one flat colour in the picture's shape: the dark figure's own colours vanish into foliage)
+    covered.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "diffuseColor.a *= texture2D( map, vMapUv ).a;");
+    };
+    covered.customProgramCacheKey = () => "adventure-covered";
     const ghost = new THREE.Mesh(geometry, covered);
     ghost.renderOrder = 10;
     mesh.add(ghost);
