@@ -22,6 +22,8 @@ export interface ViewPicking {
 // e.g. the player's figure). The pose still comes from freeTick - sight,
 // doors and sound stay at the player - only the picture is taken elsewhere.
 export interface ExternalView {
+  // only draws into the player's or editor's view: the camera and the sight stay as they are
+  keepsCamera?: boolean;
   // a scene has been built: add what this view draws to it
   attach(scene: Scene, light: LightSprite, picking: ViewPicking): () => void;
   // called every frame after the first-person camera is placed: puts the

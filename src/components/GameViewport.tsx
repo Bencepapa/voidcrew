@@ -1499,7 +1499,7 @@ export function GameViewport({
     const topdown = topdownRef.current;
     const sightView = createSightView({
       getLiveMap: () => liveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips,
-      onTopdownExitRef, openDoorsRef, seesAll: () => !!externalViewRef.current, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
+      onTopdownExitRef, openDoorsRef, seesAll: () => !!externalViewRef.current && !externalViewRef.current.keepsCamera, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
       wallHeight, getPlacementRevision, propsHidden: () => !!editModeRef.current && hiddenLayersRef.current.has("prop"),
     });
     const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;

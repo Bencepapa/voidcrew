@@ -15,7 +15,7 @@ const study: AdventureCamera = { id: "study", area: [[9, 1, 14, 6]], views: [mai
 const cameras = [hall, study];
 
 assert.equal(chooseCamera([], 3, 2), undefined);
-assert.equal(chooseCamera(cameras, 0, 0), undefined);
+assert.deepEqual(chooseCamera(cameras, 0, 0), { camera: hall, view: main }, "a spot no area covers takes the closest camera");
 assert.deepEqual(chooseCamera(cameras, 5, 9), { camera: hall, view: main }, "secondary rectangle and default view");
 assert.deepEqual(chooseCamera(cameras, 5, 2), { camera: hall, view: side }, "start directly in the matching zone");
 

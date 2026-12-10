@@ -8,6 +8,13 @@ export interface CameraSelection {
 const contains = ([x0, y0, x1, y1]: CameraArea, x: number, y: number, margin = 0) =>
   x >= x0 - margin && x <= x1 + margin && y >= y0 - margin && y <= y1 + margin;
 
+// the camera whose area is closest to a spot none of them covers
+function nearest(cameras: readonly AdventureCamera[], x: number, y: number): AdventureCamera | undefined {
+  const gap = ([x0, y0, x1, y1]: CameraArea) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+  const far = (camera: AdventureCamera) => Math.min(...camera.area.map(gap));
+  return [...cameras].sort((a, b) => far(a) - far(b))[0];
+}
+
 export function chooseCamera(
   cameras: readonly AdventureCamera[],
   x: number,
@@ -16,7 +23,7 @@ export function chooseCamera(
 ): CameraSelection | undefined {
   const camera = current && current.camera.area.some((area) => contains(area, x, y, 1))
     ? current.camera
-    : cameras.find((candidate) => candidate.area.some((area) => contains(area, x, y))) ?? current?.camera;
+    : cameras.find((candidate) => candidate.area.some((area) => contains(area, x, y))) ?? current?.camera ?? nearest(cameras, x, y);
   if (!camera) return undefined;
 
   const zones = camera.viewZones ?? [];
