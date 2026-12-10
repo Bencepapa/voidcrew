@@ -2,7 +2,6 @@
 import type { lookEn } from "../en/look";
 
 export const lookHu: Partial<Record<keyof typeof lookEn, string>> = {
-  "look.section": "Színvilág",
   "look.hint": "Színszűrő az egész képen, mint egy filmé: egy színvilágba tereli a textúrákat. A pályával együtt mentődik, és átmásolható másik pályára.",
   "look.preset": "Hangulat",
   "look.presetDefault": "A világ alapja",
@@ -24,8 +23,6 @@ export const lookHu: Partial<Record<keyof typeof lookEn, string>> = {
   "look.preview": "Előtte / utána",
   "look.viewOff": "Színvilág ki (csak megjelenítés)",
   "look.viewOffHint": "A textúrák valódi színét mutatja; nem mentődik a pályával.",
-  "look.debugOff": "Színvilág kikapcsolása",
-  "look.debugOffHint": "Összehasonlításhoz: a pálya színvilága nincs kirajzolva (megjelenítési kapcsoló, nem mentődik).",
   "look.group.balance": "Egyensúly",
   "look.group.tone": "Tónus",
   "look.group.toning": "Árnyék- és fényszínek",

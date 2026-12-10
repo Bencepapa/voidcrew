@@ -205,10 +205,10 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
   }));
   const groups: {id:string; label:string; entries:Entry[]; bare?:boolean}[] = [
     {id:"traverse",label:t("traverse.group"),entries:traverse,bare:true},
-    {id:"texture",label:t("assetManager.textures"),entries:textures},
-    {id:"prop",label:t("assetManager.props"),entries:props},
+    {id:"texture",label:t("assetTree.group.texture"),entries:textures},
+    {id:"prop",label:t("assetTree.group.prop"),entries:props},
     {id:"roof",label:t("roofauto.group"),entries:roofs,bare:true},
-    {id:"fence",label:t("fence.group"),entries:fences,bare:true},
+    {id:"fence",label:t("assetTree.group.fence"),entries:fences,bare:true},
     {id:"operable",label:t("operable.group"),entries:operableEntries(p.propChoice,id=>choose("prop",()=>p.source.current.onPropChoice(id))).map(e=>({...e,tool:"prop" as const,manager:"prop" as const})),bare:true},
     {id:"decal",label:t("assetTree.decals"),entries:[
       ...sharedImages.filter(image=>image.type==="decal" && assetInWorld(image.id,p.world)).map(image=>({
@@ -217,13 +217,13 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
         manager:"prop" as const,managerId:`decal:${image.id}`,
       })),
     ]},
-    {id:"item",label:t("assetManager.items"),entries:Object.entries(ITEM_TYPES).filter(([id])=>assetInWorld(id,p.world)).map(([id,v])=>({id,label:hasKey("assetTree.name."+v.name)?assetName(v.name):v.name,search:v.name,kind:v.category,image:pickupTexture(id).diffuse,active:p.itemChoice===id,pick:()=>choose("item",()=>p.source.current.onItemChoice(id)),manager:"item"}))},
-    {id:"robot",label:t("assetManager.npcs"),entries:Object.entries(ACTOR_TYPES).filter(([id])=>assetInWorld(id,p.world)).map(([id,v])=>({id,label:assetName(v.name),search:v.name,kind:id,actor:v,active:p.robotChoice===id,pick:()=>choose("robot",()=>p.source.current.onRobotChoice(id)),manager:"actor"}))},
+    {id:"item",label:t("assetTree.group.item"),entries:Object.entries(ITEM_TYPES).filter(([id])=>assetInWorld(id,p.world)).map(([id,v])=>({id,label:hasKey("assetTree.name."+v.name)?assetName(v.name):v.name,search:v.name,kind:v.category,image:pickupTexture(id).diffuse,active:p.itemChoice===id,pick:()=>choose("item",()=>p.source.current.onItemChoice(id)),manager:"item"}))},
+    {id:"robot",label:t("assetTree.group.npc"),entries:Object.entries(ACTOR_TYPES).filter(([id])=>assetInWorld(id,p.world)).map(([id,v])=>({id,label:assetName(v.name),search:v.name,kind:id,actor:v,active:p.robotChoice===id,pick:()=>choose("robot",()=>p.source.current.onRobotChoice(id)),manager:"actor"}))},
     {id:"light",label:t("assetTree.lights"),entries:(["ceiling","point"] as const).flatMap(place=>[undefined,"flicker","spark","pulse"].map(effect=>({id:`${place}:${effect??""}`,label:`${t(place==="ceiling"?"editorBar.ceilingLamp":"editorBar.pointLight")}${effect?` · ${t(`editorBar.${effect}` as "editorBar.flicker")}`:""}`,kind:t("assetTree.lights"),active:p.lightPlace===place && p.lightEffect===effect,pick:()=>choose("light",()=>{p.source.current.onLightPlace(place);p.source.current.onAssetEffect("light",effect);})})))},
-    {id:"smoke",label:t("editorBar.particles"),entries:(["smoke","fire","mist","groundfog","motes","petals","fireflies","beam","force","haze"] as const).map(effect=>({id:effect,label:t(`effects.${effect}`),kind:t("editorBar.particles"),active:(p.smokeEffect??"smoke")===effect,pick:()=>choose("smoke",()=>p.source.current.onAssetEffect("smoke",effect))}))},
+    {id:"smoke",label:t("assetTree.group.particle"),entries:(["smoke","fire","mist","groundfog","motes","petals","fireflies","beam","force","haze"] as const).map(effect=>({id:effect,label:t(`effects.${effect}`),kind:t("editorBar.particles"),active:(p.smokeEffect??"smoke")===effect,pick:()=>choose("smoke",()=>p.source.current.onAssetEffect("smoke",effect))}))},
     // the sound emitters: one entry for each built-in sample (what the next one placed is made as). The generated beeps and
     // noises of older maps are still edited in the Inspector, but are no longer put down from here.
-    {id:"sound",label:t("sound.group"),entries:[
+    {id:"sound",label:t("assetTree.group.sound"),entries:[
       ...SAMPLE_IDS.map(id=>({id:`sample:${id}`,label:sounds.find(sound => sound.id === id)?.name ?? t(`sound.sample.${id}`),search:SAMPLES[id].name,kind:t(`sound.cat.${SAMPLES[id].category}`),icon:SAMPLES[id].loop?<Volume2 size={28}/>:<AudioWaveform size={28}/>,manager:"sound" as const,managerId:id,active:p.soundSample===id,pick:()=>choose("sound",()=>p.source.current.onAssetSound(samplePatch(id,p.source.current.sound?.interval)))})),
       ...sharedSounds.map(({ id, name, category }) => ({
         id, label: name, kind: t(`sound.assets.category.${category}`), icon: <AudioWaveform size={28}/>,
@@ -231,7 +231,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
         pick: () => choose("sound", () => p.source.current.onAssetSound(samplePatch(id, p.source.current.sound?.interval))),
       })),
     ]},
-    {id:"events",label:t("events.group"),entries:events,bare:true}
+    {id:"events",label:t("assetTree.group.event"),entries:events,bare:true}
   ];
   const term=query.trim().toLocaleLowerCase();
   function entryAnchor(group: string, entry: string) {
@@ -246,7 +246,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     {panelOpen&&
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-center gap-1 pr-1">
-        <input type="search" value={query} onChange={e=>search(e.target.value)} placeholder={t("assetTree.search")} aria-label={t("assetTree.search")} className="m-1 min-w-0 flex-1 border border-neutral-600 bg-neutral-950 p-1" onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape"||e.key==="Enter")e.currentTarget.blur();}}/>
+        <input type="search" value={query} onChange={e=>{search(e.target.value);if(e.target.value)p.source.current.onAssetSearchTyped?.();}} placeholder={t("assetTree.search")} aria-label={t("assetTree.search")} className="m-1 min-w-0 flex-1 border border-neutral-600 bg-neutral-950 p-1" onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape"||e.key==="Enter")e.currentTarget.blur();}}/>
         <button type="button" className="shrink-0 rounded border border-neutral-600 p-1 text-neutral-300 hover:border-amber-400 hover:text-amber-300" title={t("assetManager.open")} aria-label={t("assetManager.open")} onClick={()=>openAssetManager("material","")}><Library size={16} aria-hidden="true"/></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

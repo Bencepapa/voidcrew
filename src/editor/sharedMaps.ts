@@ -1,16 +1,15 @@
-// Opening a shared map revision as a local (unsaved) map. Guests can do this;
+// Opening a shared map revision as a local working copy. Guests can do this;
 // saving and publishing still need a signed-in editor.
 
 import { t } from "../i18n";
 import type { MapFile } from "../game/mapFormat";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
-import { createMap } from "./mapStore";
+import { createMap, markSaved } from "./mapStore";
 import { SharedHttpError, sharedProject, sharedRequest } from "./sharedAuth";
 import type { SharedMapHead } from "./sharedMapHeads";
 import { newerMapRevision, nextMapRevision } from "./sharedMapRevisions";
-
-const SEP = " – ";
+import { splitMapTitle } from "./mapManagerRows";
 
 export async function publishSharedMap(
   world: WorldId, id: string, title: string, body: MapFile, base: number,
@@ -43,14 +42,11 @@ export async function publishSharedMap(
   }
 }
 
-// a shared head's title is "Place – Name" (the head table has no place column)
-export function splitSharedTitle(title: string): { place?: string; name: string } {
-  const i = title.indexOf(SEP);
-  return i > 0 ? { place: title.slice(0, i), name: title.slice(i + SEP.length) } : { name: title };
-}
-
 const origins = new Map<string, SharedMapHead>();
 const originKey = (world: WorldId, id: string) => JSON.stringify([sharedProject, world, id]);
+
+// Persisted origins resolve URLs across visits. Only a session origin describes the in-memory file.
+export const loadedSharedOrigin = (world: WorldId, id: string) => origins.get(originKey(world, id));
 
 export function sharedOrigin(world: WorldId, id: string): SharedMapHead | undefined {
   const key = originKey(world, id);
@@ -81,24 +77,30 @@ export function forgetSharedOrigin(world: WorldId, id: string) {
   }
 }
 
-// Fetches the revision's body and creates a new local map from it.
-export async function loadSharedMap(world: WorldId, head: SharedMapHead, init?: RequestInit): Promise<GameMap> {
+export async function readSharedMapFile(world: WorldId, head: SharedMapHead, init?: RequestInit): Promise<MapFile> {
   const rows = await sharedRequest<{ body: MapFile }[]>(
     "/rest/v1/void_maps?select=body&world=eq." + world + "&id=eq." + encodeURIComponent(head.id) + "&revision=eq." + head.revision,
     init,
   );
   if (!rows.length) throw new Error(t("editorShell.shared.mapVersionUnavailable"));
-  const id = "shared-" + crypto.randomUUID();
   // (a version saved before places existed: the place comes from the title, else "Shared")
   const body = { ...rows[0].body };
   if (!body.place) {
-    const { place, name } = splitSharedTitle(head.title);
+    const { place, name } = splitMapTitle(head.title);
     body.place = place ?? t("mapDialog.sharedPlace");
     body.name = name;
     body.showTitle ??= false;
   }
+  return body;
+}
+
+// Fetches the revision's body and creates a new local map from it.
+export async function loadSharedMap(world: WorldId, head: SharedMapHead, init?: RequestInit): Promise<GameMap> {
+  const body = await readSharedMapFile(world, head, init);
+  const id = "shared-" + crypto.randomUUID();
   const result = createMap(id, body, undefined, world);
   if ("error" in result) throw new Error(result.error);
   rememberSharedOrigin(world, id, head);
+  markSaved(id);
   return result.map;
 }

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import type { Weather } from "../game/types";
-import { experimentMode } from "./renderExperiments";
 
 export interface WeatherColumn { floor: number; ceiling: number; open: boolean; valid: boolean }
 const SIZE = 32;
@@ -73,7 +72,6 @@ metalnessFactor = mix(metalnessFactor, max(metalnessFactor, 0.18), weatherWet);
 }
 
 export function createWeather(quality = 1, surface = createWeatherUniforms()) {
-  const snowDistanceLod = experimentMode("snowDistanceLod") === "1";
   const capacity = Math.round(12000 * Math.max(0, Math.min(2, quality)));
   const geometry = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -86,8 +84,7 @@ export function createWeather(quality = 1, surface = createWeatherUniforms()) {
   geometry.instanceCount = 0;
   const uniforms = { ...surface, ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
     uTime: { value: 0 }, uCamera: { value: new THREE.Vector3() },
-    uWind: { value: new THREE.Vector2() }, uRain: { value: 1 }, uIndoors: { value: 0 },
-    uSnowDistanceLod: { value: snowDistanceLod ? 1 : 0 } };
+    uWind: { value: new THREE.Vector2() }, uRain: { value: 1 }, uIndoors: { value: 0 } };
   const material = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
     vertexShader: `
 #include <common>
@@ -99,9 +96,7 @@ uniform vec3 uCamera;
 uniform vec2 uWind;
 uniform float uRain;
 uniform float uIndoors;
-uniform float uSnowDistanceLod;
 varying vec2 vUv;
-varying float vSnowOpacity;
 void main() {
   vUv = uv;
   vec3 velocity = vec3(uWind.x, -mix(0.38, 5.0, uRain), uWind.y);
@@ -110,11 +105,6 @@ void main() {
   p = uCamera + mod(p - uCamera + vec3(8.0, 3.0, 8.0), vec3(16.0, 8.0, 16.0)) - vec3(8.0, 3.0, 8.0);
   vec4 c = weatherColumn(p.xz);
   float visible = c.a * max(c.b, uIndoors) * step(c.r + 0.03, p.y) * step(p.y, c.g);
-  vSnowOpacity = 1.0;
-  if (uSnowDistanceLod > 0.5 && uRain < 0.5 && weatherSeed.w < 0.5) {
-    vSnowOpacity = 1.0 - smoothstep(4.0, 6.0, length(p.xz - uCamera.xz));
-    if (vSnowOpacity <= 0.0) visible = 0.0;
-  }
   vec4 mvPosition = viewMatrix * vec4(p, 1.0);
   vec2 fall = (viewMatrix * vec4(velocity, 0.0)).xy;
   vec2 axis = length(fall) > 0.001 ? normalize(fall) : vec2(0.0, -1.0);
@@ -127,10 +117,9 @@ void main() {
 #include <common>
 #include <fog_pars_fragment>
 varying vec2 vUv;
-varying float vSnowOpacity;
 uniform float uRain;
 void main() {
-  float alpha = (1.0 - smoothstep(0.12, 0.5, length(vUv - 0.5))) * mix(0.85, 0.6, uRain) * vSnowOpacity;
+  float alpha = (1.0 - smoothstep(0.12, 0.5, length(vUv - 0.5))) * mix(0.85, 0.6, uRain);
   gl_FragColor = vec4(mix(vec3(0.93,0.96,1.0), vec3(0.65,0.79,0.94), uRain), alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -266,14 +266,14 @@ export async function sharedRequest<T>(path: string, init: RequestInit = {}): Pr
   if (!res.ok) {
     if (res.status === 409) throw new SharedHttpError(t("editorShell.shared.newerVersion"), res.status);
     const detail = await res.json().catch(() => ({}));
-    throw new Error(detail.message || detail.msg || res.statusText);
+    throw new SharedHttpError(detail.message || detail.msg || res.statusText, res.status, detail.code);
   }
   const text = await res.text();
   return JSON.parse(text || "null");
 }
 
 export class SharedHttpError extends Error {
-  constructor(message: string, readonly status: number) { super(message); this.name = "SharedHttpError"; }
+  constructor(message: string, readonly status: number, readonly code?: string) { super(message); this.name = "SharedHttpError"; }
 }
 
 // One storage upload (append-only: never overwrites; an existing object is a 409).
@@ -332,27 +332,33 @@ const input = "rounded border border-neutral-500 bg-neutral-800 px-3 py-2";
 // The sign-in form both the shared-map window and later windows show. The
 // submit handler is the caller's: it can wrap signIn() in its own busy state
 // and continue with what it opened the form for.
-export function SharedLoginForm({auth, onSubmit}: {auth: SharedAuth; onSubmit: () => void}) {
+export function SharedLoginForm({auth, onSubmit, anchors}: {
+  auth: SharedAuth; onSubmit: () => void;
+  anchors?: Partial<Record<"email" | "password" | "remember" | "submit", { "data-search-target": string }>>;
+}) {
   return createElement("form", {
     className: "flex flex-col gap-2",
     onSubmit: (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); onSubmit(); },
   },
     createElement("input", {
+      ...anchors?.email,
       className: input, "aria-label": t("editorShell.shared.email"), type: "email", placeholder: t("editorShell.shared.email"),
       required: true, value: auth.email, onChange: (event: ChangeEvent<HTMLInputElement>) => auth.setEmail(event.target.value),
     }),
     createElement("input", {
+      ...anchors?.password,
       className: input, "aria-label": t("editorShell.shared.password"), type: "password", placeholder: t("editorShell.shared.password"),
       required: true, value: auth.password, onChange: (event: ChangeEvent<HTMLInputElement>) => auth.setPassword(event.target.value),
     }),
     createElement("label", { className: "flex items-center gap-2 text-sm text-neutral-300" },
       createElement("input", {
+        ...anchors?.remember,
         type: "checkbox", checked: auth.staySignedIn,
         onChange: (event: ChangeEvent<HTMLInputElement>) => auth.setStaySignedIn(event.target.checked),
       }),
       t("editorShell.shared.staySignedIn"),
     ),
-    createElement("button", { className: sharedButton }, t("editorShell.shared.logIn")),
+    createElement("button", { ...anchors?.submit, className: sharedButton }, t("editorShell.shared.logIn")),
   );
 }
 

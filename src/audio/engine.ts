@@ -28,11 +28,13 @@ import { DEFAULT_REAR_STRENGTH, rearFilter } from "./rear";
 import { createStereoMeter, type Levels, type StereoMeter } from "./meter";
 import { Smoother, TAU, gateTimeConstant } from "./smoothing";
 import { createReverbBus, type ReverbBus } from "./reverbBus";
-import { DEFAULT_REVERB_AMOUNT, masterSend } from "./roomMix";
+import { DEFAULT_REVERB_AMOUNT } from "./roomMix";
+import { mapRearStrength, mapReverbGain, MAX_REVERB_AMOUNT } from "./mapAudioMix";
 import type { Place } from "./acoustics";
 import type { Listener } from "./soundField";
 import type { SoundBackend, StartOptions, VoiceState, WaveSpec } from "./soundSystem";
 import { waveKey } from "../game/sounds";
+import type { MapAudio } from "../game/mapAudio";
 import { sampleSource } from "./samples";
 
 // ---- the master: volume and mute, kept between sessions
@@ -46,10 +48,13 @@ export interface SoundSettings {
   // the echo of the rooms (see reverbBus.ts): the master slider 0..1 (0.6 plays the zones' own numbers as they are), and a switch
   reverbAmount: number;
   reverbOn: boolean;
+  // the 3D panner with front / back cues (see below), kept between sessions
+  hrtf: boolean;
 }
 const STORAGE_KEY = "voidcrew-sound";
-const DEFAULT_SETTINGS: SoundSettings = { volume: 0.8, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true };
+const DEFAULT_SETTINGS: SoundSettings = { volume: 0.8, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true, hrtf: false };
 const unit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
+const reverbUnit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(MAX_REVERB_AMOUNT, v)) : fallback);
 
 function loadSettings(): SoundSettings {
   try {
@@ -58,8 +63,9 @@ function loadSettings(): SoundSettings {
       volume: unit(saved?.volume, DEFAULT_SETTINGS.volume),
       muted: saved?.muted === true,
       rearStrength: unit(saved?.rearStrength, DEFAULT_SETTINGS.rearStrength),
-      reverbAmount: unit(saved?.reverbAmount, DEFAULT_SETTINGS.reverbAmount),
+      reverbAmount: reverbUnit(saved?.reverbAmount, DEFAULT_SETTINGS.reverbAmount),
       reverbOn: saved?.reverbOn !== false,
+      hrtf: saved?.hrtf === true,
     };
   } catch {
     // (no storage, or a damaged value: the defaults)
@@ -68,6 +74,10 @@ function loadSettings(): SoundSettings {
 }
 
 let settings = loadSettings();
+let mapAudio: MapAudio | undefined;
+export function setMapAudio(audio: MapAudio | undefined) {
+  mapAudio = audio;
+}
 const listeners = new Set<() => void>();
 
 export const getSoundSettings = (): SoundSettings => settings;
@@ -97,7 +107,7 @@ export const setMasterVolume = (volume: number) => changeSettings({ ...settings,
 export const setMuted = (muted: boolean) => changeSettings({ ...settings, muted });
 // (the voices follow it at their next state: it is smoothed like everything else)
 export const setRearStrength = (strength: number) => changeSettings({ ...settings, rearStrength: unit(strength, DEFAULT_SETTINGS.rearStrength) });
-export const setReverbAmount = (amount: number) => changeSettings({ ...settings, reverbAmount: unit(amount, DEFAULT_SETTINGS.reverbAmount) });
+export const setReverbAmount = (amount: number) => changeSettings({ ...settings, reverbAmount: reverbUnit(amount, DEFAULT_SETTINGS.reverbAmount) });
 export const setReverbOn = (on: boolean) => changeSettings({ ...settings, reverbOn: on });
 applySettings();
 
@@ -176,7 +186,7 @@ function setRoom(place: Place) {
   bus?.setRoom(place.acoustics.decay, place.acoustics.softness);
 }
 // the master factor of every voice's send (the Debug panel's Echo slider and switch)
-const reverbGain = () => masterSend(settings.reverbAmount, settings.reverbOn);
+const reverbGain = () => mapReverbGain(settings.reverbAmount, settings.reverbOn, mapAudio?.reverb);
 
 // the room the echo plays now, the wet level (linear RMS) and the impulse in use (the Debug panel's lines)
 export const currentRoom = (): Place | null => room;
@@ -231,17 +241,16 @@ export function preloadWave(spec: WaveSpec) {
 // Two ways to place a voice. "stereo" (the default): a StereoPannerNode with the balance the sound logic worked out
 // (stereo.ts) - both ears always hear a sound, the near one more, as in a room. "hrtf": Howler's 3D panner with the HRTF
 // model, which makes the balance from the voice's place and adds front / back cues that show on headphones; it knows
-// nothing of the stereo rules (a loud, near or doorway sound can sit in one ear). The mode is the Debug panel's switch;
-// a voice changes over at once.
+// nothing of the stereo rules (a loud, near or doorway sound can sit in one ear). The mode is the Settings and Debug
+// panels' switch (kept between sessions); a voice changes over at once.
 type Mode = "stereo" | "hrtf";
-let hrtf = false;
-export const isHrtf = () => hrtf;
+export const isHrtf = () => settings.hrtf;
 export function setHrtf(on: boolean) {
-  if (on === hrtf) return;
-  hrtf = on;
+  if (on === settings.hrtf) return;
+  changeSettings({ ...settings, hrtf: on });
   for (const voice of [...voices]) if (voice.ready && !voice.stopping && voice.mode !== modeNow()) rebuild(voice);
 }
-const modeNow = (): Mode => (hrtf ? "hrtf" : "stereo");
+const modeNow = (): Mode => (settings.hrtf ? "hrtf" : "stereo");
 // (the 3D panner makes no distance falloff: refDistance huge, rolloff none)
 const pannerOptions = () => ({ panningModel: "HRTF" as const, distanceModel: "inverse" as const, refDistance: 1, maxDistance: 10000, rolloffFactor: 0 });
 
@@ -401,7 +410,7 @@ function unwire(voice: Voice) {
 // `stereo()` and `pos()` shut each other out: the sound has either a stereo panner or a 3D one.
 function makePanner(voice: Voice) {
   const { howl, id } = voice;
-  if (hrtf) {
+  if (settings.hrtf) {
     // (this makes the 3D panner)
     howl.pos(listener.x, listener.y, listener.z, id);
     howl.pannerAttr(pannerOptions(), id);
@@ -474,7 +483,7 @@ function apply(voice: Voice, state: VoiceState, fresh = !voice.applied) {
   const t = ctx.currentTime;
   const nyquist = ctx.sampleRate * 0.45;
   // the aims: what the sound logic says, and the shadow behind the listener (it needs the listener of this frame)
-  const ear = rearFilter(behindness(listener, state.x, state.z), settings.rearStrength);
+  const ear = rearFilter(behindness(listener, state.x, state.z), mapRearStrength(settings.rearStrength, mapAudio?.rear));
   const aim: Record<Aim, number> = {
     pan: state.pan,
     level: state.level,

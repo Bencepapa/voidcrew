@@ -1,6 +1,5 @@
-// The latest shared map heads per world, as the editor lists them. The
-// background loader fills it; the Map settings picker and the Shared maps
-// dialog read it. The last good list is cached so the next visit can show it
+// The background loader and Map Manager share the latest heads per world.
+// The last good list is cached so the next visit can show it
 // at once, then the network refreshes it.
 
 import { useSyncExternalStore } from "react";
@@ -12,8 +11,8 @@ export interface SharedMapHead {
   id: string;
   revision: number;
   title: string;
-  saved_by?: string;
-  saved_at?: string;
+  saved_by?: string | null;
+  saved_at?: string | null;
 }
 
 const CACHE = "heads";
@@ -33,8 +32,8 @@ const isHead = (value: unknown): value is SharedMapHead => {
   const head = value as Partial<SharedMapHead> | null;
   return !!head && typeof head.id === "string" && typeof head.title === "string"
     && typeof head.revision === "number" && Number.isFinite(head.revision)
-    && (head.saved_by === undefined || typeof head.saved_by === "string")
-    && (head.saved_at === undefined || typeof head.saved_at === "string");
+    && (head.saved_by == null || typeof head.saved_by === "string")
+    && (head.saved_at == null || typeof head.saved_at === "string");
 };
 
 export function setSharedMapHeads(world: WorldId, heads: readonly SharedMapHead[]) {

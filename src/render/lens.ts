@@ -1,4 +1,4 @@
-// The fisheye lens (a player's display choice, kept in this browser): a barrel distortion of the 3D view, drawn
+// The fisheye lens: a barrel distortion of the 3D view, drawn
 // by lensPass.ts. This file is the pure geometry both the picture and the pointer use, free of React and three.js.
 //
 // The camera renders a wider view (1 + k times the field of view's tangent), and a point of the screen at radius r
@@ -6,8 +6,10 @@
 // straight lines bow outwards, more is seen towards the edges, and the corners meet the corners: nothing is empty.
 // All coordinates are normalized device coordinates (-1..1, y up).
 
+import { MAP_RENDER_LIMITS } from "../game/renderLook";
+
 // the setting's top, and k per unit of it
-export const LENS_MAX_STRENGTH = 8;
+export const LENS_MAX_STRENGTH = MAP_RENDER_LIMITS.fisheye.max;
 const LENS_K_PER_STRENGTH = 0.5;
 
 const clampStrength = (value: number) => (Number.isFinite(value) ? Math.min(LENS_MAX_STRENGTH, Math.max(0, value)) : 0);

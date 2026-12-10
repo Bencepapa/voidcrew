@@ -1,4 +1,4 @@
-import { Cog, Flame, Move, Palette, PawPrint, Sun, TriangleAlert, Volume2, Wrench, type LucideIcon } from "lucide-react";
+import { Camera, CloudFog, CloudRain, CloudSun, Cog, Flame, Gamepad2, Move, Music, Palette, PawPrint, Sparkles, Sun, SwatchBook, TriangleAlert, Volume2, Wrench, type LucideIcon } from "lucide-react";
 import { toned, type Tone } from "../groupTones";
 import { createContext, useContext, useEffect, useState, useId, type ReactNode, type CSSProperties } from "react";
 import type { Lock } from "../../game/story";
@@ -14,12 +14,14 @@ const SECTION_LOOK: Record<string, [Tone, LucideIcon]> = {
  transform: ["gold", Move], look: ["green", Palette], logic: ["teal", Cog], advanced: ["purple", Wrench], light: ["gold", Sun],
  fireType: ["olive", Flame], trap: ["red", TriangleAlert], acoustics: ["indigo", Volume2],
  creatures: ["green", PawPrint],
+ grade: ["purple", SwatchBook], lights: ["gold", Sun], skyLight: ["cyan", CloudSun], weather: ["blue", CloudRain],
+ reflections: ["navy", Sparkles], camera: ["olive", Camera], smoke: ["teal", CloudFog], music: ["indigo", Music], gameplay: ["teal", Gamepad2],
 };
 // the header of a colour-coded inspector group
 export function GroupSummary({icon: Icon, children}: {icon: LucideIcon; children: ReactNode}) {
  return <summary className="cursor-pointer select-none px-2 py-2"><Icon size={14} aria-hidden="true" className="mx-1 inline-block align-text-bottom"/>{children}</summary>;
 }
-export function Section({kind, section, children, openWhen}: {kind: string; section: "transform" | "look" | "logic" | "advanced" | "light" | "fireType" | "trap" | "acoustics" | "creatures"; children: ReactNode; openWhen?: boolean}) {
+export function Section({kind, section, children, openWhen}: {kind: string; section: "transform" | "look" | "logic" | "advanced" | "light" | "fireType" | "trap" | "acoustics" | "creatures" | "grade" | "lights" | "skyLight" | "weather" | "reflections" | "camera" | "smoke" | "music" | "gameplay"; children: ReactNode; openWhen?: boolean}) {
  const key = "voidcrew-inspector:" + kind + ":" + section;
  const [open, setOpen] = useState(() => { try { const saved = localStorage.getItem(key); return saved === "true"; } catch { return false; } });
  // (a section that has something to say opens itself: the sound zones' one when cells are picked on the minimap)
@@ -27,6 +29,13 @@ export function Section({kind, section, children, openWhen}: {kind: string; sect
  return <details open={open} onToggle={e => { const next=e.currentTarget.open; setOpen(next); try { localStorage.setItem(key,String(next)); } catch { /* storage unavailable */ } }} {...toned(SECTION_LOOK[section][0])} className="mx-1 mt-1 overflow-hidden">
  <GroupSummary icon={SECTION_LOOK[section][1]}>{t(`inspector.${section}`)}</GroupSummary>
  <div className="flex min-w-0 flex-col gap-2 px-2 pt-2 pb-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-1 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:flex-1 [&_select]:bg-neutral-800 [&_select]:border [&_select]:border-neutral-700 [&_input[type=text]]:min-w-0 [&_input[type=text]]:flex-1">{children}</div>
+ </details>;
+}
+// the rarely used part of a section, folded away
+export function Advanced({children}: {children: ReactNode}) {
+ return <details className="border-t border-neutral-700 pt-1">
+ <summary className="cursor-pointer select-none text-neutral-300">{t("inspector.advanced")}</summary>
+ <div className="mt-2 flex min-w-0 flex-col gap-2">{children}</div>
  </details>;
 }
 function Chance({value,onChange}: {value:number;onChange:(value:number|undefined)=>void}) {

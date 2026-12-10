@@ -1,3 +1,4 @@
+import { effectiveReflectionModes } from "../reflectionMode";
 import type { LightSpec } from "../../game/lights";
 import type { PropType } from "../../game/props";
 import type { GameMap } from "../../game/types";
@@ -10,7 +11,7 @@ import { skyLightOf, skyOpenings, skySurfaceMask, type SkyBakeMap, type SkyBakeS
 // 2: the sky-visibility mask (zenith and lightning bits, see skyBake.ts)
 const LIGHT_BAKE_VERSION = 2;
 
-type BakeSettings = SkyBakeSettings & Pick<ViewportSettings, "lightGridDensity" | "lightGridQuickDensity" | "lightGridMode" | "lightBounce" | "bakedLights" | "probeReflections" | "probeReflectionDensity" | "reflectionMode">;
+type BakeSettings = SkyBakeSettings & Pick<ViewportSettings, "lightGridDensity" | "lightGridQuickDensity" | "lightBounce" | "bakedLights" | "probeReflections" | "probeReflectionDensity" | "reflectionMode">;
 type BakeMap = SkyBakeMap & Pick<GameMap, "floorHeights" | "ceilingHeights" | "props" | "bridges" | "lightGridDensity" | "lightGridAmbient">
   & Partial<Pick<GameMap, "id" | "lightning">>;
 
@@ -44,15 +45,15 @@ export function bakeInputs(
     // (a rough bake while the quick preview of an edit shows - see applyStructure - or the first, quick one after an
     // edit, see bakeLatest)
     perCell: preview ? 1 : quick ? Math.max(1, settings.lightGridQuickDensity) : finalDensity(m, settings),
-    mode: settings.lightGridMode,
+    mode: "directional" as const,
     bounce: settings.lightBounce,
     ...(skySurfaces && { sky }),
   };
   const ambientDensity =
-    !quick && options.mode === "directional" && !preview && m.lightGridAmbient && m.lightGridAmbient !== options.perCell
+    !quick && !preview && m.lightGridAmbient && m.lightGridAmbient !== options.perCell
       ? m.lightGridAmbient
       : undefined;
-  const reflectionDensity = settings.reflectionMode !== "off" && !quick && !preview && options.mode === "directional" && settings.bakedLights && settings.probeReflections
+  const reflectionDensity = !quick && !preview && effectiveReflectionModes({}, false, { ...settings, surfaceSsr: false }).probe
     ? settings.probeReflectionDensity : undefined;
   const sharedPropTypes = Object.fromEntries((m.props ?? [])
     .filter(({ prop }) => isSharedPropId(prop) && propTypes[prop])

@@ -22,6 +22,7 @@ import { encodeSource, type Encoded } from "./imageEncode";
 import { readSoundDefinition } from "../src/audio/sharedSamples";
 import { ledgerPath, readBuiltinLedger } from "./builtinLedger";
 import { pullCommonFiles } from "./pullCommonFiles";
+import { pullSharedMaps } from "./pullSharedMaps";
 import type { CommonListEntry } from "../src/game/commonRevisions";
 import { pullBuiltinAssets, removeObsoleteBuiltinFiles } from "./pullBuiltinTextures";
 import { BUILTIN_INDEX_FOLDER } from "../src/game/builtinTextureIndex";
@@ -29,6 +30,7 @@ import { BUILTIN_INDEX_FOLDER } from "../src/game/builtinTextureIndex";
 // npm run pull:shared [outdir] [--list]
 //   --list (alias --dry-run): only says what would be bundled (and what is kept as it is, and which files and formats
 //   each asset would get); nothing is downloaded beyond the small meta.json / map-head reads, and nothing is written.
+//   A tombstone removes an existing map file only after interactive confirmation.
 //
 // Images in the bundle are LOSSLESS, always (the textures are pixel art): every image file the script writes goes
 // through scripts/imageEncode.ts, which keeps the smaller of an optimised PNG and a lossless WebP (PNG unless the WebP is
@@ -491,30 +493,7 @@ for (const world of worlds) {
   await pullImages(world, "sky");
   for (const kind of ["prop", "door", "actor"] as const) await pullDefinitions(world, kind);
   await pullSounds(world);
-  const heads = await pages<{ id: string; revision: number }>(offset =>
-    request(`/rest/v1/void_map_heads?select=id,revision&world=eq.${world}&order=id&limit=100&offset=${offset}`));
-  const versions = catalog.maps[world] ??= {};
-  for (const { id, revision } of heads) {
-    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) || !Number.isSafeInteger(revision) || revision < 1) continue;
-    const target = join(root, "src/maps", world, id + ".json");
-    const otherWorld = world === "fantasy" ? "scifi" : "fantasy";
-    const otherExists = existsSync(join(root, "src/maps", otherWorld, id + ".json"));
-    if (otherExists && release) throw new Error(`Map ID ${id} is already used in ${otherWorld}.`);
-    if (otherExists || (release ? (versions[id] ?? 0) > revision : existsSync(target) || Object.hasOwn(versions, id))) {
-      if (versions[id] !== revision) console.warn(`Kept existing map ${world}/${id}; shared revision: ${revision}.`);
-      continue;
-    }
-    if (dryRun) { console.log(`Would bundle map ${world}/${id} (r${revision}).`); continue; }
-    const response = await request(`/rest/v1/void_maps?select=body&world=eq.${world}&id=eq.${id}&revision=eq.${revision}`);
-    if (!response.ok) throw new Error(`Could not download map ${id} (HTTP ${response.status}).`);
-    const [row] = await response.json();
-    if (!Array.isArray(row?.body?.layout)) throw new Error(`Invalid map ${id} (r${revision}).`);
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, json(row.body), { flag: release ? "w" : "wx" });
-    Object.defineProperty(versions, id, { value: revision, enumerable: true, writable: true, configurable: true });
-    await saveCatalog();
-    console.log(`Bundled map ${world}/${id} (r${revision}).`);
-  }
+  await pullSharedMaps(root, world, catalog, { request, saveCatalog, dryRun, release });
 }
 
 printSummary();

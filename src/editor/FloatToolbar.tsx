@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpDown, Bug, Download, FilePlus, FolderOpen, HelpCircle, LogOut, MousePointer2, Pickaxe, Redo2, Save, Search, SlidersHorizontal, Undo2 } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowUpDown, Bug, Download, FilePlus, FolderOpen, HelpCircle, Library, LogOut, MousePointer2, Pickaxe, Redo2, Save, Search, Settings, SlidersHorizontal, Undo2 } from "lucide-react";
 import { t } from "../i18n";
 import { TOOL_HELP } from "./EditorBar";
 import type { EditTool } from "./mapEdits";
 import type { ViewportSettings } from "../components/GameViewport";
 import { neutralStyle } from "./inspector/parts";
 import { PlayToggle } from "../components/PlayToggle";
+import { searchAnchor } from "../search/searchAnchor";
 
 // The floating tool strip and File/Map menu over the 3D view while editing
 // (see concept/editor-ui/topbar-removal-plan.md, steps 1-2): Select, Dig/Fill,
@@ -29,10 +30,15 @@ export interface FloatToolbarProps {
   onDownload: () => void;
   onExit: () => void;
   onNewMap: () => void;
-  // shows the map's settings panel without changing the tool
+  onMaps: () => void;
+  onSaveAs: () => void;
+  onAssets: () => void;
+  fileOpen: boolean;
+  onFileOpen: (open: boolean) => void;
+  // shows the map's settings panel
   onMapProps: () => void;
-  // the shared-levels buttons (kept mounted so their dialogs survive closing the menu)
-  shared?: ReactNode;
+  // the game's Settings window (absent where there is none)
+  onGameSettings?: () => void;
   // phone layout: a row along the bottom instead of a column on the left
   compact?: boolean;
   // a line shown instead of the tool's help (an area being pasted: what its keys do)
@@ -44,7 +50,7 @@ const idle = "border-neutral-600 bg-black/60 text-neutral-200 hover:bg-neutral-8
 const active = "border-amber-400 bg-amber-400/20 text-amber-200";
 
 export function FloatToolbar(p: FloatToolbarProps) {
-  const [open, setOpen] = useState(false);
+  const { fileOpen: open, onFileOpen: setOpen } = p;
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -53,7 +59,7 @@ export function FloatToolbar(p: FloatToolbarProps) {
     window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("pointerdown", away, true); window.removeEventListener("keydown", esc); };
-  }, [open]);
+  }, [open, setOpen]);
   const tools: { id: EditTool; on: boolean; icon: typeof Pickaxe; title: string }[] = [
     { id: "select", on: p.tool === "select", icon: MousePointer2, title: t("editorBar.selectToolTitle") },
     { id: "dig", on: p.tool === "dig" || p.tool === "fill", icon: Pickaxe, title: `${t("editorBar.digFill")}: ${t("editorBar.leftClickDigAWallOutRight")}` },
@@ -96,18 +102,23 @@ export function FloatToolbar(p: FloatToolbarProps) {
     >
       <button type="button" className={`${BTN} ${idle}`} title={t("editorSearch.shortcut")} aria-label={t("editorSearch.title")} aria-haspopup="dialog" aria-keyshortcuts="Control+p Control+k" onClick={e => p.onSearch(e.currentTarget)}><Search size={16} aria-hidden="true" /></button>
       <div ref={menuRef} className="relative">
-        <button type="button" className={`${BTN} ${open ? active : idle}`} aria-haspopup="menu" aria-expanded={open} title={t("floatBar.fileMenu")} aria-label={t("floatBar.fileMenu")} onClick={(e) => { setOpen(!open); e.currentTarget.blur(); }}>
+        <button {...searchAnchor("file.menu")} type="button" className={`${BTN} ${open ? active : idle}`} aria-haspopup="menu" aria-expanded={open} title={t("floatBar.fileMenu")} aria-label={t("floatBar.fileMenu")} onClick={(e) => { setOpen(!open); e.currentTarget.blur(); }}>
           <FolderOpen size={16} aria-hidden="true" />
           {p.unsaved && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />}
         </button>
-        {(open || !!p.shared) && (
-          <div role="menu" className={`${open ? "" : "hidden "}absolute z-30 min-w-40 border border-neutral-600 bg-neutral-950 py-1 shadow-xl ${p.compact ? "bottom-full left-0 mb-1" : "left-full top-0 ml-1"}`}>
-            <button type="button" role="menuitem" className={item} onClick={run(p.onNewMap)}><FilePlus size={14} aria-hidden="true" />{t("editorBar.newMap")}</button>
-            {import.meta.env.DEV && <button type="button" role="menuitem" className={item} onClick={run(p.onSave)} title="Ctrl+S"><Save size={14} aria-hidden="true" />{t("editorBar.save", { v1: p.unsaved ? " •" : "" })}</button>}
-            <button type="button" role="menuitem" className={item} onClick={run(p.onDownload)}><Download size={14} aria-hidden="true" />{t("editorBar.download")}</button>
-            <button type="button" role="menuitem" className={item} onClick={run(p.onMapProps)} title={t("editorBar.theMapSSizeOpenMakeOr")}><SlidersHorizontal size={14} aria-hidden="true" />{t("floatBar.mapProperties")}</button>
-            <button type="button" role="menuitem" className={item} onClick={run(p.onExit)} title="Tab"><LogOut size={14} aria-hidden="true" />{t("editorBar.exitEditor")}</button>
-            {p.shared && <div className="mt-1 border-t border-neutral-700 px-2 pt-1"><div className="mb-1 text-[10px] uppercase text-neutral-400">{t("floatBar.sharedLevels")}</div><div className="flex flex-wrap gap-1 text-left">{p.shared}</div></div>}
+        {open && (
+          <div role="menu" className={`absolute z-30 min-w-48 border border-neutral-600 bg-neutral-950 py-1 shadow-xl ${p.compact ? "bottom-full left-0 mb-1" : "left-full top-0 ml-1"}`}>
+            <button {...searchAnchor("file.new")} type="button" role="menuitem" className={item} onClick={run(p.onNewMap)}><FilePlus size={14} aria-hidden="true" />{t("editorBar.newMap")}</button>
+            <button {...searchAnchor("file.maps")} type="button" role="menuitem" className={item} onClick={run(p.onMaps)}
+              aria-keyshortcuts="Control+o" title="Ctrl+O"><FolderOpen size={14} aria-hidden="true" />{t("mapManager.menu")}</button>
+            <button {...searchAnchor("file.save")} type="button" role="menuitem" className={item} onClick={run(p.onSave)}
+              aria-keyshortcuts="Control+s" title="Ctrl+S"><Save size={14} aria-hidden="true" />{t("editorBar.save", { v1: p.unsaved ? " •" : "" })}</button>
+            <button {...searchAnchor("file.saveAs")} type="button" role="menuitem" className={item} onClick={run(p.onSaveAs)}><Save size={14} aria-hidden="true" />{t("editorBar.saveAs")}</button>
+            <button {...searchAnchor("file.download")} type="button" role="menuitem" className={item} onClick={run(p.onDownload)}><Download size={14} aria-hidden="true" />{t("mapManager.download")}</button>
+            <button {...searchAnchor("file.properties")} type="button" role="menuitem" className={item} onClick={run(p.onMapProps)} title={t("editorBar.theMapSSizeOpenMakeOr")}><SlidersHorizontal size={14} aria-hidden="true" />{t("floatBar.mapProperties")}</button>
+            {p.onGameSettings && <button type="button" role="menuitem" {...searchAnchor("setting.editor.gameSettings")} className={item} onClick={run(p.onGameSettings)}><Settings size={14} aria-hidden="true" />{t("fantasyUi.settings")}</button>}
+            <button {...searchAnchor("file.exit")} type="button" role="menuitem" className={item} onClick={run(p.onExit)} title="Tab"><LogOut size={14} aria-hidden="true" />{t("editorBar.exitEditor")}</button>
+            <button {...searchAnchor("file.assets")} type="button" role="menuitem" className={`${item} mt-1 border-t border-neutral-700`} onClick={run(p.onAssets)}><Library size={14} aria-hidden="true" />{t("assetManager.title")}</button>
           </div>
         )}
       </div>

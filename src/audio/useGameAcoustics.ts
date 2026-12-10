@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { GameMap } from "../game/types";
 import { zoneAt } from "./acoustics";
+import { setMapAudio } from "./engine";
 import { gameSound } from "./gameSound";
 
 export function useGameAcoustics(map: GameMap) {
@@ -10,4 +11,8 @@ export function useGameAcoustics(map: GameMap) {
     gameSound.setAcoustics((x, y) => zoneAt(map, x, y));
     return () => gameSound.setAcoustics(null);
   }, [map]);
+  useEffect(() => {
+    setMapAudio(map.audio);
+    return () => setMapAudio(undefined);
+  }, [map.audio]);
 }

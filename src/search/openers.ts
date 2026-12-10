@@ -22,11 +22,16 @@ export async function navigate(result: string | SearchTarget): Promise<boolean> 
   const request = ++navigation;
   await open(target.id, target);
 
-  // The opener can mount its panel on the next React commit.
-  for (let frame = 0; frame < 12; frame++) {
+  // Map deletion actions can depend on the shared list loading after the panel opens.
+  const mapDeletion = target.id === "mapManager.delete" || target.id === "mapManager.restore";
+  for (let frame = 0; frame < (mapDeletion ? 120 : 12); frame++) {
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     if (request !== navigation) return false;
-    const control = document.querySelector<HTMLElement>(`[data-search-target="${CSS.escape(target.id)}"]`);
+    const selector = `[data-search-target="${CSS.escape(target.id)}"]`;
+    const control = (mapDeletion ? document.querySelector<HTMLElement>(`${selector}:not(:disabled)`) : null)
+      ?? document.querySelector<HTMLElement>(selector)
+      // (after a few frames: the panel has had time to show the control, if it can)
+      ?? (target.fallbackId && frame > 2 ? document.querySelector<HTMLElement>(`[data-search-target="${CSS.escape(target.fallbackId)}"]`) : null);
     if (!control) continue;
     for (let parent = control.parentElement; parent; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;

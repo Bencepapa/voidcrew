@@ -19,10 +19,10 @@ for (const dictionary of [{ ...debugEn, ...editorShellEn, ...effectsEn }, { ...d
   for (const query of ["tükröződés", "reflection", "cubemap ssr"]) {
     assert.ok(index.query(query).slice(0, 3).some(target => target.id === "debug.graphics.reflections"), query);
   }
-  assert.equal(index.query("reflection strength")[0]?.id, "debug.lights.probeReflectionStrength");
-  assert.equal(index.query("probe sűrűség")[0]?.id, "debug.lights.probeReflectionDensity");
+  assert.equal(index.query("reflection strength")[0]?.id, "setting.reflections.probeStrength");
+  assert.equal(index.query("probe sűrűség")[0]?.id, "setting.reflections.probeDensity");
   for (const query of ["napszak", "time of day"]) {
-    assert.equal(index.query(query)[0]?.id, "setting.sky.timeOfDay", query);
+    assert.equal(index.query(query)[0]?.id, "setting.map.timeOfDay", query);
   }
   for (const query of ["nap", "sun"]) {
     assert.ok(index.query(query).some(target => target.id === "setting.sky.timeOfDay"), query);

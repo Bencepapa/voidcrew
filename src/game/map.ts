@@ -23,7 +23,12 @@ export const MAPS: Record<string, GameMap> = Object.fromEntries(
 );
 
 // The default deck for the selected world.
-export const START_MAP = MAPS[WORLDS[startWorld()].startMap] || Object.values(MAPS)[0];
+const world = startWorld();
+function defaultMap(): GameMap {
+  const maps = Object.values(MAPS);
+  return MAPS[WORLDS[world].startMap] ?? maps.find(map => map.world === world) ?? maps[0];
+}
+export const START_MAP = defaultMap();
 
 // Whether a door can stand in a cell (the editor moving one there): a floor
 // cell walled on two opposite sides and open across them - the passage the

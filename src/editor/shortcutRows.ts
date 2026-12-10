@@ -14,6 +14,7 @@ export const GENERAL: Group = {
   rows: [
     ["Tab", "editorShell.scTab"],
     ["Ctrl + S", "editorShell.scSave"],
+    ["Ctrl + O", "mapManager.openRow"],
     ["Z / Y", "editorShell.scUndo"],
     ["Ctrl + C / V", "editorShell.scCopy"],
     ["?", "editorShell.scHelp"],

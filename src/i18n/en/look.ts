@@ -1,7 +1,6 @@
 // The colour look ("Színvilág"): the map settings' look section and the switches that turn it off for a
 // comparison (see render/colorGrade.ts, game/look.ts).
 export const lookEn = {
-  "look.section": "Colour look",
   "look.hint": "A colour filter over the whole picture, like a film's: it pulls the textures into one colour world. Saved with the map; it can be copied to another map.",
   "look.preset": "Look",
   "look.presetDefault": "World default",
@@ -23,8 +22,6 @@ export const lookEn = {
   "look.preview": "Before / after",
   "look.viewOff": "Colour look off (view only)",
   "look.viewOffHint": "Shows the textures' own colours; not saved with the map.",
-  "look.debugOff": "Turn the colour look off",
-  "look.debugOffHint": "For comparison: the map's colour look is not drawn (a display switch, never saved).",
   "look.group.balance": "Balance",
   "look.group.tone": "Tone",
   "look.group.toning": "Shadow and highlight colours",

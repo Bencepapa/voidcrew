@@ -1,12 +1,10 @@
 import { setDebugMortars, useWorkshop } from "../game/workshopStore";
-import { useEffect, useState } from "react";
-import { requestLightningStrike } from "../render/lightning";
+import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { LIVERY_HUES, MOOD_LEVELS, moodOf } from "../game/variation";
 import type { ShipMood } from "../game/variation";
 import type { ViewportSettings, ViewportStats } from "./GameViewport";
 import { downloadMap } from "../editor/mapStore";
-import { TEXTURE_SETS, textureSetsOfKind } from "../render/textureSets";
 import { LENS_MAX_STRENGTH } from "../render/lens";
 import { defaultPostSettings, hueOfHex, hueToHex } from "../render/postSettings";
 import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../render/postSettings";
@@ -20,18 +18,13 @@ import { LangSwitch } from "../i18n/LangSwitch";
 import { storyEnabled, useStoryRevision } from "../game/story/storyRuntime";
 import { PlayToggle } from "./PlayToggle";
 import { StoryDebugSection } from "./StoryDebugSection";
-import { AudioProbeSection } from "./AudioProbeSection";
-import { RenderExperimentControls } from "./RenderExperimentControls";
+import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../render/fpsCounter";
 import { parsePostText, postToText } from "../render/postSettingsStore";
 import { SoundSection } from "./SoundSection";
 import { SharedCacheDebugSection } from "./SharedCacheDebugSection";
-import { parsePickupMode, worldDefaultPickup } from "../game/pickupMode";
-import { setEnemiesOff, setStoredPickupMode, useEnemiesOff, useStoredPickupMode } from "../game/playPrefs";
+import { setEnemiesOff, useEnemiesOff } from "../game/playPrefs";
 import { sharedConfigured } from "../editor/sharedAuth";
-import { useSharedImages } from "../render/sharedImages";
 import { t, formatNumber, type Key } from "../i18n";
-import type { TextureSetKind } from "../render/textureSets";
-import type { MapFile } from "../game/mapFormat";
 import { searchAnchor } from "../search/searchAnchor";
 
 interface DebugPanelProps {
@@ -62,9 +55,6 @@ interface DebugPanelProps {
   world?: WorldId;
   // inside the map editor the map's own tab is one click away already
   inEditor?: boolean;
-  // the map's default texture sets (MapFile.textures) and changing one
-  mapTextures?: MapFile["textures"];
-  onMapTexture?: (slot: string, setId: string | undefined) => void;
 }
 
 interface SliderConfig {
@@ -79,19 +69,12 @@ interface SliderConfig {
 const VIEW_SLIDERS: SliderConfig[] = [
   { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("debug.camera.fov") },
   { key: "fisheye", label: "debug.fisheye", min: 0, max: LENS_MAX_STRENGTH, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
-  { key: "moveDurationMs", label: "debug.stepDurationMs", min: 60, max: 600, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
+  { key: "moveDurationMs", label: "debug.stepDurationMs", min: 0, max: 2000, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
 ];
-
-const ACCENT_RATIO_SLIDER: SliderConfig = { key: "accentRatio", label: "debug.accentShareOfWalls", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.textures.accentRatio") };
 
 // how vivid a texture's pixel must be to count as accent (see accent.ts)
 const ACCENT_SLIDERS: SliderConfig[] = [{ key: "accentMinSat", label: "debug.accentMinSaturation", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.lights.accentMinSat") }];
 const LIVERY_NAMES: Record<number, Key> = {"0":"debug.color.red","30":"debug.color.orange","55":"debug.color.yellow","120":"debug.color.green","185":"debug.color.cyan","215":"debug.color.blue","280":"debug.color.purple"};
-
-const CAMERA_SLIDERS: SliderConfig[] = [
-  { key: "eyeHeight", label: "debug.eyeHeight", min: 0.1, max: 0.9, step: 0.01, anchor: searchAnchor("debug.camera.eyeHeight") },
-  { key: "cameraPullback", label: "debug.cameraPullback", min: 0, max: 0.49, step: 0.01, anchor: searchAnchor("debug.camera.pullback") },
-];
 
 const GRAPHICS_LABELS: Record<string, Key> = {"Low":"debug.preset.Low","Medium":"debug.preset.Medium","High":"debug.preset.High","Ultra":"debug.preset.Ultra","Custom":"debug.preset.Custom"};
 const MOOD_LABELS: Record<string, Key> = {"light":"debug.mood.light","threat":"debug.mood.threat","clutter":"debug.mood.clutter","smoke":"debug.mood.smoke","fire":"debug.mood.fire","doors":"debug.mood.doors","locks":"debug.mood.locks","robots":"debug.mood.robots","bright":"debug.mood.bright","dim":"debug.mood.dim","dark":"debug.mood.dark","low":"debug.mood.low","medium":"debug.mood.medium","high":"debug.mood.high","sparse":"debug.mood.sparse","normal":"debug.mood.normal","cluttered":"debug.mood.cluttered","clear":"debug.mood.clear","hazy":"debug.mood.hazy","smoky":"debug.mood.smoky","cold":"debug.mood.cold","smouldering":"debug.mood.smouldering","burning":"debug.mood.burning","few":"debug.mood.few","some":"debug.mood.some","many":"debug.mood.many","dormant":"debug.mood.dormant","fooled":"debug.mood.fooled","hostile":"debug.mood.hostile"};
@@ -116,8 +99,6 @@ export function DebugPanel({
   onMood,
   world,
   inEditor,
-  mapTextures,
-  onMapTexture,
 }: DebugPanelProps) {
   useStoryRevision();
   const workshop = useWorkshop();
@@ -236,39 +217,10 @@ export function DebugPanel({
     </label>
   );
 
-  // the sky images there are (public/skies/index.json)
-  const [skies, setSkies] = useState<string[]>([]);
-  useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}skies/index.json`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => setSkies(Array.isArray(list) ? list : []))
-      .catch(() => {});
-  }, []);
-  // (and the shared skies uploaded in the Assets manager)
-  const sharedSkies = useSharedImages().filter((image) => image.type === "sky");
-  // a map default texture: a drop-down of the sets of one kind
-  const textureSelect = (slot: string, label: string, kind: TextureSetKind, accent = false, anchor?: ReturnType<typeof searchAnchor>) =>
-    select(
-      label,
-      <select
-        {...anchor}
-        value={typeof mapTextures?.[slot] === "string" ? mapTextures[slot] as string : ""}
-        onChange={(e) => onMapTexture?.(slot, e.target.value || undefined)}
-        className={SELECT}
-      >
-        <option value="">{accent ? t("debug.noneViewerDefault") : t("debug.default")}</option>
-        {textureSetsOfKind(kind).map((id) => (
-          <option key={id} value={id}>
-            {TEXTURE_SETS[id].label}
-          </option>
-        ))}
-      </select>,
-    );
-
   const relief = settings.wallProfile === "relief";
   const autoShared = useAutoLoadShared();
   const enemiesInactive = useEnemiesOff();
-  const storedPickup = useStoredPickupMode();
+  const showFps = useSyncExternalStore(subscribeFpsCounter, fpsCounterEnabled);
 
   // a collapsible category, closed until opened
   const section = (title: string, children: ReactNode, hint?: string) => (
@@ -357,100 +309,37 @@ export function DebugPanel({
           {check("showLightProbes", t("debug.showLightProbes"), inEditor ? searchAnchor("debug.lightProbes") : undefined)}
           {settings.bakedLights && (
             <>
-              {select(
-                t("debug.bakedLight"),
-                <select
-                  {...searchAnchor("debug.lights.gridMode")}
-                  value={settings.lightGridMode}
-                  onChange={(e) => set("lightGridMode", e.target.value as ViewportSettings["lightGridMode"])}
-                  className={SELECT}
-                >
-                  <option value="directional">{t("debug.directionalMainLightAmbient")}</option>
-                  <option value="cube">{t("debug.cubeSixDirections")}</option>
-                </select>,
-              )}
-              {slider({ key: "lightGridDensity", label: "debug.bakedSamplesPerCellUnlessTheMap", min: 2, max: 32, step: 1, anchor: searchAnchor("debug.lights.gridDensity") })}
               {slider({ key: "lightGridQuickDensity", label: "debug.quickBakeSamplesPerCell", min: 0, max: 4, step: 1, anchor: searchAnchor("debug.lights.quickDensity") })}
-              {slider({ key: "lightBounce", label: "debug.lightBounce0UnlitRoomsStayDark", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.bounce") })}
-              {slider({ key: "skyDomeIntensity", label: "debug.skyDomeStrength0None", min: 0, max: 3, step: 0.05, anchor: searchAnchor("debug.lights.skyDome") })}
-              <button type="button" {...searchAnchor("debug.lights.lightning")} className={button} onClick={() => requestLightningStrike()}>{t("effects.lightningStrike")}</button>
             </>
           )}
-          {check("probeReflections", t("debug.probeReflections"), searchAnchor("debug.lights.probeReflections"))}
-          {slider({ key: "probeReflectionStrength", label: "debug.probeReflectionStrength", min: 0, max: 1, step: 0.05, anchor: searchAnchor("debug.lights.probeReflectionStrength") })}
-          {slider({ key: "probeReflectionDensity", label: "debug.probeReflectionDensity", min: 1, max: 3, step: 1, anchor: searchAnchor("debug.lights.probeReflectionDensity") })}
           {check("reflectionTestCubemap", t("debug.reflectionTestCubemap"), searchAnchor("debug.lights.reflectionTestCubemap"))}
           {check("roomMaterialReflections", t("debug.roomMaterialReflections"), searchAnchor("debug.lights.roomMaterialReflections"))}
           {check("showRoomReflectionCube", t("debug.showRoomReflectionCube"), searchAnchor("debug.lights.showRoomReflectionCube"))}
-          {select(
-            t("debug.shipLivery"),
-            <select
-              {...searchAnchor("debug.lights.shipLivery")}
-              value={String(settings.shipAccent)}
-              onChange={(e) => {
-                const v = e.target.value;
-                set("shipAccent", v === "rolled" || v === "painted" ? v : Number(v));
-              }}
-              className={SELECT}
-            >
-              <option value="rolled">{t("debug.rolledForTheShip")}</option>
-              <option value="painted">{t("debug.asPainted")}</option>
-              {LIVERY_HUES.map((hue) => (
-                <option key={hue} value={hue}>
-                  {LIVERY_NAMES[hue] ? t(LIVERY_NAMES[hue]) : hue}
-                </option>
-              ))}
-            </select>,
-          )}
-          {ACCENT_SLIDERS.map(slider)}
-        </>,
-      )}
-
-      {section(
-        t("debug.textureDefaults"),
-        <>
-          <div className="text-[10px] text-neutral-300">{t("debug.theMapSDefaultTextureSetsWhat")}</div>
-          {onMapTexture && (
+          {world !== "fantasy" && (
             <>
-              {textureSelect("wall", t("debug.wallTexture"), "wall", false, searchAnchor("debug.textures.wall"))}
-              {textureSelect("accent", t("debug.accentTextureSomeWalls"), "wall", true, searchAnchor("debug.textures.accent"))}
-              {mapTextures?.accent && slider(ACCENT_RATIO_SLIDER)}
-              {textureSelect("floor", t("debug.floorTexture"), "floor", false, searchAnchor("debug.textures.floor"))}
-              {textureSelect("ceiling", t("debug.ceilingTexture"), "ceiling", false, searchAnchor("debug.textures.ceiling"))}
-              {textureSelect("door", t("debug.door"), "door", false, searchAnchor("debug.textures.door"))}
-              {textureSelect("doorFrame", t("debug.doorFrame"), "door", false, searchAnchor("debug.textures.doorFrame"))}
-              {textureSelect("liftDoor", t("debug.liftDoor"), "door", false, searchAnchor("debug.textures.liftDoor"))}
-              {textureSelect("window", t("debug.window"), "window", false, searchAnchor("debug.textures.window"))}
               {select(
-                t("debug.skyImageOpenAirMaps"),
-                <select {...searchAnchor("debug.textures.sky")} value={mapTextures?.sky ?? ""} onChange={(e) => onMapTexture("sky", e.target.value || undefined)} className={SELECT}>
-                  <option value="">{t("debug.starrySkyGenerated")}</option>
-                  {skies.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
+                t("debug.shipLivery"),
+                <select
+                  {...searchAnchor("debug.lights.shipLivery")}
+                  value={String(settings.shipAccent)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    set("shipAccent", v === "rolled" || v === "painted" ? v : Number(v));
+                  }}
+                  className={SELECT}
+                >
+                  <option value="rolled">{t("debug.rolledForTheShip")}</option>
+                  <option value="painted">{t("debug.asPainted")}</option>
+                  {LIVERY_HUES.map((hue) => (
+                    <option key={hue} value={hue}>
+                      {LIVERY_NAMES[hue] ? t(LIVERY_NAMES[hue]) : hue}
                     </option>
                   ))}
-                  {sharedSkies.map((image) => (
-                    <option key={image.id} value={image.id}>
-                      {image.name}
-                    </option>
-                  ))}
-                  {mapTextures?.sky && !skies.includes(mapTextures.sky) && !sharedSkies.some((image) => image.id === mapTextures.sky) && (
-                    <option value={mapTextures.sky}>{t("editorBar.skyNotLoaded", { id: mapTextures.sky })}</option>
-                  )}
                 </select>,
               )}
+              {ACCENT_SLIDERS.map(slider)}
             </>
           )}
-        </>,
-        t("debug.wallAccentFloorCeilingDoors"),
-      )}
-
-      {section(
-        t("look.section"),
-        <>
-          <div className="text-[10px] text-neutral-300">{t("look.debugOffHint")}</div>
-          {check("postLookOff", t("look.debugOff"), searchAnchor("debug.look.off"))}
         </>,
       )}
 
@@ -658,6 +547,7 @@ export function DebugPanel({
               disabled={settings.reflectionMode === "off"} onChange={(e) => set("surfaceSsr", e.target.checked)} />
             {t("debug.graphicsSurfaceSsr")}
           </label>
+          {check("deviceBloom", t("fantasyUi.bloom"), searchAnchor("debug.graphics.bloom"))}
           {/* (past VIEW_DISTANCE_HIGH only when the limit above allows) */}
           {slider({
             key: "viewDistance",
@@ -678,55 +568,6 @@ export function DebugPanel({
         t("debug.viewCamera"),
         <>
           {VIEW_SLIDERS.map(slider)}
-          {CAMERA_SLIDERS.map(slider)}
-          {check("decalsEnabled", t("debug.decals"), searchAnchor("debug.camera.decals"))}
-          {check("vegetationImpostors", t("debug.vegetationImpostors"), searchAnchor("debug.camera.vegetationImpostors"))}
-          {settings.vegetationImpostors && slider({ key: "vegetationImpostorDistance", label: "debug.vegetationImpostorDistance", min: 2, max: 12, step: 0.5, anchor: searchAnchor("debug.camera.vegetationImpostorDistance") })}
-          {select(
-            t("debug.geometryView"),
-            <select
-              {...searchAnchor("debug.camera.geometryView")}
-              value={settings.geometryView}
-              onChange={(e) => set("geometryView", e.target.value as ViewportSettings["geometryView"])}
-              className={SELECT}
-            >
-              <option value="textured">{t("debug.textured")}</option>
-              <option value="faces">{t("debug.facesOnlyColoredByDirection")}</option>
-              <option value="wireframe">{t("debug.wireframe")}</option>
-              <option value="normals">{t("debug.normalMapsWhatTheSpritesShowInstead")}</option>
-              <option value="depth">{t("debug.depthMaps")}</option>
-            </select>,
-          )}
-          {check("showNormals", t("debug.normalMaps"), searchAnchor("debug.camera.showNormals"))}
-          {check("showMetal", t("debug.metalGloss"), searchAnchor("debug.camera.showMetal"))}
-          {check("showGlow", t("debug.glowMaps"), searchAnchor("debug.camera.showGlow"))}
-          {check("showAO", t("debug.ambientOcclusion"), searchAnchor("debug.camera.showAO"))}
-        </>,
-      )}
-
-      {section(
-        t("debug.smoke"),
-        <>
-          {select(
-            t("debug.smokePuffs"),
-            <select
-              {...searchAnchor("debug.smoke.style")}
-              value={settings.smokeStyle}
-              onChange={(e) => set("smokeStyle", e.target.value as ViewportSettings["smokeStyle"])}
-              className={SELECT}
-            >
-              <option value="noise">{t("debug.noiseCloudsMadeInTheGame")}</option>
-              <option value="painted">{t("debug.paintedPuffs")}</option>
-              <option value="animated">{t("debug.paintedPlayedAsTheyLive")}</option>
-              <option value="paintedFew">{t("debug.paintedFewerThickerUpright")}</option>
-              <option value="paintedFewAnimated">{t("debug.paintedFewerThickerAll36FramesOnce")}</option>
-              <option value="squares">{t("debug.seeThroughSquaresUpright")}</option>
-              <option value="turnedSquares">{t("debug.seeThroughSquaresTurning")}</option>
-            </select>,
-          )}
-          {check("smokeWalls", t("debug.smokeBumpsIntoWallsFloorsCeilings"), searchAnchor("debug.smoke.walls"))}
-          {check("smokeProps", t("debug.smokeBumpsIntoProps"), searchAnchor("debug.smoke.props"))}
-          {check("smokeActors", t("debug.robotsPushSmokeAside"), searchAnchor("debug.smoke.actors"))}
         </>,
       )}
 
@@ -762,28 +603,12 @@ export function DebugPanel({
             className="self-start border border-neutral-600 rounded-sm px-2 py-0.5 text-[11px] hover:bg-neutral-800 disabled:opacity-50">
             {t("debug.restartLevel")}
           </button>
-          {select(
-            t("pickup.mode"),
-            <select
-              {...searchAnchor("debug.play.pickupMode")}
-              value={storedPickup ?? ""}
-              title={t("pickup.modeHint")}
-              onChange={(e) => setStoredPickupMode(parsePickupMode(e.target.value) ?? null)}
-              className={SELECT}
-            >
-              <option value="">{t("pickup.default", { mode: t(`pickup.${worldDefaultPickup(world ?? "scifi")}`) })}</option>
-              <option value="auto">{t("pickup.auto")}</option>
-              <option value="click">{t("pickup.click")}</option>
-            </select>,
-          )}
         </>,
       )}
 
       {sharedConfigured && section(t("debug.swTitle"), <SharedCacheDebugSection />)}
 
       {section(t("sound.section"), <SoundSection />)}
-
-      {section(t("debug.audioProbe"), <AudioProbeSection />)}
 
       {storyEnabled() && section(t("debug.story"), <StoryDebugSection />)}
 
@@ -820,11 +645,14 @@ export function DebugPanel({
           </>,
         )}
 
-      {section(t("debug.experiments"), <RenderExperimentControls />)}
       {stats &&
         section(
           t("debug.stats"),
           <div className="text-[10px] text-neutral-300 flex flex-col">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" {...searchAnchor("debug.stats.fps")} checked={showFps} onChange={(e) => setFpsCounter(e.target.checked)} />
+              {t("debug.fpsCounter")}
+            </label>
             <span className={stats.fps < 30 ? "text-red-500 font-semibold" : stats.fps < 50 ? "text-amber-600 font-semibold" : "font-semibold"}>{t("debug.fpsMs", { v1: formatNumber(stats.fps, 0), v2: formatNumber(stats.frameMs, 1) })}</span>
             <span>{t("debug.renderedTriangles", { v1: formatNumber(stats.renderedTriangles, 0) })}</span>
             <span>{t("debug.drawCalls", { v1: stats.drawCalls })}</span>

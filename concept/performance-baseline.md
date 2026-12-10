@@ -838,3 +838,45 @@ nem ismétlődött meg. Fantasyban csökkent a GPU p95 és nőtt a teljes
 képkockaköz p95. A mért csomag egyelőre fejlesztői kapcsolókon marad.
 Ez a kör a bejárást mérte. Mozgás közbeni vizuális és telefonos
 ellenőrzés külön szükséges az alapbeállítás módosításához.
+
+## Példányosítás újramérése nem frame-limitált Chrome-ban (2026-12-09)
+
+`panel-reorg` ág, Vite dev, Chrome `--disable-gpu-vsync --disable-frame-rate-limit`, RX 580, 1920×1080, dpr 1, High,
+tükröződés ki, `play=off`, a fantasy felület elrejtve. Betöltésenként új böngésző, 38 s várakozás, pályánként négy
+álló nézőpont (3,5 s várakozás, 6 s minta). A = alap, B = `grassInstances=1` (minden statikus prop) vagy
+`crateInstances=1` (csak láda). Az értékek a JS-idő mediánja (ms) / FPS, irányonként a futások átlaga.
+
+| Pálya, sorrend | Irány | A | B | Draw call A → B |
+|---|---|---|---|---|
+| Temető és erdő (32×32), A-A + ABBAABBA | N | 6,95 / 133 | 5,95 / 153 | 578 → 172 |
+| | E | 6,48 / 141 | 5,52 / 163 | 530 → 171 |
+| | S | 7,40 / 125 | 5,90 / 154 | 631 → 185 |
+| | W | 6,42 / 142 | 5,27 / 173 | 517 → 169 |
+| grass-instancing-test, ABBA | N | 4,65 / 194 | 3,85 / 235 | 506 → 406 |
+| | E | 4,85 / 187 | 4,05 / 225 | 508 → 412 |
+| | S | 4,45 / 206 | 3,65 / 247 | 474 → 376 |
+| | W | 5,10 / 179 | 4,45 / 208 | 503 → 407 |
+| instancing-test (425 láda), ABBA | N | 8,15 / 117 | 4,80 / 192 | 1098 → 457 |
+| | E | 8,35 / 114 | 5,45 / 170 | 1100 → 448 |
+| | S | 7,30 / 130 | 4,15 / 222 | 1065 → 424 |
+| | W | 8,55 / 112 | 5,60 / 167 | 1093 → 449 |
+
+A háromszögszám a két változatban lényegében azonos. A Temetőn minden B-futás gyorsabb volt minden A-futásnál mind a
+négy irányban. Az A-A pár első, hideg betöltése kiugrott (7,70 ms, a második 6,60), ezért a „2× A-A szórás” szabály
+ezzel az első mintával nem teljesülne; a többi A-futás 6,2–6,8 ms (E) körüli szűk sávban volt.
+A korábbi „nincs nyereség” eredmény vsync-kötött mérésből jött. A példányosítás működését (kijelölés, szerkesztés,
+mozgó propok, látvány) ez a mérés nem ellenőrizte.
+
+### Ritkítási / LOD kísérletek nem frame-limitált Chrome-ban (2026-12-09)
+
+`scripts/performance-viewport-ab.mjs` `--snow`, `--smoke`, `--fire-smoke-lod`, `--grass-lod`, a két limit nélküli
+Chrome-kapcsolóval, ABBA, RX 580. Értékek: ms, medián / p95, a két-két futás átlaga.
+
+| Kísérlet | Képkocka alap → próba | GPU alap → próba |
+|---|---|---|
+| `snowDistanceLod` | 3,20/9,0 → 3,20/9,85 | 0,60/0,73 → 0,61/0,73 |
+| `smokeDistanceLod` | 3,45/58,8 → 3,80/64,9 | 1,31/2,57 → 1,32/3,08 |
+| `fireSmokeDistanceLod` | 3,55/7,15 → 3,55/7,10 | 0,75/1,15 → 0,73/1,09 |
+| `earlyGrassLod` | 2,50/6,45 → 2,50/5,55 | 0,31/0,61 → 0,28/0,52 |
+
+Egyik sem ad érdemi nyereséget. A fűpróba nézete sötét és kevés füvet mutat, az eredménye ezért gyenge bizonyíték.

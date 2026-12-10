@@ -1,7 +1,7 @@
 import { forceAt, type Force } from "../game/forces";
+import type { SmokeStyle } from "../game/renderLook";
 import * as THREE from "three";
 import type { LightGridUniforms } from "./lightGrid";
-import { experimentMode } from "./renderExperiments";
 
 // Smoke: each emitter lets out soft puffs that rise, widen and fade - a
 // leaking pipe, a smouldering console - or blows them out some way first (a
@@ -12,7 +12,6 @@ import { experimentMode } from "./renderExperiments";
 // light, thin in the dark, shading from one to the other across a puff.
 
 export interface SmokeEmitter {
-  fireSource?: boolean;
   standing?: boolean;
   // opacity in strong light (a factor, 1: as drawn) and what part of it is left in weak light (default DARK_OPACITY)
   opacity?: number;
@@ -243,7 +242,7 @@ function puffTexture(): THREE.CanvasTexture {
 // one's shape shows (many thin ones blur into one mass but for their edges);
 // "paintedFewAnimated" those playing all the sheet's frames in reading
 // order over their lives, once, gone after the last.
-export type SmokeStyle = "noise" | "painted" | "animated" | "squares" | "turnedSquares" | "paintedFew" | "paintedFewAnimated";
+export type { SmokeStyle } from "../game/renderLook";
 // (the share of its life it takes such a puff to fade after its last frame)
 const LAST_FRAME_FADE = 0.06;
 // (one in how many puffs is drawn then, and how much more opaque)
@@ -300,8 +299,6 @@ const CORNERS: [number, number][] = [
 // (`fire`: flames instead - see FIRE_PUFFS)
 // (`quality`: how many puffs, relative to the full amount - the player's graphics setting)
 export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, world?: SmokeWorld, { fire = false, quality = 1 } = {}): Smoke {
-  const distanceLod = !fire && experimentMode("smokeDistanceLod") === "1";
-  const fireSmokeLod = !fire && experimentMode("fireSmokeDistanceLod") === "1";
   const puffs: Puff[] = [];
   const perEmitter = fire ? FIRE_PUFFS : PUFFS;
   const count = Math.min(MAX_PUFFS, emitters.reduce((n, e) => n + Math.max(1, Math.round(perEmitter * e.density * quality)), 0));
@@ -567,7 +564,7 @@ void main() {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;
-  const order: { puff: Puff; depth: number; opacityScale: number }[] = [];
+  const order: { puff: Puff; depth: number }[] = [];
   const smooth = (t: number) => t * t * (3 - 2 * t);
   const view = new THREE.Vector3();
   const flame = new THREE.Color();
@@ -699,17 +696,11 @@ void main() {
         p.turn += p.spin * dt;
         if (!visible.has(e.cell) || (few && i % FEW_EVERY)) continue;
         const depth = (p.x - view.x) ** 2 + (p.y - view.y) ** 2 + (p.z - view.z) ** 2;
-        let opacityScale = 1;
-        if ((distanceLod || (fireSmokeLod && e.fireSource)) && !few && depth > 9) {
-          const transition = smooth(Math.min(1, (Math.sqrt(depth) - 3) / 2));
-          opacityScale = i % 2 ? 1 - transition : 1 + 0.5 * transition;
-          if (!opacityScale) continue;
-        }
-        order.push({ puff: p, depth, opacityScale });
+        order.push({ puff: p, depth });
       }
       // the farthest first, so the nearer ones blend over them
       order.sort((a, b) => b.depth - a.depth);
-      order.forEach(({ puff: p, opacityScale }, n) => {
+      order.forEach(({ puff: p }, n) => {
         const e = emitters[p.emitter];
         const t = p.age / p.life;
         // it comes up quickly, and thins away over the end of its life
@@ -752,7 +743,7 @@ void main() {
         }
         if (e.standing) width = e.size * (0.8 + 0.3 * Math.sin(t * Math.PI));
         centers.setXYZ(n, p.x, p.y, p.z);
-        params.setXYZW(n, width, Math.min(1.5, (e.standing ? STANDING_OPACITY : fire ? FIRE_OPACITY : OPACITY) * (e.opacity ?? 1) * (few ? FEW_OPACITY : 1) * opacityScale) * fade, turn, tile);
+        params.setXYZW(n, width, Math.min(1.5, (e.standing ? STANDING_OPACITY : fire ? FIRE_OPACITY : OPACITY) * (e.opacity ?? 1) * (few ? FEW_OPACITY : 1)) * fade, turn, tile);
         darks.setX(n, e.opacityDark ?? DARK_OPACITY);
         // (a flame's color by its age, tinted by its fire's)
         const c = fire ? tintFlame(fireColor(t, flame), e.color) : e.color;

@@ -16,6 +16,7 @@ import type { PropLock } from "./propLocks";
 import type { SkyGradient } from "./skyGradient";
 import type { SoundSpec } from "./sounds";
 import type { MapMusic } from "./mapMusic";
+import type { MapAudio } from "./mapAudio";
 import type { AcousticZone } from "./acousticZones";
 import type { PuddleRipple } from "./puddle";
 import type { SurfaceAlpha } from "./surfaceAlpha";
@@ -164,6 +165,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   creatures?: CreatureSpawnSpec[];
   // sound zones (see acousticZones.ts), cleaned by parseMap: the listener's zone gives every sound its echo
   acoustics?: AcousticZone[];
+  audio?: MapAudio;
   actors?: ActorSpec[];
 }
 

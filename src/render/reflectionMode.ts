@@ -21,13 +21,15 @@ export function surfaceSsrScope(mode: ReflectionMode, enabled: boolean, override
 }
 export function effectiveReflectionModes(
   map: MapReflections, hasRoomReceiver: boolean,
-  graphics: { reflectionMode: ReflectionMode; surfaceSsr: boolean },
+  graphics: { reflectionMode: ReflectionMode; surfaceSsr: boolean; probeReflections?: boolean; bakedLights?: boolean },
   puddleOverride: string | null = null, surfaceOverride: string | null = null,
 ) {
   const roomForMap = map.roomReflections ?? hasRoomReceiver;
   const mode = graphics.reflectionMode;
   const surfaceScope = map.surfaceSsr && graphics.surfaceSsr ? surfaceSsrScope(mode, true, surfaceOverride) : undefined;
   return {
+    // the probe sparkle: the map's wish, within the Graphics reflections and over a baked light grid
+    probe: mode !== "off" && !!graphics.probeReflections && !!graphics.bakedLights,
     roomForMap,
     roomCapture: roomForMap && mode !== "off",
     puddleSsr: puddleSsrMode(mode, puddleOverride),

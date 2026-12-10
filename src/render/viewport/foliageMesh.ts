@@ -89,7 +89,6 @@ export interface FoliageContext {
   // the relief depth and the coarseness the fences' panels use
   relief: number;
   coarse: number;
-  lodDistanceScale?: number;
   // the viewport's relief builders (cached by shape) and its distant versions of a panel
   panel(kit: WallKit, shape: Shape): Promise<{ geometry: THREE.BufferGeometry } | null>;
   // (`near`: the panel's own geometry, as ctx.panel made it)
@@ -170,7 +169,7 @@ export async function buildFoliage(ctx: FoliageContext, kit: WallKit, spec: Fenc
     );
     if (!geometry) continue;
     ctx.geometries.push(geometry);
-    lod.addLevel(new THREE.Mesh(geometry, materials), distance * (ctx.lodDistanceScale ?? 1));
+    lod.addLevel(new THREE.Mesh(geometry, materials), distance);
   }
   return lod;
 }

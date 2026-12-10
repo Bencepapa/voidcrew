@@ -12,33 +12,12 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.downloadMap", "debug.downloadMapJson", ["pálya letöltése", "download map", "export json"]),
 
   d("debug.lights.baked", "debug.bakedLightingOffEveryMapLightReal", ["sütött fény", "baked lighting", "baked light"]),
-  d("debug.lights.gridMode", "debug.bakedLight", ["sütött fény mód", "baked light mode", "light grid"]),
-  d("debug.lights.gridDensity", "debug.bakedSamplesPerCellUnlessTheMap", ["sütött minta", "baked samples", "grid density"]),
   d("debug.lights.quickDensity", "debug.quickBakeSamplesPerCell", ["gyors sütés", "quick bake", "samples"]),
-  d("debug.lights.bounce", "debug.lightBounce0UnlitRoomsStayDark", ["fény visszaverődés", "light bounce", "bounce"]),
-  d("debug.lights.probeReflections", "debug.probeReflections", ["tükröződés", "csillogás", "környezeti tükröződés", "reflection", "probe reflection", "environment reflection"]),
-  d("debug.lights.probeReflectionStrength", "debug.probeReflectionStrength", ["tükröződés erőssége", "csillogás erőssége", "reflection strength", "reflection intensity"]),
-  d("debug.lights.probeReflectionDensity", "debug.probeReflectionDensity", ["tükröződés sűrűsége", "probe sűrűség", "reflection density", "reflection probe density"]),
   d("debug.lights.reflectionTestCubemap", "debug.reflectionTestCubemap", ["cubemap", "32x32 cubemap", "tesztgömb", "test sphere", "szoba tükröződése", "room reflection"]),
   d("debug.lights.roomMaterialReflections", "debug.roomMaterialReflections", ["szobatükröződés", "fém tükröződés", "ablak tükröződés", "wall reflection", "prop reflection", "metal reflections", "window reflection"]),
   d("debug.lights.showRoomReflectionCube", "debug.showRoomReflectionCube", ["felvételi kocka", "szoba kockája", "cubemap debug", "reflection debug", "room capture cube"]),
-  d("debug.lights.skyDome", "debug.skyDomeStrength0None", ["égkupola", "sky dome", "ambient"]),
-  d("debug.lights.lightning", "effects.lightningStrike", ["villám", "villámcsapás", "lightning", "thunder"]),
   d("debug.lights.shipLivery", "debug.shipLivery", ["hajó színe", "ship livery", "livery"]),
   d("debug.lights.accentMinSat", "debug.accentMinSaturation", ["kiemelő telítettség", "accent saturation", "accent"]),
-
-  d("debug.textures.wall", "debug.wallTexture", ["fal textúra", "wall texture", "wall"]),
-  d("debug.textures.accent", "debug.accentTextureSomeWalls", ["kiemelő textúra", "accent texture"]),
-  d("debug.textures.accentRatio", "debug.accentShareOfWalls", ["kiemelő arány", "accent share"]),
-  d("debug.textures.floor", "debug.floorTexture", ["padló textúra", "floor texture"]),
-  d("debug.textures.ceiling", "debug.ceilingTexture", ["mennyezet textúra", "ceiling texture"]),
-  d("debug.textures.door", "debug.door", ["ajtó textúra", "door texture"]),
-  d("debug.textures.doorFrame", "debug.doorFrame", ["ajtókeret", "door frame"]),
-  d("debug.textures.liftDoor", "debug.liftDoor", ["lift ajtó", "lift door"]),
-  d("debug.textures.window", "debug.window", ["ablak", "window texture"]),
-  d("debug.textures.sky", "debug.skyImageOpenAirMaps", ["égkép", "sky image", "skybox"]),
-
-  d("debug.look.off", "look.debugOff", ["look kikapcsolás", "look off", "post look off"]),
 
   d("debug.post.enabled", "debug.postDarkOn", ["sötét hangulat", "post dark", "dark look"]),
   d("debug.post.copy", "debug.postCopy", ["beállítás másolása", "copy settings"]),
@@ -62,6 +41,16 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.post.othersFade", "debug.postOthersFadeAmount", ["többi halványítás", "others fade"]),
   d("debug.post.reset", "debug.postReset", ["visszaállítás", "reset post", "reset look"]),
 
+  d("debug.graphics.bloom", "fantasyUi.bloom", ["izzás", "bloom"]),
+  ...([
+    ["graphics.sunBeams", "fantasyUi.sunBeams", ["napnyaláb", "napsugarak", "sun beams"]],
+    ["graphics.bloom", "fantasyUi.bloom", ["izzás", "bloom"]],
+    ["graphics.bloomStrength", "fantasyUi.bloomStrength", ["izzás szorzó", "bloom strength"]],
+    ["graphics.bob", "fantasyUi.bob", ["fejbillegés", "head bob"]],
+    ["audio.reverbAmount", "fantasyUi.reverbAmount", ["visszhang szorzó", "reverb amount"]],
+    ["audio.rear", "fantasyUi.rear", ["hátsó tompítás szorzó", "rear muffling"]],
+    ["gameplay.stepTime", "fantasyUi.stepTime", ["lépés ideje", "step time"]],
+  ] as const).map(([name, titleKey, synonyms]): SearchTarget => ({ ...d(`fantasy.${name}`, titleKey, [...synonyms, "beállítások", "settings"]), world: "fantasy" })),
   d("debug.graphics.preset", "debug.preset", ["grafika preset", "graphics preset"]),
   d("debug.graphics.ambientCreatures", "debug.ambientCreatures", ["díszlények", "pillangók", "ambient creatures", "butterflies"]),
   d("debug.graphics.particles", "debug.particlesSmokeFlamesPetals", ["részecskék", "particles", "particle quality"]),
@@ -82,21 +71,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.camera.fov", "debug.fov", ["látószög", "fov", "field of view"]),
   d("debug.camera.fisheye", "debug.fisheye", ["halszem", "halszemoptika", "fisheye", "lencse", "hordótorzítás", "lens distortion"]),
   d("debug.camera.stepDuration", "debug.stepDurationMs", ["lépés idő", "step duration", "move speed"]),
-  d("debug.camera.eyeHeight", "debug.eyeHeight", ["szemmagasság", "eye height"]),
-  d("debug.camera.pullback", "debug.cameraPullback", ["kamera hátra", "camera pullback"]),
-  d("debug.camera.decals", "debug.decals", ["matricák", "decals"]),
-  d("debug.camera.vegetationImpostors", "debug.vegetationImpostors", ["növény lod", "távoli fák", "vegetation lod", "impostor", "billboard lod"]),
-  d("debug.camera.vegetationImpostorDistance", "debug.vegetationImpostorDistance", ["növény lod távolság", "impostor distance", "vegetation distance"]),
-  d("debug.camera.geometryView", "debug.geometryView", ["geometria nézet", "geometry view", "wireframe"]),
-  d("debug.camera.showNormals", "debug.normalMaps", ["normal nézet", "show normals"]),
-  d("debug.camera.showMetal", "debug.metalGloss", ["fém nézet", "metal gloss"]),
-  d("debug.camera.showGlow", "debug.glowMaps", ["izzás nézet", "glow maps"]),
-  d("debug.camera.showAO", "debug.ambientOcclusion", ["ao nézet", "ambient occlusion"]),
 
-  d("debug.smoke.style", "debug.smokePuffs", ["füst stílus", "smoke puffs", "smoke style"]),
-  d("debug.smoke.walls", "debug.smokeBumpsIntoWallsFloorsCeilings", ["füst fal", "smoke walls"]),
-  d("debug.smoke.props", "debug.smokeBumpsIntoProps", ["füst tárgy", "smoke props"]),
-  d("debug.smoke.actors", "debug.robotsPushSmokeAside", ["füst szereplő", "smoke actors"]),
 
   d("debug.play.autoShared", "debug.autoLoadShared", ["megosztott tartalom", "auto load shared"]),
   d("debug.play.gridMovement", "debug.gridMovementOffFreeJoysticks", ["rácsos mozgás", "grid movement"]),
@@ -110,7 +85,6 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.play.resetEditorActors", "debug.resetEditorActors", ["NPC kezdőhely", "reset editor NPCs"]),
   d("debug.play.enemiesInactive", "debug.enemiesInactive", ["ellenségek ki", "enemies off"]),
   d("debug.play.debugMortars", "fantasyUi.debugMortars", ["mozsár", "mortar", "műhely", "workshop"]),
-  d("debug.play.pickupMode", "pickup.mode", ["tárgyfelvétel", "pickup mode"]),
 
   d("debug.sound.volume", "sound.volume", ["hangerő", "volume", "master volume"]),
   d("debug.sound.mute", "sound.mute", ["némítás", "mute"]),
@@ -118,8 +92,8 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.sound.reverb", "acoustics.reverb", ["visszhang", "reverb", "echo"]),
   d("debug.sound.reverbOn", "acoustics.reverbOn", ["szoba visszhang", "room echo"]),
 
-  d("debug.audio.probe", "debug.audioProbe", ["hang próba", "audio probe", "sound test"]),
   d("debug.audio.hrtf", "debug.audioHrtf", ["hrtf", "3d hang", "binaural"]),
+  { ...d("fantasy.audio.hrtf", "fantasyUi.hrtf", ["hrtf", "3d hang", "binaural", "fejhallgató", "headphones", "térhang", "hangbeállítások"], ["beállítások", "settings", "audio"]), world: "fantasy" },
 
   d("debug.sw.enabled", "debug.swEnabled", ["service worker", "gyorsítótár", "shared cache"]),
   d("debug.sw.clear", "debug.swClear", ["gyorsítótár törlése", "clear cache"]),
@@ -129,5 +103,6 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.story.restart", "debug.storyRestart", ["történet újra", "restart story"]),
 
   d("debug.mood.reroll", "debug.reroll", ["újradobás", "reroll", "variation"]),
+  d("debug.stats.fps", "debug.fpsCounter", ["fps", "fps számláló", "fps counter"]),
   d("debug.stats.copy", "debug.copyStats", ["statisztika másolása", "copy stats"]),
 ];

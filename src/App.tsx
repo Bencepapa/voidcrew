@@ -28,7 +28,8 @@ import { StoryWindow } from "./components/StoryWindow";
 import { StoryScene } from "./components/StoryScene";
 import { configureStoryUi, storyCurrentView, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
-import { FantasyEditorCorner } from "./components/fantasy/FantasyEditorCorner";
+import { FantasyEditorSettings } from "./components/fantasy/FantasyEditorCorner";
+import { searchAnchor } from "./search/searchAnchor";
 import { getShopIds } from "./game/shopCatalog";
 import { gameClock } from "./game/clock";
 import { moveActionForKey } from "./game/controls";
@@ -44,25 +45,25 @@ import { keyFlags } from "./game/keys";
 import { readResetEditorActors, saveResetEditorActors } from "./editor/resetEditorActorsPreference";
 import { useGameState } from "./game/useGameState";
 import { GameViewport, DEFAULT_SETTINGS } from "./components/GameViewport";
-import { pickRender, renderDefaults } from "./game/renderLook";
+import { editRender, renderChanges, renderDefaults } from "./game/renderLook";
 import { WORLD_SETTING_KEYS, worldDefaults } from "./game/worldRenderDefaults";
 import { saveGraphics } from "./render/graphics";
 import { useAutomap } from "./game/useAutomap";
 import { loadPlayerView } from "./game/playerViewPrefs";
+import { effectiveSettings } from "./render/effectiveSettings";
 import { saveFisheye } from "./render/lens";
 import { savePostSaved } from "./render/postSettingsStore";
 import type { AimFocus, AimFrame, EditDrag, EditTarget, ViewportSettings, ViewportStats } from "./components/GameViewport";
 import { editorToolLabel } from "./editor/EditorBar";
-import { SharedEditor } from "./editor/SharedEditor";
+import { MapManager, type MapManagerRequest } from "./editor/MapManager";
 import { sharedConfigured } from "./editor/sharedAuth";
+import { forgetSharedOrigin } from "./editor/sharedMaps";
 import { autoSharedSceneReady, setAutoSharedWorld } from "./editor/autoShared";
 import { useAutoLoadShared } from "./editor/autoSharedPrefs";
 import { loadOnce } from "./editor/loadGate";
 import { loadBuiltinPropTexturesForMap, loadSharedForMap } from "./editor/guestShared";
 import { bundledDefinitions } from "./game/sharedBuiltins";
-import { loadSharedMap } from "./editor/sharedMaps";
-import type { SharedMapHead } from "./editor/sharedMapHeads";
-import { AssetManager } from "./editor/AssetManager";
+import { AssetManager, openAssetManager } from "./editor/AssetManager";
 import { loadSharedImages } from "./editor/sharedImages";
 import { loadSharedProps } from "./editor/sharedProps";
 import { doorType, loadSharedDoors } from "./editor/sharedDoorTypes";
@@ -83,7 +84,6 @@ import {
   createMap,
   creatureSpawnActorRefs,
   deriveMapId,
-  renameMap,
   downloadMap,
   hasUnsavedEdits,
   mapFile,
@@ -125,7 +125,7 @@ import { fireLightColor, generateLights, ownCeilingLight } from "./game/lights";
 import type { EditSurface, EditTool, TextureLayer } from "./editor/mapEdits";
 import { paintFace } from "./editor/mapEdits";
 import { storeyAt, wallFaceSpans } from "./game/mapGeometry";
-import { FpsCounter } from "./components/RenderExperimentControls";
+import { FpsCounter } from "./components/FpsCounter";
 import { doorTextureIds } from "./game/doorTextures";
 import { isTextureSetId } from "./render/textureSets";
 import { eraseRoof, eraseRoofGroup, paintRoof, roofFootprint, roofGroupFor, setRoofDetached } from "./editor/roofEdits";
@@ -155,7 +155,7 @@ import { worldPause } from "./game/worldPause";
 import { DragGhost } from "./components/InventorySlots";
 import { FantasyScreen } from "./components/fantasy/FantasyScreen";
 import { FantasyLog } from "./components/fantasy/FantasyLog";
-import { toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
+import { setFantasyUiState, toggleBag, useFantasyUiState } from "./components/fantasy/fantasyUiState";
 import { setInventoryDropHandler } from "./game/worldDropHandler";
 import { TerminalPanel } from "./components/TerminalPanel";
 import { KeypadPanel } from "./components/KeypadPanel";
@@ -316,10 +316,15 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       interactionBlocksMovement.current = false;
     };
   }, [fantasySettingsOpen]);
-  const [settings, setSettings] = useState<ViewportSettings>(() => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, ...loadPlayerView() }));
+  const [settings, setSettings] = useState<ViewportSettings>(() => ({
+    ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, fisheye: DEFAULT_SETTINGS.fisheye, ...loadPlayerView(),
+  }));
   const [settingsMapId, setSettingsMapId] = useState(map.id);
   const [settingsWorld, setSettingsWorld] = useState(map.world);
+  // (the open map's render block, as last applied to the viewer)
+  const [settingsRender, setSettingsRender] = useState(map.render);
   if (settingsMapId !== map.id) {
+    setSettingsRender(map.render);
     // Resolve the destination's look before the viewport can build it. A map of another world also takes that
     // world's camera and light defaults (the render block alone only covers the saved look values).
     setSettingsMapId(map.id);
@@ -331,9 +336,20 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       ...renderDefaults(defaults),
       ...(worldChanged ? Object.fromEntries(WORLD_SETTING_KEYS.map((key) => [key, defaults[key]])) : {}),
       ...map.render,
+      bloom: map.render?.bloom,
+      fisheye: s.fisheye,
       // (and over them what the player chose in Settings)
       ...loadPlayerView(),
     }));
+  } else if (settingsRender !== map.render) {
+    setSettingsRender(map.render);
+    const { fisheye: _fisheye, ...patch } = renderChanges(settingsRender, map.render, worldDefaults(map.world, DEFAULT_SETTINGS));
+    if (patch.fov !== undefined || patch.moveDurationMs !== undefined) {
+      const player = loadPlayerView();
+      if (patch.fov !== undefined) patch.fov = player.fov ?? patch.fov;
+      if (patch.moveDurationMs !== undefined) patch.moveDurationMs = player.moveDurationMs ?? patch.moveDurationMs;
+    }
+    if (Object.keys(patch).length) setSettings((s) => ({ ...s, ...patch }));
   }
   // the map editor (see EDITOR.md): while it's on the world holds still,
   // walls don't stop the party and the headlamp is lit
@@ -438,11 +454,13 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   // the graphics choices belong to the device: kept in this browser
   // the dark fantasy look is kept in the browser, so a reload does not lose a hand-tuned one
   useEffect(() => savePostSaved(settings), [settings.postDark, settings.postDarkness, settings.postWarm, settings.postCold, settings.postSaturation, settings.postPalette, settings.postVignette, settings.postRules, settings.postOthers]);
-  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode]);
+  useEffect(() => saveGraphics(settings), [settings.particleQuality, settings.wallDetail, settings.pixelRatioCap, settings.particleEvery, settings.viewDistanceCap, settings.lodScale, settings.antialias, settings.lightPool, settings.normalMaps, settings.ambientCreatures, settings.reflectionMode, settings.surfaceSsr, settings.sunBeamMode, settings.deviceBloom]);
   useEffect(() => saveFisheye(settings.fisheye), [settings.fisheye]);
   const [editLamp, setEditLamp] = useState(true);
+  // What is drawn: the map's look within the player's and the device's choices (the player's lens adds to the map's).
+  const lensSettings = effectiveSettings(settings, map.render?.fisheye);
   // EXPERIMENT: ?noclip=1 forces noclip so measurement routes never get stuck
-  const viewSettings = editMode ? { ...settings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...settings, noclip: true } : settings;
+  const viewSettings = editMode ? { ...lensSettings, noclip: true, headlamp: editLamp } : new URLSearchParams(location.search).has("noclip") ? { ...lensSettings, noclip: true } : lensSettings;
   const [stats, setStats] = useState<ViewportStats | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const releaseNotes = useReleaseNotes(editMode);
@@ -1841,18 +1859,33 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     if (m) replaceMap(m);
     setEdits((n) => n + 1);
   };
-  const editSave = () => {
-    saveMap(map.id)
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [mapManager, setMapManager] = useState<MapManagerRequest | null>(null);
+  const [mapDialog, setMapDialog] = useState<{ mode: MapDialogMode; publish?: boolean } | null>(null);
+  const browseMaps = () => { setFileMenuOpen(false); setMapManager({}); };
+  const saveToDisk = (id: string) => {
+    saveMap(id)
       .then((file) => pushLog(t("app.savedMap", { path: file }), "success"))
       .catch((err) => pushLog(t("app.saveFailed", { error: err instanceof Error ? err.message : err }), "error"))
       .finally(() => setEdits((n) => n + 1));
   };
-  // Tab: the editor on and off; while on, Z / Y undo and redo, Ctrl+S saves
-  const editKeys = useRef({ editUndo, editRedo, editSave });
-  editKeys.current = { editUndo, editRedo, editSave };
+  const editSave = () => {
+    setFileMenuOpen(false);
+    if (import.meta.env.DEV) saveToDisk(map.id);
+    else setMapManager({ save: { id: map.id } });
+  };
+  const editKeys = useRef({ editUndo, editRedo, editSave, browseMaps });
+  editKeys.current = { editUndo, editRedo, editSave, browseMaps };
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (isTextEntry(e.target) || isSearchControl(e.target)) return;
+      if (e.defaultPrevented || isTextEntry(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (editMode && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (key === "s" || key === "o")) {
+        e.preventDefault();
+        if (!e.repeat) (key === "s" ? editKeys.current.editSave : editKeys.current.browseMaps)();
+        return;
+      }
+      if (isSearchControl(e.target)) return;
       if (e.key === "Tab" && !aimRef.current) {
         e.preventDefault();
         if (e.repeat) return;
@@ -1860,24 +1893,25 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         return;
       }
       if (!editMode) return;
-      const key = e.key.toLowerCase();
       if (key === "?") {
         e.preventDefault();
         if (!e.repeat) setShortcutHelp((open) => !open);
         return;
       }
-      if (key === "s" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        editKeys.current.editSave();
-      } else if (key === "z") editKeys.current.editUndo();
+      if (key === "z") editKeys.current.editUndo();
       else if (key === "y") editKeys.current.editRedo();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [editMode]);
-  // leaving the editor puts the help away too
+  // Close the editor's windows when leaving edit mode.
   useEffect(() => {
-    if (!editMode) setShortcutHelp(false);
+    if (!editMode) {
+      setShortcutHelp(false);
+      setFileMenuOpen(false);
+      setMapManager(null);
+      setMapDialog(null);
+    }
   }, [editMode]);
 
   // The Map tool: the grid grows or shrinks at an edge; other decks are
@@ -1891,36 +1925,27 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     enterMap(to);
     updateMapUrl(to);
   };
-  // a shared revision from the Map settings picker (guests may open it too)
-  const openSharedMap = (head: SharedMapHead) => {
-    void loadSharedMap(map.world, head).then(openMap).catch((error) => {
-      pushLog(t("app.editorError", { error: error instanceof Error ? error.message : String(error) }), "error");
-    });
+  // a control of the map inspector's render block: shown at once, and written into the map (one undo step per gesture)
+  // the values the map inspector's render controls show: the map's own, not the player's over them
+  const mapRenderSettings: ViewportSettings = { ...settings, fov: map.render?.fov ?? worldDefaults(map.world, DEFAULT_SETTINGS).fov, fisheye: map.render?.fisheye ?? 0 };
+  const changeRender = (next: ViewportSettings, merge?: string) => {
+    const before = mapRenderSettings;
+    // (fov and fisheye are the player's in the viewer: a new map value of the fov comes through the render block,
+    // under the player's own; the lens is added when drawn)
+    const patch = Object.fromEntries(Object.entries(next).filter(([key, value]) => key !== "fov" && key !== "fisheye" && value !== before[key as keyof ViewportSettings]));
+    setSettings((s) => ({ ...s, ...patch }));
+    const defaults = { ...worldDefaults(map.world, DEFAULT_SETTINGS), fisheye: 0 };
+    editRenderBlock((render) => editRender(render, before, next, defaults), merge && `render ${merge}`);
   };
-  const saveRender = (clear = false) => {
-    const render = clear ? undefined : pickRender(settings, worldDefaults(map.world, DEFAULT_SETTINGS));
-    // nothing differs from the defaults: say so instead of wiping what the map has
-    if (!clear && !render) {
-      pushLog(t("app.defaultRender"), "editor");
-      return;
-    }
+  const editRenderBlock = (change: (render: GameMap["render"]) => GameMap["render"], merge?: string) => {
     const result = applyEdit(map.id, (file) => {
+      const render = change(file.render);
       if (render) file.render = render;
       else delete file.render;
       return file;
-    });
+    }, merge);
     if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
-    else {
-      replaceMap(result.map);
-      // (in dev straight to disk too: it is meant to be kept)
-      const note = render ? "renderSaved" : "renderRemoved";
-      if (import.meta.env.DEV) {
-        saveMap(map.id)
-          .then((path) => pushLog(t(`app.${note}File`, { path }), "success"))
-          .catch((err) => pushLog(t(`app.${note}Error`, { error: err instanceof Error ? err.message : err }), "error"));
-      } else pushLog(t(`app.${note}Download`), "editor");
-    }
-    if (clear) setSettings((s) => ({ ...s, ...renderDefaults(worldDefaults(map.world, DEFAULT_SETTINGS)) }));
+    else replaceMap(result.map);
     setEdits((n) => n + 1);
   };
   // one of the map's default texture sets (wall, accent, floor, ceiling, doors...)
@@ -1937,12 +1962,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       }
     });
     return best;
-  };
-  const changeMapTexture = (slot: string, setId: string | undefined) => {
-    const textures: Record<string, string> = { ...(map.textures as Record<string, string> | undefined) };
-    if (setId) textures[slot] = setId;
-    else delete textures[slot];
-    changeMapLook({ textures: Object.keys(textures).length ? textures : undefined } as MapLook);
   };
   // the map's own look (undefined: back to the viewer's default)
   const changeMapLook = (patch: MapLook, merge?: string) => {
@@ -1967,46 +1986,32 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     setSelectedDecal(null);
     setEdits((n) => n + 1);
   };
-  // new map / save as / rename: one in-app dialog (place + name; the id is derived)
-  const [mapDialog, setMapDialog] = useState<MapDialogMode | null>(null);
-  const newMap = () => setMapDialog("new");
-  const saveMapAs = () => setMapDialog("saveAs");
-  const renameCurrentMap = () => setMapDialog("rename");
-  const submitMapDialog = (mode: MapDialogMode, v: MapDialogValues): string | null => {
-    if (mode === "rename") {
-      const result = renameMap(map.id, v.place, v.name);
-      if ("error" in result) return result.error;
-      replaceMap(result.map);
-      setEdits((n) => n + 1);
-      pushLog(t("mapDialog.renamed", { place: v.place, name: v.name }), "editor");
-    } else if (mode === "new") {
+  const newMap = () => setMapDialog({ mode: "new" });
+  const saveMapAs = (publish: boolean) => setMapDialog({ mode: "saveAs", publish });
+  const submitMapDialog = ({ mode, publish }: NonNullable<typeof mapDialog>, v: MapDialogValues): string | null => {
+    if (mode === "new") {
       const id = deriveMapId(v.place, v.name);
       const like = map.world === v.world ? mapFile(map.id) ?? undefined : undefined;
       const result = createMap(id, blankMap(v.name, map.deck, v.width || 16, v.height || 10, like, v.place), undefined, v.world);
       if ("error" in result) return result.error;
+      forgetSharedOrigin(v.world, id);
       openMap(result.map);
       pushLog(t("app.mapCreated", { id: id }), "editor");
-    } else saveMapAsCopy(v.place, v.name);
+    } else {
+      const id = deriveMapId(v.place, v.name);
+      const file = mapFile(map.id);
+      if (!file) return t("editorShell.shared.mapFileUnavailable");
+      const { name: _n, place: _p, ...rest } = structuredClone(file);
+      const result = createMap(id, { name: v.name, place: v.place, ...rest }, map.id);
+      if ("error" in result) return result.error;
+      forgetSharedOrigin(map.world, id);
+      openMap(result.map);
+      if (publish) setMapManager({ save: { id, copy: true } });
+      else if (import.meta.env.DEV) saveToDisk(id);
+      pushLog(t("app.mapCopied", { source: map.id, id }), "editor");
+    }
     setMapDialog(null);
     return null;
-  };
-  const saveMapAsCopy = (place: string, name: string) => {
-    const id = deriveMapId(place, name);
-    const file = structuredClone(mapFile(map.id));
-    if (!file) return;
-    const { name: _n, place: _p, ...rest } = file;
-    const result = createMap(id, { name, place, ...rest }, map.id);
-    if ("error" in result) pushLog(t("app.editorError", { error: result.error }), "error");
-    else {
-      openMap(result.map);
-      // (straight to disk in dev: a copy is meant to be kept)
-      if (import.meta.env.DEV) {
-        saveMap(id)
-          .then((path) => pushLog(t("app.savedMap", { path: path }), "success"))
-          .catch((err) => pushLog(t("app.saveFailed", { error: err instanceof Error ? err.message : err }), "error"));
-      }
-      pushLog(t("app.mapCopied", { source: map.id, id: id }), "editor");
-    }
   };
 
   // The selected actor, as the panel shows it
@@ -2714,10 +2719,25 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     if (isFenceTool(tool)) setFence((f) => ({ ...f, style: fenceToolStyle(tool, f.style) }));
     setEditTool(tool);
   };
+  const revealMapProperties = () => { setEditorDebug(false); chooseTool("select"); };
   const editorSearch = useEditorSearch(editMode, map.world, {
+    openFileMenu: () => setFileMenuOpen(true),
+    openMapManager: (id) => { setFileMenuOpen(false); setMapManager(current => ({ ...current, search: id })); },
     openShortcutHelp: () => setShortcutHelp(true),
-    openMapRender: () => { setEditorDebug(false); chooseTool("select"); },
-    openDebug: () => setEditorDebug(true),
+    openMapRender: revealMapProperties,
+    openDebug: (id) => {
+      // (the fantasy Settings window's own targets: fantasy.<tab>.<control>)
+      const tab = id.startsWith("fantasy.") ? id.split(".")[1] : "";
+      if (tab === "graphics" || tab === "audio" || tab === "gameplay") {
+        setEditorDebug(false);
+        setFantasyUiState({ settingsOpen: true, settingsFocus: { tab, advanced: true } });
+      } else setEditorDebug(true);
+    },
+    openEditorUi: (id) => {
+      setEditorDebug(false);
+      if (id === "setting.editor.gameSettings") setFileMenuOpen(true);
+      else setMiniZoom(id !== "tool.minimap.enlarge");
+    },
     revealAssetTree: (id) => { setEditorDebug(false); setMiniZoom(false); if (id === "tool.roofAuto") chooseTool("roofauto"); },
   });
   const editInteraction = (target: InteractionTarget, event?: Interaction, merge?: string) => {
@@ -3021,7 +3041,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       actors={actors}
       aiming={aimWeapon}
       downAt={wipedAt}
-      shipAccent={editMode ? null : accentOf(seed)}
+      shipAccent={editMode || map.world === "fantasy" ? null : accentOf(seed)}
       aimFrameRef={aimFrameRef}
       aimFocusRef={aimFocusRef}
       partyCoverRef={partyCoverRef}
@@ -3074,11 +3094,19 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
   const revival = { down, crew: crew.length, ...revivalBill(down, homeStash, meta.credits) };
   const overlays = (
     <>
+      {editMode && <>
+        <MapManager key={map.world} map={map} request={mapManager} onClose={() => setMapManager(null)}
+          onOpenMap={openMap} onReplaceMap={replaceMap} onChanged={() => setEdits(n => n + 1)}
+          onDiskSave={() => saveToDisk(map.id)} onSaveAs={saveMapAs}
+          onError={error => pushLog(t("app.editorError", { error }), "error")} />
+        <AssetManager showTrigger={false} reliefMode={settings.reliefMode}
+          reliefDepth={map.reliefDepth ?? settings.reliefDepth} wallDetail={settings.wallDetail} />
+      </>}
       {mapDialog && editMode && (
         <MapDialog
-          key={mapDialog}
-          mode={mapDialog}
-          initial={{ place: mapDialog === "new" && !map.hasPlace ? "" : map.place, name: mapDialog === "rename" ? map.name : "", world: map.world, width: 16, height: 10 }}
+          key={mapDialog.mode}
+          mode={mapDialog.mode}
+          initial={{ place: map.hasPlace ? map.place : "", name: "", world: map.world, width: 16, height: 10 }}
           onSubmit={(v) => submitMapDialog(mapDialog, v)}
           onClose={() => setMapDialog(null)}
         />
@@ -3175,6 +3203,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
         <Inspector
           assetDock={assetDock}
           assetSearchRequest={editorSearch.assetRequest}
+          onAssetSearchTyped={() => setMinimapCollapsed(true)}
           onAssetEffect={(kind, effect) => { remember(kind, {effect, ...(kind === "smoke" ? {fire: undefined, petals: undefined} : {})}); setTemplateTick(n => n + 1); }}
           inspected={inspected}
           dock={editDock}
@@ -3233,20 +3262,16 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           mapSize={{ width: map.width, height: map.height }}
           mapIds={mapIds(map.world)}
           onResize={resize}
-          onOpenMap={(id) => MAPS[id] && openMap(MAPS[id])}
-          onOpenSharedMap={openSharedMap}
-          onNewMap={newMap}
-          onSaveMapAs={saveMapAs}
-          onRenameMap={renameCurrentMap}
-          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr }}
+          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}
           renderSettings={settings}
+          mapRenderSettings={mapRenderSettings}
           onRenderSettings={setSettings}
           mapHasRender={!!map.render}
-          onSaveRender={() => saveRender()}
-          onClearRender={() => saveRender(true)}
+          onMapRender={changeRender}
+          onClearRender={() => editRenderBlock(() => undefined)}
           decalChoice={decalChoice?.name ?? null}
           onDecalChoice={setDecalChoice}
           decalRotation={decalRotation}
@@ -3475,8 +3500,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               moodOverride={moodOverride}
               onMood={setMoodOverride}
               world={map.world}
-              mapTextures={map.textures}
-              onMapTexture={changeMapTexture}
               compact
             />
           }
@@ -3555,8 +3578,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
                 moodOverride={moodOverride}
                 onMood={setMoodOverride}
                 world={map.world}
-                mapTextures={map.textures}
-                onMapTexture={changeMapTexture}
                 compact
               />
             </div>
@@ -3572,17 +3593,18 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     <div className="relative h-[100dvh] w-screen flex flex-col p-2 gap-2 overflow-hidden bg-neutral-950 font-sans">
       <ReleaseNotes {...releaseNotes} />
         {!editMode && <DragGhost />}
+      {editMode && map.world === "fantasy" && (
+        <FantasyEditorSettings settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} onDebug={() => setEditorDebug(true)} />
+      )}
       <div className="flex-1 flex gap-2 min-h-0">
         <div data-hud className={`${zoomed ? "w-[40vw]" : editMode ? "w-40 xl:w-56" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0 ${editMode ? editorSearch.assetRequest ? "max-md:absolute max-md:inset-y-2 max-md:left-2 max-md:z-30 max-md:w-40 max-md:bg-neutral-950" : "max-md:hidden" : ""}`}>
           {editMode && editorSearch.assetRequest && <button type="button" className="hidden shrink-0 self-end rounded border border-neutral-600 px-2 text-neutral-200 max-md:block" aria-label={t("dialog.close")} onClick={editorSearch.closeAssetTree}>×</button>}
-          {editMode && !zoomed && map.world === "fantasy" && (
-            <FantasyEditorCorner title={map.name} settings={settings} onSettings={setSettings} viewBase={{ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render }} onDebug={() => setEditorDebug(true)} />
-          )}
           {editMode && !zoomed ? (
             <section {...toned("gold")} className="flex shrink-0 flex-col overflow-hidden">
+              <div className="tone-head flex shrink-0 items-center">
               <button
                 type="button"
-                className="tone-head flex shrink-0 items-center gap-1 px-2 py-1.5 text-left text-[11px]"
+                className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left text-[11px]"
                 aria-expanded={!minimapCollapsed}
                 aria-label={t(minimapCollapsed ? "minimap.expand" : "minimap.collapse")}
                 title={t(minimapCollapsed ? "minimap.expand" : "minimap.collapse")}
@@ -3602,7 +3624,25 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
                 <MapIcon size={14} aria-hidden="true" />
                 {t("minimap.title")}
               </button>
-              {!minimapCollapsed && minimap}
+              {!compact && (
+                <button
+                  type="button"
+                  {...searchAnchor("tool.minimap.enlarge")}
+                  className="shrink-0 px-2 py-1 text-[13px] leading-none hover:brightness-125"
+                  title={t("minimap.aBigMinimapOnTheLeftTo")}
+                  aria-label={t("minimap.enlargeTheMinimap")}
+                  onClick={() => {
+                    setMiniZoom(true);
+                    multiSelection.clear();
+                  }}
+                >
+                  ⤢
+                </button>
+              )}
+              </div>
+              <div className={`grid transition-[grid-template-rows,visibility] duration-150 motion-reduce:transition-none ${minimapCollapsed ? "invisible grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
+                <div className="min-h-0 overflow-hidden">{minimap}</div>
+              </div>
             </section>
           ) : (
             <div className={zoomed ? "flex-1 min-h-0" : ""}>{minimap}</div>
@@ -3647,10 +3687,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
             </div>
           ) : (
             <>
-              <div className="text-[10px] text-neutral-500 px-1">
+              {!editMode && <div className="text-[10px] text-neutral-500 px-1">
                 <div>{map.name}</div>
                 <div>{WORLDS[map.world].loop === "ship" ? <>{t("app.deckDay", { deck: map.deck })}</> : WORLDS[map.world].name}</div>
-              </div>
+              </div>}
               {editMode && !zoomed && <div ref={setAssetDock} className="flex-1 min-h-0 overflow-hidden"/>}
               {!editMode && <div className="flex-1 min-h-0">
                 <LogPanel log={log} />
@@ -3664,7 +3704,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           {joysticks}
           {overlays}
           <FpsCounter fps={stats?.fps} />
-          {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap} onMapProps={() => selectOnly(null)} shared={<div className="flex flex-wrap gap-2">{sharedConfigured && <SharedEditor key={map.world} map={map} openMap={openMap} changed={() => setEdits(n => n + 1)} />}<AssetManager reliefMode={settings.reliefMode} reliefDepth={map.reliefDepth ?? settings.reliefDepth} wallDetail={settings.wallDetail} /></div>} compact={compact} hint={areaClip.hint} />}
+          {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap}
+            onGameSettings={map.world === "fantasy" ? () => setFantasyUiState({ settingsOpen: true }) : undefined}
+            fileOpen={fileMenuOpen} onFileOpen={setFileMenuOpen} onMaps={browseMaps} onSaveAs={() => saveMapAs(!import.meta.env.DEV && sharedConfigured)}
+            onAssets={() => openAssetManager()} onMapProps={revealMapProperties} compact={compact} hint={areaClip.hint} />}
         </div>
 
         <div data-hud className={`${editMode ? "w-64 xl:w-80 max-md:w-44" : "w-56"} flex shrink-0 flex-col gap-2 min-h-0`}>
@@ -3692,8 +3735,6 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
               moodOverride={moodOverride}
               onMood={setMoodOverride}
               world={map.world}
-              mapTextures={map.textures}
-              onMapTexture={changeMapTexture}
               inEditor
             />
           </div>}

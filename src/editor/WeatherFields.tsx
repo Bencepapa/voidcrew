@@ -29,6 +29,6 @@ export function LightningFields({mapId,value,onChange}:{mapId:string;value?:Ligh
       <NumberField label="°" value={azimuth} min={0} max={359} step={1} defaultValue={azimuth} slider onChange={a => set({...value, directions: shown.map((d, j) => j === i ? [a, d[1]] : [d[0], d[1]])})}/>
       <NumberField label="↑" value={elevation} min={5} max={90} step={1} defaultValue={elevation} slider onChange={e => set({...value, directions: shown.map((d, j) => j === i ? [d[0], e] : [d[0], d[1]])})}/>
     </div>)}
-    <button type="button" className="rounded border border-neutral-600 px-2 py-0.5 text-[11px]" onClick={() => requestLightningStrike()}>{t("effects.lightningStrike")}</button>
+    <button type="button" {...searchAnchor("setting.map.strike")} className="rounded border border-neutral-600 px-2 py-0.5 text-[11px]" onClick={() => requestLightningStrike()}>{t("effects.lightningStrike")}</button>
   </div>;
 }

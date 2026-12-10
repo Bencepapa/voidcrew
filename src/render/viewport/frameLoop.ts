@@ -249,7 +249,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       if (done) animRef.current = null;
     } else if (anim) {
       const elapsed = now - anim.start;
-      const p = Math.min(1, elapsed / s.moveDurationMs);
+      const p = s.moveDurationMs === 0 ? 1 : Math.min(1, elapsed / s.moveDurationMs);
       const e = easeOutQuad(p);
       // stepping off a ledge: walk out over the edge, then fall -
       // accelerating, so the landing reads as a drop rather than a slide
@@ -341,7 +341,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // steady while editing: the bob sways the view enough to move what's
     // under the pointer between the floor and the ceiling - and with it
     // the surface (and the palette) a click would work on
-    const bob = s.bobEnabled && !editModeRef.current ? 1 : 0;
+    const bob = s.bobEnabled && !editModeRef.current ? s.playerBob : 0;
     const bobY = bob * Math.sin((t * 2 * Math.PI) / 3.2) * 0.035 + shakeY;
     const bobRoll = bob * Math.cos((t * 2 * Math.PI) / 1.6) * 0.015 + shake * Math.sin(t * 29) * 0.004;
 
@@ -530,39 +530,39 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         // scales the viewer's values)
         if (!mat.userData.surface) {
           mat.roughness = Math.min(1, s.roughness * (tune?.rough ?? 1));
-          mat.metalness = s.showMetal ? Math.min(1, s.metalness * (tune?.metal ?? 1)) : 0;
+          mat.metalness = Math.min(1, s.metalness * (tune?.metal ?? 1));
         } else {
-          mat.metalness = s.showMetal ? 1 : 0;
+          mat.metalness = 1;
         }
-        mat.aoMapIntensity = s.showAO ? s.aoIntensity : 0;
+        mat.aoMapIntensity = s.aoIntensity;
       }
       // (a floor's normal strength: its own, else 1 - the Asset Manager's baseline - not the walls' setting on top
       // of its tuned value)
       const strength = kit.floor ? (s.floorNormalStrength > 0 ? s.floorNormalStrength : 1) : s.normalStrength;
-      const normal = s.showNormals ? strength * (kit.normal ?? 1) * (tune?.normal ?? 1) : 0;
+      const normal = strength * (kit.normal ?? 1) * (tune?.normal ?? 1);
       kit.wallMat.normalScale.set(normal, normal);
       kit.litMat?.normalScale.set(normal, normal);
-      if (kit.wallMat.userData.glow && !mapViewOn) kit.wallMat.emissiveIntensity = s.showGlow ? SURFACE_GLOW : 0;
+      if (kit.wallMat.userData.glow && !mapViewOn) kit.wallMat.emissiveIntensity = SURFACE_GLOW;
     }
     decals.forEachLitMaterial((mat) => {
       // (a decal's own base - roughness 0.75, metalness 0.15 - at the viewer's defaults (0.55, 0.45), scaled with the
       // sliders: a plain metalness of 1 blacked them out, as the floors it lies on are only tuned a part of it)
       mat.roughness = Math.min(1, 0.75 * (s.roughness / 0.55));
-      mat.metalness = s.showMetal ? Math.min(0.5, 0.15 * (s.metalness / 0.45)) : 0;
+      mat.metalness = Math.min(0.5, 0.15 * (s.metalness / 0.45));
       // (like a floor's: its own strength setting, else 1)
-      const normal = s.showNormals ? (s.floorNormalStrength > 0 ? s.floorNormalStrength : 1) * (mat.userData.normalStrength ?? 1) : 0;
+      const normal = (s.floorNormalStrength > 0 ? s.floorNormalStrength : 1) * (mat.userData.normalStrength ?? 1);
       mat.normalScale.set(normal, normal);
     });
     for (const mat of ownMaterials) {
       const tune = mat.userData.tuneId ? textureTuning(mat.userData.tuneId as string) : undefined;
       if (mat.userData.surface) {
-        mat.metalness = s.showMetal ? 1 : 0;
+        mat.metalness = 1;
       } else {
         mat.roughness = Math.min(1, s.roughness * (tune?.rough ?? 1));
-        mat.metalness = s.showMetal ? Math.min(1, s.metalness * (tune?.metal ?? 1)) : 0;
+        mat.metalness = Math.min(1, s.metalness * (tune?.metal ?? 1));
       }
-      mat.aoMapIntensity = s.showAO ? s.aoIntensity : 0;
-      const normal = s.showNormals ? s.normalStrength * (mat.userData.normal ?? 1) * (tune?.normal ?? 1) : 0;
+      mat.aoMapIntensity = s.aoIntensity;
+      const normal = s.normalStrength * (mat.userData.normal ?? 1) * (tune?.normal ?? 1);
       mat.normalScale.set(normal, normal);
     }
     cavity.value = s.aoDirect;
@@ -695,7 +695,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         previewBase: liveMap.structureKey !== map.structureKey ? map : undefined,
         sightCells: getSightCells(),
         placementRevision: getPlacementRevision(),
-        materialKey: `${s.roughness}|${s.metalness}|${s.showMetal}|${s.backingInspect}`,
+        materialKey: `${s.roughness}|${s.metalness}|${s.backingInspect}`,
       });
     const reflectionStats = puddles.frameStats();
     reflectionTest?.update(reflectionStats.roomCapture && s.reflectionTestCubemap,

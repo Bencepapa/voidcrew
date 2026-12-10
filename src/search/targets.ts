@@ -2,13 +2,15 @@ import type { Key } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { DEBUG_TARGETS } from "./debugTargets";
 import { MAP_RENDER_TARGETS } from "./mapRenderTargets";
+import { MAP_MANAGER_TARGETS } from "./mapManagerTargets";
 import { ASSET_TREE_TARGETS } from "./assetTreeTargets";
 import { ASSET_MANAGER_TARGETS, type PropSearchField } from "./assetManagerTargets";
 import type { SearchAsset } from "./assetTargets";
 
+import { EDITOR_UI_TARGETS } from "./editorUiTargets";
 import { SHORTCUT_TARGETS } from "./shortcutTargets";
 
-export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | SearchAsset["kind"];
+export type SearchTargetKind = "mapRender" | "assetTree" | "debug" | "shortcut" | "assetManager" | "editorUi" | "fileMenu" | "mapManager" | SearchAsset["kind"];
 
 export interface SearchTarget {
   id: string;
@@ -21,12 +23,15 @@ export interface SearchTarget {
   oldIds?: readonly string[];
   asset?: SearchAsset;
   propField?: PropSearchField;
+  whenMounted?: boolean;
+  // the switch to show when the control itself is hidden because that switch is off
+  fallbackId?: string;
 }
 
 export const SEARCH_TARGETS: readonly SearchTarget[] = [
   {
-    id: "setting.sky.timeOfDay", kind: "mapRender", titleKey: "debug.timeOfDay",
-    synonyms: ["napszak", "nap", "sun", "time of day", "sky preset", "égbolt"],
+    id: "setting.sky.timeOfDay", kind: "mapRender", titleKey: "inspector.lightPreset",
+    synonyms: ["fény preset", "nap", "sun", "light preset", "sky preset", "égbolt"],
     keywords: ["hajnal", "dél", "alkonyat", "éjszaka", "dawn", "noon", "dusk", "night"],
   },
   {
@@ -66,10 +71,12 @@ export const SEARCH_TARGETS: readonly SearchTarget[] = [
     keywords: ["sütött fény", "baked lighting", "debug"], oldIds: ["showLightProbes"],
   },
   ...MAP_RENDER_TARGETS,
+  ...MAP_MANAGER_TARGETS,
   ...DEBUG_TARGETS,
   ...ASSET_TREE_TARGETS,
   ...SHORTCUT_TARGETS,
   ...ASSET_MANAGER_TARGETS,
+  ...EDITOR_UI_TARGETS,
 ];
 
 export const findSearchTarget = (id: string) =>

@@ -1,12 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { t } from "../i18n";
-import { currentRoom, engineStatus, getSoundSettings, outputLevels, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings, wetLevel } from "../audio/engine";
+import { currentRoom, engineStatus, getSoundSettings, outputLevels, setMasterVolume, setMuted, setRearStrength, setReverbAmount, setReverbOn, subscribeSoundSettings, wetLevel, setHrtf } from "../audio/engine";
 import { getMusicSettings, setMusicMuted, setMusicVolume, subscribeMusicSettings } from "../audio/mapMusic";
 import { dbText } from "../audio/meter";
 import { searchAnchor } from "../search/searchAnchor";
 
 // The Debug panel's "Sound" section: the master volume and the mute switch for everything that plays (the map's
-// sound emitters and the test voices below), kept between sessions (see src/audio/engine.ts).
+// sound emitters), kept between sessions (see src/audio/engine.ts).
 export function SoundSection() {
   const settings = useSyncExternalStore(subscribeSoundSettings, getSoundSettings);
   const music = useSyncExternalStore(subscribeMusicSettings, getMusicSettings);
@@ -97,6 +97,10 @@ export function SoundSection() {
           className="min-w-0 flex-1"
         />
         <span className="w-9 text-right tabular-nums">{Math.round(settings.reverbAmount * 100)}%</span>
+      </label>
+      <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+        <input type="checkbox" {...searchAnchor("debug.audio.hrtf")} checked={settings.hrtf} onChange={(e) => setHrtf(e.target.checked)} />
+        {t("debug.audioHrtf")}
       </label>
       <p className="text-[10px] text-neutral-300">
         {room && room.source === "zone"
