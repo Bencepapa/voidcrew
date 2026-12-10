@@ -26,9 +26,7 @@ effect on total load time.
 
 | Parameter | Effect |
 | --- | --- |
-| `crateInstances=1` | Batch visible crate meshes and reuse unchanged instance matrices. Uses the same batching as the static prop experiment. |
-| `crateInstances=always-upload` | Batch crates and upload their instance matrices every frame. Comparison for the matrix-reuse trial. |
-| `grassInstances=1` | Batch visible static prop meshes across the map by geometry, material and selected LOD, including bushes, fences and crates. Supports room material reflections in the textured game view. Editing uses individual objects. |
+| `propInstances=0` | Draw every static prop by itself. By default visible static prop meshes are batched by geometry, material and LOD (game view only; editing uses individual objects). |
 | `earlyGrassLod=1` | Multiply the existing medium and tall grass LOD distances by 0.65. |
 | `oldFenceLod=0`, `oldFenceLod=1` | Build both fence meshes on smooth-relief maps. Start with the new or old LOD respectively. Development builds support the live switch by default. |
 | `oldPropShadows` | Start with the original individual prop contact shadows. In development, set `window.__voidcrewOldPropShadows` to `true` for the original path or `false` for the instanced path without reloading. |
@@ -40,8 +38,6 @@ assign `window.__voidcrewOldFenceLod` in the browser console in this order:
 switch. For per-form triangle counts with the side-wall contribution, run
 `npx tsx scripts/measure-fence-lod.ts`. The script estimates fence geometry
 only and also accepts a smooth-relief map JSON plus `--wd` and `--lodScale`.
-
-[Crate fixture](http://localhost:3000/voidcrew/?world=scifi&map=instancing-test&play=off&shared=none&crateInstances=1)
 
 ## Reflections
 

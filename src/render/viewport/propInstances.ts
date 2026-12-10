@@ -9,7 +9,6 @@ type Level = { mesh: Mesh; bounds: Sphere; group: GroupKey; mirrored: boolean; b
 type Member = { model: Mesh | LOD; levels: Level[]; distances: number[]; origin: Vector3 };
 type Options = {
   include?: (root: Object3D, index: number) => boolean;
-  uploadEveryFrame?: boolean;
 };
 
 function canInstanceMaterial(material: Material) {
@@ -121,7 +120,7 @@ export function createPropInstances(scene: Scene, props: ReadonlyMap<number, Obj
         batch.dispose();
         group.batches.delete(batch);
       } else {
-        batch.submit(matrix, stats, options.uploadEveryFrame ?? false);
+        batch.submit(matrix, stats);
         batches[retained++] = entry;
       }
     }

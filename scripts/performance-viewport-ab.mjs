@@ -233,7 +233,7 @@ async function walk(origin, variant, run, actorCount) {
     const url = new URL(`/voidcrew/?world=${world}&map=${map}&play=off&shared=none&reflectionTest=0`, origin);
     if (fenceMapPath) url.searchParams.set("shared", "off");
     if (combined && variant === "after") {
-      for (const key of ["crateInstances", "grassInstances", "earlyGrassLod", "smokeDistanceLod", "fireSmokeDistanceLod", "snowDistanceLod"]) {
+      for (const key of ["earlyGrassLod", "smokeDistanceLod", "fireSmokeDistanceLod", "snowDistanceLod"]) {
         url.searchParams.set(key, "1");
       }
     }
@@ -247,9 +247,8 @@ async function walk(origin, variant, run, actorCount) {
       if (variant === "after" && !fire) url.searchParams.set(smoke ? "smokeDistanceLod" : "snowDistanceLod", "1");
       if (variant === "after" && fireSmokeLod) url.searchParams.set("fireSmokeDistanceLod", "1");
     }
-    if (grass && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "grassInstances", "1");
-    if (crates && variant === "after") url.searchParams.set("crateInstances", "1");
-    if (matrixReuse && variant === "before") url.searchParams.set("crateInstances", "always-upload");
+    if (!earlyGrassLod && (grass || crates || combined) && variant === "before") url.searchParams.set("propInstances", "0");
+    if (grass && earlyGrassLod && variant === "after") url.searchParams.set(earlyGrassLod ? "earlyGrassLod" : "propInstances", "1");
     await page.goto(url.href, { waitUntil: "commit" });
     await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 150_000 });
     if (!fences) await page.waitForTimeout(1_500);

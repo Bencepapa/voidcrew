@@ -42,7 +42,7 @@ export class PropInstanceBatch {
     this.nextCount++;
   }
 
-  submit(world: Matrix4, stats: PropInstanceStats, uploadEveryFrame: boolean) {
+  submit(world: Matrix4, stats: PropInstanceStats) {
     const count = this.nextCount;
     this.nextCount = 0;
     this.changed ||= this.members.length !== count;
@@ -85,7 +85,7 @@ export class PropInstanceBatch {
     }
     const draw = this.draw;
     draw.count = count;
-    if (this.changed || uploadEveryFrame) {
+    if (this.changed) {
       for (let index = 0; index < count; index++) {
         const transform = this.members[index].matrixWorld;
         draw.setMatrixAt(index, this.mirrored ? world.multiplyMatrices(mirrorX, transform) : transform);

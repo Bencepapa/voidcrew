@@ -11,8 +11,7 @@ import { sceneWarmupEnabled, warmScene } from "../render/viewport/sceneWarmup";
 import { ceilingWarmupMeshes } from "../render/viewport/warmupVariants";
 import { startEarlyWarmupCompilation } from "../render/viewport/warmupCompilation";
 import { createEarlyTextureWarmup, warmupTextures } from "../render/viewport/warmupTextures";
-import { createCrateInstances } from "../render/viewport/crateInstances";
-import { createGrassInstances } from "../render/viewport/grassInstances";
+import { createStaticPropInstances } from "../render/viewport/staticPropInstances";
 import { createLootChalk } from "../render/viewport/lootChalk";
 import { createTrim } from "../render/viewport/trim";
 import { createSightView } from "../render/viewport/sightView";
@@ -33,7 +32,6 @@ import { createSelectionBox } from "../render/viewport/selectionBox";
 import { createTopdownControls } from "../render/viewport/topdownControls";
 import { observeViewportSize } from "../render/viewport/viewportResize";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { experimentMode } from "../render/renderExperiments";
 import * as THREE from "three";
 import { prepareRaycastsGradually } from "../render/bvh";
 import { preparePaintedPuffs, type SmokeBody } from "../render/smoke";
@@ -1362,11 +1360,9 @@ export function GameViewport({
     const getAttachmentPresence = () => attachmentSourceRef.current?.current ?? null;
     let attachmentPresence = getAttachmentPresence();
     propScene.setAttachmentPresence(attachmentPresence);
-    const crateMode = !doorPreview ? experimentMode("crateInstances") : null;
-    const propInstances = !doorPreview && experimentMode("grassInstances") === "1"
-      ? createGrassInstances(scene, propObjects, markedProps)
-      : crateMode === "1" || crateMode === "always-upload"
-        ? createCrateInstances(scene, propObjects, crateMode === "1", markedProps) : undefined;
+    // static props are drawn in instanced batches; `?propInstances=0` draws every one by itself (diagnosis)
+    const propInstances = !doorPreview && new URLSearchParams(location.search).get("propInstances") !== "0"
+      ? createStaticPropInstances(scene, propObjects, markedProps) : undefined;
 
     // the robots as the smoke feels them (see updateActors)
     const smokeBodies: SmokeBody[] = [];

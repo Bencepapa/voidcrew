@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { BoxGeometry, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
-import { createGrassInstances } from "./grassInstances";
+import { createStaticPropInstances } from "./staticPropInstances";
 import { createPropBillboardView, PropBillboard } from "./propBillboard";
 import { freezeStaticProp, updateStaticPropTransforms } from "./staticPropTransforms";
 
@@ -34,7 +34,7 @@ const moving = addProp(2, false);
 
 const camera = new PerspectiveCamera(90, 1, 0.1, 200);
 camera.updateMatrixWorld();
-const grass = createGrassInstances(scene, props);
+const grass = createStaticPropInstances(scene, props);
 const batchFor = (geo: BoxGeometry) => scene.children.find(
   (obj): obj is InstancedMesh => obj instanceof InstancedMesh && obj.visible && obj.geometry === geo,
 );
@@ -73,7 +73,7 @@ for (const x of [-1, 0, 1]) {
   freezeStaticProp(root, "billboard");
   billboardRoots.set(x, root);
 }
-const trees = createGrassInstances(scene, billboardRoots);
+const trees = createStaticPropInstances(scene, billboardRoots);
 trees.prepare(camera, [billboardRoots.get(-1)!, billboardRoots.get(1)!]);
 const treesBatch = scene.children.find((object): object is InstancedMesh => object instanceof InstancedMesh && object.geometry === quad)!;
 assert.deepEqual(positions(treesBatch), [-1, 1]);
