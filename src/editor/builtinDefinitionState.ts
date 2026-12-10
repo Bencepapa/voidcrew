@@ -38,6 +38,7 @@ export const builtinActorRepo = (id: string) => repoActors[id];
 export const builtinPropDraft = (id: string) => drafts.get(keyOf("props", id)) as BuiltinPropDraft | undefined;
 export const builtinActorDraft = (id: string) => drafts.get(keyOf("actors", id)) as BuiltinActorDraft | undefined;
 export const builtinDefinitionVersion = () => version;
+export const getBuiltinDefinitionDrafts = () => [...drafts.values()];
 export function subscribeBuiltinDefinitions(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };

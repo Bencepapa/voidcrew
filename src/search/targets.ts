@@ -24,6 +24,7 @@ export interface SearchTarget {
   oldIds?: readonly string[];
   asset?: SearchAsset;
   propField?: PropSearchField;
+  assetSample?: "actor" | "decal";
   whenMounted?: boolean;
   // the switch to show when the control itself is hidden because that switch is off
   fallbackId?: string;

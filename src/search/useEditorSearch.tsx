@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { WorldId } from "../game/worlds";
 import { openAssetManager, type Sample } from "../editor/AssetManager";
+import { getSharedImages } from "../render/sharedImages";
 import type { AssetSearchKind, SearchAsset } from "./assetTargets";
 import { registerEditorSearchOpeners } from "./editorSearchOpeners";
 import { readSearchHistory, saveSearchHistory, type SearchHistoryEntry } from "./history";
@@ -45,7 +46,11 @@ export function useEditorSearch(
       openMapManager: (id, target) => { if (!target.whenMounted) panels.current.openMapManager(id); },
       openAssetManager: (id, target) => {
         setAssetRequest(null);
-        openAssetManager("prop", "", { targetId: id, propField: target.propField });
+        const request = { targetId: id, propField: target.propField };
+        if (target.propField) openAssetManager("prop", "", request);
+        else if (target.assetSample === "actor") openAssetManager("actor", "", request);
+        else if (target.assetSample === "decal") openAssetManager("prop", firstDecalId(world), request);
+        else openAssetManager();
       },
       openAsset: (id, { asset }) => {
         if (!asset) return;
@@ -95,6 +100,13 @@ export function useEditorSearch(
     assetRequest,
     closeAssetTree: () => setAssetRequest(null),
   };
+}
+
+// a decal the Asset Manager can show its map controls on
+function firstDecalId(world: string) {
+  const decals = getSharedImages().filter(image => image.type === "decal");
+  const found = decals.find(image => image.world === world) ?? decals[0];
+  return found ? "decal:" + found.id : "";
 }
 
 function hasVisibleModal(allowSearchScope = false) {

@@ -42,6 +42,9 @@ export interface SharedImage {
   normalAuto?: boolean;
   depthAuto?: boolean;
   aiDepth?: boolean;
+  // the map was switched off in the editor (the stored normal is flat, a decal then has no depth file)
+  normalNone?: boolean;
+  depthNone?: boolean;
   grip?: AttachmentGrip;
   pickup?: PickupAppearance & { depthUrl: string; normalUrl: string };
 }

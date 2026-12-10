@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 40,
+    date: "2026-12-10",
+    items: [
+      { title: "Áttekinthető közzé nem tett módosítások", text: "Az Eszközkezelő sárga sávjára kattintva listát látsz minden közzé nem tett módosításról (NPC-k, hangok és beépített elemek is), mindegyiknél Odaugrás, Közzététel és Elvetés gombbal, a „Közzététel mind” pedig mindet közzéteszi; a közzétett párbeszéd és bolt piszkozata eltűnik, a közzétettel egyező piszkozat pedig nem számít változásnak." },
+      { title: "NPC közzététele az Eszközkezelőből", text: "A módosított feltöltött NPC a tulajdonságpanelről is közzétehető vagy elvethető, és a normál térképe ugyanott feltölthető vagy kikapcsolható, az NPC-szerkesztő megnyitása nélkül." },
+      { title: "Decalok és tárgyképek normál- és mélységtérképe", text: "A textúrákhoz hasonlóan a decaloknál, tárgyaknál és képeknél is választható a Saját, Auto vagy Nincs (törlés, saját feltöltés, AI-mélység, normál a mélységből), a közzétett elemen közvetlenül is, és a választás a játékban is érvényes." },
+    ],
+  },
+  {
     version: 39,
     date: "2026-12-09",
     items: [

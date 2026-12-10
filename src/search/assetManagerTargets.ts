@@ -22,13 +22,24 @@ const fields = {
 
 export type PropSearchField = keyof typeof fields;
 export const propFieldTargetId = (field: PropSearchField) => `assetManager.prop.${field}`;
-export const ASSET_MANAGER_TARGETS: readonly SearchTarget[] = (Object.keys(fields) as PropSearchField[]).map(propField => {
+// controls of the window itself; assetSample / assetId say where it has to be opened for the control to be there
+const control = (id: string, titleKey: Key, synonyms: readonly string[], assetSample?: "actor" | "decal"): SearchTarget =>
+  ({ id, kind: "assetManager", titleKey, synonyms, keywords: ["asset manager", "assetkezelő"], assetSample });
+const CONTROLS: readonly SearchTarget[] = [
+  control("assetManager.pending", "assetManager.pending.count", ["mentetlen", "változások", "sárga figyelmeztetés", "unsaved changes", "elvetés", "discard", "odaugrás", "jump to"]),
+  control("assetManager.pending.publishAll", "assetManager.pending.publishAll", ["közzététel mind", "publish all", "publish everything"]),
+  control("assetManager.npc.publish", "assetManager.npcSheet.published", ["npc közzététele", "npc mentése", "npc normál map", "publish npc", "save npc"], "actor"),
+  control("assetManager.image.maps", "assetManager.mapsEditable", ["decal normál map", "decal depth map", "mélység", "kikapcsolás", "újragenerálás", "decal normal map", "depth off"], "decal"),
+];
+
+const PROP_FIELDS: readonly SearchTarget[] = (Object.keys(fields) as PropSearchField[]).map(propField => {
   const [titleKey, ...synonyms] = fields[propField];
   return {
     id: propFieldTargetId(propField), kind: "assetManager", titleKey, synonyms,
     keywords: ["asset manager", "assetkezelő", "prop", "tárgy"], propField,
   };
 });
+export const ASSET_MANAGER_TARGETS: readonly SearchTarget[] = [...PROP_FIELDS, ...CONTROLS];
 export interface AssetManagerSearchRequest { targetId: string; propField?: PropSearchField }
 export const isPrismField = (field: PropSearchField) =>
   field === "sides" || field === "inset" || field === "wrap" || field === "textureB";

@@ -277,7 +277,7 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
       const response = await asset(folder + "meta.json");
       if (response.status === 400 || response.status === 404) continue;
       if (!response.ok) throw new Error(`Could not read ${folder} metadata (HTTP ${response.status}).`);
-      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, pickup, grip: rawGrip, hasSurface, hasEmissive, normalStrength, files: storeFiles } = await response.json();
+      const { name, type: savedType, width, height, surface, purpose, hasNormal, hasDepth, normalAuto, depthAuto, aiDepth, normalNone, depthNone, pickup, grip: rawGrip, hasSurface, hasEmissive, normalStrength, files: storeFiles } = await response.json();
       if (savedType !== type || typeof name !== "string" || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) continue;
       if ((exists() || Object.hasOwn(catalog.images, id)) &&
           ((catalog.images[id]?.rev ?? 0) > rev || (exists() && (catalog.images[id]?.rev ?? 0) === rev) || (!release && !Object.hasOwn(catalog.images, id)))) {
@@ -328,6 +328,8 @@ async function pullImages(world: WorldId, type: "portrait" | "decal" | "item" | 
         ...(normalAuto === true ? { normalAuto: true } : {}),
         ...(depthAuto === true ? { depthAuto: true } : {}),
         ...(aiDepth === true ? { aiDepth: true } : {}),
+        ...(normalNone === true ? { normalNone: true } : {}),
+        ...(depthNone === true ? { depthNone: true } : {}),
         ...(validPurpose ? { purpose: validPurpose } : {}),
         ...(type === "decal" && ["wall", "floor", "ceiling"].includes(surface) ? { surface } : {}),
         ...(type !== "item" && encoded.normal ? { hasNormal: true } : {}),

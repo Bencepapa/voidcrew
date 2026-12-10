@@ -1,19 +1,19 @@
 import { PublishSlot } from "./publishSlot";
 import { builtinMediaBaseline } from "../game/builtinMediaState";
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
-import { publishBuiltinSound, reviseBuiltinSound } from "./builtinSoundDraft";
+import { reviseBuiltinSound } from "./builtinSoundDraft";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { nameFromUpload } from "./uploadName";
 import { useEffect, useState } from "react";
 import { AudioWaveform } from "lucide-react";
 import { SAMPLES, SAMPLE_IDS, isSampleId, sampleSource } from "../audio/samples";
 import { defaultFootstep, useOf } from "../audio/footsteps";
-import { FOOTSTEP_USES, SOUND_CATEGORIES, SOUND_MIME, isSoundCategory, readSoundDefinition, type FootstepUse, type SoundCategory, type SharedSample } from "../audio/sharedSamples";
+import { FOOTSTEP_USES, SOUND_CATEGORIES, isSoundCategory, readSoundDefinition, type FootstepUse, type SoundCategory, type SharedSample } from "../audio/sharedSamples";
 import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
-import { idb } from "./idb";
-import { SharedHttpError, sharedConfigured, sharedToken } from "./sharedAuth";
-import { publishSharedSound, useSharedSounds } from "./sharedSounds";
+import { sharedConfigured, sharedToken } from "./sharedAuth";
+import { useSharedSounds } from "./sharedSounds";
+import { deleteSoundDraft, loadSoundDrafts, publishSoundDraft, saveSoundDraft, useSoundDrafts } from "./soundDrafts";
 import { newSoundId, readSoundFile, type SoundDraft } from "./soundDraft";
 import { searchAnchor } from "../search/searchAnchor";
 import { SoundPreview } from "./SoundPreview";
@@ -42,18 +42,13 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, sear
   onNotice: (message: string) => void; onError: (message: string) => void;
 }) {
   const published = useSharedSounds();
-  const [drafts, setDrafts] = useState<SoundDraft[]>([]);
+  const drafts = useSoundDrafts();
   const [selected, select] = useState(initialId ?? "");
   const [query, search] = useState("");
   const [busy, setBusy] = useState(false);
   const [login, setLogin] = useState(false);
   const [builtinDuration, setBuiltinDuration] = useState<{ id: string; seconds: number }>();
-  useEffect(() => {
-    let live = true;
-    void idb.all<SoundDraft>("soundDrafts").then(items => { if (live) setDrafts(items); },
-      error => { if (live) onError(errorText(error)); });
-    return () => { live = false; };
-  }, [onError]);
+  useEffect(() => { void loadSoundDrafts().catch(error => onError(errorText(error))); }, [onError]);
   const draft = drafts.find(item => item.id === selected);
   const remote = published.find(item => item.id === selected);
   const builtin = isSampleId(selected) ? selected : undefined;
@@ -80,8 +75,7 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, sear
   ].filter(item => `${item.name} ${item.kind}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   async function save(next: SoundDraft) {
-    setDrafts(items => [...items.filter(item => item.id !== next.id), next]);
-    try { await idb.put("soundDrafts", next); }
+    try { await saveSoundDraft(next); }
     catch (error) { onError(t("assetManager.draftSaveError", { error: errorText(error) })); }
   }
   function create() {
@@ -102,8 +96,7 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, sear
   }
   async function discard() {
     if (!draft) return;
-    await idb.del("soundDrafts", draft.id);
-    setDrafts(items => items.filter(item => item.id !== draft.id));
+    await deleteSoundDraft(draft.id);
     if (!remote && !builtin) select("");
   }
   async function revise(restore = false) {
@@ -121,26 +114,9 @@ export function SoundAssetsPanel({ world, targetWorld, category, initialId, sear
     setBusy(true);
     onError("");
     try {
-      const audio = async () => {
-        if (draft.blob) return draft.blob;
-        if (draft.originalUrl && definition) {
-          const response = await fetch(draft.originalUrl);
-          if (!response.ok) throw new Error(t("assetManager.err.fetch", { url: draft.originalUrl }));
-          const original = await response.blob();
-          return original.slice(0, original.size, SOUND_MIME[definition.format]);
-        }
-        throw new Error(t("sound.assets.badFile"));
-      };
-      if (draft.builtin) {
-        if (!await publishBuiltinSound(draft, definition, audio)) return;
-      } else if (definition) await publishSharedSound(draft.world, draft.id, definition, await audio());
-      await idb.del("soundDrafts", draft.id);
-      setDrafts(items => items.filter(item => item.id !== draft.id));
-      onNotice(t("sound.assets.published"));
-    } catch (error) {
-      const mime = error instanceof SharedHttpError && (error.status === 415 || /mime/i.test(error.message));
-      onError(mime ? t("sound.assets.mimeError") : errorText(error));
-    } finally { setBusy(false); }
+      if (await publishSoundDraft(draft)) onNotice(t("sound.assets.published"));
+    } catch (error) { onError(errorText(error)); }
+    finally { setBusy(false); }
   }
 
   const preview = <>

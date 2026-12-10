@@ -59,6 +59,7 @@ export function readBuiltinImage(id: string, raw: unknown, stamp: BuiltinRevisio
     ...(type === "item" ? { pickup: readPickupAppearance(record(m.pickup)) } : {}),
     ...(type === "decal" && readNormalStrength(m.normalStrength) !== undefined ? { normalStrength: readNormalStrength(m.normalStrength) } : {}),
     normalAuto: m.normalAuto === true, depthAuto: m.depthAuto === true, aiDepth: m.aiDepth === true,
+    ...(m.normalNone === true ? { normalNone: true } : {}), ...(m.depthNone === true ? { depthNone: true } : {}),
   };
 }
 

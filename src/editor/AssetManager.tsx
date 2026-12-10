@@ -33,10 +33,11 @@ import { createActorDraft, discardActorDraft, loadActorDrafts, loadSharedActors,
 import { TEXTURE_SETS, type TextureSetPaths } from "../render/textureSets";
 import { baseMaps, channels, type Channel, type MaterialMaps } from "./materialMaps";
 import { decode } from "./imageTools";
-import { AutoBadge, ChannelControls, errorText, SignInPopover, TextureFields, UnsavedBar, useTextureEditor } from "./TexturePanel";
-import { useDialogueDrafts } from "./dialogueDrafts";
-import { useShopDrafts } from "./shopDrafts";
-import { discardDraft, draftCounts, draftId, isPropTexture, newDraft, saveDraft, useDrafts, type SurfaceKind } from "./textureDrafts";
+import { AutoBadge, ChannelControls, errorText, SignInPopover, TextureFields, useTextureEditor } from "./TexturePanel";
+import { UnsavedChanges } from "./UnsavedChanges";
+import { usePendingChanges } from "./pendingChanges";
+import { ActorDraftActions } from "./ActorDraftActions";
+import { discardDraft, draftId, isPropTexture, newDraft, saveDraft, useDrafts, type SurfaceKind } from "./textureDrafts";
 import { autoChannels, isEditable, textureStatus, useTextureVersion, wantSharedTexture } from "./textureLibrary";
 import { ChannelCards } from "./ChannelControls";
 import { ownedPropTexture, SURFACE_CHANNELS } from "./channelEditor";
@@ -238,8 +239,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const imageDrafts = useImageDrafts();
   const propDrafts = usePropDrafts();
   const doorDrafts = useDoorDrafts();
-  const dialogueDrafts = useDialogueDrafts();
-  const shopDrafts = useShopDrafts();
+  const pending = usePendingChanges().filter(change => !change.unchanged).length;
   const doorCatalog = useDoorCatalog();
   useSharedPropVersion();
   const pendingScroll = useRef<string | null>(null);
@@ -247,7 +247,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   useTextureVersion();
   useEffect(() => {
     const openAsset = (event: Event) => {
-      const request = (event as CustomEvent<{sample: Sample; id: string; search?: AssetManagerSearchRequest} | null>).detail;
+      const request = (event as CustomEvent<{sample: Sample; id: string; world?: WorldId; search?: AssetManagerSearchRequest} | null>).detail;
       if (!request) { openManager(); return; }
       const {sample, id: requestedId, search} = request;
       const id = requestedId || (search?.propField ? findSearchProp(search.propField, activeWorld(), getPropDrafts(), PROP_TYPES, assetInWorld, isBuiltinProp) : "");
@@ -258,14 +258,15 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       // Select the category, sub-category and world that make the item visible.
       const propDraft = getPropDrafts().find(draft => draft.id === id);
       const doorDraft = getDoorDrafts().find(draft => draft.id === id);
-      if (doorDraft) {
+      if (sample === "dialogue" || sample === "shop" || sample === "sound") {
+        setSample(sample); setSub("All"); setWorld(request.world ?? activeWorld());
+      } else if (doorDraft) {
         setSample("door"); setSub("All"); setWorld(doorDraft.world);
       } else if (propDraft) {
         setSample("prop"); setSub("All"); setWorld(propDraft.world);
-      } else if (imageDraft) {
+      } else if (imageDraft && imageDraft.type !== "decal") {
         // (a local image draft: its category, purpose and world)
-        if (imageDraft.type === "decal") { setSample("prop"); setSub("decal"); }
-        else if (imageDraft.type === "item") { setSample("item"); setSub("All"); }
+        if (imageDraft.type === "item") { setSample("item"); setSub("All"); }
         else if (imageDraft.type === "sky") { setSample("sky"); setSub("All"); }
         else { setSample("still"); setSub(imageDraft.purpose ?? "portrait"); }
         setWorld(imageDraft.world);
@@ -283,7 +284,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       } else {
         setSample(sample); setSub("All"); setWorld(id ? sharedImage(id)?.world ?? assetWorld(id) : activeWorld());
       }
-      select(imageDraft?.type === "decal" ? "decal:" + id : id); setOpen(true);
+      select(id); setOpen(true);
     };
     window.addEventListener("voidcrew:open-asset", openAsset);
     return () => window.removeEventListener("voidcrew:open-asset", openAsset);
@@ -519,6 +520,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const editor = useTextureEditor(ownedTexture || (sample==="material" && entry ? id : sample==="prop" && isCodeTexture(primary) ? primary : ""),
     setError, select, () => { if (sharedPropId && ownedTexture) reviseSharedProp(sharedPropId); });
   const editable = sample==="material" && !!entry && isEditable(id);
+  const mapsEditable = editable || (sample==="prop" && !!entry && primary===editor.id && isCodeTexture(primary) && isEditable(primary));
   // the shared textures and images are listed when the window opens (and on Refresh); the old local previews are moved over once
   // (manual: the Refresh button says what happened - or why nothing did; the automatic one on opening stays quiet)
   const [notice, setNotice] = useState("");
@@ -649,12 +651,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   }
   // closing with local drafts left asks first (the drafts stay on this computer either way)
   function requestClose() {
-    const c = draftCounts(drafts);
-    // (the other kinds of local drafts count too: images, props, door types, NPCs, dialogues, shops)
-    const others = imageDrafts.length + propDrafts.length + doorDrafts.length + actorDrafts.length + dialogueDrafts.length + shopDrafts.length;
-    if (!drafts.length && !others) { setOpen(false); return; }
-    const message = others ? t("assetManager.closeWarningAll", { n: c.added + c.changed + others }) : t("assetManager.closeWarning", { n: c.added, m: c.changed });
-    if (window.confirm(message)) setOpen(false);
+    if (!pending || window.confirm(t("assetManager.closeWarningAll", { n: pending }))) setOpen(false);
   }
   // the dialog always opens in the world the editor is working in
   function openManager() {
@@ -1333,8 +1330,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
             turn={turn} onTurn={setTurn}/>
           }
         </header>
-        <UnsavedBar onError={setError}/>
-        {sample==="dialogue" ? <DialoguesPanel world={world==="All" ? activeWorld() : world} onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel onError={setError} onNotice={setNotice}/> : sample==="sound" ?
+        <UnsavedChanges onError={setError}/>
+        {sample==="dialogue" ? <DialoguesPanel key={selected} initialId={selected} world={world==="All" ? activeWorld() : world} onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel key={selected} initialId={selected} onError={setError} onNotice={setNotice}/> : sample==="sound" ?
           <SoundAssetsPanel key={selected} initialId={selected} world={world} targetWorld={world==="All" ? activeWorld() : world}
             category={sub} searchTargetId={searchRequest?.targetId} onError={setError} onNotice={setNotice}/> : <div className="flex min-h-0 flex-1 gap-2">
           {listOpen ? <aside {...toned(CATEGORY_TONES[sample])} className="tone-boxed flex w-64 shrink-0 flex-col gap-1 overflow-hidden p-2">
@@ -1466,6 +1463,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
               {isBuiltinActor(id) && <BuiltinDefinitionActions key={"builtin:" + id} kind="actors" id={id} name={entry.label}/>}
               {(isBuiltinActor(id) || isSharedActorId(id)) && <NpcSizePanel key={"size:" + id} id={id} world={entry.world}
                 builtin={isBuiltinActor(id)} draft={entry.actorDraft} onError={setError}/>}
+              {isSharedActorId(id) && <ActorDraftActions key={"draft:" + id} id={id} world={entry.world} draft={entry.actorDraft} onError={setError} onNotice={setNotice}/>}
               {selectedActor && !entry.actorDraft && <PublishedActorAttachments key={id} id={id} type={selectedActor} world={entry.world}/>}
             </>}
             <details {...toned("purple")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t("assetManager.look", { texture: sample==="material" ? (entry?.label ?? "") : (tuneId || t("assetManager.noTuning")) })}</summary>
@@ -1493,8 +1491,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
                 {!dev && tuneRepoButtons && <p className="mt-1 text-xs text-neutral-400">{t("assetManager.downloadHint")}</p>}
               </> : <p className="my-1 text-xs text-neutral-400">{sample==="actor" ? t("assetManager.actorTuning") : t("assetManager.noTuningHint")}</p>}
             </details>
-            {!ownedTexture && !restoringTexture && <details open {...toned("teal")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t(editable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
-              {editable && editor.builtin && <label className="mt-1 inline-block cursor-pointer rounded border border-neutral-700 px-2 py-1 text-xs">
+            {!ownedTexture && !restoringTexture && <details open {...toned("teal")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t(mapsEditable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
+              {mapsEditable && editor.builtin && <label className="mt-1 inline-block cursor-pointer rounded border border-neutral-700 px-2 py-1 text-xs">
                 {t("assetManager.builtin.chooseSurface")}
                 <input type="file" accept="image/png" className="sr-only" onChange={e => {
                   const file = e.target.files?.[0];
@@ -1508,11 +1506,12 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
               </div>}
               {Object.entries(groups).map(([group,layers])=><section key={group}>{Object.keys(groups).length>1 && <strong>{sample==="material" ? (entry?.label ?? "") : group}</strong>}<div className="mt-1 grid grid-cols-2 gap-2">{channels.map(channel=>{
               const url=(sample==="material"?edits[channel]:undefined) ?? layers[channel];
-              if(!url && sample!=="material")return null;
-              if(editable && !editor.channels.includes(channel) && !url)return null;
+              if(!url && sample!=="material" && !(mapsEditable && group===primary && editor.channels.includes(channel)))return null;
+              const canEdit = mapsEditable && (sample==="material" || group===primary);
+                if(canEdit && !editor.channels.includes(channel) && !url)return null;
               const key=maskKey(group,channel);
               return <div key={channel} className="border border-neutral-700 p-2 text-sm"><strong>{display(channel)}</strong>{sample==="material" && (autoChannels(id) as string[]).includes(channel) && <AutoBadge className="ml-1"/>}{url &&<button className="float-right px-1" title={t(hidden[key] ? "assetManager.enableMap" : "assetManager.disableMap", { map: display(channel) })} aria-label={t(hidden[key] ? "assetManager.enableGroupMap" : "assetManager.disableGroupMap", { group: sample==="material" ? (entry?.label ?? "") : group, map: display(channel) })} aria-pressed={!hidden[key]} onClick={()=>setHidden(old=>({...old,[key]:!old[key]}))}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/>{hidden[key] && <path d="M2 2L22 22"/>}</svg></button>}{url ? <img src={url} alt={display(channel)} className="h-14 w-full object-contain"/> : <p className="h-14">{t("assetManager.empty")}</p>}
-                {editable && editor.channels.includes(channel) && <ChannelControls editor={editor} channel={channel}/>}
+                {canEdit && editor.channels.includes(channel) && <ChannelControls editor={editor} channel={channel}/>}
                 {sample==="material" && !editable && <><label className="cursor-pointer underline">{t("assetManager.import")}<input type="file" accept="image/*" className="sr-only" onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(file)try{await decode(file);await edit(channel,file);}catch{setError(t("assetManager.importError"));}}}/></label>
                 {url && <button className="ml-1 underline" onClick={()=>void edit(channel,"")}>{t("assetManager.clear")}</button>}
                 {edits[channel]!==undefined && <button className="underline" onClick={()=>void edit(channel)}>{t("assetManager.restore")}</button>}</>}

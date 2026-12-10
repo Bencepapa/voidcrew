@@ -1,26 +1,16 @@
-import { PublishSlot } from "./publishSlot";
 import { nameFromUpload } from "./uploadName";
-import { bundledTextures } from "../game/sharedBuiltins";
 // The Assets window's texture editing: the settings of one shared texture (a local draft of a new one, or of a
-// published one), the controls of its channel cards, and the yellow "unsaved changes" bar with Publish and Discard.
+// published one), the controls of its channel cards, and the sign-in popover.
 
 import { useEffect, useRef, useState } from "react";
 import { t, type Key } from "../i18n";
 import type { WorldId } from "../game/worlds";
 import { StorageFullError } from "./idb";
 import { hasAlpha, splitSurface, validatePng, type TransparencySource } from "./imageTools";
-import { SharedLoginForm, sharedConfigured, sharedToken, useSharedAuth } from "./sharedAuth";
-import { publishDrafts } from "./sharedTextures";
-import { publishBuiltinDraft } from "./sharedBuiltinTextures";
+import { SharedLoginForm, useSharedAuth } from "./sharedAuth";
 import { builtinBaseline, isCodeTexture } from "./builtinTextureState";
 import { builtinDraftView, builtinKinds, createBuiltinDraft } from "./builtinTextureDraft";
-import { confirmBuiltinPublish } from "./builtinTexturePanel";
-import { useImageDrafts } from "./sharedImages";
-import { usePropDrafts } from "./sharedProps";
-import { useDialogueDrafts } from "./dialogueDrafts";
-import { useShopDrafts } from "./shopDrafts";
-import { useDoorDrafts } from "./sharedDoorTypes";
-import { BUILTIN_CHANNELS, draftById, draftCounts, draftId, discardDraft, isPropTexture, MAP_KEYS, saveDraft, useDrafts, type MapKey, type MapMode, type SurfaceKind, type TextureDraft } from "./textureDrafts";
+import { BUILTIN_CHANNELS, draftById, draftId, MAP_KEYS, saveDraft, useDrafts, type MapKey, type MapMode, type SurfaceKind, type TextureDraft } from "./textureDrafts";
 import type { TextureTuning } from "../render/textureTuning";
 import { TEXTURE_MODES, type ChannelEditor } from "./channelEditor";
 import { convertLegacy, editableSharedInfo, ensureDraft, textureStatus, useTextureVersion } from "./textureLibrary";
@@ -229,93 +219,6 @@ export function TextureFields({ editor, embedded = false }: { editor: TextureEdi
 
 // the controls of one channel card live in ChannelControls.tsx (shared by every category)
 export { ChannelControls } from "./ChannelControls";
-
-// ---- the yellow bar ----
-
-export function UnsavedBar({ onError }: { onError: (message: string) => void }) {
-  const propDrafts = usePropDrafts();
-  const drafts = useDrafts().filter(draft => {
-    const id = draftId(draft);
-    return draft.builtin || !isPropTexture(draft.kinds) ||
-      (Object.hasOwn(bundledTextures, id) && !propDrafts.some(prop => prop.definition.texture === id));
-  });
-  // (images - decals and stills - are published one by one from their own properties panel; the bar only reminds)
-  const imageDraftList = useImageDrafts();
-  const imageDrafts = imageDraftList.length;
-  const doorDrafts = useDoorDrafts();
-  const dialogueDrafts = useDialogueDrafts();
-  const shopDrafts = useShopDrafts();
-  const modelDrafts = [
-    ...propDrafts.map(draft => ({ ...draft, sample: "prop" })),
-    ...doorDrafts.map(draft => ({ ...draft, sample: "door" })),
-  ];
-  useSharedAuth();
-  const [busy, setBusy] = useState(false);
-  const [login, setLogin] = useState(false);
-  const [message, setMessage] = useState("");
-  // a result message fades after a while
-  useEffect(() => { if (!message || busy) return; const timer = setTimeout(() => setMessage(""), 8000); return () => clearTimeout(timer); }, [message, busy]);
-  const { added, changed } = draftCounts(drafts);
-  if (!drafts.length && !imageDrafts && !modelDrafts.length && !dialogueDrafts.length && !shopDrafts.length && !message) return null;
-
-  async function publish() {
-    setBusy(true); setMessage("");
-    try {
-      const ask = (d: TextureDraft, theirs: number) => window.confirm(t("assetManager.conflict", { name: d.name || t("assetManager.untitled"), theirs, mine: d.baseRev }));
-      const report = await publishDrafts(drafts.filter(d => !d.builtin), ask, setMessage);
-      for (const draft of drafts.filter(d => d.builtin)) {
-        const id = draftId(draft);
-        const accepted = await confirmBuiltinPublish(draft);
-        if (accepted) setMessage(t("assetManager.publishing", { name: draft.name }));
-        const published = accepted && await publishBuiltinDraft(draft, theirs => ask(draft, theirs));
-        (published ? report.published : report.skipped).push(id);
-      }
-      setMessage(t("assetManager.publishedN", { n: report.published.length, skipped: report.skipped.length }));
-    } catch (error) { setMessage(""); onError(errorText(error)); }
-    finally { setBusy(false); }
-  }
-  function start() {
-    if (!sharedConfigured) { onError(t("assetManager.notConfigured")); return; }
-    if (!sharedToken()) { setLogin(true); return; }
-    void publish();
-  }
-  return <div role="status" className="relative mb-2 flex shrink-0 flex-wrap items-center gap-2 rounded border border-yellow-500 bg-yellow-900/40 px-3 py-1 text-sm text-yellow-100">
-    {drafts.length > 0 ? <span>{t("assetManager.unsaved", { n: added, m: changed })}</span> : imageDrafts === 0 ? <span>{message}</span> : null}
-    {imageDrafts > 0 && <span>{t("assetManager.image.unpublishedBar", { n: imageDrafts })}</span>}
-    {propDrafts.length > 0 && <span>{t("assetManager.propDraft.unpublished", { n: propDrafts.length })}</span>}
-    {doorDrafts.length > 0 && <span>{t("assetManager.doorType.unpublished", { n: doorDrafts.length })}</span>}
-    {dialogueDrafts.length > 0 && <span>{t("assetManager.dialogueDraft.unpublished", { n: dialogueDrafts.length })}</span>}
-    {shopDrafts.length > 0 && <span>{t("assetManager.shopDraft.unpublished", { n: shopDrafts.length })}</span>}
-    {imageDrafts > 0 && <span className="flex basis-full flex-wrap items-center gap-1">
-      {imageDraftList.map(d => <span key={d.id} className="inline-flex items-center overflow-hidden rounded border border-yellow-500/70 text-xs">
-        <button type="button" className="px-2 py-0.5 hover:bg-yellow-800/50" title={t("assetManager.image.goToDraft")}
-          onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: d.type === "decal" ? "prop" : d.type === "sky" ? "sky" : "still", id: d.id } }))}>
-          {d.name || t("assetManager.untitled")}{d.png ? "" : " · " + t("assetManager.image.emptyDraft")}
-        </button>
-
-      </span>)}
-    </span>}
-    {modelDrafts.length > 0 && <span className="flex basis-full flex-wrap items-center gap-1">
-      {modelDrafts.map(draft => <span key={draft.id} className="inline-flex items-center overflow-hidden rounded border border-yellow-500/70 text-xs">
-        <button type="button" className="px-2 py-0.5 hover:bg-yellow-800/50" title={t("assetManager.image.goToDraft")}
-          onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: draft.sample, id: draft.id } }))}>
-          {draft.definition.name || t("assetManager.untitled")}
-        </button>
-
-      </span>)}
-    </span>}
-    {drafts.length > 0 && message && <span className="text-yellow-200/80">{message}</span>}
-    {drafts.length > 0 && <>
-      <PublishSlot><button className={small} disabled={busy} onClick={start}>{t("assetManager.publishTextures", { n: drafts.length })}</button></PublishSlot>
-      <button className={small} disabled={busy} onClick={() => {
-        if (window.confirm(t("assetManager.confirmDiscard", { n: added, m: changed }))) {
-          void Promise.all(drafts.map(draft => discardDraft(draft.uuid)));
-        }
-      }}>{t("assetManager.discard")}</button>
-    </>}
-    {login && <SignInPopover className="absolute right-2 top-full mt-1" onDone={() => { setLogin(false); void publish(); }} onCancel={() => setLogin(false)} onError={onError}/>}
-  </div>;
-}
 
 // The sign-in for the shared store (what Publish, or loading the shared library, needs); onDone runs after it worked.
 export function SignInPopover({ onDone, onCancel, onError, className = "" }: { onDone: () => void; onCancel: () => void; onError: (message: string) => void; className?: string }) {

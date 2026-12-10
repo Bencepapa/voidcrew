@@ -27,8 +27,11 @@ export function readImageChannels(value: Partial<ImageDraft>): ImageDraft["chann
   const normal = maps?.normal instanceof Blob ? maps.normal : value.decalNormal instanceof Blob ? value.decalNormal : undefined;
   const surface = value.type === "decal" && value.channelMaps?.surface instanceof Blob ? value.channelMaps.surface : undefined;
   const emissive = value.type === "decal" && value.channelMaps?.emissive instanceof Blob ? value.channelMaps.emissive : undefined;
-  return depth || normal || surface || emissive ? {
+  const normalOff = !normal && value.channelMaps?.normalOff === true;
+  const depthOff = !depth && value.channelMaps?.depthOff === true;
+  return depth || normal || surface || emissive || normalOff || depthOff ? {
     depth, normal, aiDepth: !!depth && maps?.aiDepth === true,
+    ...(normalOff && { normalOff }), ...(depthOff && { depthOff }),
     ...(surface && { surface }), ...(emissive && { emissive }),
   } : undefined;
 }
@@ -53,13 +56,18 @@ export function draftFromPublished(image: SharedImage, files: { png: Blob | null
     grip: image.grip,
     normalStrength: image.normalStrength,
     channelMaps: readImageChannels({ type: image.type, channelMaps: {
-      normal: image.normalAuto ? undefined : files.normal,
-      depth: image.depthAuto ? undefined : files.depth,
+      normal: image.normalAuto || image.normalNone ? undefined : files.normal,
+      depth: image.depthAuto || image.depthNone ? undefined : files.depth,
+      normalOff: image.normalNone, depthOff: image.depthNone,
       aiDepth: image.aiDepth, surface: files.surface, emissive: files.emissive,
     } }),
   };
 }
 
 export function imageChannelFlags(channels: ImageDraft["channelMaps"]) {
-  return { hasNormal: true, hasDepth: true, normalAuto: !channels?.normal, depthAuto: !channels?.depth, aiDepth: channels?.aiDepth === true };
+  return {
+    hasNormal: true, hasDepth: !channels?.depthOff,
+    normalAuto: !channels?.normal && !channels?.normalOff, depthAuto: !channels?.depth && !channels?.depthOff, aiDepth: channels?.aiDepth === true,
+    ...(channels?.normalOff && { normalNone: true }), ...(channels?.depthOff && { depthNone: true }),
+  };
 }
