@@ -1,4 +1,5 @@
 import { ACTOR_TYPES } from "./actors";
+import type { AdventureCamera } from "../modes/adventure/cameraSelection";
 import { readCreatureSpawns, type CreatureSpawnSpec } from "./creatureSpawns";
 import { hazeOf } from "./haze";
 import { forceOf } from "./forces";
@@ -214,6 +215,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   // the deck's story (see story.ts): terminals by id, and triggers
   terminals?: Record<string, Terminal>;
   triggers?: Trigger[];
+  cameras?: AdventureCamera[];
   // walls left to chance (see ChanceWall): their cells are walls in the
   // layout
   chanceWalls?: { x: number; y: number; chance?: number; id?: string; with?: string; without?: string }[];
@@ -478,6 +480,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     })),
     terminals: file.terminals,
     triggers: file.triggers,
+    cameras: file.cameras,
     restricted: (file.restricted ?? []).map(([x, y]) => ({ x, y })),
     chanceWalls: (file.chanceWalls ?? []).map((w) => ({ cell: { x: w.x, y: w.y }, chance: w.chance, id: w.id, with: w.with, without: w.without })),
     ladders,
@@ -511,6 +514,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       creatures: undefined,
       terminals: undefined,
       triggers: undefined,
+      cameras: undefined,
       accent: undefined,
       restricted: undefined,
       // (redone in place by the viewport - see applyLightsRef)

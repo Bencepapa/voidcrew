@@ -4,30 +4,55 @@
   "deck": 2,
   "textures": { "wall": "fantasywall1", "floor": "fantasyfloor1", "ceiling": "fantasywall1" },
   "render": { "headlamp": false, "ambientIntensity": 3 },
-  "start": { "x": 8, "y": 8, "facing": "N" },
+  "start": { "x": 7, "y": 14, "facing": "N" },
   "layout": [
-    "WWWWWWWWWWWWWWWWWW",
-    "W................W",
-    "W................W",
-    "W................W",
-    "W................W",
-    "W..WW............W",
-    "W................W",
-    "W................W",
-    "W................W",
-    "WWWWWWWWWWWWWWWWWW"
+    "WWWWWWWWWWWWWWW",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "WWWWW.....WWWWW",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "W.............W",
+    "WWWWWWWWWWWWWWW"
+  ],
+  "cameras": [
+    {
+      "id": "hall",
+      "area": [[1, 7, 13, 14]],
+      "views": [
+        { "id": "main", "pos": [7, 0.88, 14.15], "lookAt": [7, 0.2, 8.5], "fov": 60 },
+        { "id": "passage", "pos": [6.4, 0.94, 12.9], "lookAt": [7, 0.22, 6.6], "fov": 62 }
+      ],
+      "viewZones": [{ "area": [1, 7, 13, 9], "view": "passage" }]
+    },
+    {
+      "id": "chamber",
+      "area": [[1, 1, 13, 6]],
+      "views": [
+        { "id": "main", "pos": [7, 0.88, 1.15], "lookAt": [7, 0.22, 6.6], "fov": 60 }
+      ],
+      "follow": { "mode": "yaw", "deadZoneX": 0.45 }
+    }
   ],
   "lights": [
-    { "x": 3, "y": 2, "color": "#ffb066", "intensity": 2.4 },
-    { "x": 9, "y": 3, "color": "#ffc98a", "intensity": 2.4 },
-    { "x": 14, "y": 2, "color": "#ffb066", "intensity": 2.4 },
-    { "x": 5, "y": 7, "color": "#ffb066", "intensity": 1.8 },
-    { "x": 13, "y": 7, "color": "#8fa4e0", "intensity": 1.6 }
+    { "x": 4, "y": 4, "color": "#ffb066", "intensity": 2.4 },
+    { "x": 10, "y": 5, "color": "#8fa4e0", "intensity": 2.4 },
+    { "x": 7, "y": 7, "color": "#ffc98a", "intensity": 1.8 },
+    { "x": 4, "y": 10, "color": "#ffb066", "intensity": 2.4 },
+    { "x": 10, "y": 11, "color": "#ffc98a", "intensity": 2.4 }
   ],
   "props": [
-    { "prop": "pillar1", "x": 7, "y": 3 },
-    { "prop": "pillar1", "x": 11, "y": 3 },
-    { "prop": "barrel1", "x": 2, "y": 1 },
-    { "prop": "barrel1", "x": 10, "y": 4 }
+    { "prop": "pillar1", "x": 4, "y": 8 },
+    { "prop": "pillar1", "x": 10, "y": 6 },
+    { "prop": "barrel1", "x": 5, "y": 10 },
+    { "prop": "barrel1", "x": 9, "y": 5 }
   ]
 }

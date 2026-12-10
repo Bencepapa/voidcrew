@@ -1,10 +1,11 @@
 // Point-and-click prototype (see concept/point-and-click-prototype-plan.md):
-// one hall, one figure walking where clicked, watched by a camera that turns
-// after it only when it nears the edge of the picture. Opened with
+// a figure walking where clicked, viewed through the map's cameras. Opened with
 // ?mode=adventure; nothing of the other games uses this folder.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import * as THREE from "three";
+import { playFootstep } from "../../audio/footstepPlayback";
+import { footstepForCell } from "../../audio/footsteps";
 import { DEFAULT_SETTINGS, GameViewport } from "../../components/GameViewport";
 import { FREE_MOVE_SPEED, stepFreePose, yawOf, type DoorState, type FreePose } from "../../game/freeMovement";
 import { floorHeight, MAPS } from "../../game/map";
@@ -12,22 +13,24 @@ import { DIR_VECTOR } from "../../game/movement";
 import type { GameMap } from "../../game/types";
 import { worldDefaults } from "../../game/worldRenderDefaults";
 import { loadSharedForMap } from "../../editor/guestShared";
+import { sharedConfigured } from "../../editor/sharedAuth";
+import { loadSharedFootstepSounds, useSharedSounds } from "../../editor/sharedSounds";
+import { textureTuning } from "../../render/textureTuning";
 import { resolveStartupMap } from "../../editor/mapUrl";
 import { loadBuiltinAssets } from "../../editor/sharedBuiltinIndex";
 import type { ExternalView } from "../../render/viewport/externalView";
-import { bearingOf, followYaw } from "./followCamera";
+import { createAdventureCamera } from "./adventureCamera";
+import { bearingOf } from "./followCamera";
 import { findPath, type Point } from "./navigation";
 import { createPlayerSprite } from "./playerSprite";
 import { duskLook, duskSkyTint, sunCommandAt, SUNSET_SECONDS } from "./sunset";
 import { fantasyArt } from "../../components/fantasy/fantasyArt";
 import { nearestThing, thingUnder, walkMap, withinReach, type Thing } from "./props";
 
-// the one camera stands at the map's start, looking the way it faces (so the
-// editor's start tool places it); heights in wall heights. deadZone: how much
-// of the picture's half width the figure may roam before it turns
-const CAMERA = { height: 0.82, back: 0.3, aimDistance: 5, aimHeight: 0.05, fov: 58, deadZone: 0.45, turnTau: 0.35 };
 // the figure starts this many cells in front of the camera (or as near as it gets)
 const SPAWN_AHEAD = 4;
+// cells walked from one footstep sound to the next
+const STRIDE = 0.55;
 
 // the whole hall is in the picture, not just what a walker's eye would reach
 const HALL_REACH = 20;
@@ -70,6 +73,8 @@ export function AdventureApp({ mapId }: { mapId: string }) {
   // the shared textures the map names that the build doesn't carry
   useEffect(() => {
     if (map) void loadBuiltinAssets().then(() => loadSharedForMap(map)).catch(console.warn);
+    // (the world's default step sounds, which no map names)
+    if (map && sharedConfigured) void loadSharedFootstepSounds(map.world).catch(console.warn);
   }, [map]);
   if (map === null) return <p className="p-4">Betöltés…</p>;
   if (!map) return <p role="alert" className="p-4">Nincs ilyen pálya: {mapId}</p>;
@@ -97,6 +102,9 @@ function Adventure({ map }: { map: GameMap }) {
   const route = useRef<{ points: Point[]; reached: boolean } | null>(null);
   // cells walked since the figure was last drawn
   const moved = useRef(0);
+  const sounds = useSharedSounds();
+  // cells walked since the last footstep (half way to begin with: the first comes soon)
+  const stride = useRef(STRIDE / 2);
   const camera = useRef<THREE.PerspectiveCamera | null>(null);
   const [cell, setCell] = useState(() => ({ x: Math.round(spawn.x), y: Math.round(spawn.z) }));
   // what is on the parchment; it goes by itself
@@ -129,12 +137,21 @@ function Adventure({ map }: { map: GameMap }) {
       const went = Math.hypot(next.x - at.x, next.z - at.z);
       pose.current = next;
       moved.current += went;
+      stride.current += went;
+      if (stride.current >= STRIDE) {
+        stride.current -= STRIDE;
+        // the sound of the floor under the figure
+        const under = { x: Math.round(next.x), y: Math.round(next.z) };
+        const sound = footstepForCell({ sounds, world: map.world, map, cell: under, tuningFor: textureTuning }).id;
+        if (sound) playFootstep(sound, map, under.x, under.y);
+      }
       left -= step;
       // (held back by something the path didn't foresee: give up on it)
       if (went < step * 0.2) path.points.length = 0;
     }
     if (!path.points.length) {
       route.current = null;
+      stride.current = STRIDE / 2;
       const thing = wanted.current;
       wanted.current = null;
       if (thing) {
@@ -149,7 +166,7 @@ function Adventure({ map }: { map: GameMap }) {
     const y = Math.round(pose.current.z);
     setCell((old) => (old.x === x && old.y === y ? old : { x, y }));
     return pose.current;
-  }, [map, walk]);
+  }, [map, walk, sounds]);
 
   // Space: look at whatever is at hand
   useEffect(() => {
@@ -172,13 +189,10 @@ function Adventure({ map }: { map: GameMap }) {
       new THREE.RingGeometry(0.1, 0.14, 24).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.7, depthWrite: false }),
     );
-    const dir = DIR_VECTOR[map.start.facing];
-    const eye = { x: map.start.cell.x - dir.x * CAMERA.back, z: map.start.cell.y - dir.y * CAMERA.back };
-    let yaw = yawOf(map.start.facing);
+    const applyCamera = createAdventureCamera(map);
     // how far the sun has gone towards dusk, and where it is heading
     let dusk = 0;
     let duskGoal = 0;
-    const base = floorHeight(map, map.start.cell.x, map.start.cell.y);
     return {
       attach(scene, light) {
         sprite = createPlayerSprite("mage1", light);
@@ -186,18 +200,8 @@ function Adventure({ map }: { map: GameMap }) {
       },
       apply(cam, dt, wallHeight) {
         camera.current = cam;
-        if (cam.fov !== CAMERA.fov) {
-          cam.fov = CAMERA.fov;
-          cam.updateProjectionMatrix();
-        }
         const { x, y, z, yaw: heading } = pose.current;
-        const halfTan = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * cam.aspect;
-        const goal = followYaw(yaw, bearingOf(eye, { x, z }), halfTan, CAMERA.deadZone);
-        yaw += (goal - yaw) * (1 - Math.exp(-dt / CAMERA.turnTau));
-        cam.up.set(0, 1, 0);
-        cam.position.set(eye.x, (base + CAMERA.height) * wallHeight, eye.z);
-        cam.lookAt(eye.x + Math.sin(yaw) * CAMERA.aimDistance, (base + CAMERA.aimHeight) * wallHeight, eye.z - Math.cos(yaw) * CAMERA.aimDistance);
-        cam.updateMatrixWorld();
+        const ears = applyCamera(cam, dt, wallHeight, pose.current);
         sprite?.update(x, y, z, heading, cam, moved.current, wallHeight);
         moved.current = 0;
         const end = route.current?.points.at(-1);
@@ -209,7 +213,7 @@ function Adventure({ map }: { map: GameMap }) {
         const step = dt / SUNSET_SECONDS;
         dusk += Math.max(-step, Math.min(step, duskGoal - dusk));
         const look = dusk > 0 || before > 0 ? duskLook(settings, dusk) : undefined;
-        return { fx: Math.sin(yaw), fz: -Math.cos(yaw), look, skyTint: look && duskSkyTint(settings, dusk) };
+        return { ...ears, look, skyTint: look && duskSkyTint(settings, dusk) };
       },
     };
   }, [map, settings]);
