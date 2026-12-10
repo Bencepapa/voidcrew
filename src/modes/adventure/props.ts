@@ -32,16 +32,10 @@ export interface Thing {
   item?: number;
 }
 
-// The map as walking sees it: a flat picture (billboard, cutout, arch) is only
-// in the way if it says so ("blocks"), an invisible wall closes its cell.
+// The map as walking sees it: an invisible wall closes its cell (flat pictures
+// not marked "blocks" are passable anyway, see propBoxes).
 export function walkMap(map: GameMap): GameMap {
-  const props = (map.props ?? []).flatMap((prop): PropSpec[] => {
-    const type = PROP_TYPES[prop.prop];
-    if (!type) return [];
-    if (type.kind === "blocker") return [{ ...prop, prop: "fence_block" }];
-    const flat = type.kind === "billboard" || type.kind === "panel" || type.kind === "cross";
-    return flat && !type.blocks ? [] : [prop];
-  });
+  const props = (map.props ?? []).map((prop): PropSpec => (PROP_TYPES[prop.prop]?.kind === "blocker" ? { ...prop, prop: "fence_block" } : prop));
   return { ...map, props };
 }
 
