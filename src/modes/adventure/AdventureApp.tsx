@@ -11,11 +11,13 @@ import { floorHeight, MAPS } from "../../game/map";
 import { DIR_VECTOR } from "../../game/movement";
 import type { GameMap } from "../../game/types";
 import { worldDefaults } from "../../game/worldRenderDefaults";
+import { loadSharedForMap } from "../../editor/guestShared";
+import { loadBuiltinAssets } from "../../editor/sharedBuiltinIndex";
 import type { ExternalView } from "../../render/viewport/externalView";
 import { bearingOf, followYaw } from "./followCamera";
 import { findPath, type Point } from "./navigation";
 import { createPlayerSprite } from "./playerSprite";
-import { thingUnder, withinReach, type Thing } from "./props";
+import { nearestThing, thingUnder, walkMap, withinReach, type Thing } from "./props";
 
 // the one camera stands at the map's start, looking the way it faces (so the
 // editor's start tool places it); heights in wall heights. deadZone: how much
@@ -44,6 +46,10 @@ export function AdventureApp({ mapId }: { mapId: string }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mapId]);
+  // the shared textures the map names that the build doesn't carry
+  useEffect(() => {
+    if (map) void loadBuiltinAssets().then(() => loadSharedForMap(map)).catch(console.warn);
+  }, [map]);
   if (!map) return <p role="alert" className="p-4">Nincs ilyen pálya: {mapId}</p>;
   return <Adventure map={map} />;
 }
@@ -53,12 +59,15 @@ function Adventure({ map }: { map: GameMap }) {
     () => ({ ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, fisheye: 0, bobEnabled: false, viewDistance: HALL_REACH, viewDistanceCap: HALL_REACH, brightness: 1.8 }),
     [map],
   );
+  const walk = useMemo(() => walkMap(map), [map]);
+  // the loose items picked up
+  const [taken, setTaken] = useState<ReadonlySet<number>>(() => new Set());
   const spawn = useMemo(() => {
     const { cell: c, facing } = map.start;
     const dir = DIR_VECTOR[facing];
-    const path = findPath(map, { x: c.x, z: c.y }, { x: c.x + dir.x * SPAWN_AHEAD, z: c.y + dir.y * SPAWN_AHEAD }, DOORS);
+    const path = findPath(walk, { x: c.x, z: c.y }, { x: c.x + dir.x * SPAWN_AHEAD, z: c.y + dir.y * SPAWN_AHEAD }, DOORS);
     return path.points.at(-1) ?? { x: c.x, z: c.y };
-  }, [map]);
+  }, [map, walk]);
   // (facing the camera to begin with)
   const pose = useRef<FreePose>({ x: spawn.x, z: spawn.z, y: floorHeight(map, Math.round(spawn.x), Math.round(spawn.z)), fallSpeed: 0, yaw: yawOf(map.start.facing) + Math.PI });
   // the thing clicked, to say something about once there
@@ -84,7 +93,7 @@ function Adventure({ map }: { map: GameMap }) {
       }
       const step = Math.min(left, gap);
       const heading = { ...at, yaw: bearingOf(at, target) };
-      const next = stepFreePose(heading, { moveX: 0, moveY: step / (FREE_MOVE_SPEED * dt), turn: 0 }, dt, map, DOORS).pose;
+      const next = stepFreePose(heading, { moveX: 0, moveY: step / (FREE_MOVE_SPEED * dt), turn: 0 }, dt, walk, DOORS).pose;
       const went = Math.hypot(next.x - at.x, next.z - at.z);
       pose.current = next;
       moved.current += went;
@@ -98,15 +107,32 @@ function Adventure({ map }: { map: GameMap }) {
       wanted.current = null;
       if (thing) {
         const near = withinReach(thing, pose.current.x, pose.current.z);
-        if (near) pose.current = { ...pose.current, yaw: bearingOf(pose.current, { x: (thing.minX + thing.maxX) / 2, z: (thing.minZ + thing.maxZ) / 2 }) };
+        if (near) pose.current = { ...pose.current, yaw: bearingOf(pose.current, thing.goal) };
         setMessage(near ? thing.text : "Nem érem el.");
+        const item = thing.item;
+        if (near && item !== undefined) setTaken((old) => new Set([...old, item]));
       } else if (!path.reached) setMessage("Nem érem el.");
     }
     const x = Math.round(pose.current.x);
     const y = Math.round(pose.current.z);
     setCell((old) => (old.x === x && old.y === y ? old : { x, y }));
     return pose.current;
-  }, [map]);
+  }, [map, walk]);
+
+  // Space: look at whatever is at hand
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      e.preventDefault();
+      const thing = nearestThing(map, pose.current.x, pose.current.z, settings.wallHeight, taken);
+      if (!thing) return;
+      setMessage(thing.text);
+      const item = thing.item;
+      if (item !== undefined) setTaken((old) => new Set([...old, item]));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [map, settings, taken]);
 
   const view = useMemo<ExternalView>(() => {
     let sprite: ReturnType<typeof createPlayerSprite> | null = null;
@@ -117,6 +143,7 @@ function Adventure({ map }: { map: GameMap }) {
     const dir = DIR_VECTOR[map.start.facing];
     const eye = { x: map.start.cell.x - dir.x * CAMERA.back, z: map.start.cell.y - dir.y * CAMERA.back };
     let yaw = yawOf(map.start.facing);
+    const base = floorHeight(map, map.start.cell.x, map.start.cell.y);
     return {
       attach(scene, light) {
         sprite = createPlayerSprite("mage1", light);
@@ -133,8 +160,8 @@ function Adventure({ map }: { map: GameMap }) {
         const goal = followYaw(yaw, bearingOf(eye, { x, z }), halfTan, CAMERA.deadZone);
         yaw += (goal - yaw) * (1 - Math.exp(-dt / CAMERA.turnTau));
         cam.up.set(0, 1, 0);
-        cam.position.set(eye.x, CAMERA.height * wallHeight, eye.z);
-        cam.lookAt(eye.x + Math.sin(yaw) * CAMERA.aimDistance, CAMERA.aimHeight * wallHeight, eye.z - Math.cos(yaw) * CAMERA.aimDistance);
+        cam.position.set(eye.x, (base + CAMERA.height) * wallHeight, eye.z);
+        cam.lookAt(eye.x + Math.sin(yaw) * CAMERA.aimDistance, (base + CAMERA.aimHeight) * wallHeight, eye.z - Math.cos(yaw) * CAMERA.aimDistance);
         cam.updateMatrixWorld();
         sprite?.update(x, y, z, heading, cam, moved.current, wallHeight);
         moved.current = 0;
@@ -157,11 +184,11 @@ function Adventure({ map }: { map: GameMap }) {
     if (!hit) return;
     setMessage("");
     // a thing in front of the floor spot is what was meant
-    const under = thingUnder(map, ray.ray, settings.wallHeight);
+    const under = thingUnder(map, ray.ray, settings.wallHeight, taken);
     wanted.current = under && under.distance < hit.distanceTo(ray.ray.origin) + 0.2 ? under.thing : null;
-    const goal = wanted.current ? { x: (wanted.current.minX + wanted.current.maxX) / 2, z: (wanted.current.minZ + wanted.current.maxZ) / 2 } : { x: hit.x, z: hit.z };
+    const goal = wanted.current?.goal ?? { x: hit.x, z: hit.z };
     // (an unreachable spot: as near as it gets, then freeTick says so)
-    route.current = findPath(map, pose.current, goal, DOORS);
+    route.current = findPath(walk, pose.current, goal, DOORS);
   };
 
   return (
@@ -175,9 +202,10 @@ function Adventure({ map }: { map: GameMap }) {
         settings={settings}
         freeTick={freeTick}
         externalView={view}
+        takenItems={taken}
       />
       {message && (
-        <p role="status" className="pointer-events-none absolute inset-x-0 bottom-8 text-center text-lg text-amber-100 drop-shadow">
+        <p role="status" className="pointer-events-none absolute inset-x-0 bottom-8 whitespace-pre-line text-center text-lg text-amber-100 drop-shadow">
           {message}
         </p>
       )}

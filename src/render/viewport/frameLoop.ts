@@ -132,7 +132,7 @@ interface FrameLoopDeps {
   updateEventMarkers: () => void;
   updateLightPool: (party: { x: number; z: number; }, cam: { x: number; y: number; z: number; fwdX: number; fwdZ: number; }, intensityScale: number, dt: number) => void;
   updateLockMarkers: () => void;
-  updateLoot: (camX: number, camZ: number, feetY: number) => void;
+  updateLoot: (camX: number, camZ: number, feetY: number, faceX?: number, faceZ?: number) => void;
   updatePartyCover: (camX: number, floorY: number, camZ: number, eye: number) => void;
   updateTracers: () => void;
   wallHeight: number;
@@ -599,9 +599,12 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       camZ,
     );
     profBegin("actorsAndEditor");
-    updateActors(camX, camZ);
+    // (sprites turn to whoever looks: the outside camera, if there is one)
+    const faceX = outside ? camera.position.x : camX;
+    const faceZ = outside ? camera.position.z : camZ;
+    updateActors(faceX, faceZ);
     actorEffects.update(actorsRef.current, actorMeshes, gameNow);
-    updateLoot(camX, camZ, cam.y * wallHeight);
+    updateLoot(camX, camZ, cam.y * wallHeight, faceX, faceZ);
     profEnd("actorsAndEditor");
     profBegin("particlesSmoke");
     smokeFire.updateParticles(gameDt, t, s, getSightCells(), smokeBodies);

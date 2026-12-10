@@ -174,7 +174,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
   // the loot's sprites: the loose ones turned to the camera (shown while
   // in sight and not taken), new spills let out, the flyers moved
   const feetAt = new THREE.Vector3();
-  function updateLoot(camX: number, camZ: number, feetY: number) {
+  function updateLoot(camX: number, camZ: number, feetY: number, faceX = camX, faceZ = camZ) {
     const now = gameClock.now();
     const loot = lootRef.current;
     markLooted(loot.lootedProps);
@@ -215,7 +215,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
       }
       // (not the one being dragged to the screen's hands and backpack - see slotDrag's beginWorldDrag)
       item.obj.visible = getVisibleCells().has(item.cell) && draggedWorldItem() !== index;
-      item.obj.rotation.y = Math.atan2(camX - item.obj.position.x, camZ - item.obj.position.z);
+      item.obj.rotation.y = Math.atan2(faceX - item.obj.position.x, faceZ - item.obj.position.z);
     }
     const feet = feetAt.set(camX, feetY + ITEM_LIFT, camZ);
     for (let i = flyers.length - 1; i >= 0; i--) {
@@ -232,7 +232,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
         continue;
       }
       obj.visible = true;
-      obj.rotation.y = Math.atan2(camX - obj.position.x, camZ - obj.position.z);
+      obj.rotation.y = Math.atan2(faceX - obj.position.x, faceZ - obj.position.z);
       if (t < SPILL_OUT_MS) {
         // out of the container in a little arc
         const p = t / SPILL_OUT_MS;
