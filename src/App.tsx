@@ -45,13 +45,13 @@ import { keyFlags } from "./game/keys";
 import { readResetEditorActors, saveResetEditorActors } from "./editor/resetEditorActorsPreference";
 import { useGameState } from "./game/useGameState";
 import { GameViewport, DEFAULT_SETTINGS } from "./components/GameViewport";
-import { editRender, renderChanges, renderDefaults } from "./game/renderLook";
+import { cleanRenderLook, editRender, renderChanges, renderDefaults } from "./game/renderLook";
 import { WORLD_SETTING_KEYS, worldDefaults } from "./game/worldRenderDefaults";
 import { saveGraphics } from "./render/graphics";
 import { useAutomap } from "./game/useAutomap";
 import { loadPlayerView } from "./game/playerViewPrefs";
 import { effectiveSettings } from "./render/effectiveSettings";
-import { saveFisheye } from "./render/lens";
+import { saveFisheye } from "./render/playerFisheye";
 import { savePostSaved } from "./render/postSettingsStore";
 import type { AimFocus, AimFrame, EditDrag, EditTarget, ViewportSettings, ViewportStats } from "./components/GameViewport";
 import { editorToolLabel } from "./editor/EditorBar";
@@ -343,7 +343,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     }));
   } else if (settingsRender !== map.render) {
     setSettingsRender(map.render);
-    const { fisheye: _fisheye, ...patch } = renderChanges(settingsRender, map.render, worldDefaults(map.world, DEFAULT_SETTINGS));
+    const { fisheye: _fisheye, roomCaptureHeight: _roomCaptureHeight, ...patch } = renderChanges(settingsRender, map.render, worldDefaults(map.world, DEFAULT_SETTINGS));
     if (patch.fov !== undefined || patch.moveDurationMs !== undefined) {
       const player = loadPlayerView();
       if (patch.fov !== undefined) patch.fov = player.fov ?? patch.fov;
@@ -3263,6 +3263,10 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
           mapIds={mapIds(map.world)}
           onResize={resize}
           mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
+          roomCaptureHeight={{
+            value: map.render?.roomCaptureHeight ?? "middle",
+            onChange: roomCaptureHeight => editRenderBlock(render => cleanRenderLook({ ...render, roomCaptureHeight })),
+          }}
           onMapLook={changeMapLook}
           defaultRoomReflections={stats?.reflection.mapId === map.id && stats.reflection.roomForMap}
           acoustics={acoustics.panel}

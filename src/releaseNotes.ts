@@ -18,6 +18,9 @@ export const RELEASES: Release[] = [
     version: 39,
     date: "2026-12-09",
     items: [
+      { title: "Cubemap felvételi magassága pályánként", text: "A Tükröződés beállításai között a szabad ég alatt vagy mindenhol a padlóhoz közelebb vihető a felvétel, így a tócsák a környezetet is tükrözhetik." },
+      { title: "Pályánkénti effekt- és zenehangerő", text: "A pálya külön hangerőalapot ad az effekteknek és a zenének, amelyet a játékos 0 és 200% között szorozhat." },
+      { title: "Halszem százalékban", text: "A játékos 0 és 100% között adhat torzítást a pálya halszeméhez, és a régi beállítása automatikusan átáll az új skálára." },
       { title: "Pályánkénti kamera, füst, tükröződés és hang a szerkesztőben", text: "A Pályabeállításokban állítható a fényprobe-csillogás, a látószög, a halszem, a szemmagasság, a kamera hátrahúzása, a füst, az izzás, a hátsó tompítás és a terem-visszhang; a játékos és a Grafika beállítás ezt csak szűkítheti vagy szorozhatja (új: izzás kapcsoló és erősség, fejbillegés-csúszka, 0–2 mp lépésidő)." },
       { title: "Rendezettebb pályabeállítások", text: "A Pályabeállítások témák szerint tagolódik (Megjelenés, Színvilág, Fények, Napszak és égbolt, Időjárás, Tükröződés, Kamera, Hang, Zene, Játék), a ritkábban használt értékek a Haladó részekbe kerültek, a fényvisszaverődés csúszka pedig a Hibakeresésből a Fények alá költözött." },
       { title: "Pályánkénti megjelenítés és hang", text: "A játék a pályafájlból is átveszi a fényprobe-csillogás, a kamera, a füst, az izzás, a hátsó tompítás és a teremvisszhang beállításait." },

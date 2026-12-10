@@ -5,7 +5,6 @@ import { LIVERY_HUES, MOOD_LEVELS, moodOf } from "../game/variation";
 import type { ShipMood } from "../game/variation";
 import type { ViewportSettings, ViewportStats } from "./GameViewport";
 import { downloadMap } from "../editor/mapStore";
-import { LENS_MAX_STRENGTH } from "../render/lens";
 import { defaultPostSettings, hueOfHex, hueToHex } from "../render/postSettings";
 import type { PostMaskMode, PostOthersMode, PostRule, PostRuleMode } from "../render/postSettings";
 import { LOCKED_WORLD, WORLDS, switchWorld } from "../game/worlds";
@@ -63,12 +62,13 @@ interface SliderConfig {
   min: number;
   max: number;
   step: number;
+  format?: (value: number) => string;
   anchor?: ReturnType<typeof searchAnchor>;
 }
 
 const VIEW_SLIDERS: SliderConfig[] = [
   { key: "fov", label: "debug.fov", min: 40, max: 100, step: 1, anchor: searchAnchor("debug.camera.fov") },
-  { key: "fisheye", label: "debug.fisheye", min: 0, max: LENS_MAX_STRENGTH, step: 0.05, anchor: searchAnchor("debug.camera.fisheye") },
+  { key: "fisheye", label: "fantasyUi.fisheye", min: 0, max: 1, step: 0.01, format: value => `${Math.round(value * 100)}%`, anchor: searchAnchor("debug.camera.fisheye") },
   { key: "moveDurationMs", label: "debug.stepDurationMs", min: 0, max: 2000, step: 10, anchor: searchAnchor("debug.camera.stepDuration") },
 ];
 
@@ -107,11 +107,12 @@ export function DebugPanel({
   }
 
   function slider(s: SliderConfig) {
+    const value = settings[s.key] as number;
     return (
       <div key={s.key} className="flex flex-col gap-0.5">
         <div className="flex justify-between text-[10px] text-neutral-300">
           <span>{t(s.label)}</span>
-          <span>{formatNumber(settings[s.key] as number, s.step >= 1 ? 0 : s.step >= 0.01 ? 2 : 3)}</span>
+          <span>{s.format?.(value) ?? formatNumber(value, s.step >= 1 ? 0 : s.step >= 0.01 ? 2 : 3)}</span>
         </div>
         <input
           type="range"
@@ -119,7 +120,7 @@ export function DebugPanel({
           min={s.min}
           max={s.max}
           step={s.step}
-          value={settings[s.key] as number}
+          value={value}
           onChange={(e) => set(s.key, parseFloat(e.target.value) as ViewportSettings[typeof s.key])}
           className="w-full"
         />

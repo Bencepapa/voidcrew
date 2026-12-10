@@ -29,18 +29,18 @@ import { createStereoMeter, type Levels, type StereoMeter } from "./meter";
 import { Smoother, TAU, gateTimeConstant } from "./smoothing";
 import { createReverbBus, type ReverbBus } from "./reverbBus";
 import { DEFAULT_REVERB_AMOUNT } from "./roomMix";
-import { mapRearStrength, mapReverbGain, MAX_REVERB_AMOUNT } from "./mapAudioMix";
+import { mapRearStrength, mapReverbGain, MAX_REVERB_AMOUNT, readVolumeMultiplier, volumeMultiplier } from "./mapAudioMix";
 import type { Place } from "./acoustics";
 import type { Listener } from "./soundField";
 import type { SoundBackend, StartOptions, VoiceState, WaveSpec } from "./soundSystem";
 import { waveKey } from "../game/sounds";
-import type { MapAudio } from "../game/mapAudio";
+import { DEFAULT_EFFECTS_VOLUME, type MapAudio } from "../game/mapAudio";
 import { sampleSource } from "./samples";
 
 // ---- the master: volume and mute, kept between sessions
 
 export interface SoundSettings {
-  // 0..1
+  // 0..2 times the map's effects level
   volume: number;
   muted: boolean;
   // how much a sound behind the listener is dulled, 0..1 (0: not at all; see rear.ts)
@@ -52,15 +52,15 @@ export interface SoundSettings {
   hrtf: boolean;
 }
 const STORAGE_KEY = "voidcrew-sound";
-const DEFAULT_SETTINGS: SoundSettings = { volume: 0.8, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true, hrtf: false };
+const DEFAULT_SETTINGS: SoundSettings = { volume: 1, muted: false, rearStrength: DEFAULT_REAR_STRENGTH, reverbAmount: DEFAULT_REVERB_AMOUNT, reverbOn: true, hrtf: false };
 const unit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
 const reverbUnit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(MAX_REVERB_AMOUNT, v)) : fallback);
 
 function loadSettings(): SoundSettings {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<SoundSettings> | null;
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as (Partial<SoundSettings> & { volumeMultiplier?: number }) | null;
     return {
-      volume: unit(saved?.volume, DEFAULT_SETTINGS.volume),
+      volume: readVolumeMultiplier(saved, DEFAULT_EFFECTS_VOLUME),
       muted: saved?.muted === true,
       rearStrength: unit(saved?.rearStrength, DEFAULT_SETTINGS.rearStrength),
       reverbAmount: reverbUnit(saved?.reverbAmount, DEFAULT_SETTINGS.reverbAmount),
@@ -77,6 +77,7 @@ let settings = loadSettings();
 let mapAudio: MapAudio | undefined;
 export function setMapAudio(audio: MapAudio | undefined) {
   mapAudio = audio;
+  applySettings();
 }
 const listeners = new Set<() => void>();
 
@@ -87,8 +88,12 @@ export function subscribeSoundSettings(listener: () => void): () => void {
 }
 function applySettings() {
   try {
-    Howler.volume(settings.volume);
+    const level = (mapAudio?.effectsVolume ?? DEFAULT_EFFECTS_VOLUME) * settings.volume;
+    Howler.volume(Math.min(1, level));
     Howler.mute(settings.muted);
+    if (!settings.muted && level > 1 && Howler.usingWebAudio) {
+      Howler.masterGain.gain.setValueAtTime(level, Howler.ctx.currentTime);
+    }
   } catch {
     /* no audio */
   }
@@ -97,13 +102,14 @@ function changeSettings(next: SoundSettings) {
   settings = next;
   applySettings();
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    const { volume, ...rest } = next;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...rest, volumeMultiplier: volume }));
   } catch {
     /* (not kept) */
   }
   for (const listener of listeners) listener();
 }
-export const setMasterVolume = (volume: number) => changeSettings({ ...settings, volume: unit(volume, 0) });
+export const setMasterVolume = (volume: number) => changeSettings({ ...settings, volume: volumeMultiplier(volume, 0) });
 export const setMuted = (muted: boolean) => changeSettings({ ...settings, muted });
 // (the voices follow it at their next state: it is smoothed like everything else)
 export const setRearStrength = (strength: number) => changeSettings({ ...settings, rearStrength: unit(strength, DEFAULT_SETTINGS.rearStrength) });

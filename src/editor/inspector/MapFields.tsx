@@ -13,6 +13,7 @@ import { SkyFields } from "./SkyFields";
 import { LookFields } from "./LookFields";
 import { AcousticsFields } from "./AcousticsFields";
 import { MapReflectionFields } from "./MapReflectionFields";
+import { MapVolumeField } from "./MapVolumeField";
 import { ReliefSeamFields } from "../ReliefSeamFields";
 
 import { LightningFields, WeatherFields } from "../WeatherFields";
@@ -121,7 +122,7 @@ return <>
 <LightningFields mapId={p.mapId} value={p.mapLook.lightning} onChange={lightning=>p.onMapLook({lightning})}/>
 </Section>
 <Section kind="map" section="reflections">
-<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} settings={p.renderSettings} />
+<MapReflectionFields mapLook={p.mapLook} defaultRoomReflections={p.defaultRoomReflections} onMapLook={p.onMapLook} settings={p.renderSettings} captureHeight={p.roomCaptureHeight} />
 {render.probe}
 </Section>
 <Section kind="map" section="camera">
@@ -135,12 +136,14 @@ return <>
 <CreatureSpawnFields key={p.mapId} rows={p.mapLook.creatures} world={world} onChange={creatures => p.onMapLook({ creatures })}/>
 </Section>
 <Section kind="map" section="acoustics" openWhen={p.acoustics.pickCount > 0}>
+<MapVolumeField bus="effectsVolume" mapLook={p.mapLook} onMapLook={p.onMapLook} />
 <div {...searchAnchor("setting.audio.rear")} tabIndex={-1}><OptionalNumber label={t("inspector.audioRear")} title={t("inspector.audioRearHint")} value={p.mapLook.audio?.rear} min={0} max={1} step={0.05} defaultValue={DEFAULT_REAR_STRENGTH} onChange={v=>audioLevel("rear",v)}/></div>
 <div {...searchAnchor("setting.audio.reverb")} tabIndex={-1}><OptionalNumber label={t("inspector.audioReverb")} title={t("inspector.audioReverbHint")} value={p.mapLook.audio?.reverb} min={0} max={1} step={0.05} defaultValue={DEFAULT_REVERB_AMOUNT} onChange={v=>audioLevel("reverb",v)}/></div>
 <AcousticsFields panel={p.acoustics}/>
 </Section>
 <Section kind="map" section="music">
-<MapMusicFields value={p.mapLook.music} world={world} onChange={music => p.onMapLook({ music })} />
+<MapVolumeField bus="musicVolume" mapLook={p.mapLook} onMapLook={p.onMapLook} />
+<MapMusicFields value={p.mapLook.music} mapVolume={p.mapLook.audio?.musicVolume} world={world} onChange={music => p.onMapLook({ music })} />
 </Section>
 <Section kind="map" section="gameplay">
 <label className="flex items-center gap-1" title={t("pickup.mapHint")}>

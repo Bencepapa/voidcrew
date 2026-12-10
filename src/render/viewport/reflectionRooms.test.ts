@@ -20,14 +20,24 @@ const tallRoom = {
   ceilingHeights: [[5, 5, 1, 1], [5, 5, 1, 1]],
 };
 assert.equal(reflectionRooms(tallRoom, 2)(0, 0)?.origin[1], 6);
-assert.deepEqual(reflectionRooms(tallRoom, 2, true)(0, 0), {
+assert.deepEqual(reflectionRooms(tallRoom, 2, "low")(0, 0), {
   origin: [0.5, 3, 0.5],
   bounds: { min: [-0.5, 2, -0.5], max: [1.5, 10, 1.5] },
 });
-assert.deepEqual(reflectionRooms({ ...tallRoom, textures: { ceiling: "sky" } }, 2, true)(0, 0), {
-  origin: [0, 3, 0],
-});
-assert.equal(reflectionRooms({ ...tallRoom, ceilingHeights: [[1.5, 1.5], [1.5, 1.5]] }, 2, true)(0, 0)?.origin[1], 2.5);
+const outdoors = { ...tallRoom, textures: { ceiling: "sky" } };
+assert.deepEqual(reflectionRooms(outdoors, 2, "low")(0, 0), { origin: [0, 3, 0] });
+assert.deepEqual(reflectionRooms(outdoors, 2, "lowSky")(0, 0), { origin: [0, 3, 0] });
+assert.equal(reflectionRooms(outdoors, 2, "middle")(0, 0)?.origin[1], 6);
+assert.equal(reflectionRooms(tallRoom, 2, "lowSky")(0, 0)?.origin[1], 6);
+assert.equal(reflectionRooms({ ...tallRoom, ceilingHeights: [[1.5, 1.5], [1.5, 1.5]] }, 2, "low")(0, 0)?.origin[1], 2.5);
+
+const mixedMap = { ...outdoors, ceilingTextureAt: (x: number) => x === 0 ? undefined : "roof" };
+const mixed = reflectionRooms(mixedMap, 2, "lowSky");
+assert.deepEqual(mixed(1, 0), { origin: [1, 6, 0] });
+assert.deepEqual(mixed(0, 0), { origin: [0, 3, 0] });
+assert.equal(mixed(0, 0), mixed(0, 1));
+const oldMixed = reflectionRooms(mixedMap, 2);
+assert.equal(oldMixed(0, 0), oldMixed(1, 0));
 
 const fromLayout = (layout: string[]) => reflectionRooms({
   width: layout[0].length, height: layout.length,

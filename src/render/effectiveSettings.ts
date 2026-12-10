@@ -4,6 +4,7 @@
 // those); only the viewport gets the result.
 import type { ViewportSettings } from "./viewport/settings";
 import { effectiveReflectionModes } from "./reflectionMode";
+import { playerFisheyeStrength } from "./playerFisheye";
 
 export type EffectiveInput = Pick<ViewportSettings,
   "sunBeams" | "playerSunBeams" | "bobEnabled" | "playerBob" | "bloom" | "deviceBloom" | "glowStrength" | "playerBloom" |
@@ -19,6 +20,6 @@ export function effectiveSettings<T extends EffectiveInput>(s: T, mapFisheye = 0
     // (absent: the glow strength decides, see mapGlowStrength)
     bloom: s.deviceBloom ? s.bloom : false,
     glowStrength: s.glowStrength * s.playerBloom,
-    fisheye: s.fisheye + mapFisheye,
+    fisheye: playerFisheyeStrength(s.fisheye) + mapFisheye,
   };
 }

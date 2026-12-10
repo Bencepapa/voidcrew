@@ -5,6 +5,7 @@ import ts from "typescript";
 const files = [
   "components/DebugPanel.tsx", "components/MapRenderSettings.tsx",
   "components/SoundSection.tsx",
+  "editor/inspector/MapReflectionFields.tsx",
   "components/SharedCacheDebugSection.tsx", "components/StoryDebugSection.tsx",
   "editor/PropAssetFields.tsx", "editor/PrismPropFields.tsx",
   "editor/MapManager.tsx", "editor/MapManagerList.tsx", "editor/MapDialog.tsx",

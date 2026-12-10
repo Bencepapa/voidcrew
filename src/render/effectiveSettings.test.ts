@@ -4,7 +4,7 @@ import { effectiveSettings, type EffectiveInput } from "./effectiveSettings";
 
 const on: EffectiveInput = {
   sunBeams: true, playerSunBeams: true, bobEnabled: true, playerBob: 1, bloom: undefined, deviceBloom: true,
-  glowStrength: 0.5, playerBloom: 1, probeReflections: true, reflectionMode: "hybrid", surfaceSsr: true, bakedLights: true, fisheye: 1,
+  glowStrength: 0.5, playerBloom: 1, probeReflections: true, reflectionMode: "hybrid", surfaceSsr: true, bakedLights: true, fisheye: 0,
 };
 const eff = (patch: Partial<EffectiveInput>, lens?: number) => effectiveSettings({ ...on, ...patch }, lens);
 
@@ -22,4 +22,5 @@ assert.equal(mapGlowStrength(eff({ deviceBloom: false, bloom: true })), 0);
 assert.equal(mapGlowStrength(eff({ playerBloom: 2 })), 1);
 assert.equal(mapGlowStrength(eff({ bloom: false })), 0);
 // the player's lens adds to the map's
-assert.equal(eff({}, 0.5).fisheye, 1.5);
+assert.equal(eff({}, 0.5).fisheye, 0.5);
+assert.equal(eff({ fisheye: 0.125 }, 0.5).fisheye, 1.5);

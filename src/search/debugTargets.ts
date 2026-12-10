@@ -69,7 +69,8 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.graphics.viewDistance", "debug.viewDistanceCells", ["látótávolság", "view distance", "fog"]),
 
   d("debug.camera.fov", "debug.fov", ["látószög", "fov", "field of view"]),
-  d("debug.camera.fisheye", "debug.fisheye", ["halszem", "halszemoptika", "fisheye", "lencse", "hordótorzítás", "lens distortion"]),
+  d("debug.camera.fisheye", "fantasyUi.fisheye", ["halszem", "halszemoptika", "fisheye", "lencse", "hordótorzítás", "lens distortion"]),
+  { ...d("fantasy.graphics.fisheye", "fantasyUi.fisheye", ["játékos halszem", "player fisheye"], ["beállítások", "settings", "graphics"]), world: "fantasy" },
   d("debug.camera.stepDuration", "debug.stepDurationMs", ["lépés idő", "step duration", "move speed"]),
 
 
@@ -86,7 +87,10 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.play.enemiesInactive", "debug.enemiesInactive", ["ellenségek ki", "enemies off"]),
   d("debug.play.debugMortars", "fantasyUi.debugMortars", ["mozsár", "mortar", "műhely", "workshop"]),
 
-  d("debug.sound.volume", "sound.volume", ["hangerő", "volume", "master volume"]),
+  d("debug.sound.volume", "sound.effectsMultiplier", ["hangerő", "volume", "master volume", "effects volume", "effekthangerő"]),
+  d("debug.sound.musicVolume", "sound.musicMultiplier", ["zene hangereje", "zenehangerő", "music volume"]),
+  { ...d("fantasy.audio.effectsVolume", "sound.effectsMultiplier", ["effekt hangerő", "effects volume"], ["beállítások", "settings", "audio"]), world: "fantasy" },
+  { ...d("fantasy.audio.musicVolume", "sound.musicMultiplier", ["zene hangereje", "music volume"], ["beállítások", "settings", "audio"]), world: "fantasy" },
   d("debug.sound.mute", "sound.mute", ["némítás", "mute"]),
   d("debug.sound.rear", "sound.rear", ["hátsó hangerő", "rear strength", "dulling behind"]),
   d("debug.sound.reverb", "acoustics.reverb", ["visszhang", "reverb", "echo"]),
