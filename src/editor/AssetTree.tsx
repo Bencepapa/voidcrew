@@ -1,4 +1,4 @@
-import { CalendarClock, Cog, Grid2x2, Lightbulb, Music, Package, Shapes, Skull, Sparkles, Star, Sticker, type LucideIcon } from "lucide-react";
+import { CalendarClock, Cog, Grid2x2, Lightbulb, Music, Package, Shapes, Skull, Sparkles, Star, Sticker, type LucideIcon, X } from "lucide-react";
 import { toned, toneStyle, TREE_TONES } from "./groupTones";
 import { createImageDraft } from "./sharedImages";
 import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
@@ -156,8 +156,12 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     if (!query && kind!==propTab) return [];
     const tex = v.kind==="views" ? v.views+"_front" : v.kind==="box" ? v.side : v.kind==="cabin" ? v.door : "texture" in v && v.texture || p.wallTexture || "wall4";
     const image = v.kind === "puddle" ? (sharedImages.find(image => image.id === "puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`) : (TEXTURE_SETS[tex as keyof typeof TEXTURE_SETS] ?? textureFolder(tex)).diffuse;
-    return [{id,label:v.name ?? propName(id),kind:kind==="pillar"?t("assetTree.pillar"):kind,image,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
+    // (the invisible wall has no look: its icon is the red X its marker shows, and it is found by both names)
+    const blocker = v.kind==="blocker";
+    return [{id,label:blocker ? propName(id) : v.name ?? propName(id),search:blocker ? `${v.name} Láthatatlan fal` : undefined,kind:kind==="pillar"?t("assetTree.pillar"):kind,image:blocker ? undefined : image,icon:blocker ? <X size={40} strokeWidth={3} color="#ef4444"/> : undefined,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
   });
+  // (the invisible wall leads the list)
+  props.sort((a,b) => Number(PROP_TYPES[b.id]?.kind==="blocker") - Number(PROP_TYPES[a.id]?.kind==="blocker"));
   // the door entry shows the map's own door (a fantasy map's gate, a ship's sliding door), else the default one
   const doorSet = (TEXTURE_SETS as Record<string,{diffuse:string}>)[p.doorTexture ?? ""] ? p.doorTexture! : "door1";
   const traverse: Entry[] = [toolEntry("ladder",t("editorBar.ladder"),<ArrowUpFromLine size={28}/>), toolEntry("bridge",t("editorBar.bridge"),<AlignJustify size={28}/>), {...toolEntry("door",t("editorBar.door"),null,(TEXTURE_SETS as Record<string,{diffuse:string}>)[doorSet].diffuse),managerId:doorSet}];
