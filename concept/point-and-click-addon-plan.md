@@ -1,6 +1,6 @@
 # Point and click beépítése az editorral, add-onként
 
-Állapot: **az 1–2. fázis elkészült**, a 3–7. fázis terv. Előzmény: [point-and-click-prototype-plan.md](point-and-click-prototype-plan.md) (ennek a kameraterve továbbra is érvényes).
+Állapot: **az 1–3. fázis elkészült**, a 4–7. fázis terv. Előzmény: [point-and-click-prototype-plan.md](point-and-click-prototype-plan.md) (ennek a kameraterve továbbra is érvényes).
 
 ## Célok
 

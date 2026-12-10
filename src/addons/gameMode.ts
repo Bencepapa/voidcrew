@@ -22,6 +22,9 @@ export interface GameModeProps {
   takenItems: ReadonlySet<number>;
   syncPose: (cell: Vec2, dir: Direction, elevation: number) => void;
   pickUpItem: (index: number) => boolean;
+  // the main game's Use (on what is faced) and door opening (asks for a lock's key or code)
+  use: () => void;
+  openDoor: (cell: Vec2) => void;
   storyText: { text: string } | null;
   children: (view?: GameModeView) => ReactNode;
 }

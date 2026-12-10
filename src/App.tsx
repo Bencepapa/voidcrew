@@ -3507,6 +3507,8 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
       takenItems={takenItems}
       syncPose={syncPose}
       pickUpItem={pickUpModeItem}
+      use={use}
+      openDoor={openDoorAt}
       storyText={modeStoryText}
     >
       {(mode) => mode && (

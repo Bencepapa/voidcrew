@@ -13,10 +13,12 @@ import { TOPDOWN_REACH } from "./camera";
 import { EDIT_REACH } from "./editor";
 import type { ActorEntry } from "./actorRendering";
 import { expandByPropModel } from "./propShadows";
+import type { PickedTarget } from "./externalView";
 import { drawnChain, raycastDrawn, seeThrough } from "./raycastObjects";
 import { attachmentAction, attachmentTarget, nearestAttachmentForUse, withinUseCone, type AttachmentTarget } from "./attachmentPicking";
 
 type RayTarget = InteractionTarget | AttachmentTarget;
+const FAR_PICK = 60;
 
 export function createInteractionRaycasts(deps: {
   group: THREE.Group;
@@ -256,6 +258,52 @@ export function createInteractionRaycasts(deps: {
     return candidates.some(candidate => activateInteraction(candidate.ndc, "use", candidate));
   }
 
+  // (messages are the picking view's own: it shows them its way)
+  function working(event: ClickEvent | undefined, point: { x: number; z: number }): PickedTarget | null {
+    if (!event || event.kind === "message") return null;
+    return { point, run: () => void interactionCallbacks.current.onInteraction?.(event) };
+  }
+  function talkTo(id: number): PickedTarget | null {
+    const actor = actorsRef.current.find(a => a.id === id);
+    const mesh = actorMeshes.get(id)?.mesh;
+    if (!actor || actor.diedAt !== null || !actor.friendly || !mesh) return null;
+    return working(actorTalk(latestMapRef.current, id), { x: mesh.position.x, z: mesh.position.z });
+  }
+  function talkNear(x: number, z: number, reach = 1.2): PickedTarget | null {
+    let best: PickedTarget | null = null;
+    let distance = reach;
+    for (const actor of actorsRef.current) {
+      const target = talkTo(actor.id);
+      const gap = target && Math.hypot(target.point.x - x, target.point.z - z);
+      if (target && gap !== null && gap <= distance) {
+        best = target;
+        distance = gap;
+      }
+    }
+    return best;
+  }
+  function pickTarget(ndc: THREE.Vector2): PickedTarget | null {
+    const m = latestMapRef.current;
+    const hit = rayHit(ndc, false, FAR_PICK, null);
+    // a worked decal (a terminal, the breaker): in front of what else is met
+    const acting = raycastDrawn(interactionRay, group.children)
+      .find(h => h.object.userData.action && h.distance <= (hit?.distance ?? Infinity) + 0.05 && visibleTexel(h));
+    if (acting) {
+      const action = acting.object.userData.action as string;
+      return { point: { x: acting.point.x, z: acting.point.z }, run: () => onAttachmentTouch(action) };
+    }
+    const target = hit?.target;
+    if (!hit || !target || target.kind === "attachment" || target.kind === "item") return null;
+    const at = interactionRay.ray.at(hit.distance, new THREE.Vector3());
+    const point = { x: at.x, z: at.z };
+    if (target.kind === "actor") return talkTo(target.index);
+    if (target.kind === "door") return working(touchAt(m, target), point) ?? { point, door: target.cell };
+    const worked = working(touchAt(m, target), point);
+    if (worked) return worked;
+    if (target.kind === "prop" && PROP_TYPES[m.props?.[target.index]?.prop ?? ""]?.container) return { point, run: () => onAttachmentTouch("use") };
+    return null;
+  }
+
   const markerRay = new THREE.Raycaster();
   function pickEventMarker(ndc: THREE.Vector2): InteractionTarget | null {
     const eventMarkers = getEventMarkers();
@@ -270,5 +318,5 @@ export function createInteractionRaycasts(deps: {
     return interactionAt(latestMapRef.current, target) ? target : null;
   }
 
-  return { findInteractionHit, findPointerAttachment, visibleTexel, activateInteraction, useInteraction, pickEventMarker, interactionWallCenter };
+  return { findInteractionHit, findPointerAttachment, visibleTexel, activateInteraction, useInteraction, pickEventMarker, interactionWallCenter, pickTarget, talkNear };
 }

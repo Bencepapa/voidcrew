@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Kattintásra cselekvés a kalandmódban", text: "A szereplő odasétál a kiválasztott NPC-hez, ajtóhoz, tárgyhoz vagy kapcsolóhoz, és ott beszélget, nyit, felvesz vagy használ; a Szóköz a keze ügyében lévő dologra hat." },
       { title: "Kalandmód helyben", text: "Tabbal újratöltés nélkül válthatsz játék és szerkesztés között, a mentetlen pályamódosítások pedig azonnal kipróbálhatók a kalandmódban." },
       { title: "Gyorsabb propok", text: "Az azonos, álló propokat a játék most egyszerre rajzolja ki, ezért a sűrű pályák gyorsabban futnak." },
       { title: "Égbolt a horizonton", text: "Nyitott ég alatt a távoli terep alapból az égboltba olvad, a pályaszerkesztőben pedig külön választható az égbolt vagy a ködszín." },
