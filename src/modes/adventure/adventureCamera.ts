@@ -3,7 +3,8 @@ import { yawOf } from "../../game/freeMovement";
 import { floorHeight } from "../../game/mapGeometry";
 import { DIR_VECTOR } from "../../game/movement";
 import type { GameMap } from "../../game/types";
-import { chooseCamera, readAdventureCameras, type CameraSelection, type CameraView } from "./cameraSelection";
+import type { CameraView } from "../../game/adventureCameraTypes";
+import { chooseCamera, readAdventureCameras, type CameraSelection } from "./cameraSelection";
 import { bearingOf, followYaw } from "./followCamera";
 
 const PAN_SECONDS = 0.8;

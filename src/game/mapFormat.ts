@@ -1,5 +1,5 @@
 import { ACTOR_TYPES } from "./actors";
-import type { AdventureCamera } from "../modes/adventure/cameraSelection";
+import type { AdventureCamera } from "./adventureCameraTypes";
 import { readCreatureSpawns, type CreatureSpawnSpec } from "./creatureSpawns";
 import { hazeOf } from "./haze";
 import { forceOf } from "./forces";

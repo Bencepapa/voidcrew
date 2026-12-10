@@ -182,7 +182,7 @@ const linksOf = (item: Linked): Linked => ({ id: item.id, with: item.with, witho
 
 const BEAM_HEX = `#${BEAM_COLOR.toString(16).padStart(6, "0")}`;
 
-export default function App({ initialMap }: { initialMap: GameMap }) {
+export default function App({ initialMap, initialEditMode = false }: { initialMap: GameMap; initialEditMode?: boolean }) {
   const [seed, setSeed] = useState(() => Number(new URLSearchParams(location.search).get("seed")) || newSeed());
   // A direct map/seed link opens a deck. Otherwise only the open world
   // starts in the viewport; Void Crew starts at the base.
@@ -191,7 +191,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
     return query.has("map") || query.has("seed") || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
   // (the adventure prototype's Tab opens its map straight in the editor, see main.tsx)
-  const [editMode, setEditMode] = useState(() => new URLSearchParams(location.search).get("mode") === "adventure");
+  const [editMode, setEditMode] = useState(initialEditMode);
   const [resetEditorActors, setResetEditorActors] = useState(readResetEditorActors);
   const changeResetEditorActors = (value: boolean) => {
     setResetEditorActors(value);

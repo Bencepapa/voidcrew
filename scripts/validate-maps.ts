@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { resolve, relative, basename, dirname } from "node:path";
 import { createServer } from "vite";
+import { addonMapFiles } from "./addonMapFiles";
 
 // Vite's SSR loader handles the runtime's import.meta.glob asset registries;
 // map JSON discovery itself uses fs, independent of browser glob loading.
@@ -15,7 +16,8 @@ try {
     return (await Promise.all(entries.map(e => e.isDirectory() ? walk(resolve(folder, e.name)) : Promise.resolve(e.name.endsWith(".json") ? [resolve(folder, e.name)] : [])))).flat();
   }
   let total = 0;
-  for (const path of (await walk(resolve("src/maps"))).sort()) {
+  const paths = [...await walk(resolve("src/maps")), ...addonMapFiles(process.cwd()).map(map => map.path)];
+  for (const path of paths.sort()) {
     const id = basename(path, ".json");
     registerMapWorld(id, basename(dirname(path)));
     const file = JSON.parse(await readFile(path, "utf8"));
