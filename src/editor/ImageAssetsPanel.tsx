@@ -27,7 +27,8 @@ import { active, BUTTON, idle, KindChoice, neutralStyle } from "./inspector/part
 import { NumberField } from "./NumberField";
 import { SkyDraftFields, SkyWrapPreview } from "./SkyDraftFields";
 import { ChannelCards, useBlobUrl } from "./ChannelControls";
-import type { ChannelEditor } from "./channelEditor";
+import { TEXTURE_MODES, type ChannelEditor } from "./channelEditor";
+import { searchAnchor } from "../search/searchAnchor";
 import type { MapKey } from "./textureDrafts";
 import type { MaterialMaps } from "./materialMaps";
 
@@ -46,6 +47,8 @@ export function useImageDraftMaps(draft: ImageDraft | undefined, onError: (messa
   const colorKey = draft?.transparency.colorKey ?? "#ff00ff";
   const depth = draft?.channelMaps?.depth;
   const normal = draft?.channelMaps?.normal;
+  const normalOff = draft?.channelMaps?.normalOff;
+  const depthOff = draft?.channelMaps?.depthOff;
   const emissive = useBlobUrl(draft?.channelMaps?.emissive);
   const surface = useBlobUrl(draft?.channelMaps?.surface);
   const [maps, setMaps] = useState<MaterialMaps>();
@@ -63,15 +66,15 @@ export function useImageDraftMaps(draft: ImageDraft | undefined, onError: (messa
       if (!active) return;
       setMaps({
         diffuse: url(result.diffuse),
-        depth: result.depth && url(result.depth),
-        normal: result.normal && url(result.normal),
+        depth: result.depth && !depthOff ? url(result.depth) : undefined,
+        normal: result.normal && !normalOff ? url(result.normal) : undefined,
       });
     }).catch(error => { if (active) onError(errorText(error)); });
     return () => {
       active = false;
       urls.forEach(value => URL.revokeObjectURL(value));
     };
-  }, [png, source, colorKey, depth, normal, onError]);
+  }, [png, source, colorKey, depth, normal, normalOff, depthOff, onError]);
   return useMemo(() => maps && { ...maps, emissive: emissive || undefined, surface: surface || undefined }, [maps, emissive, surface]);
 }
 
@@ -101,8 +104,77 @@ export function useImageDraftPreview(draft: ImageDraft | undefined): string {
   return url;
 }
 
+type MapChannel = "normal" | "depth" | "surface" | "emissive";
+const isOffable = (key: MapKey): key is "normal" | "depth" => key === "normal" || key === "depth";
+const isOwnMap = (key: MapKey): key is "normal" | "depth" | "emissive" => key === "normal" || key === "depth" || key === "emissive";
+
+async function putMap(base: ImageDraft, channel: MapChannel, file: File) {
+  if (!base.png) return;
+  const [map, diffuse] = await Promise.all([checkImagePng(file, file.name, base.type), decode(base.png)]);
+  if (map.width !== diffuse.width || map.height !== diffuse.height) {
+    throw new Error(t("assetManager.pickup.mapSize", { width: diffuse.width, height: diffuse.height }));
+  }
+  return { ...base.channelMaps, [channel]: file.slice(0, file.size, "image/png"),
+    ...(channel === "depth" ? { aiDepth: false, depthOff: false } : channel === "normal" ? { normalOff: false } : {}) };
+}
+
+// The picture's maps for the shared channel UI, the same choices as a texture's (Uploaded / Auto / None, Remove, AI depth,
+// normal from depth). `get` gives the draft to change: for a published picture it makes one first.
+function imageChannelEditor({ type, view, aiDepth, busy, get, save, diffuse, run, chooseDiffuse, onError }: {
+  type: SharedImageType;
+  view: NonNullable<ChannelEditor["view"]>;
+  aiDepth: boolean;
+  busy: boolean;
+  get: () => Promise<ImageDraft | undefined>;
+  save: (patch: Partial<ImageDraft>) => Promise<void>;
+  diffuse: () => Promise<Blob | null | undefined>;
+  run: (action: () => Promise<void>) => Promise<void>;
+  chooseDiffuse: (file: File) => Promise<void>;
+  onError: (message: string) => void;
+}): ChannelEditor {
+  const patch = async (maps: ImageDraft["channelMaps"]) => {
+    const base = await get();
+    if (base) await save({ channelMaps: { ...base.channelMaps, ...maps } });
+  };
+  const clear = (key: MapKey, off: boolean) => !isOwnMap(key) ? Promise.resolve()
+    : patch({ [key]: undefined, ...(isOffable(key) && { [`${key}Off`]: off }), ...(key === "depth" && { aiDepth: false }) });
+  return {
+    view, busy, aiDepth,
+    channels: type === "decal" ? ["diffuse", "depth", "normal", "emissive"] : ["diffuse", "depth", "normal"],
+    accept: key => key === "diffuse" && type === "sky" ? SKY_FILE_ACCEPT : undefined,
+    fileLabel: key => key === "diffuse" && type === "sky" ? t("sky.file") : undefined,
+    modes: TEXTURE_MODES,
+    chooseFile: (key, file) => !isOwnMap(key) ? chooseDiffuse(file) : run(async () => {
+      const base = await get();
+      const channelMaps = base && await putMap(base, key, file);
+      if (channelMaps) await save({ channelMaps });
+    }),
+    setMode: (key, mode, open) => {
+      if (mode === "uploaded") { if (view.slot(key).mode !== "uploaded") open?.(); }
+      // (picking the mode already in use is no change: it must not open a draft)
+      else if (view.slot(key).mode !== mode) void run(() => clear(key, mode === "none"));
+    },
+    remove: key => run(async () => {
+      if (key !== "diffuse") return clear(key, true);
+      if (await get()) await save({ png: null, channelMaps: undefined });
+    }),
+    diffuseBlob: diffuse,
+    applyAiMaps: (depth, normal) => patch({ depth, depthOff: false, aiDepth: true, ...(normal && { normal, normalOff: false }) }),
+    depthBlob: async () => (await get())?.channelMaps?.depth,
+    applyNormal: normal => patch({ normal, normalOff: false }),
+    onError,
+  };
+}
+
+async function fetchBlob(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(t("assetManager.err.fetch", { url }));
+  return response.blob();
+}
+
 function PublishedDetails({ image, onError, onRevised, onNotice }: { image: SharedImage; onError: (message: string) => void; onNotice?: (message: string) => void; onRevised?: (id: string) => void }) {
   const [reviving, setReviving] = useState(false);
+  const [aiRunning, setAiRunning] = useState(false);
   const builtin = isBuiltinImage(image.id) ? builtinMediaBaseline("images", image.id, "") : undefined;
   async function revise(restore = false) {
     setReviving(true);
@@ -110,6 +182,44 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
     catch (error) { onError(errorText(error)); }
     finally { setReviving(false); }
   }
+  // an editable picture shows the map controls at once: the first change makes its draft
+  const editable = !!builtin || canReviseImage(image);
+  const urls: MaterialMaps = {
+    diffuse: image.url,
+    normal: image.normalNone ? undefined : image.pickup?.normalUrl ?? image.normalUrl,
+    depth: image.depthNone ? undefined : image.pickup?.depthUrl ?? image.depthUrl,
+    emissive: image.emissiveUrl,
+  };
+  const slot = (key: MapKey) => {
+    if (key === "diffuse") return { mode: "uploaded" as const, has: true };
+    if (key === "emissive") return { mode: urls.emissive ? "uploaded" as const : "none" as const, has: !!urls.emissive };
+    if (key === "normal" ? image.normalNone : image.depthNone) return { mode: "none" as const, has: false };
+    const own = !!urls[key as "normal" | "depth"] && !(key === "normal" ? image.normalAuto : image.depthAuto);
+    return { mode: own ? "uploaded" as const : "auto" as const, has: own };
+  };
+  const revised = async () => {
+    const draft = await reviseSharedImage(image);
+    onRevised?.(draft.id);
+    return draft;
+  };
+  const mapEditor = imageChannelEditor({
+    type: image.type, view: { pixelArt: true, transparency: { source: "alpha", colorKey: "#ff00ff" }, slot },
+    aiDepth: !!image.aiDepth, busy: reviving, get: revised, onError,
+    save: patch => saveImageDraft({ ...getImageDrafts().find(row => row.id === image.id)!, ...patch, unchanged: false }),
+    diffuse: () => fetchBlob(image.url),
+    chooseDiffuse: async file => {
+      try {
+        const draft = await revised();
+        await saveImageDraft({ ...draft, ...await imageDiffuseUpload(draft, file), name: draft.name, unchanged: false });
+      } catch (error) { onError(errorText(error)); }
+    },
+    run: async action => {
+      setReviving(true);
+      try { await action(); }
+      catch (error) { onError(errorText(error)); }
+      finally { setReviving(false); }
+    },
+  });
   return <div className="flex min-w-0 flex-col gap-2 text-sm" style={neutralStyle}>
     <p className="text-xs text-neutral-400">{builtin ? builtinStatus(builtin.entry?.rev) : t("assetManager.image.readOnly")}</p>
     {(builtin || canReviseImage(image)) && <button type="button" className={`${BUTTON} ${idle} self-start`} disabled={reviving} title={t("assetManager.image.editHint")} onClick={() => void revise()}>{t("assetManager.image.edit")}</button>}
@@ -128,17 +238,15 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
       <p>{t("assetManager.pickup.height")}: {image.pickup.height}</p>
       <p>{t("assetManager.pickup.glow")}: {image.pickup.glow}</p>
       {!builtin && <p>{t("assetManager.pickup.value")}: {pickupValue(image.pickup.value, image.pickup.category)} cr</p>}
-      <div className="grid grid-cols-2 gap-2">
-        {(["normal", "depth"] as const).map(channel => <div key={channel}>
-          <strong>{t(`assetManager.row.${channel}`)}</strong>
-          <img className="h-20 w-full object-contain" src={channel === "normal" ? image.pickup!.normalUrl : image.pickup!.depthUrl} alt=""/>
-        </div>)}
-      </div>
     </>}
     {image.surfaceUrl && <img className="h-20 object-contain" src={image.surfaceUrl} alt={t("assetManager.builtin.chooseSurface")}/>}
-    {image.emissiveUrl && <img className="h-20 object-contain" src={image.emissiveUrl} alt={t("assetManager.row.emissive")}/>}
-    {!image.pickup && (["depth", "normal"] as const).map(channel => {
-      const url = image[channel === "normal" ? "normalUrl" : "depthUrl"];
+    {editable ? <details open {...toned("teal")} className="tone-boxed min-w-0 p-2" {...searchAnchor("assetManager.image.maps")}>
+      <summary className="cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
+      <fieldset className="mt-2 min-w-0" disabled={reviving || aiRunning}>
+        <ChannelCards editor={mapEditor} channels={mapEditor.channels.filter(channel => channel !== "diffuse")} urls={urls} onAiRunning={setAiRunning}/>
+      </fieldset>
+    </details> : (["depth", "normal", "emissive"] as const).map(channel => {
+      const url = urls[channel];
       return url && <div key={channel}><strong>{t(`assetManager.row.${channel}`)}</strong><img className="h-20 w-full object-contain" src={url} alt=""/></div>;
     })}
     <p><span className="text-neutral-400">{t("assetManager.world")}: </span>{t(image.world === "fantasy" ? "assetManager.fantasy" : "assetManager.scifi")}</p>
@@ -182,7 +290,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
   async function change(patch: Partial<ImageDraft>) {
     const base = latest();
     if (!base) return;
-    await saveImageDraft({ ...base, ...patch });
+    await saveImageDraft({ ...base, ...patch, unchanged: false });
   }
   // Field edits save themselves; they must not disable the input mid-keystroke.
   function autosave(patch: Partial<ImageDraft>) {
@@ -211,22 +319,11 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     });
   }
 
-  function choosePickupMap(channel: "normal" | "depth" | "surface" | "emissive", file: File) {
+  function chooseSurfaceMap(file: File) {
     return run(async () => {
       const base = latest();
-      if (!base?.png) return;
-      const [map, diffuse] = await Promise.all([
-        checkImagePng(file, file.name, base.type), decode(base.png),
-      ]);
-      if (map.width !== diffuse.width || map.height !== diffuse.height) {
-        throw new Error(t("assetManager.pickup.mapSize", { width: diffuse.width, height: diffuse.height }));
-      }
-      if (latest()?.png !== base.png) return;
-      await change({ channelMaps: {
-        ...latest()?.channelMaps,
-        [channel]: file.slice(0, file.size, "image/png"),
-        ...(channel === "depth" ? { aiDepth: false } : {}),
-      } });
+      const channelMaps = base && await putMap(base, "surface", file);
+      if (channelMaps && latest()?.png === base.png) await change({ channelMaps });
     });
   }
 
@@ -274,39 +371,19 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
   const purpose = current.purpose ?? "portrait";
   const pickup = current.pickup ?? DEFAULT_PICKUP;
   const locked = busy || aiRunning;
-  // the pickup's normal and depth for the shared channel UI: an uploaded map overrides, no map = Auto (made from the diffuse)
-  const pickupMapOf = (key: MapKey) => key === "normal" || key === "depth" || key === "emissive" ? current.channelMaps?.[key] : undefined;
-  const clearPickupMap = async (key: MapKey) => {
-    if (key !== "normal" && key !== "depth" && key !== "emissive") return;
-    const base = latest();
-    if (base) await change({ channelMaps: { ...base.channelMaps, [key]: undefined, ...(key === "depth" ? { aiDepth: false } : {}) } });
+  // the maps for the shared channel UI: an uploaded map overrides, none = switched off, otherwise Auto (made from the diffuse)
+  const slot = (key: MapKey) => {
+    const maps = current.channelMaps;
+    if (key === "diffuse") return { mode: "uploaded" as const, has: !!current.png };
+    const blob = isOwnMap(key) ? maps?.[key] : undefined;
+    const off = key === "emissive" || (key === "normal" ? maps?.normalOff : maps?.depthOff);
+    return { mode: blob ? "uploaded" as const : off ? "none" as const : "auto" as const, has: !!blob };
   };
-  const pickupEditor: ChannelEditor = {
-    view: { pixelArt: true, transparency: current.transparency,
-      slot: key => key === "diffuse" ? { mode: "uploaded", has: !!current.png } : { mode: pickupMapOf(key) ? "uploaded" : key === "emissive" ? "none" : "auto", has: !!pickupMapOf(key) } },
-    busy, aiDepth: !!current.channelMaps?.aiDepth, channels: current.type === "decal" ? ["diffuse", "depth", "normal", "emissive"] : ["diffuse", "depth", "normal"],
-    accept: key => key === "diffuse" && current.type === "sky" ? SKY_FILE_ACCEPT : undefined,
-    fileLabel: key => key === "diffuse" && current.type === "sky" ? t("sky.file") : undefined,
-    modes: key => key === "normal" || key === "depth" ? ["uploaded", "auto"] : ["uploaded"],
-    chooseFile: (key, file) => key === "normal" || key === "depth" || key === "emissive" ? choosePickupMap(key, file) : chooseFile(file),
-    setMode: (key, mode, open) => {
-      if (mode === "uploaded") { if (!pickupMapOf(key)) open?.(); }
-      else void run(() => clearPickupMap(key));
-    },
-    remove: key => run(() => key === "diffuse" ? change({ png: null, channelMaps: undefined }) : clearPickupMap(key)),
-    diffuseBlob: async () => current.png,
-    applyAiMaps: async (depth, normal) => {
-      const base = latest();
-      if (!base || base.png !== current.png) return;
-      await change({ channelMaps: { ...base.channelMaps, depth, aiDepth: true, ...(normal ? { normal } : {}) } });
-    },
-    depthBlob: async () => latest()?.channelMaps?.depth,
-    applyNormal: async normal => {
-      const base = latest();
-      if (base) await change({ channelMaps: { ...base.channelMaps, normal } });
-    },
-    onError,
-  };
+  const pickupEditor = imageChannelEditor({
+    type: current.type, view: { pixelArt: true, transparency: current.transparency, slot },
+    aiDepth: !!current.channelMaps?.aiDepth, busy, get: async () => latest(), save: change,
+    diffuse: async () => current.png, run, chooseDiffuse: chooseFile, onError,
+  });
   return <div className="relative flex min-w-0 flex-col gap-2 text-sm" style={neutralStyle}>
     {bar}
     <fieldset className="flex min-w-0 flex-col gap-2" disabled={locked}>
@@ -335,7 +412,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
       ? <SkyDraftFields draft={current} busy={busy} change={change} run={run} onStatus={setStatus}/>
       : preview && <img className="max-h-40 max-w-full self-start object-contain" src={preview} alt={current.name}/>}
     </fieldset>
-    <details open {...toned("teal")} className="tone-boxed p-2 min-w-0">
+    <details open {...toned("teal")} className="tone-boxed p-2 min-w-0" {...searchAnchor("assetManager.image.maps")}>
       <summary className="cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
       <fieldset className="mt-2 min-w-0" disabled={locked}>
         <ChannelCards editor={pickupEditor} channels={["diffuse"]} urls={pickupPreview ?? stillMaps ?? {}}/>
@@ -354,7 +431,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
             <input type="file" accept="image/png" className="block w-full min-w-0" onChange={event => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
-              if (file) void choosePickupMap("surface", file);
+              if (file) void chooseSurfaceMap(file);
             }}/>
           </label>
           {packedSurface && <button type="button" className={`${BUTTON} ${idle} self-start`}

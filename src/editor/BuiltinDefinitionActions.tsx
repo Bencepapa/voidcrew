@@ -48,6 +48,12 @@ async function describe(draft: DefinitionDraft) {
   return { fields: { appearance }, files };
 }
 
+export async function publishDefinitionDraft(draft: DefinitionDraft, name: string) {
+  if (!await publishBuiltinMedia(draft.kind, draft.id, name, draft, () => describe(draft))) return false;
+  await discardBuiltinDefinitionDraft(draft.kind, draft.id);
+  return true;
+}
+
 export function BuiltinDefinitionActions({ kind, id, name, valid = true, onBusy }: {
   kind: BuiltinDefinitionKind; id: string; name: string; valid?: boolean; onBusy?: (busy: boolean) => void;
 }) {
@@ -69,9 +75,7 @@ export function BuiltinDefinitionActions({ kind, id, name, valid = true, onBusy 
     if (!draft) return;
     if (!sharedConfigured) { setError(t("assetManager.notConfigured")); return; }
     if (!sharedToken()) { setSignIn(true); return; }
-    void act(async () => {
-      if (await publishBuiltinMedia(kind, id, name, draft, () => describe(draft))) await discardBuiltinDefinitionDraft(kind, id);
-    });
+    void act(() => publishDefinitionDraft(draft, name));
   };
   return <div className="space-y-2 text-xs">
     <div className="flex flex-wrap items-center gap-2">

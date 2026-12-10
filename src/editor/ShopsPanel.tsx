@@ -1,5 +1,4 @@
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
-import { confirmCommonBuiltin } from "./commonBuiltinDraft";
 import { commonBaseline, commonRepoBuiltin, repoShops } from "../game/commonRepo";
 import { PublishSlot } from "./publishSlot";
 import { toned } from "./groupTones";
@@ -19,9 +18,10 @@ import { commonIdOk } from "../game/sharedContent";
 import { getBundledShops, getSharedShops, useShopIds } from "../game/shopCatalog";
 import { sharedImage, useSharedImages } from "../render/sharedImages";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
-import { getSharedShopRevision, publishShop } from "./sharedCommon";
+import { getSharedShopRevision } from "./sharedCommon";
+import { publishShopDraft } from "./publishCommonDrafts";
 import { SignInPopover } from "./TexturePanel";
-import { deleteShopDraft, getShopDrafts, renameShopDraft, saveShopDraft, useShopDrafts } from "./shopDrafts";
+import { deleteShopDraft, renameShopDraft, saveShopDraft, useShopDrafts } from "./shopDrafts";
 import {
   draftFromShop, hasErrors, newShopDraft, previewItem, previewRow, shopFromDraft, shopFromJsonText, shopSlug, shopToJson, uniqueShopId,
   validateShop, type ShopContext, type ShopDraft,
@@ -81,13 +81,13 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => void; onNotice: (text: string) => void }) {
+export function ShopsPanel({ initialId = "", onError, onNotice }: { initialId?: string; onError: (text: string) => void; onNotice: (text: string) => void }) {
   const drafts = useShopDrafts();
   useShopIds(); // (re-rendered when a bundled/shared/draft layer changes)
   const images = useSharedImages();
   const auth = useSharedAuth();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialId);
   const [signIn, setSignIn] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
@@ -198,11 +198,10 @@ export function ShopsPanel({ onError, onNotice }: { onError: (text: string) => v
   }
   async function publish() {
     if (!draft) return;
-    if (builtin && !await confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
     setPublishing(true);
     try {
-      const rev = await publishShop(shopFromDraft(draft));
-      if (builtin && getShopDrafts().some(d => d.id === draft.id)) await deleteShopDraft(draft.id);
+      const rev = await publishShopDraft(draft);
+      if (rev === undefined) return;
       onError("");
       onNotice(t("shopEditor.published", { id: draft.id, rev }));
     } catch (e) { onError(message(e)); }

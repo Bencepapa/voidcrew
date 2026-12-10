@@ -126,7 +126,7 @@ export async function reviseActor(id: string, world: WorldId) {
 let sizing: Promise<unknown> = Promise.resolve();
 // The size, flight height or stance set from the Asset Manager's side panel: kept in the NPC's draft (made from the
 // published one if there is none).
-export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient"> & ActorAttachmentFields>): Promise<void> {
+export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient" | "normal"> & ActorAttachmentFields>): Promise<void> {
   const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), ...patch }));
   sizing = next;
   return next;

@@ -78,6 +78,7 @@ export async function loadSharedStories(world: WorldId, init?: RequestInit) {
 export const getSharedDialogueSources = () => [...dialogues].filter(([id]) => !assetIsRetired({ kind: "dialogue", id }))
   .map(([id, { rev, definition }]) => ({ id, rev, ...definition }));
 export const getSharedShopRevision = (id: string) => assetIsRetired({ kind: "shop", id }) ? undefined : shops.get(id)?.rev;
+export const getSharedShop = (id: string) => assetIsRetired({ kind: "shop", id }) ? undefined : shops.get(id)?.definition;
 const installDialogues = () => setSharedDialogues(getSharedDialogueSources());
 const installShops = () => setSharedShops(new Map([...shops].map(([id, { definition }]) => [id, definition])));
 

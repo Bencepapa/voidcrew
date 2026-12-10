@@ -17,7 +17,7 @@ import { decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./image
 import { sharedConfigured, sharedToken, sharedUpload } from "./sharedAuth";
 import { listSharedObjects, sharedAssetBase } from "./sharedTextures";
 import { nameFromUpload } from "./uploadName";
-import { normalBlobFromDepth } from "./imageChannelFiles";
+import { flatMap, normalBlobFromDepth } from "./imageChannelFiles";
 import { derive } from "./textureLibrary";
 import { canReviseImage, draftFromPublished, imageChannelFlags, imageChannelUrls, readImageChannels } from "./imageDraftLogic";
 import { skyIssues } from "../game/skyImage";
@@ -36,7 +36,9 @@ export interface ImageDraft {
   pickup?: PickupAppearance;
   grip?: AttachmentGrip;
   pickupMaps?: { depth?: Blob; normal?: Blob; aiDepth?: boolean };
-  channelMaps?: { depth?: Blob; normal?: Blob; surface?: Blob; emissive?: Blob; aiDepth?: boolean };
+  channelMaps?: { depth?: Blob; normal?: Blob; surface?: Blob; emissive?: Blob; aiDepth?: boolean; normalOff?: boolean; depthOff?: boolean };
+  // made from a published picture and not changed since
+  unchanged?: boolean;
   builtin?: BuiltinMediaDraft;
   // a decal's normal map strength (absent: 1)
   normalStrength?: number;
@@ -75,6 +77,7 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
     channelMaps: readImageChannels(value),
     normalStrength: type === "decal" ? readNormalStrength(value.normalStrength) : undefined,
     builtin: isBuiltinImage(value.id ?? "") ? value.builtin : undefined,
+    ...(value.unchanged === true && { unchanged: true }),
   };
 }
 
@@ -151,7 +154,7 @@ export async function reviseSharedImage(image: SharedImage, restore = false): Pr
     read(image.depthAuto ? undefined : image.pickup?.depthUrl ?? image.depthUrl),
     read(image.surfaceUrl), read(image.emissiveUrl),
   ]);
-  const draft = { ...draftFromPublished(image, { png: png!, normal, depth, surface, emissive }), builtin };
+  const draft = { ...draftFromPublished(image, { png: png!, normal, depth, surface, emissive }), builtin, unchanged: true };
   const concurrent = drafts.find(row => row.id === image.id);
   if (concurrent) return concurrent;
   await saveImageDraft(draft);
@@ -220,6 +223,8 @@ function imageFromMeta(world: WorldId, type: SharedImageType, uuid: string, base
     surface: type === "decal" && isSurface(surface) ? surface : undefined,
     // (older revisions have no normal file: `hasNormal` says there is one)
     ...imageChannelUrls({ hasNormal, hasDepth }, base),
+    ...(metadata.normalNone === true ? { normalNone: true } : {}),
+    ...(metadata.depthNone === true ? { depthNone: true } : {}),
     surfaceUrl: type === "decal" && metadata.hasSurface === true ? base + "surface.png" : undefined,
     emissiveUrl: type === "decal" && metadata.hasEmissive === true ? base + "emissive.png" : undefined,
     normalAuto: metadata.normalAuto === true,
@@ -324,7 +329,11 @@ async function describeImage(draft: ImageDraft) {
   }
   const generated = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
   if (!generated.depth || !generated.normal) throw new Error(t("assetManager.heightError"));
-  const maps = { ...generated, surface: channels?.surface, emissive: channels?.emissive };
+  // a switched off map: a flat normal (so the game makes none of its own), and for a decal no depth file at all
+  // (a pickup's files are always read, so its depth is a flat one)
+  if (channels?.normalOff) generated.normal = await flatMap(generated.diffuse, "#8080ff");
+  const depth = !channels?.depthOff ? generated.depth : type === "item" ? await flatMap(generated.diffuse, "#808080") : undefined;
+  const maps = { ...generated, depth, surface: channels?.surface, emissive: channels?.emissive };
   const grip = readAttachmentGrip(draft.grip);
   const meta = {
     type, name, width, height,

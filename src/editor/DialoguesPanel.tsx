@@ -1,5 +1,4 @@
 import { BuiltinDraftBar, builtinStatus } from "./BuiltinDraftBar";
-import { confirmCommonBuiltin } from "./commonBuiltinDraft";
 import { commonBaseline, commonRepoBuiltin, repoDialogues } from "../game/commonRepo";
 import { PublishSlot } from "./publishSlot";
 import { toned } from "./groupTones";
@@ -12,30 +11,29 @@ import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import { choose, parseTwee, startDialogue, type DialogueState } from "../game/dialogue";
 import { getShopIds } from "../game/shopCatalog";
-import { storyItemWarnings, storyRevisionWarnings } from "../game/story/storyAuthorChecks";
-import { buildStoryFromSources } from "../game/story/storyBundle";
+import { storyItemWarnings } from "../game/story/storyAuthorChecks";
 import type { StoryProblem } from "../game/story/storyParse";
-import { isStoryTwee, mergeStorySources } from "../game/story/storySources";
-import { knownCrew } from "../game/party";
+import { isStoryTwee } from "../game/story/storySources";
 import { WORLDS, type WorldId } from "../game/worlds";
-import { repoStorySource, storyBaseSources, useStorySources } from "../story/load";
-import { sharedConfigured, sharedToken } from "./sharedAuth";
-import { getSharedDialogueSources, publishDialogue } from "./sharedCommon";
-import { type DialogueDraft, dialogueDraftKey, dialogueSlug, deleteDialogueDraft, getDialogueDrafts, saveDialogueDraft, useDialogueDrafts } from "./dialogueDrafts";
+import { repoStorySource, useStorySources } from "../story/load";
+import { sharedConfigured } from "./sharedAuth";
+import { getSharedDialogueSources } from "./sharedCommon";
+import { type DialogueDraft, dialogueDraftKey, dialogueSlug, deleteDialogueDraft, saveDialogueDraft, useDialogueDrafts } from "./dialogueDrafts";
+import { publishDialogueDraft } from "./publishCommonDrafts";
 import { storyMapItems } from "./storyMapItems";
 import { StoryPreview } from "./StoryPreview";
 import { SceneEditor } from "./SceneEditor";
-import { StoryProblems, storyProblemLine } from "./StoryProblems";
+import { StoryProblems } from "./StoryProblems";
 
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40";
 const field = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-200";
 
-export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; onError: (text: string) => void; onNotice: (text: string) => void }) {
+export function DialoguesPanel({ world, initialId = "", onError, onNotice }: { initialId?: string; world: WorldId; onError: (text: string) => void; onNotice: (text: string) => void }) {
   const drafts = useDialogueDrafts();
   const stories = useStorySources(world);
   const libraries = useDialogueLibraries();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialId);
   const [passage, setPassage] = useState("");
   const [pasteId, setPasteId] = useState("pasted");
   const [pasteText, setPasteText] = useState("");
@@ -146,34 +144,10 @@ export function DialoguesPanel({ world, onError, onNotice }: { world: WorldId; o
 
   async function publish() {
     if (!draft) return;
-    if (!sharedConfigured) { onError(t("assetManager.sharedNotConfigured")); return; }
-    if (!sharedToken()) { onError(t("assetManager.err.signInFirst")); return; }
-    if (builtin && !!draft.world !== isStoryTwee(draft.twee)) { onError(t("dialogue.builtinDialect")); return; }
-    if (builtin && !await confirmCommonBuiltin(draft.name, draft, repoEntry)) return;
     setPublishing(true);
     try {
-      const rev = await publishDialogue(draft.id, draft.name, draft.twee, draft.world ? {
-        world: draft.world,
-        check(shared, previous) {
-          const base = storyBaseSources(world, shared);
-          const draftsToCheck = getDialogueDrafts().filter(file => file.world === world);
-          const built = buildStoryFromSources(mergeStorySources(base, draftsToCheck, [draft]), { crew: knownCrew(world) });
-          const prior = previous ?? repoStorySource(world, draft.id);
-          const warnings = prior ? storyRevisionWarnings({ ...prior, id: draft.id }, draft.twee) : [];
-          const problems = [...built.problems, ...storyItemWarnings(built.bundle, storyMapItems(world)), ...warnings];
-          setPublishProblems({ built: stories.built, problems });
-          if (problems.some(problem => problem.severity === "error")) {
-            onError(t("story.publishBlocked"));
-            return false;
-          }
-          const needsDrafts = buildStoryFromSources(mergeStorySources(base, [draft]), { crew: knownCrew(world) }).problems.some(problem => problem.severity === "error");
-          const messages = problems.filter(problem => problem.file === draft.id).map(storyProblemLine);
-          if (needsDrafts) messages.unshift(t("story.publishDependencies"));
-          return messages.length === 0 || window.confirm(`${t("story.confirmPublish")}\n\n${messages.join("\n")}`);
-        },
-      } : undefined);
+      const rev = await publishDialogueDraft(draft, problems => setPublishProblems({ built: stories.built, problems }));
       if (rev === undefined) return;
-      if (builtin && getDialogueDrafts().some(file => dialogueDraftKey(file.id, file.world) === row.key)) await deleteDialogueDraft(draft.id, draft.world);
       onError("");
       onNotice(t("dialogue.published", { id: draft.id, rev }));
     } catch (error) { onError(error instanceof Error ? error.message : String(error)); }

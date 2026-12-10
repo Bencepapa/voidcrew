@@ -119,6 +119,9 @@ export function reviseSharedProp(id: string) {
   if (definition && !drafts.some(draft => draft.id === id)) savePropDraft({ id, world, definition });
 }
 
+/** The draft says what is already published (made by only opening the prop's editor). */
+export const publishedPropDefinition = (draft: PropDraft) => installed.get(draft.world)?.get(draft.id)?.definition;
+
 export async function attachPropTexture(draft: PropDraft) {
   await draftsReady;
   if (!drafts.some(row => row.id === draft.id)) return;
