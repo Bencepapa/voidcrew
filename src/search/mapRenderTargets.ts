@@ -63,6 +63,7 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.light.gridDensity", "editorBar.bakedLight", ["előszámított fény", "fényminták", "baked light samples"]),
   m("setting.light.gridAmbient", "editorBar.ambient", ["ambient rács", "baked ambient"]),
   m("setting.light.bounce", "debug.lightBounce0UnlitRoomsStayDark", ["fény visszaverődés", "light bounce", "bounce"], [], ["debug.lights.bounce"]),
+  m("setting.light.horizon", "debug.horizon", ["horizont", "égbolt", "horizon", "sky"]),
   m("setting.light.fogColor", "debug.distanceFadesToFogColourSavedWith", ["köd szín", "fog color", "fog colour"]),
   m("setting.light.fogStart", "debug.fogStart", ["köd kezdete", "fog start"]),
   m("setting.light.fogEnd", "debug.fogEnd", ["köd vége", "fog end"]),

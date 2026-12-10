@@ -21,9 +21,10 @@ import { loadBuiltinAssets } from "../../editor/sharedBuiltinIndex";
 import type { ExternalView } from "../../render/viewport/externalView";
 import { createAdventureCamera } from "./adventureCamera";
 import { bearingOf } from "./followCamera";
+import { heardByCamera } from "./heardByCamera";
 import { findPath, type Point } from "./navigation";
 import { createPlayerSprite } from "./playerSprite";
-import { duskLook, duskSkyTint, sunCommandAt, SUNSET_SECONDS } from "./sunset";
+import { useAdventureStory } from "./adventureStory";
 import { fantasyArt } from "../../components/fantasy/fantasyArt";
 import { nearestThing, thingUnder, walkMap, withinReach, type Thing } from "./props";
 
@@ -143,7 +144,9 @@ function Adventure({ map }: { map: GameMap }) {
         // the sound of the floor under the figure
         const under = { x: Math.round(next.x), y: Math.round(next.z) };
         const sound = footstepForCell({ sounds, world: map.world, map, cell: under, tuningFor: textureTuning }).id;
-        if (sound) playFootstep(sound, map, under.x, under.y);
+        const at3d = { x: next.x, y: next.y * settings.wallHeight, z: next.z };
+        const heard = camera.current ? heardByCamera(camera.current, at3d) : undefined;
+        if (sound) playFootstep(sound, map, under.x, under.y, undefined, undefined, heard);
       }
       left -= step;
       // (held back by something the path didn't foresee: give up on it)
@@ -166,7 +169,9 @@ function Adventure({ map }: { map: GameMap }) {
     const y = Math.round(pose.current.z);
     setCell((old) => (old.x === x && old.y === y ? old : { x, y }));
     return pose.current;
-  }, [map, walk, sounds]);
+  }, [map, walk, sounds, settings]);
+
+  useAdventureStory(map, cell, setMessage);
 
   // Space: look at whatever is at hand
   useEffect(() => {
@@ -190,9 +195,6 @@ function Adventure({ map }: { map: GameMap }) {
       new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.7, depthWrite: false }),
     );
     const applyCamera = createAdventureCamera(map);
-    // how far the sun has gone towards dusk, and where it is heading
-    let dusk = 0;
-    let duskGoal = 0;
     return {
       attach(scene, light) {
         sprite = createPlayerSprite("mage1", light);
@@ -207,16 +209,10 @@ function Adventure({ map }: { map: GameMap }) {
         const end = route.current?.points.at(-1);
         target.visible = !!end;
         if (end) target.position.set(end.x, floorHeight(map, Math.round(end.x), Math.round(end.z)) * wallHeight + 0.01, end.z);
-        const sun = sunCommandAt(map, { x: Math.round(x), y: Math.round(z) });
-        if (sun) duskGoal = sun === "down" ? 1 : 0;
-        const before = dusk;
-        const step = dt / SUNSET_SECONDS;
-        dusk += Math.max(-step, Math.min(step, duskGoal - dusk));
-        const look = dusk > 0 || before > 0 ? duskLook(settings, dusk) : undefined;
-        return { ...ears, look, skyTint: look && duskSkyTint(settings, dusk) };
+        return ears;
       },
     };
-  }, [map, settings]);
+  }, [map]);
 
   const walkTo = (event: PointerEvent<HTMLDivElement>) => {
     const cam = camera.current;

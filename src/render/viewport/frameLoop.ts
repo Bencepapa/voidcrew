@@ -1,6 +1,6 @@
 import { applyViewShift } from "./viewShift";
 import { restView } from "./restView";
-import { isScenePreviewStaged } from "../../game/story/sceneStage";
+import { isScenePreviewStaged, stageSun } from "../../game/story/sceneStage";
 import { copyScenePreviewFrame } from "./scenePreviewFrame";
 import { ACCENT_UNIFORMS } from "../accent";
 import { editorFrameRendered, editorFrameStarted, isMeasuringEditorFrame, timeEditorDraw } from "../../editor/editPerformance";
@@ -34,6 +34,8 @@ import type { GameMap, Vec2 } from "../../game/types";
 import type { DecalLibrary } from "../decals";
 import type { ViewportSettings } from "./settings";
 import { skyTint } from "./sky";
+import { duskLook, duskSkyTint } from "./duskLook";
+import { mapHorizon } from "../../game/renderLook";
 import type { WallKit } from "./walls";
 import type { TopdownState } from "./sightView";
 import type { ReliefStats, AimFrame, AimFocus, ViewportStats } from "./contracts";
@@ -87,6 +89,7 @@ interface FrameLoopDeps {
   floorY: (x: number, y: number) => number;
   fog: THREE.Fog;
   fogBackground: THREE.Color;
+  setHorizon: (active: boolean) => void;
   externalViewRef: RefObject<import("./externalView").ExternalView | undefined>;
   freeTickRef: RefObject<((dt: number) => FreePose) | undefined>;
   hiddenLayersRef: RefObject<ReadonlySet<string>>;
@@ -144,7 +147,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     aimFocusRef, aimFrameRef, aimingRef, allKits, ambient, animRef, applyMaterialViews, backingMat,
     bakeRuntime, billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing, syncPropShadows, decals, doorAnimsRef, doorPreview, playDoorMotion,
     downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef, fadeRef, fences, floorY, fog,
-    fogBackground, externalViewRef, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
+    fogBackground, setHorizon, externalViewRef, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef, layFlatSprites, lightFixtures,
     lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents, ownMaterials, peekRefRef,
     pointLight, postPipeline, propObjects, propInstances, markedProps, applySceneStage, getPlacementRevision, getReliefStats, reflectionTest, puddles, renderer, rideRef, scene, selectionBox, settings, settingsRef,
     setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, actorEffects, topdown, topdownControls, transitRef,
@@ -435,9 +438,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     camera.rotateZ(bobRoll * (1 - aimBlend) + DOWN_ROLL * fall);
     const outside = !overhead && !previewStaged ? externalViewRef.current : undefined;
     const outsideEars = outside?.apply(camera, dt, wallHeight);
-    // (the glow pass and the sun beams read the same settings after this)
-    skyTint.value.setRGB(...(outsideEars?.skyTint ?? ([1, 1, 1] as const)));
-    if (outsideEars?.look) s = (settingsRef as { current: ViewportSettings }).current = { ...s, ...outsideEars.look };
+    const dusk = stageSun(now);
+    if (dusk > 0) {
+      skyTint.value.setRGB(...duskSkyTint(s, dusk));
+      s = { ...s, ...duskLook(s, dusk) };
+    } else skyTint.value.setRGB(1, 1, 1);
     if (!overhead || wasPreviewStaged) {
       profBegin("sceneStage");
       applySceneStage({ x: cam.x, z: cam.z, fx, fz, eye: cam.y * wallHeight + s.eyeHeight });
@@ -696,6 +701,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("materials");
     profBegin("reflections");
     const textured = s.geometryView === "textured";
+    setHorizon(textured && mapHorizon(latestMapRef.current) === "sky");
     const canRenderReflections = isReady() && textured;
     const liveMap = getLiveMap();
     const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canRenderReflections,
@@ -732,7 +738,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
         profEnd("propInstances");
       }
       profBegin("renderSetup");
-      postPipeline.renderGeometryView(s.geometryView);
+      postPipeline.renderGeometryView(s.geometryView, s);
       profEnd("renderSetup");
       profBegin("scenePreviewCopy");
       copyScenePreviewFrame(renderer.domElement);

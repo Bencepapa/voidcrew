@@ -1207,7 +1207,7 @@ export function GameViewport({
     const backingColor = () => new THREE.Color().setHSL((0.13 + backingColorSerial++ * 0.61803398875) % 1, 0.85, 0.55);
     const backingColors: number[] = [];
     const sky = createSkySurface({
-      map, loader, bust,
+      map, scene, loader, bust,
       setWaterSky: (texture) => decals.setWaterSky(texture),
       isDisposed: () => disposed,
     });
@@ -1596,7 +1596,7 @@ export function GameViewport({
       applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       playDoorMotion: doorSounds.motion,
-      externalViewRef, fadeRef, fences, floorY, fog, fogBackground, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
+      externalViewRef, fadeRef, fences, floorY, fog, fogBackground, setHorizon: sky.setHorizon, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef, scene,

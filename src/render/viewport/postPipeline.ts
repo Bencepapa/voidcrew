@@ -182,14 +182,14 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     return reflections || lensK(s.fisheye) || haze || map.triggers?.length || stageGlow(now) || stageBlur(now)
       ? ["screen", "linear"] : ["screen"];
   }
-  function renderGeometryView(view: GeometryViewId) {
+  function renderGeometryView(view: GeometryViewId, s: ViewportSettings) {
     scene.overrideMaterial = geometryViewMaterial(view);
-    showSun(settingsRef.current);
+    showSun(s);
     if (view === "textured") {
-      const look = currentLook(settingsRef.current);
-      if (settingsRef.current.postDark || look || cameraLens(camera) || hazeSheets(settingsRef.current) || glowing(settingsRef.current)) {
+      const look = currentLook(s);
+      if (s.postDark || look || cameraLens(camera) || hazeSheets(s) || glowing(s)) {
         profBegin("postProcessing");
-        renderPost(settingsRef.current, look);
+        renderPost(s, look);
         profEnd("postProcessing");
         return;
       }

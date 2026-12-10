@@ -335,6 +335,7 @@ export default function App({ initialMap }: { initialMap: GameMap }) {
       ...(worldChanged ? Object.fromEntries(WORLD_SETTING_KEYS.map((key) => [key, defaults[key]])) : {}),
       ...map.render,
       bloom: map.render?.bloom,
+      horizon: map.render?.horizon,
       fisheye: s.fisheye,
       // (and over them what the player chose in Settings)
       ...loadPlayerView(),

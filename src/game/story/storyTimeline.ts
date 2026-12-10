@@ -6,7 +6,7 @@ const trackFor = {
   line: "text",
   image: "image",
   sfx: "sound", ambient: "sound",
-  camera: "camera", glow: "camera", blur: "camera",
+  camera: "camera", glow: "camera", blur: "camera", sun: "camera",
   object: "props", hide: "props",
   black: "system", clear: "system", walk: "system", notice: "system",
 } as const;

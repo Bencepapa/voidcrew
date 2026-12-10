@@ -6,7 +6,7 @@ import type { ReflectionMode } from "../reflectionMode";
 import type { SunBeamMode } from "../sunBeamMode";
 import { loadPostSaved } from "../postSettingsStore";
 import type { TextureSetId } from "../textureSets";
-import type { ReliefMode } from "../../game/renderLook";
+import type { Horizon, ReliefMode } from "../../game/renderLook";
 
 export type { TextureSetId };
 export type WallProfileId = "flat" | "convex" | "concave" | "relief";
@@ -157,6 +157,7 @@ export interface ViewportSettings extends PostProcessSettings {
   // what the distance fades to ("#rrggbb"; black: darkness - a lit hall far
   // off still glows through it, see fogNear)
   fogColor: string;
+  horizon?: Horizon;
   // the fog's start and full-thickness distance in cells (0: automatic from the view distance)
   fogStart: number;
   fogEnd: number;

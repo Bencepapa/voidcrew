@@ -110,7 +110,8 @@ Approximate line ranges. Search for the named functions as the file moves.
 - `trim.ts` - Ladder and bridge geometry, paint, hazard stripes and double-sided grate materials.
 - `propRetexture.ts` - Pure property overrides for retextured props.
 - `sceneCache.ts` - Bake cache, scene resource cleanup and rendered-spec comparison.
-- `fog.ts` - Fog range and the guarded three.js shader-chunk patch.
+- `fog.ts` and `skyHorizon.ts` - Fog range, direction-dependent sky fog and the horizon background.
+- `duskLook.ts` - Per-frame lighting and sky tint for story-driven sunsets.
 - `lighting.ts` - Light pool, sight samples and fire flicker.
 - `camera.ts` - Camera targeting, FOV, top-down controls and transitions.
 - `materials.ts` - Direct-light occlusion and geometry debug materials.

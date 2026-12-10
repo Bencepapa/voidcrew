@@ -76,6 +76,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   faceLevelTextureAt?: (x: number, y: number, side: Direction, level: number) => string | undefined;
   // ceiling texture set of a walkable cell; omitted = the renderer's choice
   ceilingTextureAt?: (x: number, y: number) => string | undefined;
+  hasOpenSky?: boolean;
   // the deck's own look: its default texture sets (renderer ids) - any
   // omitted falls back to the renderer's settings
   textures?: {

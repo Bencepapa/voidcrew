@@ -8,6 +8,7 @@ only in blocks marked `tesztsztori: remove together`. To remove it all:
 | Path | What |
 |---|---|
 | `src/story/tesztsztori-*.twee` (7 files) | the story: campaign, chapters 1-3, smith, Lana, party banter |
+| `src/story/tesztsztori-pointandclick.twee` | Repeatable east and west zone sunset events for the shared adventure map |
 | `src/story/tesztsztori-switch.ts` | the on/off switch (`?map=tesztsztori...`, `?story=`, `voidcrew-story`) |
 | `src/story/TESZTSZTORI-REMOVE.md` | this file |
 | `src/story/tesztsztori-nyito2.twee`, `src/maps/fantasy/tesztsztori-sir2.json`, `public/textures/fantasygravedigger/`, `fantasygravelantern/`, `public/sounds/shovel.mp3`, `grasshopper.mp3` | the second opening (the `fantasy_grave_*` props in `props.ts` go with it) |
@@ -24,12 +25,15 @@ only in blocks marked `tesztsztori: remove together`. To remove it all:
 | `src/game/actors.ts` | ~1097-1110, between `// tesztsztori: remove together` and `// (end of tesztsztori)`, right after `ACTOR_TYPES`' closing `};` | delete the whole block (the `for` loop and `ACTOR_TYPES.tesztsztori_zsarnok = ...`) |
 | `src/game/items.ts` | ~68-72, in `ITEM_TYPES` after `gem` | delete the three `tesztsztori_*` entries and the two comment lines |
 | `src/game/worlds.ts` | ~110-111, `assetWorld` | back to `return id.startsWith("fantasy") \|\| FANTASY_ASSETS.has(id) ? "fantasy" : "scifi";` (drop the comment and the `startsWith("tesztsztori")` part) |
+| `src/game/story/storyEvents.ts` | `storyLocationEvents`, the marked fallback block | delete the fallback zone block |
 | `src/story/load.ts` | line 5 (import) and ~15-16 (`const sources = ...`) | delete the import; make it `const sources = storySources(RAW);` again |
 | `src/game/dialogueCatalog.test.ts` | ~11-12 | back to `readdirSync(dir).filter(f => f.endsWith(".twee"))`, drop the comment |
 | `concept/verification-checklist.md` | the bullet "Tesztsztori" in "Újabb funkciók" | delete the bullet |
 | `src/story/README.md` | the section "The test story (tesztsztori)" at the end | delete the section, and the sentence "The one exception is the playable test story ..." in the intro |
 
 ## 3. Check
+
+Regenerate the built-in ledger with `npm run builtin:ledger` after removing the story files.
 
 ```
 git grep -il tesztsztori      # should print nothing

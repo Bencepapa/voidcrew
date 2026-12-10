@@ -73,6 +73,7 @@ const numberLimits: Partial<Record<RenderNumberKey, { min: number; max: number }
 // (stone, hedges, trees)
 export type ReliefMode = "steps" | "smooth";
 export type WallProfile = "flat" | "convex" | "concave" | "relief";
+export type Horizon = "fog" | "sky";
 
 export const SMOKE_STYLES = ["noise", "painted", "animated", "squares", "turnedSquares", "paintedFew", "paintedFewAnimated"] as const;
 export type SmokeStyle = (typeof SMOKE_STYLES)[number];
@@ -84,6 +85,7 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   skyLightColor?: string;
   // what the distance fades to ("#rrggbb"; none: black)
   fogColor?: string;
+  horizon?: Horizon;
   // the headlamp is on (a dark dungeon: the party carries a light)
   headlamp?: boolean;
   // the headlamp's colour ("#rrggbb"; none: the warm white default)
@@ -110,7 +112,7 @@ export const RENDER_KEYS = [
   ...RENDER_NUMBER_KEYS,
   ...RENDER_BOOLEAN_KEYS,
   ...RENDER_COLOR_KEYS,
-  "wallProfile", "reliefMode", "smokeStyle", "roomCaptureHeight",
+  "wallProfile", "reliefMode", "smokeStyle", "roomCaptureHeight", "horizon",
 ] as const;
 
 const PROFILES: WallProfile[] = ["flat", "convex", "concave", "relief"];
@@ -138,10 +140,15 @@ export function cleanRenderLook(raw: unknown): RenderLook | undefined {
   }
   if (PROFILES.includes(src.wallProfile as WallProfile)) out.wallProfile = src.wallProfile as WallProfile;
   if (MODES.includes(src.reliefMode as ReliefMode)) out.reliefMode = src.reliefMode as ReliefMode;
+  if (src.horizon === "fog" || src.horizon === "sky") out.horizon = src.horizon;
   if (SMOKE_STYLES.includes(src.smokeStyle as SmokeStyle)) out.smokeStyle = src.smokeStyle as SmokeStyle;
   const captureHeight = readRoomCaptureHeight(src.roomCaptureHeight);
   if (captureHeight !== undefined) out.roomCaptureHeight = captureHeight;
   return Object.keys(out).length ? out : undefined;
+}
+
+export function mapHorizon({ render, hasOpenSky }: { render?: RenderLook; hasOpenSky?: boolean }): Horizon {
+  return render?.horizon ?? (hasOpenSky ? "sky" : "fog");
 }
 
 // Older maps used the glow slider as the switch. Resolve this when rendering so edits to the slider still

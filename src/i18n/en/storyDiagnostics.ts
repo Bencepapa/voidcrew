@@ -66,6 +66,7 @@ export const storyDiagnosticsEn = {
   "story.diagnostic.cameraSyntax": "Malformed @camera (want `@camera pose|game [seconds]`)",
   "story.diagnostic.objectSyntax": "Malformed @object (want `@object prop move forward= side= h= tilt= turn= time=`)",
   "story.diagnostic.glowSyntax": "Malformed @glow (want `@glow strength= rays= threshold= source= time=` or `@glow off [seconds]`)",
+  "story.diagnostic.sunSyntax": "Malformed @sun (want `@sun down|up|0..1 [seconds]`)",
   "story.diagnostic.blurSyntax": "Malformed @blur (want `@blur 0..1 [seconds]`)",
   "story.diagnostic.camposeSyntax": "Malformed @campose: {0}",
   "story.diagnostic.unknownPose": "Unknown camera pose \"{0}\"",

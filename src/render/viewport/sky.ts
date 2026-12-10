@@ -71,6 +71,29 @@ export function makeSkyGradientTexture(spec: SkyGradient): THREE.CanvasTexture {
   return texture;
 }
 
+// Shared by the panes, the horizon background, and the directional fog.
+export const skyColorGLSL = `
+      vec3 paintedSky(sampler2D map, float gradientMode, vec3 sunDirection, vec3 sunColor, vec3 tint, float flash, vec3 dir) {
+        float elevation = asin(clamp(dir.y, -1.0, 1.0));
+        // the image covers the upper hemisphere (horizon at its bottom edge);
+        // a gradient's canvas also has room below the horizon for its ground colour
+        float v = gradientMode > 0.5 ? elevation / 3.14159265 + 0.5 : clamp(elevation / 1.5707963, 0.0, 1.0);
+        vec2 uv = vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, v);
+        vec3 color = texture2D(map, uv).rgb;
+        if (gradientMode > 0.5) {
+          // the canvas colour is sRGB: undo the GPU's decode so the ramp shows its colours
+          color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
+        }
+        // (the colours so far are as the screen shows them: a post-process's target takes them linear)
+        color = sRGBTransferEOTF(vec4(color, 1.0)).rgb * tint;
+        // a disc with a narrow halo about it
+        float near = max(dot(dir, sunDirection), 0.0);
+        color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));
+        if (flash > 0.0) color = mix(color, vec3(0.78, 0.85, 1.0), flash * (0.55 + 0.35 * max(dir.y, 0.0)));
+        return color;
+      }
+`;
+
 // A pane of sky: it shows the sky image in the direction the camera looks
 // through it, so panes next to each other join up and the sky stays far away
 // whatever the pane's distance. Not lit, not fogged.
@@ -95,24 +118,10 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
       uniform int boltCount;
       uniform float boltIntensity;
       varying vec3 vWorld;
+      ${skyColorGLSL}
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
-        float elevation = asin(clamp(dir.y, -1.0, 1.0));
-        // the image covers the upper hemisphere (horizon at its bottom edge);
-        // a gradient's canvas also has room below the horizon for its ground colour
-        float v = gradientMode > 0.5 ? elevation / 3.14159265 + 0.5 : clamp(elevation / 1.5707963, 0.0, 1.0);
-        vec2 uv = vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, v);
-        vec3 color = texture2D(map, uv).rgb;
-        if (gradientMode > 0.5) {
-          // the canvas colour is sRGB: undo the GPU's decode so the ramp shows its colours
-          color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
-        }
-        // (the colours so far are as the screen shows them: a post-process's target takes them linear)
-        color = sRGBTransferEOTF(vec4(color, 1.0)).rgb * tint;
-        // a disc with a narrow halo about it
-        float near = max(dot(dir, sunDirection), 0.0);
-        color += sunColor * (smoothstep(0.99935, 0.99965, near) + 0.08 * pow(near, 500.0));
-        if (flash > 0.0) color = mix(color, vec3(0.78, 0.85, 1.0), flash * (0.55 + 0.35 * max(dir.y, 0.0)));
+        vec3 color = paintedSky(map, gradientMode, sunDirection, sunColor, tint, flash, dir);
         if (boltIntensity > 0.0) {
           // the bolt: distance (in screen pixels) to the nearest segment - a core ~2 px wide and a faint glow
           float px = max(length(fwidth(dir)), 1e-5);

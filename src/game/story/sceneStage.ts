@@ -10,6 +10,7 @@ interface Stage {
   camera?: Tween<CameraPose | undefined>;
   glow?: Tween<SceneGlow | undefined>;
   blur?: Tween<number>;
+  sun?: Tween<number>;
   objects: Map<string, Tween<ObjectMove>>;
   hidden: Set<string>;
 }
@@ -31,6 +32,7 @@ export function createScenePreviewStage() {
     clear() {
       if (preview === session) preview = undefined;
       clearStage(stage);
+      stage.sun = undefined;
       stage.hidden = new Set(gameStage.hidden);
     },
   };
@@ -62,7 +64,8 @@ export function stageMoves(moves: SceneCursor["moves"], now: number, stage = gam
       // (a running change is cut short: the next one starts from its nearer end)
       const b = stage.glow && sample(stage.glow, now);
       stage.glow = { from: b && (b.k < 0.5 ? b.from : b.to), to: move.glow, start: now, ms: move.ms };
-    } else if (move.k === "blur") stage.blur = { from: blurAt(stage.blur, now), to: move.amount, start: now, ms: move.ms };
+    } else if (move.k === "blur") stage.blur = { from: numberAt(stage.blur, now), to: move.amount, start: now, ms: move.ms };
+    else if (move.k === "sun") stage.sun = { from: numberAt(stage.sun, now), to: move.amount, start: now, ms: move.ms };
     else {
       const running = stage.objects.get(move.target);
       stage.objects.set(move.target, { from: running ? between(sample(running, now)) : HOME, to: move.move, start: now, ms: move.ms });
@@ -81,12 +84,15 @@ export function stageGlow(now: number): Blend<SceneGlow | undefined> | undefined
   const { glow } = visibleStage();
   return glow && sample(glow, stageTime(now));
 }
-function blurAt(blur: Stage["blur"], now: number): number {
-  if (!blur) return 0;
-  const b = sample(blur, now);
+function numberAt(tween: Tween<number> | undefined, now: number): number {
+  if (!tween) return 0;
+  const b = sample(tween, now);
   return mix(b.from, b.to, b.k);
 }
-export const stageBlur = (now: number): number => blurAt(visibleStage().blur, stageTime(now));
+export const stageBlur = (now: number): number => numberAt(visibleStage().blur, stageTime(now));
+
+export const stageSun = (now: number): number => numberAt(visibleStage().sun, stageTime(now));
+export const resetStageSun = () => { gameStage.sun = undefined; };
 
 export function clearStage(stage = gameStage) {
   stage.glow = undefined;

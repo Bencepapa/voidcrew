@@ -198,6 +198,11 @@
     "changedAt": "2026-12-05T23:17:07.088Z",
     "storeOnly": false
   },
+  "common:src/story/tesztsztori-pointandclick.twee": {
+    "hash": "c3680918999c642d73b8e4c519eb99ab08084e23108083521e05f7af03c333a4",
+    "changedAt": "2026-12-10T00:00:00Z",
+    "storeOnly": false
+  },
   "crate1": {
     "hash": "4cc5eceba7d85100fe295c9ebeb63bd385f715fe54cb784762dc0bd184458805",
     "changedAt": "2026-12-03T00:00:00Z"

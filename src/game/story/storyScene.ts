@@ -18,6 +18,7 @@ export type SceneBeat =
   | { k: "glow"; glow?: SceneGlow; ms: number }
   /** blurred, doubled sight: 0 clear .. 1 */
   | { k: "blur"; amount: number; ms: number }
+  | { k: "sun"; amount: number; ms: number }
   /** no pose: back to the game's camera */
   | { k: "camera"; pose?: CameraPose; ms: number }
   /** `target`: a prop's id on the map, else the first prop of that type */
@@ -41,12 +42,12 @@ export type SceneBeat =
   | { k: "sfx"; id: string }
   | { k: "wait"; ms: number };
 
-export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "blur" | "hide" }>;
+export type SceneMove = Extract<SceneBeat, { k: "camera" | "object" | "glow" | "blur" | "sun" | "hide" }>;
 
 export function resolveSceneImage(id: string, lookup: (id: string) => { url: string } | undefined, baseUrl: string): string {
   return lookup(id)?.url ?? `${baseUrl}story/${id}.webp`;
 }
-export const isSceneMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur" || beat.k === "hide";
+export const isSceneMove = (beat: SceneBeat): beat is SceneMove => beat.k === "camera" || beat.k === "object" || beat.k === "glow" || beat.k === "blur" || beat.k === "sun" || beat.k === "hide";
 
 export interface SceneCursor {
   /** the beat the player stopped at (a line or a wait); beats.length at the end */

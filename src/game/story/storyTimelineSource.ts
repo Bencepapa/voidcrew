@@ -33,7 +33,7 @@ function changeDuration(line: string, durationMs: number): string {
   const keyed = /^\s*@(?:object\s+\S+\s+move\b|glow\s+(?!off(?:\s|$)))/i.test(line);
   const argument = keyed
     ? /(?<=\s)time=(?<duration>\S+)/di.exec(line)
-    : /^\s*@(black|image|camera|blur|glow)\s+\S+(?:[\t ]+(?<duration>\S+))?[\t ]*$/di.exec(line);
+    : /^\s*@(black|image|camera|blur|glow|sun)\s+\S+(?:[\t ]+(?<duration>\S+))?[\t ]*$/di.exec(line);
   if (!keyed && !argument) throw new RangeError("This beat has no duration argument");
   const span = argument?.indices?.groups?.duration;
   if (span) {

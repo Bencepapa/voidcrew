@@ -152,6 +152,9 @@ under clods of earth, a lantern and a digger by the grave. It uses two more scen
 - `@glow strength= rays= threshold= source=prop time=`: bloom and rays over the map's own while the scene is on; with
   `source` the rays come from that prop instead of the sun. `@glow off [seconds]` gives the map's back.
 - `@blur 0..1 [seconds]`: blurred, doubled sight, cleared with `@blur 0 4`.
+- `@sun down|up|0..1 [seconds]`: fade to dusk (`down` or `1`), restore the map lighting (`up` or `0`), or set a partial dusk.
+  The default duration is zero. Use it as a scene beat or in a regular `[on]` passage. The change lasts until the next `@sun`
+  or until the player leaves the map. Adventure mode also dispatches map and named zone entry events.
 
 The third draft is `tesztsztori-nyito3.twee`: the same map and words, but stills (`public/story/nyito3-1..3.webp`, seen from the
 skeleton's grave) under the dialogue and the 3D view only at the end, without the digger (`@hide digger`). It opens with

@@ -315,12 +315,16 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
 const HEIGHT_STEP = 0.25;
 
 // a layer's value per cell (undefined = the layer's default, or unset)
-function readLayer<T>(layer: LayerFile<T> | undefined, width: number, height: number, name: string) {
+function readLayer<T>(layer: LayerFile<T> | undefined, width: number, height: number, name: string, onValue?: (value: T | undefined) => void) {
   const grid: (T | undefined)[][] = [];
   for (let y = 0; y < height; y++) {
     const row = layer?.rows[y] ?? "";
     if (layer && row.length !== width) throw new Error(`map layer "${name}" row ${y} isn't ${width} wide`);
-    grid.push(Array.from({ length: width }, (_, x) => layer?.legend[row[x]] ?? layer?.default));
+    grid.push(Array.from({ length: width }, (_, x) => {
+      const value = layer?.legend[row[x]] ?? layer?.default;
+      onValue?.(value);
+      return value;
+    }));
   }
   return grid;
 }
@@ -416,7 +420,10 @@ export function parseMap(id: string, file: MapFile): GameMap {
 
   const floorTextures = readLayer(file.layers?.floorTexture, width, height, "floorTexture");
   const wallTextures = readLayer(file.layers?.wallTexture, width, height, "wallTexture");
-  const ceilingTextures = readLayer(file.layers?.ceilingTexture, width, height, "ceilingTexture");
+  let hasOpenSky = false;
+  const ceilingTextures = readLayer(file.layers?.ceilingTexture, width, height, "ceilingTexture", value => {
+    if ((value ?? file.textures?.ceiling) === "sky") hasOpenSky = true;
+  });
   // (stale entries - a cell turned into wall, a bad side - are ignored, not errors)
   const faceTextures = new Map<string, string>();
   const faceLevels: NonNullable<GameMap["faceLevels"]> = [];
@@ -460,6 +467,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     faceTextureAt: faceTextures.size ? (x, y, side) => faceTextures.get(`${x},${y},${side}`) : undefined,
     ...(faceLevels.length ? { faceLevels, faceLevelTextureAt: (x: number, y: number, side: Direction, level: number) => levelTextures.get(`${x},${y},${side},${level}`) } : {}),
     ceilingTextureAt: (x, y) => ceilingTextures[y]?.[x],
+    hasOpenSky,
     doors: (file.doors ?? []).map((d) => ({
       type: typeof d.type === "string" ? d.type : undefined,
       interaction: readInteraction(d.interaction),

@@ -1,6 +1,7 @@
 import { forceAt, type Force } from "../game/forces";
 import type { SmokeStyle } from "../game/renderLook";
 import * as THREE from "three";
+import { horizonFogUniforms } from "./viewport/skyHorizon";
 import type { LightGridUniforms } from "./lightGrid";
 
 // Smoke: each emitter lets out soft puffs that rise, widen and fade - a
@@ -377,6 +378,7 @@ export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, w
     blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending,
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...horizonFogUniforms,
       uFire: { value: fire ? 1 : 0 },
       uPuff: { value: texture },
       uAmbient: { value: 0.3 },

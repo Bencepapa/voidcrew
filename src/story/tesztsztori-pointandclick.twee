@@ -1,0 +1,10 @@
+:: FileData
+@kind global
+
+:: East [on]
+@on area_entered tesztsztori-pointandclick:kelet
+@sun down 30
+
+:: West [on]
+@on area_entered tesztsztori-pointandclick:nyugat
+@sun up 30

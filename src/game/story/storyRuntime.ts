@@ -11,6 +11,7 @@ import { removeItem } from "../inventory";
 import { addToInventory, changeInventory, getInventory } from "../inventoryStore";
 import { getMeta, loadStoryState, saveStoryState, setCredits } from "../meta";
 import { activeWorld, type WorldId } from "../worlds";
+import { stageMoves } from "./sceneStage";
 import { applyStoryEffects, touchesInventory, type StoryEffectTarget } from "./storyEffects";
 import { createStoryHost } from "./storyHost";
 import { requestLightningStrike } from "../../render/lightning";
@@ -133,6 +134,7 @@ function effectTarget(): StoryEffectTarget {
     questChanged: () => { /* saved after the batch */ },
     emit: () => { /* the engine queued it itself; nothing for the game to do */ },
     lightning: () => requestLightningStrike(),
+    sun: (amount, ms) => stageMoves([{ k: "sun", amount, ms }], performance.now()),
     stat: (who, stat, delta, durationMs) => {
       getStoryGameBridge()?.changeStat(who, stat, delta, durationMs);
     },

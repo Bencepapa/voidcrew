@@ -4,19 +4,20 @@ import { isSharedSkyId, skySource } from "../../game/skyImage";
 import type { GameMap } from "../../game/types";
 import { onSharedImagesChanged, sharedImage } from "../sharedImages";
 import { makeSkyGradientTexture, makeSkyMaterial } from "./sky";
+import { createSkyHorizon } from "./skyHorizon";
 
 interface SkySurfaceContext {
   map: GameMap;
+  scene: THREE.Scene;
   loader: THREE.TextureLoader;
   bust: string;
   setWaterSky(texture: THREE.Texture): void;
   isDisposed(): boolean;
 }
 
-export function createSkySurface({ map, loader, bust, setWaterSky, isDisposed }: SkySurfaceContext) {
+export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisposed }: SkySurfaceContext) {
   // the open sky: walls and ceilings of the "sky" set are panes that show the
-  // starry sky (looked at from the camera, as if far away) - nothing else is
-  // sky, so gaps between walls and the far distance stay black
+  // sky as seen from the camera. The horizon can use their same material inputs.
   let skyMat: THREE.ShaderMaterial | null = null;
   // (a shared sky's picture that is not registered yet: this stops waiting for it)
   let stopSkyWait: (() => void) | null = null;
@@ -70,18 +71,22 @@ export function createSkySurface({ map, loader, bust, setWaterSky, isDisposed }:
     return skyMat;
   };
 
+  const horizon = createSkyHorizon(scene, skySurface);
+
   // Unsubscribe before decals are disposed. The sky texture is released later.
   function stopWaiting() {
     stopSkyWait?.();
   }
 
   function dispose() {
+    horizon.dispose();
     skyMat?.uniforms.map.value.dispose();
     skyMat?.dispose();
   }
 
   return {
     skySurface,
+    setHorizon: horizon.set,
     isSkySurface: (material: THREE.Material | THREE.Material[]) => material === skyMat,
     getTexture: (): THREE.Texture | null => skyMat?.uniforms.map.value ?? null,
     stopWaiting, dispose,

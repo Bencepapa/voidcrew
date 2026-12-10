@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { horizonFogUniforms } from "./viewport/skyHorizon";
 import type { Weather } from "../game/types";
 
 export interface WeatherColumn { floor: number; ceiling: number; open: boolean; valid: boolean }
@@ -82,7 +83,7 @@ export function createWeather(quality = 1, surface = createWeatherUniforms()) {
   for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random();
   geometry.setAttribute('weatherSeed', new THREE.InstancedBufferAttribute(seeds, 4));
   geometry.instanceCount = 0;
-  const uniforms = { ...surface, ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+  const uniforms = { ...surface, ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), ...horizonFogUniforms,
     uTime: { value: 0 }, uCamera: { value: new THREE.Vector3() },
     uWind: { value: new THREE.Vector2() }, uRain: { value: 1 }, uIndoors: { value: 0 } };
   const material = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
