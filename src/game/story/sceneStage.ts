@@ -16,6 +16,7 @@ interface Stage {
 }
 
 const gameStage: Stage = { objects: new Map(), hidden: new Set() };
+const propListeners = new Set<() => void>();
 let preview: { stage: Stage; time: number } | undefined;
 
 export const isScenePreviewStaged = () => preview !== undefined;
@@ -71,6 +72,26 @@ export function stageMoves(moves: SceneCursor["moves"], now: number, stage = gam
       stage.objects.set(move.target, { from: running ? between(sample(running, now)) : HOME, to: move.move, start: now, ms: move.ms });
     }
   }
+  if (stage === gameStage && moves.some(({ k }) => k === "hide" || k === "object" || k === "camera")) {
+    for (const listener of propListeners) listener();
+  }
+}
+
+export function subscribeStageProps(listener: () => void) {
+  propListeners.add(listener);
+  return () => { propListeners.delete(listener); };
+}
+
+// For baked effects, sample the game stage at story events and when a prop finishes moving.
+export function bakedStageProps(now: number) {
+  const { camera, hidden, objects } = gameStage;
+  let nextEnd = Infinity;
+  const poses = [...objects].map(([target, tween]) => {
+    const end = tween.start + tween.ms;
+    if (end > now) nextEnd = Math.min(nextEnd, end);
+    return [target, between(sample(tween, now))] as const;
+  });
+  return { staged: !!camera, hidden, poses, nextEnd };
 }
 
 export function stageCamera(now: number): Blend<CameraPose | undefined> | undefined {
@@ -95,8 +116,10 @@ export const stageSun = (now: number): number => numberAt(visibleStage().sun, st
 export const resetStageSun = () => { gameStage.sun = undefined; };
 
 export function clearStage(stage = gameStage) {
+  const propsChanged = stage.camera || stage.objects.size;
   stage.glow = undefined;
   stage.blur = undefined;
   stage.camera = undefined;
   stage.objects.clear();
+  if (stage === gameStage && propsChanged) for (const listener of propListeners) listener();
 }

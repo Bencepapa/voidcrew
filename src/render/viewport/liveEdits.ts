@@ -172,7 +172,8 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       // the new fixtures get culled with the rest on the next frame
       invalidateCulling();
     }
-    if (smokeFire.updateSmokeSpecs(next, applied)) sceneVersion++;
+    const propsChanged = renderedSpecs(next.props) !== renderedSpecs(applied.props);
+    if (smokeFire.updateSmokeSpecs(next, applied, propsChanged || next.structureKey !== applied.structureKey)) sceneVersion++;
     // (the sounds' markers only: the sounds themselves are the audio system's)
     if (JSON.stringify(next.sounds) !== JSON.stringify(applied.sounds)) buildSoundMarkers(next);
     if (renderedSpecs(next.decals) !== renderedSpecs(applied.decals) && settingsRef.current.decalsEnabled) {
@@ -183,7 +184,6 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       clearItems();
       buildItems(next);
     }
-    const propsChanged = renderedSpecs(next.props) !== renderedSpecs(applied.props);
     if (propsChanged || next.structureKey !== applied.structureKey) {
       applyProps(next, applied);
     }

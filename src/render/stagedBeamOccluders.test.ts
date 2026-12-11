@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { bakedStageProps, clearStage, stageMoves, subscribeStageProps } from "../game/story/sceneStage";
+import type { PropSpec } from "../game/types";
+import type { LightBakeMap } from "./bakeOcclusion";
+import { moveBeamBox, stagedBeamOccluders } from "./stagedBeamOccluders";
+
+const box = { minX: -0.5, maxX: 0.5, minY: 0, maxY: 1, minZ: -0.1, maxZ: 0.1 };
+const move = { forward: 1, side: 2, h: 0.25, tilt: 0, turn: 90 };
+const spec: PropSpec = { id: "curtain", prop: "curtain_closed", at: "center", cell: { x: 0, y: 0 } };
+const map: LightBakeMap = { width: 1, height: 1, cells: [["floor"]], floorHeights: [[0]], ceilingHeights: [[1]], props: [spec] };
+const panel = { kind: "panel", texture: "curtain_closed", size: [1, 1, 0.2] } as const;
+const type = { ...panel, size: [...panel.size] as [number, number, number] };
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} vs ${b}`);
+const moved = moveBeamBox(box, 0, 1.2, [0, -1], move);
+near(moved.minX, 1.9); near(moved.maxZ, -0.5);
+near(moved.minY, 0.25); near(moved.maxY, 1.25);
+const tilted = moveBeamBox(box, 0, 2, [0, -1], { forward: 0, side: 0, h: 0, tilt: 90, turn: 0 });
+near(tilted.maxX, 2); near(tilted.minY, -0.25);
+
+let updates = 0;
+const off = subscribeStageProps(() => updates++);
+const snapshot = (now: number) => stagedBeamOccluders(map, bakedStageProps(now), [0, -1], 1.2);
+const home = snapshot(0);
+stageMoves([{ k: "object", target: "curtain", move, ms: 100 }], 100);
+assert.equal(bakedStageProps(150).nextEnd, 200);
+assert.equal(bakedStageProps(200).nextEnd, Infinity);
+assert.notDeepEqual(snapshot(200).key, home.key);
+assert.deepEqual(snapshot(200).propBox(box, spec, type, 0), moved);
+stageMoves([{ k: "hide", target: "curtain", on: true, ms: 0 }], 200);
+assert.equal(snapshot(200).propBox(box, spec, type, 0), undefined);
+clearStage();
+assert.equal(snapshot(201).propBox(box, spec, type, 0), undefined);
+stageMoves([{ k: "hide", target: "curtain", on: false, ms: 0 }], 202);
+assert.deepEqual(snapshot(202).key, home.key);
+assert.equal(snapshot(202).propBox(box, spec, type, 0), box);
+assert.equal(updates, 4);
+off();
+console.log("stagedBeamOccluders ok");

@@ -1,6 +1,6 @@
 import { BRIDGE_THICKNESS, BRIDGE_WIDTH, floorHeight } from "../game/mapGeometry";
-import { PROP_TYPES, ROOF_THICKNESS, propHeight, propPlacement } from "../game/props";
-import type { GameMap } from "../game/types";
+import { PROP_TYPES, ROOF_THICKNESS, propHeight, propPlacement, type PropType } from "../game/props";
+import type { GameMap, PropSpec } from "../game/types";
 import { propBlendsAlpha } from "../game/surfaceAlpha";
 import type { LightBakeMap, Occluder, Occluders } from "./bakeOcclusion";
 
@@ -10,7 +10,9 @@ export function propCastsBakedShadow(spec: NonNullable<GameMap["props"]>[number]
   return !!kind && !propBlendsAlpha(spec, kind) && kind !== "cross" && kind !== "fence" && kind !== "prism" && kind !== "puddle";
 }
 
-export function occludersOf(map: LightBakeMap, includeRoofs = false): Occluders {
+type PropBox = (box: Occluder, spec: PropSpec, type: PropType, index: number) => Occluder | undefined;
+
+export function occludersOf(map: LightBakeMap, includeRoofs = false, propBox?: PropBox): Occluders {
   const out: Occluders = { width: map.width, cells: [] };
   const add = (box: Occluder) => {
     for (let z = Math.max(0, Math.round(box.minZ)); z <= Math.min(map.height - 1, Math.round(box.maxZ)); z++) {
@@ -19,7 +21,7 @@ export function occludersOf(map: LightBakeMap, includeRoofs = false): Occluders 
       }
     }
   };
-  for (const spec of map.props ?? []) {
+  for (const [index, spec] of (map.props ?? []).entries()) {
     const sharedType = map.sharedPropTypes?.[spec.prop];
     const type = sharedType ?? PROP_TYPES[spec.prop];
     if (!type || propBlendsAlpha(spec, type.kind) || type.kind === "cross" || type.kind === "prism" || (type.kind === "roof" && !includeRoofs) || type.kind === "fence" || type.kind === "puddle" || type.kind === "blocker") continue;
@@ -29,12 +31,14 @@ export function occludersOf(map: LightBakeMap, includeRoofs = false): Occluders 
     const bottom = floorHeight(map, spec.cell.x, spec.cell.y) + (spec.elevation ?? 0) + lift * scale;
     const roof = type.kind === "roof";
     const height = propHeight(map, spec, type);
-    add({
+    const box: Occluder = {
       minX: x - reachX, maxX: x + reachX, minY: bottom, maxY: bottom + height,
       minZ: z - reachZ, maxZ: z + reachZ,
       skyOnly: roof,
       skyMaxY: bottom + (height + (roof ? ROOF_THICKNESS : 0)) * (type.kind === "pillar" ? 1 : scale),
-    });
+    };
+    const staged = propBox ? propBox(box, spec, type, index) : box;
+    if (staged) add(staged);
   }
   for (const bridge of map.bridges ?? []) {
     const half = BRIDGE_WIDTH / 2;

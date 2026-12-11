@@ -1008,6 +1008,11 @@ export function GameViewport({
       scene, map, settingsRef, latestMapRef, rebakeRef, lightGrid, sunBeams, wallHeight, track, tick,
       max3DTextureSize: gl instanceof WebGL2RenderingContext ? gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) : 0,
       getLiveMap: () => liveMap,
+      getStageFacing: () => {
+        const { x, z, tx, tz } = animRef.current?.to ?? liveRef.current;
+        const length = Math.hypot(tx - x, tz - z) || 1;
+        return [(tx - x) / length, (tz - z) / length];
+      },
       getMapLights: () => mapLightState.mapLights,
       isDisposed: () => disposed,
     });

@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-10",
     items: [
       { title: "Üvegezett nyílások", text: "Az égboltra nyíló textúrákhoz átlátszó, dróthálós, repedt vagy kitört üveg választható, az űrhajó ablakai pedig faltextúraként festhetők." },
+      { title: "Tárgyak takarják a fénysugarakat", text: "A függöny kitakarja az ablakon bejutó fénynyaláb és a benne lebegő por takart részét, a távolabbi bútorok pedig lerövidítik a nyalábot." },
       { title: "Kulcsos ajtózár", text: "Az ajtóhoz kulcsként használható tárgy választható, és a zár feltörése is engedélyezhető." },
       { title: "Csak mechanizmussal nyitható ajtó", text: "A kézi nyitás letiltható, miközben a kapcsolók és a történet továbbra is nyithatják az ajtót." },
       { title: "Zár megkerülése", text: "A karok és nyomólapok az ajtó zárjának eltávolítása nélkül is nyithatják az ajtót." },
