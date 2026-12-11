@@ -3,6 +3,7 @@ import type { Scene } from "three";
 import { DIR_VECTOR } from "../../game/movement";
 import { isSharedPropId, PROP_TYPES } from "../../game/props";
 import type { GameMap } from "../../game/types";
+import { bakedStageProps, subscribeStageProps } from "../../game/story/sceneStage";
 import type { LightBakeRequest, LightBakeResult } from "../lightBake.worker";
 import { computeLightBake } from "../lightBakeJob";
 import { setLightGrid, type LightGridUniforms } from "../lightGrid";
@@ -18,6 +19,7 @@ import { skyHolesOf } from "./skyHoleInputs";
 import { occludersOf } from "../bakeOccluders";
 import type { SunBeams } from "../sunBeams";
 import { sunBeamsOf } from "../sunBeamSpecs";
+import { stagedBeamOccluders } from "../stagedBeamOccluders";
 import { wallVariantRoll } from "./walls";
 import { profTask, profWork } from "./frameProfiler";
 
@@ -44,6 +46,7 @@ interface BakeRuntimeContext {
   latestMapRef: { readonly current: GameMap };
   rebakeRef: { current: (() => void) | null };
   getLiveMap(): GameMap;
+  getStageFacing(): readonly [number, number];
   getMapLights(): LightSpec[];
   lightGrid: LightGridUniforms;
   sunBeams: SunBeams;
@@ -55,7 +58,7 @@ interface BakeRuntimeContext {
 }
 
 export function createBakeRuntime({
-  scene, map, settingsRef, latestMapRef, rebakeRef, getLiveMap, getMapLights, lightGrid, sunBeams, wallHeight, max3DTextureSize, isDisposed, tick, track,
+  scene, map, settingsRef, latestMapRef, rebakeRef, getLiveMap, getStageFacing, getMapLights, lightGrid, sunBeams, wallHeight, max3DTextureSize, isDisposed, tick, track,
 }: BakeRuntimeContext) {
   const probeDebug = createProbeDebug(scene);
   let currentGrid: LightBakeResult["data"] | undefined;
@@ -68,6 +71,13 @@ export function createBakeRuntime({
     bakeInputs(m, quick, previewingStructure(), settingsRef.current, getMapLights(), wallHeight, PROP_TYPES, isSharedPropId, skyWallOf(m, settingsRef.current),
       // (a texture read late: bake again with it)
       skyHolesOf(m, settingsRef.current, () => { if (!isDisposed()) rebakeRef.current?.(); }));
+  let updateSunBeams: (() => void) | undefined;
+  let stageTimer: ReturnType<typeof setTimeout> | undefined;
+  const offStage = subscribeStageProps(() => {
+    if (!updateSunBeams) return;
+    clearTimeout(stageTimer);
+    stageTimer = setTimeout(() => updateSunBeams?.(), 0);
+  });
   const bake = (m: GameMap, quick = false): Promise<void> => {
     cancelBake?.();
     const bakeFrom = performance.now();
@@ -77,11 +87,24 @@ export function createBakeRuntime({
     const bakeMap = { width, height, cells, floorHeights, ceilingHeights, props, bridges, sharedPropTypes, skySurfaces, skyOpenings, skyHoles };
     // the sun's shafts: made anew only when the openings, the sun or the geometry changed
     const sun = skyHoles && options.sky;
-    sunBeams.set(
-      sun ? JSON.stringify([skyHoles, sun.color, sun.intensity, sun.azimuth, sun.elevation, cells, floorHeights, ceilingHeights, props, bridges]) : "",
-      () => (sun ? sunBeamsOf(bakeMap, occludersOf(bakeMap, true), wallHeight, sun) : []),
-      sun?.color ?? 0, (sun?.intensity ?? 0) / 3,
-    );
+    clearTimeout(stageTimer);
+    if (sun) {
+      const key = JSON.stringify([skyHoles, sun.color, sun.intensity, sun.azimuth, sun.elevation, cells, floorHeights, ceilingHeights,
+        props, bridges, sharedPropTypes, skySurfaces, skyOpenings]);
+      updateSunBeams = () => {
+        const now = performance.now();
+        const stage = bakedStageProps(now);
+        const { key: stageKey, propBox } = stagedBeamOccluders(bakeMap, stage, getStageFacing(), wallHeight);
+        sunBeams.set(key + JSON.stringify(stageKey), () => sunBeamsOf(bakeMap, occludersOf(bakeMap, true, propBox), wallHeight, sun),
+          sun.color, sun.intensity / 3);
+        clearTimeout(stageTimer);
+        if (stage.nextEnd < Infinity) stageTimer = setTimeout(() => updateSunBeams?.(), Math.ceil(stage.nextEnd - now));
+      };
+      updateSunBeams();
+    } else {
+      updateSunBeams = undefined;
+      sunBeams.set("", () => [], 0, 0);
+    }
     const request: LightBakeRequest = { map: bakeMap, lights, wallHeight, options, ambientDensity, reflectionDensity };
     const applyBake = profWork("lightGrid", ({ data, ambient, reflection, timing }: LightBakeResult) => {
       bakeCache.set(cacheKey, { data, ambient, reflection });
@@ -217,6 +240,9 @@ export function createBakeRuntime({
   }
 
   function dispose() {
+    offStage();
+    clearTimeout(stageTimer);
+    updateSunBeams = undefined;
     clearBakeTimers();
     cancelBake?.();
     probeDebug.dispose();

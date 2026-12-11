@@ -16,6 +16,7 @@ import { createMotes } from "../motes";
 import { createPetals, type PetalEmitter } from "../petals";
 import { createSunBeams, PLAIN_LOOK, type SunBeams } from "../sunBeams";
 import { placedBeam, type SunBeam } from "../sunBeamSpecs";
+import { occludersOf } from "../bakeOccluders";
 import { BEAM_COLOR, beamAxes, beamOf } from "../../game/beams";
 import { createSmoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from "../smoke";
 import type { SpriteEmitter } from "../spriteCloud";
@@ -91,6 +92,18 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   const heat = createHeatHaze(scene);
   let hazeList: PlacedHaze[] = [];
   const showPlaced = () => placed.set(JSON.stringify(placedList.map(({ holes, mask, ...rest }) => rest)), () => placedList, BEAM_COLOR, 1);
+  const buildPlaced = (m: GameMap, shown = emittersShown(m)) => {
+    placedList = [];
+    let occluders: ReturnType<typeof occludersOf> | undefined;
+    m.smokes?.forEach((spec, index) => {
+      if (spec.effect !== "beam" || !shown[index]) return;
+      occluders ??= occludersOf(m);
+      const { cell, pos } = spec;
+      const start: [number, number, number] = [cell.x + pos[0], (floorHeight(m, cell.x, cell.y) + pos[1]) * wallHeight, cell.y + pos[2]];
+      const made = placedBeam(m, occluders, wallHeight, start, beamOf(spec.beam), parseColor(spec.color) ?? BEAM_COLOR);
+      if (made) placedList.push(made);
+    });
+  };
   let petalEmitters: SpriteEmitter[] = [];
   let moteEmitters: PetalEmitter[] = [], mistEmitters: SpriteEmitter[] = [], flyEmitters: SpriteEmitter[] = [];
   const effectColors = new Map<number, THREE.Color>();
@@ -102,9 +115,9 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     effectColors.clear();
     fireEmitters.clear();
     petalEmitters = []; moteEmitters = []; mistEmitters = []; flyEmitters = [];
-    placedList = [];
     hazeList = [];
     const shown = emittersShown(m);
+    buildPlaced(m, shown);
     readForces(m);
     appliedShown = shownSig(m);
     return createSmoke(
@@ -156,11 +169,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       }
       // (an emitter that is switched off makes nothing - its marker stays for the editor)
       if (!shown[index]) return [];
-      if (beam) {
-        const made = placedBeam(m, wallHeight, [at.x, at.y, at.z], beam, parseColor(spec.color) ?? BEAM_COLOR);
-        if (made) placedList.push(made);
-        return [];
-      }
+      if (beam) return [];
       if (spec.effect === "haze") {
         const haze = hazeOf(spec.haze);
         hazeList.push({ ...haze, height: haze.height * wallHeight, x: at.x, y: at.y, z: at.z });
@@ -346,7 +355,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     weatherMap = next;
   }
 
-  function updateSmokeSpecs(next: GameMap, applied: GameMap): boolean {
+  function updateSmokeSpecs(next: GameMap, applied: GameMap, beamGeometryChanged: boolean): boolean {
     if (JSON.stringify(next.smokes) !== JSON.stringify(applied.smokes)) {
       if (smokeShapeKey(next) === smokeShapeKey(applied)) {
         next.smokes?.forEach((spec, index) => {
@@ -360,6 +369,11 @@ export function createSmokeFire(ctx: SmokeFireContext) {
         applySmoke(next);
         return true;
       }
+    }
+    if (beamGeometryChanged && next.smokes?.some((spec) => spec.effect === "beam")) {
+      buildPlaced(next);
+      showPlaced();
+      return true;
     }
     return false;
   }

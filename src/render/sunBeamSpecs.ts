@@ -2,14 +2,13 @@
 // around its holes and how far its light reaches into the room. World units: x, z in cells, y in height.
 import { beamAxes, type BeamSpec } from "../game/beams";
 import { cellAt, ceilingHeight, floorHeight } from "../game/mapGeometry";
-import type { GameMap } from "../game/types";
 import { DIR_VECTOR } from "../game/movement";
 import { createSkyRayTest, type LightBakeMap, type Occluders } from "./bakeOcclusion";
+import { beamRange, createBeamReach, type BeamReachMap } from "./beamReach";
 import { SKY_MASK } from "./skyHoles";
 import { sunDirection, type SkyDirection, type SkyLight } from "./skySampling";
 
 type Vec = [number, number, number];
-type ReachMap = Pick<GameMap, "cells" | "floorHeights" | "ceilingHeights" | "width" | "height">;
 
 export interface SunBeam {
   // the rectangle's corner at its picture's top left, and its edges
@@ -46,29 +45,25 @@ const SIDES = ["E", "W", "S", "N"] as const;
 export const MAX_BEAM_LENGTH = 6;
 const MAX_BEAMS = 40;
 const SAMPLES = 9;
-const STEP = 0.05;
 const INSET = 0.01;
+// Nearby occluders reshape the opening. Farther ones limit how far its light reaches.
+const NEAR_BLOCK_DISTANCE = 1.5;
 
-function holesIn(mask: Uint8Array, rowFrom: number, rowTo: number) {
-  const found: [number, number][] = [];
+function holeIndices(mask: Uint8Array, rowFrom: number, rowTo: number) {
+  const found: number[] = [];
+  let left = SKY_MASK, right = 0;
+  const top = Math.min(rowFrom, rowTo), bottom = Math.max(rowFrom, rowTo);
   for (let j = 0; j < SKY_MASK; j++) {
     const row = (j + 0.5) / SKY_MASK;
-    if (row < Math.min(rowFrom, rowTo) || row > Math.max(rowFrom, rowTo)) continue;
-    for (let i = 0; i < SKY_MASK; i++) if (!mask[j * SKY_MASK + i]) found.push([(i + 0.5) / SKY_MASK, row]);
+    if (row < top || row > bottom) continue;
+    for (let col = 0; col < SKY_MASK; col++) {
+      const i = j * SKY_MASK + col;
+      if (mask[i]) continue;
+      found.push(i);
+      left = Math.min(left, col); right = Math.max(right, col);
+    }
   }
-  return found;
-}
-
-// how far light gets from a point along a way before it meets a wall, a floor or a ceiling
-export function beamStop(map: ReachMap, wallHeight: number, from: Vec, direction: Vec, limit: number) {
-  let t = 0;
-  for (; t < limit; t += STEP) {
-    const x = from[0] + direction[0] * t, y = (from[1] + direction[1] * t) / wallHeight, z = from[2] + direction[2] * t;
-    const cx = Math.round(x), cz = Math.round(z);
-    const cell = cellAt(map, cx, cz);
-    if (cell === undefined || cell === "wall" || y < floorHeight(map, cx, cz) - 0.02 || y > ceilingHeight(map, cx, cz) + 0.02) break;
-  }
-  return Math.min(t, limit);
+  return { found, left, right };
 }
 
 // the whole of a round or square cross-section, as spots for the dust
@@ -87,9 +82,9 @@ const NO_MASK = new Uint8Array(SKY_MASK * SKY_MASK);
 
 // A shaft put down in the editor, from its start (world units): as far as it reaches, cut where its middle meets
 // something.
-export function placedBeam(map: ReachMap, wallHeight: number, start: Vec, spec: BeamSpec, color: number): SunBeam | undefined {
+export function placedBeam(map: BeamReachMap, occluders: Occluders, wallHeight: number, start: Vec, spec: BeamSpec, color: number): SunBeam | undefined {
   const { direction, across, down } = beamAxes(spec.yaw, spec.pitch);
-  const stop = beamStop(map, wallHeight, start, direction, spec.length);
+  const stop = createBeamReach(map, occluders, wallHeight, direction)(...start, spec.length);
   if (stop < 0.1 || spec.strength + spec.dust <= 0) return undefined;
   const origin = start.map((v, i) => v - (across[i] * spec.width + down[i] * spec.height) / 2) as Vec;
   const cx = Math.round(start[0]), cz = Math.round(start[2]);
@@ -119,35 +114,75 @@ export function sunBeamsOf(map: LightBakeMap, occluders: Occluders, wallHeight: 
   const direction: Vec = [-sun[0], -sun[1], -sun[2]];
   const sunRay: SkyDirection = [sun[0], sun[1] / wallHeight, sun[2]];
   const clearLine = createSkyRayTest(map, occluders);
+  const reach = createBeamReach(map, occluders, wallHeight, direction);
   const beams: SunBeam[] = [];
 
   // `at`: the world point of a spot of the picture; `inward`: from the opening into its room
   const add = (mask: Uint8Array, rowFrom: number, rowTo: number, at: (u: number, row: number) => Vec, inward: Vec, floor: number) => {
-    const open = holesIn(mask, rowFrom, rowTo);
+    const { found: open, left, right: rightCol } = holeIndices(mask, rowFrom, rowTo);
     if (!open.length) return;
-    const half = 0.5 / SKY_MASK;
-    const u0 = Math.min(...open.map((h) => h[0])) - half, u1 = Math.max(...open.map((h) => h[0])) + half;
-    const r0 = Math.max(Math.min(rowFrom, rowTo), Math.min(...open.map((h) => h[1])) - half);
-    const r1 = Math.min(Math.max(rowFrom, rowTo), Math.max(...open.map((h) => h[1])) + half);
-    let clear = 0, length = 0;
+    const ox = inward[0] * INSET, oy = inward[1] * INSET, oz = inward[2] * INSET;
+    const [x0, y0, z0] = at(0, 0), [xu, yu, zu] = at(1, 0), [xv, yv, zv] = at(0, 1);
+    const ux = xu - x0, uy = yu - y0, uz = zu - z0, vx = xv - x0, vy = yv - y0, vz = zv - z0;
+    const insetX = x0 + ox, insetY = y0 + oy, insetZ = z0 + oz;
+    let clear = 0;
     const tries = Math.min(SAMPLES, open.length);
     for (let k = 0; k < tries; k++) {
-      const [u, row] = open[Math.floor((k + 0.5) * open.length / tries)];
-      const p = at(u, row);
-      const from: Vec = [p[0] + inward[0] * INSET, p[1] + inward[1] * INSET, p[2] + inward[2] * INSET];
-      if (!clearLine(from[0], from[1] / wallHeight, from[2], sunRay)) continue;
-      clear++;
-      length = Math.max(length, beamStop(map, wallHeight, from, direction, MAX_BEAM_LENGTH));
+      const i = open[Math.floor((k + 0.5) * open.length / tries)];
+      const u = (i % SKY_MASK + 0.5) / SKY_MASK, row = (Math.floor(i / SKY_MASK) + 0.5) / SKY_MASK;
+      const [x, y, z] = at(u, row);
+      if (clearLine(x + ox, (y + oy) / wallHeight, z + oz, sunRay)) clear++;
     }
-    if (!clear || length < 0.1) return;
+    if (!clear) return;
+
+    const beamMask = mask.slice();
+    const inset = (u: number, row: number): Vec => {
+      const [x, y, z] = at(u, row);
+      return [x + ox, y + oy, z + oz];
+    };
+    const first = Math.floor(open[0] / SKY_MASK), last = Math.floor(open[open.length - 1] / SKY_MASK);
+    const { cap, canBlockNear, mayBlock } = beamRange(map, occluders, wallHeight,
+      inset((left + 0.5) / SKY_MASK, (first + 0.5) / SKY_MASK),
+      inset((rightCol + 0.5) / SKY_MASK, (last + 0.5) / SKY_MASK), direction, MAX_BEAM_LENGTH, NEAR_BLOCK_DISTANCE);
+    let kept = 0, length = 0;
+    let minU = Infinity, maxU = -Infinity;
+    for (const i of open) {
+      const column = i % SKY_MASK;
+      const u = (column + 0.5) / SKY_MASK, row = (Math.floor(i / SKY_MASK) + 0.5) / SKY_MASK;
+      const x = insetX + u * ux + row * vx, y = insetY + u * uy + row * vy, z = insetZ + u * uz + row * vz;
+      // Once a ray reaches the cap, the remaining rays only need to check the near blockers.
+      const capped = length >= cap - 1e-8;
+      const stop = capped && !mayBlock(x, y, z) ? length :
+        reach(x, y, z, capped ? NEAR_BLOCK_DISTANCE + 1e-6 : cap, NEAR_BLOCK_DISTANCE);
+      if (stop < 0) {
+        beamMask[i] = 1;
+        continue;
+      }
+      open[kept++] = i;
+      length = Math.max(length, stop);
+      minU = Math.min(minU, column); maxU = Math.max(maxU, column);
+      if (!canBlockNear && length >= cap - 1e-8) {
+        kept = open.length;
+        minU = left; maxU = rightCol;
+        break;
+      }
+    }
+    if (!kept || length < 0.1) return;
+    open.length = kept;
+    const u0 = minU / SKY_MASK, u1 = (maxU + 1) / SKY_MASK;
+    const r0 = Math.max(Math.min(rowFrom, rowTo), Math.floor(open[0] / SKY_MASK) / SKY_MASK);
+    const r1 = Math.min(Math.max(rowFrom, rowTo), (Math.floor(open[kept - 1] / SKY_MASK) + 1) / SKY_MASK);
     const origin = at(u0, r0), right = at(u1, r0), down = at(u0, r1);
     beams.push({
       origin,
       u: [right[0] - origin[0], right[1] - origin[1], right[2] - origin[2]],
       v: [down[0] - origin[0], down[1] - origin[1], down[2] - origin[2]],
       rect: [u0, r0, u1 - u0, r1 - r0],
-      mask, direction, length, floor, clear: clear / tries,
-      holes: open.map(([u, row]) => [(u - u0) / (u1 - u0), (row - r0) / (r1 - r0)]),
+      mask: beamMask, direction, length, floor, clear: clear / tries,
+      holes: open.map((i) => [
+        ((i % SKY_MASK + 0.5) / SKY_MASK - u0) / (u1 - u0),
+        ((Math.floor(i / SKY_MASK) + 0.5) / SKY_MASK - r0) / (r1 - r0),
+      ]),
     });
   };
 
@@ -157,9 +192,11 @@ export function sunBeamsOf(map: LightBakeMap, occluders: Occluders, wallHeight: 
     // (the sun has to be on the far side of the wall)
     if (sun[0] * out.x + sun[2] * out.y <= 0.05) continue;
     const x = cell % map.width, z = Math.floor(cell / map.width);
+    const alongX = out.y !== 0;
     add(holes.masks[mask], rowTop, rowBottom, (u, row) => {
       const k = u - 0.5;
-      const [dx, dz] = [[0.5, k], [-0.5, -k], [-k, 0.5], [k, -0.5]][side];
+      const dx = alongX ? -out.y * k : out.x * 0.5;
+      const dz = alongX ? out.y * 0.5 : out.x * k;
       return [x + dx, (top - ((row - rowTop) / (rowBottom - rowTop)) * (top - bottom)) * wallHeight, z + dz];
     }, [-out.x, 0, -out.y], floorHeight(map, x, z) * wallHeight);
   }
