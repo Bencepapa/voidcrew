@@ -4,7 +4,8 @@
 // store, which is where the Supabase egress went (concept/supabase-egress-audit.md).
 // Order of precedence: `?shared=on|off` in the URL (this page load only), then the
 // browser's stored switch (the Debug panel), then the default: on for a signed-in
-// editor and in a dev build (the editor's own machine), off for everyone else.
+// editor, off for everyone else - a dev build too: every fresh browser profile on it
+// (tests, agents) used to download the whole store again.
 
 export type SharedChoice = "on" | "off" | null;
 
@@ -21,8 +22,8 @@ export function storedChoice(raw: string | null | undefined): SharedChoice {
   return raw === "1" ? "on" : raw === "0" ? "off" : null;
 }
 
-export function resolveAutoShared(input: { param: SharedChoice; stored: SharedChoice; signedIn: boolean; dev: boolean }): boolean {
+export function resolveAutoShared(input: { param: SharedChoice; stored: SharedChoice; signedIn: boolean }): boolean {
   const explicit = input.param ?? input.stored;
   if (explicit) return explicit === "on";
-  return input.signedIn || input.dev;
+  return input.signedIn;
 }

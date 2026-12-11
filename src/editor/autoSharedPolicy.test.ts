@@ -16,17 +16,16 @@ assert.equal(storedChoice("1"), "on");
 assert.equal(storedChoice("0"), "off");
 assert.equal(storedChoice("true"), null);
 
-const guest = { param: null, stored: null, signedIn: false, dev: false } as const;
+const guest = { param: null, stored: null, signedIn: false } as const;
 // a guest on the Pages build: off
 assert.equal(resolveAutoShared(guest), false);
-// a signed-in editor, or a dev build: on
+// a signed-in editor: on
 assert.equal(resolveAutoShared({ ...guest, signedIn: true }), true);
-assert.equal(resolveAutoShared({ ...guest, dev: true }), true);
 // the stored switch wins over the default, both ways
 assert.equal(resolveAutoShared({ ...guest, stored: "on" }), true);
 assert.equal(resolveAutoShared({ ...guest, signedIn: true, stored: "off" }), false);
 // the URL parameter wins over the stored switch
 assert.equal(resolveAutoShared({ ...guest, param: "on", stored: "off" }), true);
-assert.equal(resolveAutoShared({ ...guest, signedIn: true, dev: true, param: "off", stored: "on" }), false);
+assert.equal(resolveAutoShared({ ...guest, signedIn: true, param: "off", stored: "on" }), false);
 
 console.log("autoSharedPolicy: ok");

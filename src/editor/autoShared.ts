@@ -2,7 +2,7 @@ import { refreshAssetRetirements } from "./sharedAssetDeletion";
 // Background loading of the latest shared content for
 // the active world. It runs only after the first scene is ready, off the
 // critical path (a delay, then an idle callback), with a timeout and at most
-// one retry a minute. It is on for signed-in editors and dev builds, off for
+// one retry a minute. It is on for signed-in editors, off for
 // guests (see autoSharedPolicy.ts); the Debug panel's switch and `?shared=` decide otherwise.
 
 import type { WorldId } from "../game/worlds";
