@@ -209,7 +209,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       const eye = camera.position;
       const lights = [
         ...mapLightState.mapLights
-          .filter((l) => l.kind !== "window" && !l.spot)
+          .filter((l) => !l.spot)
           .map((l) => ({ x: l.x, y: l.y * wallHeight, z: l.z, color: l.color, intensity: l.intensity })),
         ...[...smokeFire.fireEmitters.values()].filter(e => e.lightIntensity > 0).map(e => ({
           x: e.x, y: e.y + FIRE_LIGHT_LIFT * wallHeight, z: e.z, color: e.lightColor,

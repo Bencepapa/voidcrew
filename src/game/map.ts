@@ -43,7 +43,7 @@ export function doorFits(map: GameMap, cell: Vec2, ignore?: Vec2): boolean {
   return ns || ew;
 }
 
-export { bridgeAt, cellAt, ceilingHeight, DOOR_EDGE_OFFSET, doorAt, doorCrossed, doorFacingAt, floorHeight, ladderBetween, windowPanels } from "./mapGeometry";
+export { bridgeAt, cellAt, ceilingHeight, DOOR_EDGE_OFFSET, doorAt, doorCrossed, doorFacingAt, floorHeight, ladderBetween } from "./mapGeometry";
 
 export function liftAt(map: GameMap, cell: Vec2): LiftSpec | undefined {
   return map.lifts?.find((l) => l.cell.x === cell.x && l.cell.y === cell.y);

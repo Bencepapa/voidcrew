@@ -1,4 +1,4 @@
-import { Mesh, NormalBlending, ShaderChunk, Vector3, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
+import { Mesh, ShaderChunk, Vector3, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import { textureTuning } from "../textureTuning";
 import { BOX_PROJECT_REFLECTION, type ReflectionRoom } from "./reflectionRooms";
 import { mixSurfaceSsr, SURFACE_SSR_RADIANCE, SURFACE_SSR_WITHOUT_CUBEMAP, type SurfaceSsr } from "./surfaceSsr";
@@ -50,11 +50,8 @@ const WINDOW_ROOM_REFLECTION = `
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
   float facing = clamp(dot(normal, geometryViewDir), 0.0, 1.0);
   float fresnel = pow(1.0 - facing, 2.0);
-  float brightness = dot(max(radiance, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
-  float reflectionAlpha = smoothstep(0.025, 0.8, brightness) * mix(0.34, 0.9, fresnel);
-  float glintAlpha = clamp(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)) * opacity, 0.0, 0.32);
-  diffuseColor.a = max(reflectionAlpha, glintAlpha);
-  outgoingLight = mix(radiance, outgoingLight, glintAlpha / max(diffuseColor.a, 0.0001));
+  diffuseColor.a = opacity * mix(0.06, 1.0, fresnel);
+  outgoingLight += radiance;
 #endif
 #include <opaque_fragment>`;
 
@@ -98,7 +95,6 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture | nu
   if (variant.version !== source.version) {
     material.copy(source);
     if (ssr?.polish) material.roughnessMap = material.metalnessMap = null;
-    if (window) material.blending = NormalBlending;
     material.needsUpdate = true;
     variant.version = source.version;
   }

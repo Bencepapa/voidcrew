@@ -59,5 +59,41 @@
   },
   "crewwall1": {
     "roomReflection": true
+  },
+  "crewwindow1": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "window1": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "window1_left": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "window1_mid": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "window1_right": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "medwindow1": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "medwindow1_left": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "medwindow1_mid": {
+    "skyBehind": true,
+    "glass": "wired"
+  },
+  "medwindow1_right": {
+    "skyBehind": true,
+    "glass": "wired"
   }
 }

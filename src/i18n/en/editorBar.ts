@@ -226,6 +226,7 @@ export const editorBarEn = {
   "editorBar.skyImageChoice": "Image",
   "editorBar.skyGradientChoice": "Gradient",
   "editorBar.skyImage": "Sky image",
+  "editorBar.skyStarfield": "Deep-space starfield",
   "editorBar.skyGenerated": "Starry sky (generated)",
   "editorBar.skyPreset": "Preset",
   "editorBar.skyTop": "Zenith",

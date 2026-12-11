@@ -72,10 +72,8 @@ const corridorWithWindows = reflectionRooms({
   cells: [Array<CellType>(10).fill("floor")],
   floorHeights: [[0, 0, 0, 0, 0, 0, 0, 0, 0, 1]],
   ceilingHeights: [Array<number>(10).fill(2)],
-  windows: [
-    { cell: { x: 1, y: 0 }, wall: "N", width: 3, glow: true },
-    { cell: { x: 9, y: 0 }, wall: "E", width: 1, glow: true },
-  ],
+  faceTextureAt: (x, _y, side) =>
+    (side === "N" && x >= 1 && x <= 3) || (side === "E" && x === 9) ? "window1" : undefined,
   bridges: [{ cell: { x: 8, y: 0 }, axis: "EW", height: 1 }],
 }, 1);
 assert.equal(corridorWithWindows(1, 0), corridorWithWindows(3, 0));

@@ -8,7 +8,7 @@
     "door": "crewdoor1",
     "liftDoor": "crewliftdoor1",
     "doorFrame": "crewdoorframe1",
-    "window": "crewwindow1"
+    "sky": "starfield"
   },
   "labelColor": "#c8901e",
   "lightColor": "#ffcf87",
@@ -121,14 +121,6 @@
     { "x": 14, "y": 1, "color": "#47a9bd", "intensity": 0.6, "range": 1.8, "chance": 0.05 },
     { "x": 12, "y": 6, "color": "#058a20", "range": 1.8, "intensity": 0.65, "chance": 0.05 },
     { "x": 7, "y": 6, "color": "#00fbff", "intensity": 0.1, "range": 0.5, "chance": 0.3 }
-  ],
-  "windows": [
-    { "x": 5, "y": 1, "wall": "N" },
-    { "x": 9, "y": 1, "wall": "N" },
-    { "x": 13, "y": 1, "wall": "N" },
-    { "x": 5, "y": 7, "wall": "S" },
-    { "x": 9, "y": 7, "wall": "S" },
-    { "x": 13, "y": 7, "wall": "S" }
   ],
   "actors": [
     { "actor": "robot1", "x": 14, "y": 2, "facing": "W", "chance": 0.75 },
@@ -267,5 +259,13 @@
       "codes": true
     }
   },
-  "accent": { "hue": 37 }
+  "accent": { "hue": 37 },
+  "faceTextures": [
+    { "x": 5, "y": 1, "face": "N", "level": 0, "texture": "crewwindow1" },
+    { "x": 9, "y": 1, "face": "N", "level": 0, "texture": "crewwindow1" },
+    { "x": 13, "y": 1, "face": "N", "level": 0, "texture": "crewwindow1" },
+    { "x": 5, "y": 7, "face": "S", "level": 0, "texture": "crewwindow1" },
+    { "x": 9, "y": 7, "face": "S", "level": 0, "texture": "crewwindow1" },
+    { "x": 13, "y": 7, "face": "S", "level": 0, "texture": "crewwindow1" }
+  ]
 }

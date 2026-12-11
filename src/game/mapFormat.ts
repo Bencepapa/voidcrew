@@ -5,7 +5,8 @@ import { hazeOf } from "./haze";
 import { readMapPlayMode } from "./mapPlayMode";
 import { forceOf } from "./forces";
 import { particleTuningOf, type ParticleTuning } from "./particleTuning";
-import { DIR_VECTOR, rightOf } from "./movement";
+import { DIR_VECTOR } from "./movement";
+import { migrateLegacyWindows } from "./legacyWindows";
 import { ITEM_TYPES, isSharedPickupId } from "./items";
 import { readInteraction, type Interaction } from "./interactions";
 import { wallFaceSpans, type WallFacePart } from "./mapGeometry";
@@ -50,7 +51,7 @@ import { readMapAudio, type MapAudio } from "./mapAudio";
 //
 // `ladders` stand in a cell against its wall toward a higher neighbor;
 // `bridges` span a cell at a height along an axis; `lights` add ceiling
-// lights; `windows` look out of a wall onto space; `props` stand in cells.
+// lights; `props` stand in cells.
 //
 // Heights are in wall heights (1 = one wall panel), multiples of 0.25.
 
@@ -88,8 +89,6 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     door?: string;
     liftDoor?: string;
     doorFrame?: string;
-    // a window panel set; wider windows use its _left, _mid and _right sets
-    window?: string;
   };
   labelColor?: string;
   lightColor?: string;
@@ -236,9 +235,6 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   // sound zones: areas with their own echo (see acousticZones.ts); read and cleaned by parseMap
   acoustics?: AcousticZone[];
   audio?: MapAudio;
-  // x, y: the (leftmost) cell; wall: the wall it's in; width: panels
-  // glow: false - no starlight glowing in through it
-  windows?: { x: number; y: number; wall: Direction; width?: number; glow?: boolean }[];
   // at: where in the cell (default "center"); rotation: degrees
   props?: {
     interaction?: Interaction;
@@ -355,7 +351,8 @@ export function readMapCreatures(raw: unknown) {
   return readCreatureSpawns(raw, actor => Object.hasOwn(ACTOR_TYPES, actor));
 }
 
-export function parseMap(id: string, file: MapFile): GameMap {
+export function parseMap(id: string, source: MapFile): GameMap {
+  const file = migrateLegacyWindows(source);
   const height = file.layout.length;
   const width = file.layout[0]?.length ?? 0;
   const cells = file.layout.map((row, y) => {
@@ -405,20 +402,6 @@ export function parseMap(id: string, file: MapFile): GameMap {
       throw new Error(`${at} isn't between the cell's floor and ceiling`);
     }
     return { cell: { x: b.x, y: b.y }, height: b.height, axis: b.axis };
-  });
-
-  const windows = (file.windows ?? []).map((w) => {
-    const count = w.width ?? 1;
-    const out = DIR_VECTOR[w.wall];
-    const right = DIR_VECTOR[rightOf(w.wall)];
-    for (let i = 0; i < count; i++) {
-      const x = w.x + right.x * i;
-      const y = w.y + right.y * i;
-      const open = cells[y]?.[x] !== undefined && cells[y][x] !== "wall";
-      const walled = (cells[y + out.y]?.[x + out.x] ?? "wall") === "wall";
-      if (!open || !walled) throw new Error(`window at ${w.x},${w.y} ${w.wall}: panel ${i} isn't a wall of a walkable cell`);
-    }
-    return { cell: { x: w.x, y: w.y }, wall: w.wall, width: count, glow: w.glow !== false };
   });
 
   const floorTextures = readLayer(file.layers?.floorTexture, width, height, "floorTexture");
@@ -550,7 +533,6 @@ export function parseMap(id: string, file: MapFile): GameMap {
       loadingImage: undefined,
       pickup: undefined,
     }),
-    windows,
     props: (file.props ?? []).map((p) => {
       if (!Object.hasOwn(PROP_TYPES, p.prop) && !isSharedPropId(p.prop)) {
         throw new Error(`prop at ${p.x},${p.y}: unknown prop "${p.prop}"`);

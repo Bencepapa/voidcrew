@@ -115,26 +115,6 @@ const has = (clip: Parameters<typeof clipHasCell>[0]) => {
   assert.deepEqual([edge.cells, edge.clipped], [1, 1]);
 }
 
-// ---- a window across the mask's edge is left out whole
-
-{
-  const file = room();
-  file.layout[2] = "W".repeat(16);
-  file.windows = [{ x: 3, y: 3, wall: "N", width: 2 }, { x: 6, y: 3, wall: "N", width: 2 }];
-  const clip = collectArea(file, cellsOf([[3, 3], [4, 3], [6, 3], [3, 4]]))!;
-  assert.deepEqual(clip.windows, [{ x: 0, y: 0, wall: "N", width: 2 }], "the window with a panel outside the mask is not copied");
-  assert.deepEqual(clip.skipped.windows, 1);
-  // pasted into a ring whose hole would hold a panel: a window over the hole stays out
-  const wide = room();
-  wide.layout[2] = "W".repeat(16);
-  const ringish = collectArea(wide, cellsOf([[3, 3], [5, 3], [3, 4], [4, 4], [5, 4]]))!;
-  ringish.windows = [{ x: 0, y: 0, wall: "N", width: 2 }];
-  const target = room();
-  target.layout[2] = "W".repeat(16);
-  pasteArea(target, ringish, { x: 3, y: 3 });
-  assert.equal(target.windows, undefined, "a pasted window crossing the mask's edge is left out");
-}
-
 // ---- turning and mirroring carry the mask
 
 {

@@ -383,7 +383,7 @@ function shiftAll(file: MapFile, dx: number, dy: number) {
     p.y += dy;
   };
   move(file.start);
-  for (const list of [file.doors, file.lifts, file.ladders, file.bridges, file.lights, file.sounds, file.windows, file.props, file.decals, file.faceTextures, file.chanceWalls, file.wallInteractions, file.exits, file.stairs]) {
+  for (const list of [file.doors, file.lifts, file.ladders, file.bridges, file.lights, file.sounds, file.props, file.decals, file.faceTextures, file.chanceWalls, file.wallInteractions, file.exits, file.stairs]) {
     for (const item of list ?? []) move(item);
   }
   shiftZones(file, dx, dy);
@@ -395,7 +395,7 @@ function shiftAll(file: MapFile, dx: number, dy: number) {
 
 // every position on the map (to check a strip being cut off is empty)
 function allPositions(file: MapFile): { x: number; y: number }[] {
-  const lists = [file.doors, file.lifts, file.ladders, file.bridges, file.lights, file.sounds, file.windows, file.props, file.decals, file.faceTextures, file.chanceWalls, file.wallInteractions, file.exits, file.stairs];
+  const lists = [file.doors, file.lifts, file.ladders, file.bridges, file.lights, file.sounds, file.props, file.decals, file.faceTextures, file.chanceWalls, file.wallInteractions, file.exits, file.stairs];
   return [
     file.start,
     ...lists.flatMap((list) => (list ?? []) as { x: number; y: number }[]),

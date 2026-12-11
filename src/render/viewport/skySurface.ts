@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { cleanSkyGradient } from "../../game/skyGradient";
-import { isSharedSkyId, skySource } from "../../game/skyImage";
+import { isSharedSkyId, skySource, STARFIELD_SKY } from "../../game/skyImage";
 import type { GameMap } from "../../game/types";
 import { onSharedImagesChanged, sharedImage } from "../sharedImages";
 import { makeSkyGradientTexture, makeSkyMaterial } from "./sky";
+import { getStarfield } from "../space";
 import { createSkyHorizon } from "./skyHorizon";
 
 interface SkySurfaceContext {
@@ -23,10 +24,11 @@ export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisp
   let stopSkyWait: (() => void) | null = null;
   const skySurface = () => {
     if (!skyMat) {
-      const material = makeSkyMaterial();
-      skyMat = material;
-      // a gradient wins over the image name (the starry sky shows till one is in)
       const gradient = cleanSkyGradient(map.textures?.skyGradient);
+      const stars = !gradient && map.textures?.sky === STARFIELD_SKY;
+      const material = makeSkyMaterial(stars ? getStarfield() : undefined);
+      skyMat = material;
+      // A gradient wins over the image name.
       if (gradient) {
         const tex = makeSkyGradientTexture(gradient);
         (material.uniforms.map.value as THREE.Texture).dispose();
@@ -35,7 +37,7 @@ export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisp
         setWaterSky(tex);
       }
       const name = gradient ? undefined : map.textures?.sky;
-      if (name) {
+      if (name && !stars) {
         let requested: string | undefined;
         const loadSky = (url: string) => loader.load(
           url,

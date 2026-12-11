@@ -122,7 +122,10 @@ export function makeSeamless(image: RgbaImage, fraction: number = SEAM_BAND): Ui
 
 // ---- where the picture comes from ----
 
+export const STARFIELD_SKY = "starfield";
+
 export type SkySource =
+  | { kind: "starfield" }
   | { kind: "url"; url: string }
   // a shared sky whose picture is not registered (loaded) yet
   | { kind: "pending"; id: string };
@@ -132,6 +135,7 @@ export type SkySource =
  * shared sky id is the url of its registered picture (a shared store revision folder never changes, so no buster).
  */
 export function skySource(name: string, baseUrl: string, bust: string, sharedUrl: (id: string) => string | undefined): SkySource {
+  if (name === STARFIELD_SKY) return { kind: "starfield" };
   if (!isSharedSkyId(name)) return { kind: "url", url: `${baseUrl}skies/${name}.png${bust}` };
   const url = sharedUrl(name);
   return url ? { kind: "url", url } : { kind: "pending", id: name };
@@ -150,10 +154,12 @@ export function skyOptions(input: {
   current: string | undefined;
   baseUrl: string;
   generatedLabel: string;
+  starfieldLabel?: string;
   missingLabel: (id: string) => string;
 }): SkyOption[] {
   const { builtins, shared, world, current, baseUrl } = input;
   const rows: SkyOption[] = [{ value: "", label: input.generatedLabel }];
+  if (input.starfieldLabel) rows.push({ value: STARFIELD_SKY, label: input.starfieldLabel });
   for (const name of builtins) rows.push({ value: name, label: name, image: `${baseUrl}skies/${name}.png` });
   const mine = shared
     .filter(image => !isSharedSkyId(image.id) || image.world === world || image.id === current)

@@ -2,15 +2,9 @@ import { BEAM_COLOR, beamOf, beamReach, type BeamSpec } from "./beams";
 import { emittersShown } from "./emitterStore";
 import { ceilingHeight, floorHeight } from "./mapGeometry";
 import type { GameMap, LightEffect, MapLight, SmokeSpec } from "./types";
-import { DIR_VECTOR, rightOf } from "./movement";
 
-// A deck's lights are placed on its map (MapLight, see the editor's Light
-// tool): ceiling lamps and free-standing lights. Besides them only its
-// windows glow (unless a window says not to).
-
-// a hand-placed free-standing light is a "point" (see MapLight.pos); a
-// window's starlight a "window"
-export type LightKind = "ceiling" | "point" | "window" | "beam";
+// Placed ceiling lamps, free-standing lights, and beam lights.
+export type LightKind = "ceiling" | "point" | "beam";
 
 export interface LightSpec {
   kind: LightKind;
@@ -23,7 +17,7 @@ export interface LightSpec {
   intensity: number;
   // light range in world units (three.js PointLight `distance`)
   range: number;
-  // its index in the map's lights (-1: a window's)
+  // its index in the map's lights (-1 for generated lights)
   source: number;
   // a free-standing one whose bulb shows in the game (see MapLight.bulb)
   bulb?: boolean;
@@ -92,27 +86,6 @@ export function generateLights(map: GameMap): LightSpec[] {
     }
     lights.push(light);
   });
-  // A window's cold starlight: one light per panel, from just behind its
-  // glass - shining in through the (shadowless) wall, it lights the room
-  // without a highlight on the glass itself, which faces away from it.
-  // (Baked, they cost nothing - see lightGrid.ts.)
-  for (const w of map.windows ?? []) {
-    if (!w.glow) continue;
-    const out = DIR_VECTOR[w.wall];
-    const right = DIR_VECTOR[rightOf(w.wall)];
-    for (let i = 0; i < w.width; i++) {
-      lights.push({
-        kind: "window",
-        x: w.cell.x + right.x * i + out.x * (0.5 + WINDOW_GLOW_BEHIND),
-        z: w.cell.y + right.y * i + out.y * (0.5 + WINDOW_GLOW_BEHIND),
-        y: floorHeight(map, w.cell.x, w.cell.y) + 0.6,
-        color: WINDOW_GLOW_COLOR,
-        intensity: WINDOW_GLOW_INTENSITY,
-        range: WINDOW_GLOW_RANGE,
-        source: -1,
-      });
-    }
-  }
   // the placed shafts that throw light, while they're on
   const shown = map.smokes?.some((s) => s.effect === "beam") ? emittersShown(map) : [];
   (map.smokes ?? []).forEach((spec, i) => {
@@ -133,10 +106,3 @@ export function generateLights(map: GameMap): LightSpec[] {
   });
   return lights;
 }
-
-// a window panel's glow: how far behind the glass (world units) it shines
-// from, its color, strength and reach
-const WINDOW_GLOW_BEHIND = 0.15;
-const WINDOW_GLOW_COLOR = 0x9db8ff;
-const WINDOW_GLOW_INTENSITY = 1.1;
-const WINDOW_GLOW_RANGE = 2.4;

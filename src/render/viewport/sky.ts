@@ -97,9 +97,10 @@ export const skyColorGLSL = `
 // A pane of sky: it shows the sky image in the direction the camera looks
 // through it, so panes next to each other join up and the sky stays far away
 // whatever the pane's distance. Not lit, not fogged.
-export function makeSkyMaterial(): THREE.ShaderMaterial {
+export function makeSkyMaterial(starfield?: THREE.CubeTexture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, tint: skyTint, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
+    defines: starfield ? { STARFIELD_SKY: 1 } : {},
+    uniforms: { stars: { value: starfield }, map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, tint: skyTint, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec3 vWorld;
@@ -110,6 +111,9 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
       }`,
     fragmentShader: `
       uniform sampler2D map;
+      #ifdef STARFIELD_SKY
+        uniform samplerCube stars;
+      #endif
       uniform float gradientMode;
       uniform vec3 sunDirection, sunColor, tint;
       uniform float flash;
@@ -121,7 +125,11 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
       ${skyColorGLSL}
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
-        vec3 color = paintedSky(map, gradientMode, sunDirection, sunColor, tint, flash, dir);
+        #ifdef STARFIELD_SKY
+          vec3 color = textureCube(stars, vec3(-dir.x, dir.yz)).rgb;
+        #else
+          vec3 color = paintedSky(map, gradientMode, sunDirection, sunColor, tint, flash, dir);
+        #endif
         if (boltIntensity > 0.0) {
           // the bolt: distance (in screen pixels) to the nearest segment - a core ~2 px wide and a faint glow
           float px = max(length(fwidth(dir)), 1e-5);

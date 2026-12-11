@@ -226,6 +226,7 @@ export const editorBarHu = {
   "editorBar.skyImageChoice": "Kép",
   "editorBar.skyGradientChoice": "Gradiens",
   "editorBar.skyImage": "Égkép",
+  "editorBar.skyStarfield": "Mélyűri csillagmező",
   "editorBar.skyGenerated": "Csillagos ég (generált)",
   "editorBar.skyPreset": "Előbeállítás",
   "editorBar.skyTop": "Zenit",

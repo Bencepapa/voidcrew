@@ -1,3 +1,4 @@
+import { GLASS_FINISHES, readGlassFinish } from "../game/glassFinish";
 import { CATEGORY_TONES, toned, toneStyle } from "./groupTones";
 import { PublishSlotContext } from "./publishSlot";
 import { builtinImage } from "../render/builtinImages";
@@ -1477,8 +1478,17 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
                   <select className={selectClass} value={String(tune.roomReflection ?? "auto")} onChange={e=>changeTune("roomReflection", e.target.value === "auto" ? undefined : e.target.value === "true")}>
                     <option value="auto">{display("Auto")}</option><option value="true">{display("On")}</option><option value="false">{display("Off")}</option>
                   </select></label>}
-                {sample === "material" && [catalog[id]?.kind].flat().some(kind => kind === "wall" || kind === "window" || kind === "ceiling") && <label className="my-1 flex items-center gap-2 text-sm" title={t("assetManager.skyBehindHint")}>
-                  <input type="checkbox" checked={tune.skyBehind === true} onChange={e=>changeTune("skyBehind", e.target.checked || undefined)}/>{t("assetManager.skyBehind")}</label>}
+                {sample === "material" && [catalog[id]?.kind].flat().some(kind => kind === "wall" || kind === "window" || kind === "ceiling") && <>
+                  <label className="my-1 flex items-center gap-2 text-sm" title={t("assetManager.skyBehindHint")}>
+                  <input type="checkbox" checked={tune.skyBehind === true} onChange={e=>changeTune("skyBehind", e.target.checked || undefined)}/>{t("assetManager.skyBehind")}</label>
+                  <label className="my-1 flex items-center gap-2 text-sm">
+                    {t("assetManager.glass")}
+                    <select className={selectClass} value={tune.glass ?? "none"} disabled={!tune.skyBehind}
+                      onChange={e => changeTune("glass", readGlassFinish(e.target.value))}>
+                      {GLASS_FINISHES.map(finish => <option key={finish} value={finish}>{t(("assetManager.glass." + finish) as Key)}</option>)}
+                    </select>
+                  </label>
+                </>}
                 {sample === "material" && entry && [catalog[id]?.kind].flat().includes("floor") && <FootstepTextureField world={entry.world}
                   value={tune.footstepSound} onChange={id => changeTune("footstepSound", id)} />}
                 {(sample === "item" || sample === "prop" || sample === "material") && (groups[primary]?.diffuse || previewUrl) &&

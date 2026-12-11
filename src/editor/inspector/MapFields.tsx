@@ -25,7 +25,7 @@ import { MapPlayModeField } from "./MapPlayModeField";
 import { CreatureSpawnFields } from "./CreatureSpawnFields";
 import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
 import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
-const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceiling" | "door" | "window"; anchor: ReturnType<typeof searchAnchor> }[] = [
+const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceiling" | "door"; anchor: ReturnType<typeof searchAnchor> }[] = [
   { slot: "wall", label: "editorBar.wall", kind: "wall", anchor: searchAnchor("setting.textures.wall") },
   { slot: "accent", label: "debug.accentTextureSomeWalls", kind: "wall", anchor: searchAnchor("setting.textures.accent") },
   { slot: "floor", label: "editorBar.floor", kind: "floor", anchor: searchAnchor("setting.textures.floor") },
@@ -33,7 +33,6 @@ const TEXTURE_SLOTS: { slot: string; label: Key; kind: "wall" | "floor" | "ceili
   { slot: "door", label: "editorBar.door", kind: "door", anchor: searchAnchor("setting.textures.door") },
   { slot: "doorFrame", label: "editorBar.doorFrame", kind: "door", anchor: searchAnchor("setting.textures.doorFrame") },
   { slot: "liftDoor", label: "editorBar.liftDoor", kind: "door", anchor: searchAnchor("setting.textures.liftDoor") },
-  { slot: "window", label: "editorBar.window", kind: "window", anchor: searchAnchor("setting.textures.window") },
 ];
 export function MapFields(p: EditorBarProps) {
 const commit=useContext(CommitContext);

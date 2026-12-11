@@ -1,9 +1,10 @@
 import { ceilingHeight, floorHeight } from "../../game/mapGeometry";
 import type { RoomCaptureHeight } from "../../game/roomCaptureHeight";
+import type { OpeningMap } from "../../game/wallSkyOpeningFaces";
 import type { GameMap } from "../../game/types";
 import { reflectionCorridors } from "./reflectionCorridors";
 
-type RoomMap = Pick<GameMap, "width" | "height" | "cells" | "floorHeights" | "ceilingHeights" | "textures" | "ceilingTextureAt" | "windows" | "bridges">;
+type RoomMap = OpeningMap & Pick<GameMap, "ceilingTextureAt" | "bridges">;
 type Point = [x: number, y: number, z: number];
 
 export interface ReflectionRoom {

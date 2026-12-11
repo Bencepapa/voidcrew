@@ -1,3 +1,4 @@
+import { migrateLegacyWindows } from "../game/legacyWindows";
 import { MAPS } from "../game/map";
 import { isSharedActorId } from "../game/actorSheets";
 import { readCreatureSpawns } from "../game/creatureSpawns";
@@ -25,7 +26,7 @@ const diskSavedIds = new Set<string>();
 export const isBundledMap = (id: string) => bundledText.has(id) || diskSavedIds.has(id);
 
 export function registerBundledMap(id: string, world: WorldId, text: string) {
-  const file = JSON.parse(text) as MapFile;
+  const file = migrateLegacyWindows(JSON.parse(text) as MapFile);
   registerMapWorld(id, world);
   MAPS[id] = parseMap(id, file);
   bundledText.set(id, text);
@@ -56,7 +57,7 @@ function entry(id: string): Entry | null {
   if (!e) {
     const text = bundledText.get(id);
     if (text === undefined) return null;
-    const file = JSON.parse(text) as MapFile;
+    const file = migrateLegacyWindows(JSON.parse(text) as MapFile);
     const eol = text.includes(CRLF) ? CRLF : "\n";
     e = { file, layout: scanLayout(text), undo: [], redo: [], saved: file, eol };
     entries.set(id, e);
@@ -65,7 +66,8 @@ function entry(id: string): Entry | null {
 }
 
 // another revision of a map taken in as it stands (see startupShared.ts): loaded, not edited. Throws if it can't be read.
-export function adoptMapFile(id: string, file: MapFile): GameMap {
+export function adoptMapFile(id: string, source: MapFile): GameMap {
+  const file = migrateLegacyWindows(source);
   const map = parseMap(id, file);
   const e = entry(id);
   entries.set(id, { file, layout: e?.layout ?? new Map(), undo: [], redo: [], saved: file, eol: e?.eol ?? "\n" });
@@ -130,7 +132,7 @@ export function markSaved(id: string) {
 
 // a restored draft: the map as drafted, one undo step away from the loaded one
 export function restoreFile(id: string, file: MapFile): { map: GameMap } | { error: string } {
-  return applyEdit(id, () => structuredClone(file));
+  return applyEdit(id, () => migrateLegacyWindows(structuredClone(file)));
 }
 
 // back to the saved map (the history goes with the discarded edits)
@@ -288,13 +290,15 @@ export function renameMap(id: string, place: string, name: string): { map: GameM
 
 // A new map (made, or copied from another - `from` keeps that one's layout
 // of the file): its file not saved yet. Returns the deck, or why it can't be.
-export function createMap(id: string, file: MapFile, from?: string, world?: WorldId): { map: GameMap } | { error: string } {
+export function createMap(id: string, input: MapFile, from?: string, world?: WorldId): { map: GameMap } | { error: string } {
   if (!/^[\w-]+$/.test(id)) return { error: t("editorShell.error.badMapId", { id }) };
   if (MAPS[id]) return { error: t("editorShell.error.mapExists", { id }) };
   // (a new map belongs to the world it was made in)
   registerMapWorld(id, world ?? (from ? worldOfMap(from) : worldOfMap(Object.keys(MAPS)[0] ?? "")));
+  let file: MapFile;
   let map: GameMap;
   try {
+    file = migrateLegacyWindows(input);
     map = parseMap(id, file);
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };

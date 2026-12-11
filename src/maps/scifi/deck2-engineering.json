@@ -128,10 +128,6 @@
     { "x": 1, "y": 5, "pos": [0.42, 0.61, 0.38], "color": "#5900ff", "chance": 0.3 },
     { "x": 1, "y": 5, "pos": [-0.34, 0.12, 0.32], "color": "#2bff00", "intensity": 4, "range": 1.5, "chance": 0.1 }
   ],
-  "windows": [
-    { "x": 4, "y": 1, "wall": "N", "width": 3 },
-    { "x": 11, "y": 3, "wall": "E" }
-  ],
   "lifts": [{ "x": 1, "y": 1, "button": "S", "to": "deck1-medical" }],
   "actors": [{ "actor": "robot1", "x": 9, "y": 1, "facing": "W", "patrol": [[9, 1], [5, 1]], "chance": 0.7 }, { "actor": "robot1", "x": 4, "y": 5, "facing": "N", "chance": 0.4, "patrol": [[4, 5], [4, 5], [3, 5], [3, 7], [1, 7], [1, 6]] }, { "actor": "vacuum2", "x": 10, "y": 7, "facing": "N", "chance": 0.2 }, { "actor": "vacuum2", "x": 3, "y": 5, "facing": "S", "chance": 0.1 }],
   "props": [
@@ -244,5 +240,12 @@
   "terminals": {
     "englog": { "title": "Engineering log", "text": "Door overrides, for maintenance only:\n{codes}", "codes": true }
   },
-  "accent": { "hue": 5 }
+  "accent": { "hue": 5 },
+  "textures": { "sky": "starfield" },
+  "faceTextures": [
+    { "x": 4, "y": 1, "face": "N", "level": 0, "texture": "window1_left" },
+    { "x": 5, "y": 1, "face": "N", "level": 0, "texture": "window1_mid" },
+    { "x": 6, "y": 1, "face": "N", "level": 0, "texture": "window1_right" },
+    { "x": 11, "y": 3, "face": "E", "level": 1, "texture": "window1" }
+  ]
 }

@@ -95,8 +95,6 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
     door?: string;
     liftDoor?: string;
     doorFrame?: string;
-    // a window panel set; wider windows use its _left, _mid and _right sets
-    window?: string;
   };
   // the paint of the deck's door labels and numbers (hex, e.g. "#1f8f45")
   labelColor?: string;
@@ -130,7 +128,6 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   // robots (see parseMap): two versions with the same key differ only in
   // those, which the renderer can change without rebuilding the deck
   structureKey?: string;
-  windows?: WindowSpec[];
   // walls left to chance (in the full map: walls)
   chanceWalls?: ChanceWall[];
   lifts?: LiftSpec[];
@@ -453,17 +450,6 @@ export interface LiftSpec {
   button: Direction;
   // the map id it goes to; it arrives in that map's lift leading back here
   to: string;
-}
-
-// A window onto space in a wall of a walkable cell, `width` panels wide:
-// the cell's panel and the next ones to its right (seen facing the wall).
-// It takes the wall's first panel above the floor.
-export interface WindowSpec {
-  cell: Vec2;
-  wall: Direction;
-  width: number;
-  // its faint glow of starlight into the room (see lights.ts); false: none
-  glow: boolean;
 }
 
 // A catwalk across a tall cell at `height`, walkable along its axis: an

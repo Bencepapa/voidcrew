@@ -47,7 +47,7 @@ bridgeAt,
 cellAt,
 ceilingHeight,
 floorHeight,
-ladderBetween,windowPanels
+ladderBetween
 } from "../game/map";
 import { MAX_STEP } from "../game/heights";
 import { rightOf } from "../game/movement";
@@ -57,10 +57,9 @@ import { lampColor } from "../game/lights";
 import { WORLDS } from "../game/worlds";
 import { emitterView } from "../game/emitterStore";
 import { onSharedActorsChanged } from "../editor/sharedActors";
-import { onTextureTuningSaved } from "../render/textureTuning";
+import { onTextureTuningSaved, textureTuning } from "../render/textureTuning";
 import { changedCells } from "../render/editPreview";
 import { gameClock } from "../game/clock";
-import { surfaceKey } from "../render/surfaces";
 import { DecalLibrary, fetchDecalManifest } from "../render/decals";
 import { renderText, seededRandom } from "../render/pixelFont";
 import { TEXTURE_SETS, isTextureSetId, textureFolder } from "../render/textureSets";
@@ -96,7 +95,7 @@ kitMaterials,FLOOR_BASE_DEPTH
 } from "../render/viewport/walls";
 import {
 TEXTURE_CHANGED_EVENT,
-EDIT_SETTLE_MS,WINDOW_SET,
+EDIT_SETTLE_MS,
 SURFACE_GLOW,
 DOOR_PANEL_SETS,
 DOOR_LABEL_AREA,
@@ -855,6 +854,7 @@ export function GameViewport({
       const surfaceNormals = settings.normalMaps > 0 ? normalMap : null;
       const wallMat = new THREE.MeshStandardMaterial({
         map: diffuse,
+        alphaTest: textureTuning(setId)?.skyBehind ? 0.5 : 0,
         normalMap: surfaceNormals,
         // relief walls already carry the depth as real geometry
         displacementMap: isRelief || !displace ? null : depthMap,
@@ -897,6 +897,7 @@ export function GameViewport({
         textures.push(emissiveMap);
         litMat = new THREE.MeshStandardMaterial({
           map: diffuse,
+          alphaTest: wallMat.alphaTest,
           normalMap: surfaceNormals,
           roughness: settings.roughness,
           metalness: settings.metalness,
@@ -1015,25 +1016,6 @@ export function GameViewport({
     const { effectPanels } = mapLightState;
     const deckLampColor = lampColor(map);
 
-    // window panels (see the wall loop), by their wall's surface key
-    // and the frame panel each takes: a one-panel window its own, a wider
-    // one a left end, middle pieces and a right end
-    const windowSet: TextureSetId = isTextureSetId(map.textures?.window) ? map.textures.window : WINDOW_SET;
-    const windowFaces = new Map(
-      windowPanels(map).map((p) => {
-        const part = p.width === 1 ? "" : p.index === 0 ? "_left" : p.index === p.width - 1 ? "_right" : "_mid";
-        return [surfaceKey(p.cell, p.wall), `${windowSet}${part}` as TextureSetId] as const;
-      }),
-    );
-    const windowKits = new Map<TextureSetId, WallKit>();
-    const windowKitFor = (setId: TextureSetId) => {
-      let kit = windowKits.get(setId);
-      if (!kit) {
-        kit = createWallKit(setId, false);
-        windowKits.set(setId, kit);
-      }
-      return kit;
-    };
     // prop side/top kits by texture set, created on demand
     const propKits = new Map<string, WallKit>();
     const sharedPropKitFor = (setId: string, paths?: TextureSetFiles, normal?: number) => {
@@ -1280,12 +1262,12 @@ export function GameViewport({
     let reliefStats: ReliefStats | null = null;
 
     const {
-      facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
+      disposeGlass, facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
     } = createStructuralSurfaces({
       settings, doorPreview, map,
       group, lightGrid, wallHeight, primarySet, accentSet, accentKit, wallKits, wallKitFor, floorKitAt,
       ceilingKitAt, floorDepth, reliefDepth, get litCells() { return mapLightState.litCells; }, get litColors() { return mapLightState.litColors; },
-      get effectCells() { return mapLightState.effectCells; }, effectPanels, deckLampColor, windowFaces, windowKitFor,
+      get effectCells() { return mapLightState.effectCells; }, effectPanels, deckLampColor,
       panelSetFor, frameKits, panelKits, doorKitFor, doorCells, ownMaterials, floorMat, ceilMat,
       backingPanels, sky, decals, geometries, floorGeo, registerFloor: floorOpenings.register,
     });
@@ -1330,14 +1312,13 @@ export function GameViewport({
       ...panelKits.values(),
       ...[...splitPanelKits.values()].flatMap(kits => [...kits.values()]),
       ...ceilingKits.values(),
-      ...windowKits.values(),
     ];
     const allKits = () => [...deckKits, ...propKits.values()];
 
-    const { wiredGlass, spaceMat, sheenMat } = createStructuralTiles({
-      group, track, isRelief, wallHeight, floorKits, ceilingKits, floorDepth, windowSet, windowKits, decals,
-      geometries, floorGeo, markSurface, placeFloors, placeCeilings, floorStrips, buildRelief,
-      farReliefLevels, sky,
+    createStructuralTiles({
+      track, isRelief, floorKits, ceilingKits, floorDepth,
+      floorGeo, placeFloors, placeCeilings, floorStrips, buildRelief,
+      farReliefLevels,
     });
 
     const { hybrid, buildPropRelief } = createStructuralDoors({
@@ -1720,10 +1701,8 @@ export function GameViewport({
       actorRendering.dispose();
       actorEffects.dispose();
       combatAiming.dispose();
+      disposeGlass();
       floorMat.dispose();
-      spaceMat.dispose();
-      sheenMat.dispose();
-      wiredGlass.dispose();
       ceilMat.dispose();
       lightFixtures.dispose();
       selectionBox.dispose();

@@ -149,7 +149,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
   const mapTextures = { wall: p.wallTexture, floor: p.floorTexture, ceiling: p.ceilingTexture };
   const textures: Entry[] = (query ? ["wall", "floor", "ceiling"] as const : [surface]).flatMap(s => [
     {id:`${s}:default`,label:t("editorBar.default"),kind:t(`editorBar.${s}`),active:p.paint[s]===null,pick:()=>choose("texture",()=>p.source.current.onPaint(s,null)),manager:mapTextures[s] ? "material" as const : undefined,managerId:mapTextures[s]},
-    ...textureSetsOfKind(s).map(id => ({id:`${s}:${id}`,label:assetName(TEXTURE_SETS[id].label),search:TEXTURE_SETS[id].label,kind:t(`editorBar.${s}`),image:TEXTURE_SETS[id].diffuse,active:p.paint[s]===id,pick:()=>choose("texture",()=>p.source.current.onPaint(s,id)),manager:"material" as const,managerId:id}))
+    ...(s === "wall" ? [...textureSetsOfKind(s), ...textureSetsOfKind("window")] : textureSetsOfKind(s)).map(id => ({id:`${s}:${id}`,label:assetName(TEXTURE_SETS[id].label),search:TEXTURE_SETS[id].label,kind:t(`editorBar.${s}`),image:TEXTURE_SETS[id].diffuse,active:p.paint[s]===id,pick:()=>choose("texture",()=>p.source.current.onPaint(s,id)),manager:"material" as const,managerId:id}))
   ]);
   const props: Entry[] = Object.entries(PROP_TYPES).filter(([id,v])=>assetInWorld(id,p.world) && v.kind!=="fence" && v.kind!=="operable").flatMap(([id,v])=>{
     const kind = ["pillar","chamfer"].includes(v.kind) ? "pillar" : ["billboard","cross"].includes(v.kind) ? "billboard" : "3D";

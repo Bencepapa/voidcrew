@@ -19,6 +19,7 @@ export function SkyFields({ value, onChange }: { value: MapFile["textures"]; onC
     current: typeof value?.sky === "string" && value.sky ? value.sky : undefined,
     baseUrl: import.meta.env.BASE_URL,
     generatedLabel: t("editorBar.skyGenerated"),
+    starfieldLabel: t("editorBar.skyStarfield"),
     missingLabel: (id) => t("editorBar.skyNotLoaded", { id }),
   });
 

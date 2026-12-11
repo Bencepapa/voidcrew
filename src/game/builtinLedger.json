@@ -228,8 +228,8 @@
     "changedAt": "2026-12-03T00:00:00Z"
   },
   "crewwindow1": {
-    "hash": "88dc010a4d64f2eae422e1e32ea08f28282a2361924829b183a694c315e281f4",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "72ed4f153136b5ac5b7cad2e9992ae4c9ec72d630b229673b77e9bb32315e4bf",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "door1": {
     "hash": "391eeac9fae28e7a4d37e37c319da557be97162e53a9b2204dba7056e95680ac",
@@ -680,20 +680,20 @@
     "changedAt": "2026-12-03T00:00:00Z"
   },
   "medwindow1": {
-    "hash": "cd96e7545aac34034a4baa9db0a7f596a4cf6a5b9c6a063cdcec8d3c3ea1977f",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "a97a5478e86ff08bf6eec851badd20825e280744c04710ed5260c14cd2a28ab9",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "medwindow1_left": {
-    "hash": "58735366d27c96d8f8fe9bffaf1e9b7d7f6b2b7458a677473bbb94e4caecc282",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "46efb89cefa15d7a8b414e28de9e9a5f26274d46ecebae451af8e115f665baa5",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "medwindow1_mid": {
-    "hash": "381e2cec060919f6646f5f7e60bd6d1a6daacc3f1af62895f307da1a44f0f393",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "37feaf7ae362f9185a8d833fd06aad3e94cda153a722a1bdabaf9f76108ff96b",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "medwindow1_right": {
-    "hash": "2ee9653e8a139f6cb0f3cf08eeef7d2ec51d9a5da62777c1f0ac0cfbca0c13e2",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "1291b6f4115ad6e8ba036a0b9e4a189f025bc4d57e9aa03f7032f3a2ee852c8a",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "prop:arch1": {
     "hash": "74608c5f489b473238f87685c104ea5db36b8dab9b29e9ae8103a313f5126529",
@@ -968,19 +968,19 @@
     "changedAt": "2026-12-03T00:00:00Z"
   },
   "window1": {
-    "hash": "8d6f6825e3fb2a47ef5aa71a465e5aef5de3157aeec94589f3fa2634273ed8da",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "a06c84c56d1c33bdd68bfa96530f112f73ec6687ad5cd011b60893642744d7a6",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "window1_left": {
-    "hash": "08798fe3ea088a44de65af75e7cf6983201388b4247facae7f2f8bd28cdae8ca",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "83639932cee9207eeda41d0d4135f7b6ae6c1dcf42beb55427c00b30813f8d06",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "window1_mid": {
-    "hash": "98b9bb21704d569c4bf881928586762aa57385f011034d7a803bf0211cf83e0f",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "39703067a4f451d13620583223e2219737301ca01efb354959fc2ff56a5d1fe2",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   },
   "window1_right": {
-    "hash": "08bee7bf2ae95f1a53f24ea2f33ef8dcb64402b2076f5b4a54ab5e9d42807d2f",
-    "changedAt": "2026-12-03T00:00:00Z"
+    "hash": "7b2201fb176caaa736a2dc02aad04b293b95c92b09ee28335a3200008401245a",
+    "changedAt": "2026-12-11T17:01:53.827Z"
   }
 }

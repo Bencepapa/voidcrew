@@ -1,3 +1,5 @@
+import { migrateLegacyWindows } from "../src/game/legacyWindows";
+import type { MapFile } from "../src/game/mapFormat";
 import { applyPropAppearance, propAppearanceTextureIds, propAttachmentAssetRefs } from "../src/game/builtinPropAppearance";
 import { missingOverrideReferences } from "../src/game/builtinOverrideRefs";
 import { actorAttachmentAssetRefs } from "../src/game/actorAttachmentFields";
@@ -215,10 +217,12 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     for (const file of filesIn(`src/maps/${owner}`).filter(file => file.endsWith(".json"))) {
       const id = path.basename(file, ".json");
       const revision = object(revisions[owner])[id];
-      const data = object(json(file));
+      const original = json(file);
+      const migrated = migrateLegacyWindows(original as MapFile);
+      const data = object(migrated);
       // Older maps can place assets from the other world. Filter the stage copy
       // first so those placements neither break parsing nor pull dependencies.
-      let changed = false;
+      let changed = migrated !== original;
       for (const [field, kind] of [["actors", "actor"], ["props", "prop"], ["items", "item"], ["decals", "decal"], ["sounds", "sound"]]) {
         const placements = data[field];
         if (!Array.isArray(placements)) continue;
@@ -414,13 +418,6 @@ function mapResources(data: Record<string, unknown>, known: Set<string>): Ref[] 
     defaultTex("doorFrame", "doorframe1");
     if (names(data.layout).some(row => row.includes("D")) || (Array.isArray(data.doors) && data.doors.some(door => object(door).kind !== "lift"))) defaultTex("door", "door1");
     if (Array.isArray(data.doors) && data.doors.some(door => object(door).kind === "lift")) defaultTex("liftDoor", "liftdoor1");
-  }
-  if (Array.isArray(data.windows) && data.windows.length) {
-    const id = has("window") ? String(own.window) : "window1";
-    refs.push(texture(id));
-    if (data.windows.some(window => Number(object(window).width) > 1)) {
-      for (const part of ["left", "mid", "right"]) refs.push(texture(id + "_" + part));
-    }
   }
   if (Array.isArray(data.smokes) && data.smokes.length) {
     refs.push(texture("smoke1", false));

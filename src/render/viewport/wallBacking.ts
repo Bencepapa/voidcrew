@@ -2,7 +2,6 @@ import * as THREE from "three";
 import type { loadHeightGrid } from "../reliefMesh";
 import { edgeModes } from "../cornerJoins";
 import type { WallKit } from "./walls";
-import { WINDOW_DEPTH } from "./constants";
 import type { SceneCache } from "./sceneCache";
 import { textureTuning } from "../textureTuning";
 import { registerStaticMatrices } from "./staticSceneMatrices";
@@ -17,7 +16,6 @@ export interface BackingPanel {
   floorDepthBelow: number;
   floorDepthAbove?: number;
   ceilingDepth?: number;
-  windowKit?: WallKit;
   kit: WallKit;
 }
 
@@ -59,13 +57,12 @@ export function createWallBacking(context: WallBackingContext) {
       holes.set(kit, await gridPromise.then((grid) => !!grid.solid, () => false));
     }
     if (context.disposed) return;
-    const panels = backingPanels.filter((p) => !holes.get(p.kit) && !textureTuning(p.kit.id)?.skyBehind && !(p.windowKit && textureTuning(p.windowKit.id)?.skyBehind));
+    const panels = backingPanels.filter((p) => !holes.get(p.kit) && !textureTuning(p.kit.id)?.skyBehind);
     // Both sides of a backing mitre must use the same inset. Keep that
-    // plane behind even the deepest tuned wall or window in this deck.
+    // plane behind even the deepest tuned wall in this deck.
     const back = panels.reduce((depth, panel) => Math.max(
       depth,
       reliefDepth * (textureTuning(panel.kit.id)?.relief ?? 1),
-      panel.windowKit ? Math.max(WINDOW_DEPTH, reliefDepth * (textureTuning(panel.windowKit.id)?.relief ?? 1)) : 0,
     ), reliefDepth) + 0.02;
     // Split at every change in wall height before finding corners. A tall
     // wall can have a straight neighbor below a step and a corner above it.

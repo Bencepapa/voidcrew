@@ -1,12 +1,13 @@
-import { windowPanels } from "../../game/mapGeometry";
+import { wallSkyOpeningFaces, type OpeningMap } from "../../game/wallSkyOpeningFaces";
+import { textureTuning } from "../textureTuning";
 import type { GameMap } from "../../game/types";
 
 const MAX_SEGMENT_CELLS = 5;
 type CellCheck = (x: number, z: number) => boolean;
 
-export function reflectionCorridors(map: Pick<GameMap, "width" | "windows" | "bridges">, open: CellCheck, wide: CellCheck) {
+export function reflectionCorridors(map: OpeningMap & Pick<GameMap, "bridges">, open: CellCheck, wide: CellCheck) {
   const key = (x: number, z: number) => z * map.width + x;
-  const windows = new Set(windowPanels(map).filter(({ cell }) => open(cell.x, cell.y)).map(({ cell }) => key(cell.x, cell.y)));
+  const windows = new Set(wallSkyOpeningFaces(map, id => textureTuning(id)?.skyBehind === true).filter(({ cell }) => open(cell.x, cell.y)).map(({ cell }) => key(cell.x, cell.y)));
   const bridges = new Map((map.bridges ?? []).map(bridge => [key(bridge.cell.x, bridge.cell.y), bridge]));
   const groups = new Map<number, number>();
 

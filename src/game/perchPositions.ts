@@ -1,4 +1,4 @@
-import { cellAt, ceilingHeight, floorHeight, wallFaceSpans, windowPanels } from "./mapGeometry";
+import { cellAt, ceilingHeight, floorHeight, wallFaceSpans } from "./mapGeometry";
 import { DIR_VECTOR, rightOf } from "./movement";
 import type { PerchSpec, PerchUV } from "./perches";
 import { attachmentLocal } from "./propAttachments";
@@ -60,7 +60,7 @@ export interface PerchResolveOptions {
   surfaceTexture?: (map: GameMap, cell: Vec2, surface: PerchSurface, level?: number) => string | undefined;
 }
 
-type PerchMap = Pick<GameMap, "width" | "height" | "cells" | "floorHeights" | "ceilingHeights" | "props" | "windows"
+type PerchMap = Pick<GameMap, "width" | "height" | "cells" | "floorHeights" | "ceilingHeights" | "props"
   | "floorAt" | "wallTextureAt" | "faceTextureAt" | "faceLevelTextureAt" | "ceilingTextureAt" | "textures">;
 
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -196,7 +196,6 @@ export function resolvePerches(map: PerchMap, options: PerchResolveOptions): Per
       const list = texture && texture !== "sky" ? texturePerches(texture) : undefined;
       return list?.length ? list : undefined;
     };
-    const windows = new Set(windowPanels(map).map(w => `${cellKey(w.cell)},${w.wall}`));
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         if (cellAt(map, x, y) === "wall") continue;
@@ -216,8 +215,6 @@ export function resolvePerches(map: PerchMap, options: PerchResolveOptions): Per
           const v = DIR_VECTOR[side], right = DIR_VECTOR[rightOf(side)];
           for (const span of wallFaceSpans(map, cell, side)) {
             for (const panel of panels(span.bottom, span.top, span.part === "header" ? "top" : "bottom")) {
-              // (a window takes the first whole panel above the floor)
-              if (panel.full && panel.bottom === floor && windows.has(`${cellKey(cell)},${side}`)) continue;
               const level = Math.floor(panel.bottom + panel.height / 2 + 1e-6);
               const texture = surfaceTexture(map as GameMap, cell, side, level);
               const list = own(texture);

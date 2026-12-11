@@ -21,8 +21,6 @@ export const CULL_MAX_SIZE = 1.3;
 export const DOOR_FRAME_SET: TextureSetId = "doorframe1";
 // Windows: the frame panel, how deep its opening recesses into the wall
 // (the glass sits at the back), and the glass's slight cool tint
-export const WINDOW_SET: TextureSetId = "window1";
-export const WINDOW_DEPTH = 0.1;
 export const NO_LAYERS: ReadonlySet<string> = new Set();
 
 // ... and a coarser one: their faces are small, so a full-size height grid

@@ -97,6 +97,7 @@ assert.equal(fixed[3], 255);
 
 // where the picture comes from
 const none = () => undefined;
+assert.deepEqual(skySource("starfield", "/voidcrew/", "?v=3", none), { kind: "starfield" });
 assert.deepEqual(skySource("nappal", "/voidcrew/", "?v=3", none), { kind: "url", url: "/voidcrew/skies/nappal.png?v=3" });
 assert.deepEqual(skySource(`fantasy_sky_${uuid}`, "/", "?v=3", none), { kind: "pending", id: `fantasy_sky_${uuid}` });
 assert.deepEqual(skySource(`fantasy_sky_${uuid}`, "/", "?v=3", id => `https://store/${id}/r2/diffuse.png`),

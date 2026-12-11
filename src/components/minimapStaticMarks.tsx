@@ -1,4 +1,5 @@
-import { windowPanels } from "../game/map";
+import { wallSkyOpeningFaces } from "../game/wallSkyOpeningFaces";
+import { textureTuning } from "../render/textureTuning";
 import type { Direction, GameMap, Vec2 } from "../game/types";
 import { CATEGORY_COLORS } from "../editor/categoryColors";
 import { fenceIndex, fenceMarks } from "../game/fences";
@@ -47,7 +48,7 @@ export function buildMinimapStaticMarks(
     );
   };
   const ladders = (laddersVisible ? map.ladders ?? [] : []).map((l) => edge(`l${l.cell.x},${l.cell.y},${l.wall}`, l.cell, l.wall, editing ? CATEGORY_COLORS.ladder : LADDER_COLOR));
-  const windows = windowPanels(map).map((p) => edge(`w${p.cell.x},${p.cell.y},${p.wall}`, p.cell, p.wall, WINDOW_COLOR));
+  const windows = wallSkyOpeningFaces(map, id => textureTuning(id)?.skyBehind === true).map((p) => edge(`w${p.cell.x},${p.cell.y},${p.side}`, p.cell, p.side, WINDOW_COLOR));
   // the fences and blocks (see game/fences.ts), in play too: a block is an amber square with a cross (dashed when it is
   // see-through), a fence a line - cyan along an edge, green through the middle - each on a dark underline
   const fenceMarkElements = fenceMarks(fenceIndex(map.props)).map((m, i) =>

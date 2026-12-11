@@ -1,6 +1,6 @@
 import type { MapFile } from "../game/mapFormat";
 import type { Direction, PropAnchor, Vec2 } from "../game/types";
-import { DIR_VECTOR, rightOf, turnRight } from "../game/movement";
+import { DIR_VECTOR, turnRight } from "../game/movement";
 import { PROP_TYPES } from "../game/props";
 import { fenceFormOf } from "../game/fences";
 import { parseRoofGroup, roofGroupId } from "../game/roofAutotile";
@@ -30,7 +30,7 @@ export type LayerName = (typeof LAYER_NAMES)[number];
 export type LayerValue = string | number | null;
 
 // the lists of things placed in cells, each entry with its cell in `x`, `y`
-export const LOCAL_LISTS = ["doors", "props", "items", "smokes", "sounds", "lights", "actors", "decals", "ladders", "bridges", "windows", "faceTextures", "chanceWalls", "wallInteractions"] as const;
+export const LOCAL_LISTS = ["doors", "props", "items", "smokes", "sounds", "lights", "actors", "decals", "ladders", "bridges", "faceTextures", "chanceWalls", "wallInteractions"] as const;
 export type LocalList = (typeof LOCAL_LISTS)[number];
 
 export const CLIP_VERSION = 1;
@@ -196,10 +196,6 @@ export function collectArea(file: MapFile, area: Rect | readonly Vec2[], options
   skip("ladders", ladders.length - keptLadders.length);
   put("ladders", keptLadders.map(shift));
   put("bridges", here(file.bridges).map(shift));
-  const windows = here(file.windows) as Entry<"windows">[];
-  const keptWindows = windows.filter((win) => windowCells(win).every((c) => inside(c.x, c.y)));
-  skip("windows", windows.length - keptWindows.length);
-  put("windows", keptWindows.map(shift));
 
   const restricted = (file.restricted ?? []).filter(([x, y]) => inside(x, y));
   if (restricted.length) clip.restricted = restricted.map(([x, y]) => [x - x0, y - y0]);
@@ -283,12 +279,6 @@ function pasteTargets(targets: ClipTarget[], at: Vec2, live: Set<string>, rename
     if (rel && here(at.x + rel[0], at.y + rel[1])) [t.x, t.y] = [at.x + rel[0], at.y + rel[1]];
     return t;
   });
-}
-
-// the cells of a window's panels: the first one and the ones to its right (seen facing the wall)
-function windowCells(win: { x: number; y: number; wall: Direction; width?: number }): Vec2[] {
-  const right = DIR_VECTOR[rightOf(win.wall)];
-  return Array.from({ length: win.width ?? 1 }, (_, i) => ({ x: win.x + right.x * i, y: win.y + right.y * i }));
 }
 
 // the clip's mask as a set of "x,y" (null: every cell of the box), kept per clip for the preview's sake
@@ -512,13 +502,6 @@ function transformClip(clip: AreaClip, tx: Tx): AreaClip {
   map("decals", (d: Decal) => xDecal(d, clip.decalSizes?.[d.decal], tx));
   map("ladders", (l: Entry<"ladders">) => ({ ...at(l), wall: tx.dir(l.wall) }));
   map("bridges", (b: Entry<"bridges">) => ({ ...at(b), axis: tx.turn ? (b.axis === "NS" ? "EW" : "NS") : b.axis }));
-  map("windows", (win: Entry<"windows">) => {
-    // (a mirror reads the panels from the other end: its first one is the old last)
-    const cells = windowCells(win);
-    const first = tx.turn ? cells[0] : cells[cells.length - 1];
-    const [x, y] = tx.cell(first.x, first.y);
-    return { ...copy(win), x, y, wall: tx.dir(win.wall) };
-  });
   map("faceTextures", (f: Entry<"faceTextures">) => ({ ...at(f), face: tx.dir(f.face) }));
   map("chanceWalls", at);
   map("wallInteractions", (w: Entry<"wallInteractions">) => ({ ...at(w), side: tx.dir(w.side) }));
@@ -553,7 +536,7 @@ export interface PasteReport {
   clipped: number;
   // cells left alone: the start, a gate, stairs or a lift stands there
   kept: number;
-  // windows, ladders, bridges and routes that could not stay (a wall changed beside them)
+  // ladders, bridges and routes that could not stay (a wall changed beside them)
   dropped: number;
 }
 
@@ -609,13 +592,9 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
   const written = clip.entities ? [] : targets;
   const cells = written.map(({ x, y }) => ({ x, y }));
 
-  // what stood there goes (the windows too: clearCells does not know them)
+  // What stood in the pasted cells goes.
   const wasWall = new Set(written.filter((c) => file.layout[c.y][c.x] === "W").map((c) => `${c.x},${c.y}`));
   clearCells(file, cells);
-  if (file.windows && !clip.entities) {
-    file.windows = file.windows.filter((win) => !windowCells(win).some((c) => live.has(`${c.x},${c.y}`)));
-    if (!file.windows.length) delete file.windows;
-  }
 
   // the layout and the layers
   for (const { i, x, y } of written) {
@@ -691,10 +670,6 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
       if (Array.isArray(operable?.targets)) operable.targets = pasteTargets(operable.targets, at, live, renamed);
       if (key === "props" && typeof copy.auto === "string") copy.auto = newGroup(copy.auto);
       if (key === "actors" && Array.isArray(copy.patrol)) copy.patrol = (copy.patrol as [number, number][]).map(([px, py]) => [at.x + px, at.y + py]);
-      if (key === "windows") {
-        // (placed whole or not at all: a panel outside the map or on a kept cell leaves the window out)
-        if (!windowCells(copy as never).every((c) => live.has(`${c.x},${c.y}`))) continue;
-      }
       (target[key] ?? (target[key] = [])).push(copy);
       report.things++;
     }
@@ -721,16 +696,15 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
   return report;
 }
 
-// Takes out what a changed wall or floor left unable to stand, as parseMap would refuse it: a window needs open
-// cells with a wall behind, a ladder an open ledge above it, a bridge a floor cell with room for it; an actor's
-// route over a wall is dropped (the actor stays). Returns how many were taken out.
+// Takes out what a changed wall or floor left unable to stand: a ladder needs an open ledge above it,
+// a bridge a floor cell with room for it, and an actor's route open cells. The actor stays.
 export function dropUnstable(file: MapFile): number {
   let dropped = 0;
   const open = (x: number, y: number) => {
     const char = file.layout[y]?.[x];
     return char !== undefined && char !== "W" && !file.chanceWalls?.some((w) => w.x === x && w.y === y);
   };
-  const keep = <T>(key: "windows" | "ladders" | "bridges", ok: (e: T) => boolean) => {
+  const keep = <T>(key: "ladders" | "bridges", ok: (e: T) => boolean) => {
     const list = file[key] as T[] | undefined;
     if (!list) return;
     const kept = list.filter(ok);
@@ -739,10 +713,6 @@ export function dropUnstable(file: MapFile): number {
     if (kept.length) (file as unknown as Record<string, unknown>)[key] = kept;
     else delete file[key];
   };
-  keep<Entry<"windows">>("windows", (win) => {
-    const out = DIR_VECTOR[win.wall];
-    return windowCells(win).every((c) => open(c.x, c.y) && !open(c.x + out.x, c.y + out.y));
-  });
   keep<Entry<"ladders">>("ladders", (l) => {
     const top = { x: l.x + DIR_VECTOR[l.wall].x, y: l.y + DIR_VECTOR[l.wall].y };
     return open(l.x, l.y) && open(top.x, top.y) && floorHeightIn(file, top.x, top.y) > floorHeightIn(file, l.x, l.y);

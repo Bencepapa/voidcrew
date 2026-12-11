@@ -35,7 +35,6 @@ export const areaEn = {
   "area.kind.lifts": "lift parts",
   "area.kind.triggers": "story triggers",
   "area.kind.ladders": "ladders whose ledge is outside",
-  "area.kind.windows": "windows cut by the edge",
   "area.outside": "The selection is outside the map.",
   "area.empty": "Nothing to paste: select a block on the big minimap and press Ctrl+C first.",
   "area.pasted": "Pasted {count} things at {x},{y} ({w}x{h}); one undo step.",

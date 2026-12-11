@@ -48,6 +48,7 @@ export function createSkyHorizon(scene: THREE.Scene, getSky: () => THREE.ShaderM
       geometry.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
       const material = new THREE.ShaderMaterial({
         uniforms: sky.uniforms,
+        defines: sky.defines,
         depthWrite: false,
         vertexShader: `
           varying vec3 vWorld;

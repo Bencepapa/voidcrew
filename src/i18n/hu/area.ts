@@ -35,7 +35,6 @@ export const areaHu = {
   "area.kind.lifts": "lift-elemek",
   "area.kind.triggers": "történet-eseményindítók",
   "area.kind.ladders": "létrák, amelyeknek a párkánya kívül van",
-  "area.kind.windows": "a szélen elvágott ablakok",
   "area.outside": "A kijelölés a pályán kívül van.",
   "area.empty": "Nincs mit beilleszteni: jelölj ki egy blokkot a nagy térképen, és nyomj előbb Ctrl+C-t.",
   "area.pasted": "Beillesztve: {count} dolog a {x},{y} mezőtől ({w}x{h}); egy lépésben visszavonható.",

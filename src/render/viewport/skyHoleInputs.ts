@@ -1,14 +1,13 @@
 // Which wall panels and ceiling tiles of a map have a texture with the sky behind its holes, and those holes (see
 // skyHoles.ts). The textures' alpha is read from their pictures, which load late: `loaded` is called when one is in.
-import { cellAt, floorHeight, wallFaceSpans, windowPanels } from "../../game/mapGeometry";
+import { cellAt, wallFaceSpans } from "../../game/mapGeometry";
 import { DIR_VECTOR } from "../../game/movement";
 import type { Direction, GameMap } from "../../game/types";
 import { SKY_MASK, type SkyHoles } from "../skyHoles";
-import { isTextureSetId, TEXTURE_SETS, type TextureSetId } from "../textureSets";
+import { isTextureSetId, TEXTURE_SETS } from "../textureSets";
 import { textureTuning } from "../textureTuning";
 import type { ViewportSettings } from "./settings";
 import { panelLevel, variantHeight, variantRows, wallPanels, wallVariantRoll } from "./walls";
-import { WINDOW_SET } from "./constants";
 
 const SIDES = ["E", "W", "S", "N"] as const;
 // by picture URL: its mask, or null while it loads (or if it can't be read)
@@ -55,11 +54,6 @@ export function skyHolesOf(map: GameMap, settings: ViewportSettings, loaded: () 
   const primary: string = deckWall ?? settings.textureSet;
   const accent: string = own(map.textures?.accent) ?? (deckWall ? "none" : settings.accentTextureSet);
   const hasAccent = accent !== "none" && accent !== primary && settings.accentRatio > 0;
-  const windowSet: string = own(map.textures?.window) ?? WINDOW_SET;
-  const windows = new Map(windowPanels(map).map((p) => {
-    const part = p.width === 1 ? "" : p.index === 0 ? "_left" : p.index === p.width - 1 ? "_right" : "_mid";
-    return [`${p.cell.x},${p.cell.y},${p.wall}`, `${windowSet}${part}` as TextureSetId];
-  }));
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       if (cellAt(map, x, y) === "wall") continue;
@@ -77,8 +71,7 @@ export function skyHolesOf(map: GameMap, settings: ViewportSettings, loaded: () 
         for (const span of spans) {
           if (span.part === "riser") continue;
           for (const panel of wallPanels(span.bottom, span.top, span.part === "header" ? "top" : "bottom")) {
-            const isWindow = panel.bottom === floorHeight(map, x, y) && panel.variant === "full" ? windows.get(`${x},${y},${side}`) : undefined;
-            const set = isWindow ?? own(map.faceLevelTextureAt?.(x, y, side, panelLevel(panel))) ?? base;
+            const set = own(map.faceLevelTextureAt?.(x, y, side, panelLevel(panel))) ?? base;
             const mask = maskOf(set, loaded);
             if (!mask) continue;
             const [rowTop, rowBottom] = variantRows(panel.variant) ?? [0, 1];

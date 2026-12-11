@@ -6,7 +6,7 @@
 // applyStructure); a moment after the last edit the whole scene is rebuilt.
 
 import * as THREE from "three";
-import { cellAt, ceilingHeight, floorHeight, windowPanels } from "../game/map";
+import { cellAt, ceilingHeight, floorHeight } from "../game/map";
 import { wallFaceSpans } from "../game/mapGeometry";
 import { DIR_VECTOR } from "../game/movement";
 import type { Direction, GameMap } from "../game/types";
@@ -19,7 +19,7 @@ const DIRS: Direction[] = ["N", "E", "S", "W"];
 // windows, chance walls and the deck's own textures change the scene's
 // structure in ways it doesn't draw
 const otherStructure = (m: GameMap) =>
-  JSON.stringify([m.doors, m.ladders, m.bridges, m.chanceWalls, m.textures, m.reliefDepth, windowPanels(m), m.faceLevels]);
+  JSON.stringify([m.doors, m.ladders, m.bridges, m.chanceWalls, m.textures, m.reliefDepth, m.faceLevels]);
 
 // The cells whose own data differs between two versions of a map (type,
 // heights, texture sets) - or null when they differ in more than that (a

@@ -3,6 +3,7 @@
 // its normal or depth map. Keyed by the texture folder (a TEXTURE_SETS id, or
 // a prop's folder under public/textures/).
 
+import { readGlassFinish, type GlassFinish } from "../game/glassFinish";
 import saved from "./textureTuning.json";
 import { bundledTextures } from "../game/sharedBuiltins";
 import { isSharedSampleId } from "../audio/sharedSamples";
@@ -25,6 +26,7 @@ export interface TextureTuning extends ReliefSeamSettings {
   roomReflection?: boolean;
   // a wall, window or ceiling texture: the sky is seen through its transparent parts
   skyBehind?: boolean;
+  glass?: GlassFinish;
   // a floor texture's own footstep sound (over the world's default); a shared footstep sound id
   footstepSound?: string;
 }
@@ -62,6 +64,8 @@ export function setTextureTuning(id: string, value: TextureTuning | undefined) {
   if (zero !== undefined) clean.reliefZero = zero;
   if (typeof value?.roomReflection === "boolean") clean.roomReflection = value.roomReflection;
   if (value?.skyBehind === true) clean.skyBehind = true;
+  const glass = readGlassFinish(value?.glass);
+  if (glass && glass !== "none") clean.glass = glass;
   if (isSharedSampleId(value?.footstepSound)) clean.footstepSound = value.footstepSound;
   for (const key of ["normal", "relief", "rough", "metal"] as const) {
     const v = value?.[key];

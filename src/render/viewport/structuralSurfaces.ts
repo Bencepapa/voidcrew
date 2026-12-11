@@ -10,7 +10,7 @@ import { cellKey } from "../../game/visibility";
 import { doorCellKey } from "../../game/useGameState";
 import { WALL_ROTATION, surfaceKey } from "../surfaces";
 import type { DecalLibrary } from "../decals";
-import { isTextureSetId, type TextureSetId } from "../textureSets";
+import { isTextureSetId, TEXTURE_SETS, type TextureSetId } from "../textureSets";
 import { doorType } from "../../editor/sharedDoorTypes";
 import { variantRows, variantHeight, wallPanels, panelLevel, type PanelVariant, type WallSlot, type WallKit, wallVariantRoll, type FarLevel } from "./walls";
 import { DOOR_FRAME_SET } from "./constants";
@@ -19,6 +19,7 @@ import type { DoorCell } from "./structuralDoors";
 import type { BackingPanel } from "./wallBacking";
 import type { WallEdges, WallSeam } from "../reliefSeams";
 import { textureTuning } from "../textureTuning";
+import { createOpeningGlass } from "./openingGlass";
 import { registerStaticMatrices } from "./staticSceneMatrices";
 
 interface StructuralSurfacesContext {
@@ -42,8 +43,6 @@ interface StructuralSurfacesContext {
   effectCells: Map<string, number>;
   effectPanels: Map<string, { mat: THREE.MeshStandardMaterial; base: number; light: number; }>;
   deckLampColor: number;
-  windowFaces: ReadonlyMap<string, TextureSetId>;
-  windowKitFor: (setId: TextureSetId) => WallKit;
   panelSetFor: (kind: DoorSpec["kind"]) => TextureSetId;
   frameKits: Map<TextureSetId, WallKit>;
   panelKits: Map<TextureSetId, WallKit>;
@@ -64,7 +63,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   const {
     settings, doorPreview, map,
     group, lightGrid, wallHeight, primarySet, accentSet, accentKit, wallKits, wallKitFor, floorKitAt,
-    ceilingKitAt, floorDepth, effectPanels, deckLampColor, windowFaces, windowKitFor, panelSetFor,
+    ceilingKitAt, floorDepth, effectPanels, deckLampColor, panelSetFor,
     frameKits, panelKits, doorKitFor, doorCells, ownMaterials, floorMat, ceilMat, backingPanels, sky,
     decals, geometries, floorGeo,
   } = context;
@@ -272,20 +271,29 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   };
   // A texture set to have the sky behind its holes: a sky pane behind the panel, deeper than its relief goes. It
   // is only seen where the texture is transparent.
-  const skyBehindPane = (kit: WallKit, width: number, height: number, x: number, y: number, z: number) => {
-    if (!textureTuning(kit.id)?.skyBehind) return null;
-    const geo = new THREE.PlaneGeometry(width, height);
+  const glass = createOpeningGlass();
+  const skyBehindPane = (kit: WallKit, height: number, x: number, y: number, z: number,
+    orient: (pane: THREE.Object3D) => void, rows: [number, number] = [0, 1]) => {
+    const tuning = textureTuning(kit.id);
+    if (!tuning?.skyBehind) return;
+    const geo = new THREE.PlaneGeometry(1, height);
     geometries.push(geo);
     const pane = new THREE.Mesh(geo, sky.skySurface());
     pane.position.set(x, y, z);
+    orient(pane);
+    pane.raycast = () => {};
+    if (tuning.glass) {
+      const diffuse = kit.wallMat.map?.image as HTMLImageElement | undefined;
+      const url = diffuse?.src ?? (isTextureSetId(kit.id) ? TEXTURE_SETS[kit.id].diffuse : undefined);
+      glass.add(pane, tuning.glass, 1, height, [map.id, x, y, z].join(","), url, rows);
+    }
     group.add(pane);
-    return pane;
+    markSurface(pane);
   };
   const skyDepth = (kit: WallKit) => context.reliefDepth * (textureTuning(kit.id)?.relief ?? 1) + 0.03;
   function placeCeilings(geo: THREE.BufferGeometry, far: FarLevel[], kit: WallKit, relief: boolean) {
     for (const slot of kit.slots) {
-      const above = skyBehindPane(kit, 1, 1, slot.x, slot.y + skyDepth(kit), slot.z);
-      if (above) above.rotation.x = Math.PI / 2;
+      skyBehindPane(kit, 1, slot.x, slot.y + skyDepth(kit), slot.z, pane => { pane.rotation.x = Math.PI / 2; });
       const color = context.litColors.get(`${slot.x},${slot.z}`);
       const cell = `${slot.x},${slot.z}`;
       const obj = placeSurface(slot, geo, far, ceilingMaterial(kit, relief, !!slot.lit, color, cell), (o) => (o.rotation.x = Math.PI / 2));
@@ -378,37 +386,11 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
           }
           return;
         }
-        const kit = wallKitFor((faceSet === "sky" ? primarySet : faceSet) as TextureSetId);
-        if (settings.wallProfile === "relief" && faceSet !== "sky") {
-          for (const span of spans) {
-            // No backing behind the side face of a raised floor (a riser): behind it is
-            // the raised block, and a black plane there only shows through the seams.
-            if (span.part === "riser") continue;
-            const upperFloor = cellAt(map, nx, ny) !== "wall" && span.top === floorHeight(map, nx, ny);
-            const upperFloorKit = upperFloor ? floorKitAt(nx, ny) : null;
-            const windowSet = windowFaces.get(face.key);
-            const ceilingTuning = ceilingKit && textureTuning(ceilingKit.id);
-            backingPanels.push({
-              ...face, width: 1,
-              y: ((span.bottom + span.top) / 2) * wallHeight,
-              height: (span.top - span.bottom) * wallHeight,
-              floorDepthBelow: floorDepth * Math.max(1, (floorKit && textureTuning(floorKit.id)?.relief) ?? 1),
-              floorDepthAbove: upperFloor ? floorDepth * Math.max(1, (upperFloorKit && textureTuning(upperFloorKit.id)?.relief) ?? 1) : undefined,
-              ceilingDepth: span.top === ceiling && ceilingTuning && ceilingTuning.reliefZero !== undefined
-                ? context.reliefDepth * (ceilingTuning.relief ?? 1) + 0.02 : undefined,
-              windowKit: windowSet ? windowKitFor(windowSet) : undefined,
-              // (a texture with holes - a grate, a fence, an arch - never gets one: see buildBacking)
-              kit,
-            });
-          }
-        }
         for (const span of spans) {
           for (const panel of wallPanels(span.bottom, span.top, span.part === "header" ? "top" : "bottom")) {
             const y = (panel.bottom + variantHeight(panel.variant) / 2) * wallHeight;
-            // a window takes the first whole panel above the floor
-            const windowSet = panel.bottom === floor && panel.variant === "full" ? windowFaces.get(face.key) : undefined;
             const set = panelSet(panel);
-            if (!windowSet && set === "sky") {
+            if (set === "sky") {
               const geo = new THREE.PlaneGeometry(1, variantHeight(panel.variant) * wallHeight);
               geometries.push(geo);
               const pane = new THREE.Mesh(geo, sky.skySurface());
@@ -417,12 +399,27 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
               group.add(pane);
               continue;
             }
-            const panelKit = windowSet ? windowKitFor(windowSet) : set === faceSet ? kit : wallKitFor(set as TextureSetId);
+            const panelKit = wallKitFor(set as TextureSetId);
+            if (settings.wallProfile === "relief" && span.part !== "riser") {
+              const upperFloor = cellAt(map, nx, ny) !== "wall" && span.top === floorHeight(map, nx, ny);
+              const upperFloorKit = upperFloor ? floorKitAt(nx, ny) : null;
+              const ceilingTuning = ceilingKit && textureTuning(ceilingKit.id);
+              const height = variantHeight(panel.variant);
+              const reachesCeiling = panel.bottom + height === ceiling;
+              backingPanels.push({
+                ...face, y, width: 1, height: height * wallHeight, kit: panelKit,
+                floorDepthBelow: panel.bottom === span.bottom ? floorDepth * Math.max(1, (floorKit && textureTuning(floorKit.id)?.relief) ?? 1) : 0,
+                floorDepthAbove: upperFloorKit && panel.bottom + height === span.top
+                  ? floorDepth * Math.max(1, textureTuning(upperFloorKit.id)?.relief ?? 1) : undefined,
+                ceilingDepth: reachesCeiling && ceilingTuning && ceilingTuning.reliefZero !== undefined
+                  ? context.reliefDepth * (ceilingTuning.relief ?? 1) + 0.02 : undefined,
+              });
+            }
             // (not behind a riser: the raised block is there)
-            if (span.part !== "riser" && !windowSet) {
+            if (span.part !== "riser") {
               const back = skyDepth(panelKit);
-              const behind = skyBehindPane(panelKit, 1, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back);
-              if (behind) behind.rotation.y = face.rotY;
+              skyBehindPane(panelKit, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back,
+                pane => { pane.rotation.y = face.rotY; }, variantRows(panel.variant));
             }
             panelKit.slots.push({ ...face, y, variant: panel.variant, part: span.part });
           }
@@ -447,5 +444,5 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   // standing water mirrors the open sky, when there is one
   decals.setWaterSky(sky.getTexture());
 
-  return { facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits };
+  return { facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits, disposeGlass: glass.dispose };
 }

@@ -8,7 +8,7 @@
     "door": "meddoor1",
     "liftDoor": "medliftdoor1",
     "doorFrame": "meddoorframe1",
-    "window": "medwindow1"
+    "sky": "starfield"
   },
   "labelColor": "#1f8f45",
   "lightColor": "#d6e4ff",
@@ -112,10 +112,6 @@
     { "x": 8, "y": 5, "chance": 0.05 },
     { "x": 7, "y": 5, "chance": 0.05 }
   ],
-  "windows": [
-    { "x": 4, "y": 1, "wall": "N", "width": 4 },
-    { "x": 1, "y": 4, "wall": "W" }
-  ],
   "doors": [
     { "x": 2, "y": 1, "kind": "lift", "facing": "E", "label": "MEDICAL", "labelVertical": true, "offset": -0.42 },
     { "x": 9, "y": 3, "kind": "lift", "facing": "W", "label": "MEDICAL", "labelVertical": true, "offset": -0.42 },
@@ -144,5 +140,12 @@
     },
     { "decal": "kid_drawing", "x": 1, "y": 3, "surface": "W", "px": 129, "py": 57, "chance": 0.2 }
   ],
-  "accent": { "hue": 152 }
+  "accent": { "hue": 152 },
+  "faceTextures": [
+    { "x": 4, "y": 1, "face": "N", "level": 0, "texture": "medwindow1_left" },
+    { "x": 5, "y": 1, "face": "N", "level": 0, "texture": "medwindow1_mid" },
+    { "x": 6, "y": 1, "face": "N", "level": 0, "texture": "medwindow1_mid" },
+    { "x": 7, "y": 1, "face": "N", "level": 0, "texture": "medwindow1_right" },
+    { "x": 1, "y": 4, "face": "W", "level": 0, "texture": "medwindow1" }
+  ]
 }

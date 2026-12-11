@@ -58,7 +58,6 @@ function houseMap(): MapFile {
   file.faceTextures = [{ x: 6, y: 5, face: "W", texture: "brick" }];
   file.ladders = [{ x: 6, y: 5, wall: "W" }];
   file.bridges = [{ x: 7, y: 4, height: 0.5, axis: "EW" }];
-  file.windows = [{ x: 5, y: 4, wall: "N", width: 2 }];
   file.chanceWalls = [{ x: 8, y: 4, chance: 0.5 }];
   file.restricted = [[6, 5]];
   file.decals = [
@@ -154,10 +153,7 @@ const clipOf = (file: MapFile, rect = HOUSE) => collectArea(file, rect, { source
   assert.equal(clip.layout[2][4], ".", "a lift's door is a floor in the clip");
   assert.equal(clip.doors!.length, 1);
   assert.ok(!clip.decals!.some((d) => d.action === "lift"));
-  // a window with a panel outside the rectangle is left out (counted), as is a route that leaves it (the actor stays)
-  const half = collectArea(houseMap(), { x0: 4, y0: 3, x1: 5, y1: 6 })!;
-  assert.equal(half.windows, undefined);
-  assert.equal(half.skipped.windows, 1);
+  // A route that leaves the rectangle is dropped. The actor stays.
   const narrow = collectArea(houseMap(), { x0: 4, y0: 3, x1: 6, y1: 6 })!;
   assert.equal(narrow.actors![0].patrol, undefined);
   assert.equal(narrow.actors!.length, 1);
@@ -246,17 +242,6 @@ const turned = (clip: AreaClip) => rotateClip(clip);
   assert.deepEqual(prop({ prop: "fence_mid", at: "center", fence: x }), { prop: "fence_mid", x: 1, y: 0, at: "center", rotation: 90, fence: x });
   const clip = turned(one("props", { prop: "fence_mid", at: "center", fence: x }));
   assert.deepEqual(parseClip(JSON.parse(JSON.stringify(clip)))!.props, clip.props, "a stored clip reads back the same");
-}
-
-// windows: the panels stay the same cells, in the same order for the turn, the other end first for a mirror
-{
-  const win = { wall: "N", width: 2 };
-  const clip = { ...one("windows", win, { w: 4, h: 3, layout: ["WWWW", "W..W", "WWWW"] }) };
-  // north wall, panels (0,0) and (1,0) (to the east): after a turn they are (2,0) and (2,1), facing east
-  const r = turned(clip);
-  assert.deepEqual([r.w, r.h], [3, 4]);
-  assert.deepEqual(r.windows, [{ x: 2, y: 0, wall: "E", width: 2 }]);
-  assert.deepEqual(flipClip(clip).windows, [{ x: 2, y: 0, wall: "N", width: 2 }], "the panel that was last (1,0) is first: (4-1-1, 0) = (2, 0)");
 }
 
 // decals: a wall decal keeps its place on its wall (the wall is the one that turns), a floor decal turns about
@@ -350,7 +335,6 @@ const turned = (clip: AreaClip) => rotateClip(clip);
   assert.deepEqual(target.doors, [{ x: 14, y: 10, kind: "standard", facing: "S", offset: 0.25, label: "A1", id: "front" }]);
   assert.deepEqual(target.restricted, [[14, 9]]);
   assert.deepEqual(target.actors![0].patrol, [[13, 8], [15, 8]]);
-  assert.deepEqual(target.windows, [{ x: 13, y: 8, wall: "N", width: 2 }]);
   assert.deepEqual(collectArea(target, { x0: 13, y0: 9, x1: 13, y1: 9 })!.layers.floor, [0.5], "the raised floor of the house");
   parseMap("t", target);
 }
@@ -362,7 +346,6 @@ const turned = (clip: AreaClip) => rotateClip(clip);
   target.items = [{ item: "scrap", x: 13, y: 9 }];
   target.lights = [{ x: 14, y: 9 }, { x: 2, y: 2 }];
   target.decals = [{ decal: "stain", x: 13, y: 8, surface: "floor", px: 0, py: 0 }];
-  target.windows = [{ x: 12, y: 9, wall: "N", width: 1 }, { x: 2, y: 1, wall: "N", width: 1 }];
   setCell(target, 12, 8, "W");
   setLayerCell(target, "floor", { x: 15, y: 9 }, 1.25);
   pasteArea(target, clipOf(houseMap()), { x: 12, y: 7 });
@@ -371,8 +354,6 @@ const turned = (clip: AreaClip) => rotateClip(clip);
   assert.ok(!target.items!.some((i) => i.item === "scrap"));
   assert.ok(target.lights!.some((l) => l.x === 2 && l.y === 2), "a light outside stays");
   assert.ok(!target.decals!.some((d) => d.px === 0 && d.x === 13));
-  assert.ok(!target.windows!.some((w) => w.x === 12), "a window of the old cells is gone");
-  assert.ok(target.windows!.some((w) => w.x === 2), "a window outside stays");
   const floors = collectArea(target, { x0: 15, y0: 9, x1: 15, y1: 9 })!.layers.floor;
   assert.equal(floors, undefined, "the old raised floor was overwritten with the house's floor (level)");
   parseMap("t", target);
@@ -485,14 +466,11 @@ const turned = (clip: AreaClip) => rotateClip(clip);
   // a window whose wall behind was dug open, a ladder whose ledge went down, a route over a new wall
   const t2 = blank();
   setCell(t2, 12, 7, "W");
-  t2.windows = [{ x: 12, y: 8, wall: "N", width: 1 }];
   setLayerCell(t2, "floor", { x: 13, y: 8 }, 0.5);
   t2.ladders = [{ x: 12, y: 8, wall: "E" }];
   t2.actors = [{ actor: "r", x: 5, y: 5, patrol: [[5, 5], [5, 9]] }];
   parseMap("t", t2);
-  const dig = pasteArea(t2, open, { x: 12, y: 7 });
-  assert.equal(dig.dropped, 1, "the window has no wall behind it now");
-  assert.equal(t2.windows, undefined);
+  pasteArea(t2, open, { x: 12, y: 7 });
   const lower = pasteArea(t2, open, { x: 13, y: 8 });
   assert.equal(lower.dropped, 1, "the ledge went down, the ladder leads nowhere");
   assert.equal(t2.ladders, undefined);

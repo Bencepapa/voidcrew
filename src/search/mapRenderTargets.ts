@@ -35,7 +35,6 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.textures.door", "debug.door", ["ajtó textúra", "door texture"]),
   m("setting.textures.doorFrame", "debug.doorFrame", ["ajtókeret", "door frame"]),
   m("setting.textures.liftDoor", "debug.liftDoor", ["lift ajtó", "lift door"]),
-  m("setting.textures.window", "debug.window", ["ablak", "window texture"]),
   m("setting.textures.sky", "debug.skyImageOpenAirMaps", ["égkép", "sky image", "skybox"]),
 
   m("setting.walls.profile", "debug.wallType", ["fal típus", "wall type", "wall profile"]),

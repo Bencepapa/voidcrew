@@ -142,10 +142,13 @@ const texturePerches = (id: string) => ({ wheat: [areaPerch], beam: [pointsPerch
   const map = room({ textures: { wall: "beam" } });
   map.ceilingHeights[1][1] = 1.5;
   // a header strip: the neighbour (2,1) has a lower ceiling than (1,1)'s 1.5 - 0.5 high, the texture's bottom rows
-  const mapWithWindow = { ...map, windows: [{ cell: { x: 1, y: 1 }, wall: "N" as const, width: 1 }] } as GameMap;
+  const mapWithWindow: GameMap = {
+    ...map,
+    faceLevelTextureAt: (x, y, side, level) => x === 1 && y === 1 && side === "N" && level === 0 ? "window1" : undefined,
+  };
   const { perches } = resolvePerches(mapWithWindow, { propTypes, texturePerches });
   const north = perches.filter(p => p.cell.x === 1 && p.cell.y === 1 && p.surface === "N");
-  // a whole panel (the window's) is skipped; the 0.5 band above shows the texture's top rows: v 0.75 is in it
+  // The pane's texture has no perches; the band above it keeps the original texture's top rows.
   assert.equal(north.length, 1);
   at(north[0], 1 - 0.25, 1 + 0.25, 0.5);
   // the header toward the lower-ceilinged neighbour (2,1): one band, 1..1.5, of the texture's top rows (as
