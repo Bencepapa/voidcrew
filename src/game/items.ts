@@ -50,6 +50,7 @@ export type GearSlot = (typeof GEAR_SLOTS)[number];
 export interface ItemUse {
   hp?: [number, number];
   en?: [number, number];
+  oxygen?: boolean;
   target: "self" | "hurt";
 }
 
@@ -61,6 +62,7 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   circuit: { name: "Circuit board", category: "tech", value: 12 },
   powercell: { name: "Power cell", category: "tech", value: 18 },
   servo: { name: "Servo motor", category: "tech", value: 25 },
+  oxygen_canister: { name: "Oxygen canister", category: "supplies", value: 12, use: { oxygen: true, target: "self" } },
   medkit: { name: "Medkit", category: "supplies", value: 15, use: { hp: [12, 20], target: "hurt" } },
   ammo: { name: "Ammo pack", category: "supplies", value: 8 },
   rations: { name: "Rations", category: "supplies", value: 5, use: { hp: [2, 4], en: [2, 4], target: "self" } },

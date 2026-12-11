@@ -48,6 +48,7 @@ import { readMapAudio, type MapAudio } from "./mapAudio";
 //   wallTexture   texture set of the walls around the cell (default: the
 //                 renderer's mix)
 //   ceilingTexture  texture set of the ceiling (default: the renderer's)
+//   vacuum        1 marks a room that starts airless
 //
 // `ladders` stand in a cell against its wall toward a higher neighbor;
 // `bridges` span a cell at a height along an axis; `lights` add ceiling
@@ -110,7 +111,10 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   look?: LookSpec;
   start: { x: number; y: number; facing: Direction };
   layout: string[];
+  vacuum?: boolean;
+  airSupply?: boolean;
   layers?: {
+    vacuum?: LayerFile<number>;
     floor?: LayerFile<number>;
     ceiling?: LayerFile<number>;
     floorTexture?: LayerFile<string>;
@@ -364,6 +368,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
     cells[w.y][w.x] = "wall";
   }
 
+  const vacuum = file.layers?.vacuum && readLayer(file.layers.vacuum, width, height, "vacuum");
   const floors = readLayer(file.layers?.floor, width, height, "floor");
   const ceilings = readLayer(file.layers?.ceiling, width, height, "ceiling");
   const floorHeights = floors.map((row) => row.map((f) => f ?? 0));
@@ -477,6 +482,9 @@ export function parseMap(id: string, source: MapFile): GameMap {
     terminals: file.terminals,
     triggers: file.triggers,
     cameras: file.cameras,
+    vacuum: file.vacuum === true,
+    airSupply: file.airSupply === true,
+    vacuumAt: vacuum ? (x, y) => vacuum[y]?.[x] === 1 : undefined,
     restricted: (file.restricted ?? []).map(([x, y]) => ({ x, y })),
     chanceWalls: (file.chanceWalls ?? []).map((w) => ({ cell: { x: w.x, y: w.y }, chance: w.chance, id: w.id, with: w.with, without: w.without })),
     ladders,
@@ -514,6 +522,9 @@ export function parseMap(id: string, source: MapFile): GameMap {
       cameras: undefined,
       accent: undefined,
       restricted: undefined,
+      vacuum: undefined,
+      airSupply: undefined,
+      layers: file.layers && { ...file.layers, vacuum: undefined },
       // (redone in place by the viewport - see applyLightsRef)
       decals: undefined,
       props: undefined,

@@ -32,6 +32,7 @@ interface MinimapProps {
   pos: Vec2;
   dir: Direction;
   // translucent variant for the mobile overlay layout
+  vacuumCells?: readonly Vec2[];
   compact?: boolean;
   // where loot lies, a little or a lot (see useGameState's lootMarks)
   loot?: { x: number; y: number; big: boolean }[];
@@ -93,7 +94,7 @@ const PLAYER_COLOR = "#7dffa8";
 // map sliding past), drawn as SVG in cell units: floors shaded by height,
 // doors, ladders (yellow) and windows (blue) on their cell's side, bridges
 // as a band along their axis, and the party as an arrow turning smoothly.
-function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, explored, edit, big }: MinimapProps) {
+function MinimapImpl({ map, vacuumCells, pos, dir, compact, loot, locked, showRestricted, explored, edit, big }: MinimapProps) {
   const uid = useId().replace(/:/g, "");
   // (the plain minimap stays the flat chart; textures are for the enlarged one, when textures are being set)
   const [textures, setTextures] = useState(false);
@@ -215,6 +216,13 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
       </mask>
     );
   }, [explored, map, maskId]);
+  const vacuumTint = useMemo(() => map.world === "scifi" && vacuumCells?.map(({ x, y }) =>
+    <rect key={`vacuum:${x},${y}`} x={x} y={y} width={1} height={1} fill="#60a5fa" opacity={0.28} pointerEvents="none" />),
+  [map.world, vacuumCells]);
+  const vacuumMarkers = useMemo(() => (editing || showRestricted) && map.world === "scifi" && map.vacuumAt
+    ? map.cells.flatMap((row, y) => row.map((kind, x) => kind !== "wall" && map.vacuumAt?.(x, y)
+      ? <circle key={`vacuum-marker:${x},${y}`} cx={x + 0.5} cy={y + 0.5} r={0.16} fill="#93c5fd" pointerEvents="none" /> : null))
+    : null, [editing, map, showRestricted]);
   const restrictedVisible = !!showRestricted && visible("restricted");
   const bridgesVisible = visible("bridge");
   const laddersVisible = visible("ladder");
@@ -414,6 +422,8 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
           {cells}
           {hatchedWalls}
           {visible("door") && doorBars}
+          {vacuumTint}
+          {vacuumMarkers}
           {restricted}
           {showSight && [...sightCells].map((key) => {
             const [x, y] = key.split(",").map(Number);
@@ -507,6 +517,8 @@ function MinimapImpl({ map, pos, dir, compact, loot, locked, showRestricted, exp
           {cells}
           {hatchedWalls}
           {visible("door") && doorBars}
+          {vacuumTint}
+          {vacuumMarkers}
           {restricted}
           {showSight && [...sightCells].map((key) => {
             const [x, y] = key.split(",").map(Number);
@@ -578,6 +590,7 @@ function chartKey(map: GameMap): string {
 function sameChart(a: MinimapProps, b: MinimapProps): boolean {
   if (a.map.world !== b.map.world) return false;
   if (a.explored !== b.explored) return false;
+  if (a.vacuumCells !== b.vacuumCells || a.map.vacuumAt !== b.map.vacuumAt) return false;
   if (a.big !== b.big || a.compact !== b.compact || a.showRestricted !== b.showRestricted || a.dir !== b.dir || a.pos.x !== b.pos.x || a.pos.y !== b.pos.y) return false;
   if (a.locked?.join() !== b.locked?.join() || JSON.stringify(a.loot) !== JSON.stringify(b.loot)) return false;
   if (a.map !== b.map && chartKey(a.map) !== chartKey(b.map)) return false;

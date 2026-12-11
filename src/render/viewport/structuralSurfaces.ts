@@ -19,6 +19,7 @@ import type { DoorCell } from "./structuralDoors";
 import type { BackingPanel } from "./wallBacking";
 import type { WallEdges, WallSeam } from "../reliefSeams";
 import { textureTuning } from "../textureTuning";
+import type { GlassFinish } from "../../game/glassFinish";
 import { createOpeningGlass } from "./openingGlass";
 import { registerStaticMatrices } from "./staticSceneMatrices";
 
@@ -272,8 +273,13 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   // A texture set to have the sky behind its holes: a sky pane behind the panel, deeper than its relief goes. It
   // is only seen where the texture is transparent.
   const glass = createOpeningGlass();
+  const panes: ((finish: (cell: { x: number; y: number }, side: Direction) => GlassFinish | undefined) => void)[] = [];
+  const syncGlass = (finish: (cell: { x: number; y: number }, side: Direction) => GlassFinish | undefined) => {
+    for (const apply of panes) apply(finish);
+  };
   const skyBehindPane = (kit: WallKit, height: number, x: number, y: number, z: number,
-    orient: (pane: THREE.Object3D) => void, rows: [number, number] = [0, 1]) => {
+    orient: (pane: THREE.Object3D) => void, rows: [number, number] = [0, 1],
+    hull?: { cell: { x: number; y: number }; side: Direction }) => {
     const tuning = textureTuning(kit.id);
     if (!tuning?.skyBehind) return;
     const geo = new THREE.PlaneGeometry(1, height);
@@ -285,7 +291,14 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
     if (tuning.glass) {
       const diffuse = kit.wallMat.map?.image as HTMLImageElement | undefined;
       const url = diffuse?.src ?? (isTextureSetId(kit.id) ? TEXTURE_SETS[kit.id].diffuse : undefined);
-      glass.add(pane, tuning.glass, 1, height, [map.id, x, y, z].join(","), url, rows);
+      const original = tuning.glass;
+      const seed = [map.id, x, y, z].join(",");
+      if (hull && original !== "none") {
+        const setFinish = glass.switchable(pane, original, 1, height, seed, url, rows);
+        panes.push(finish => setFinish(finish(hull.cell, hull.side) ?? original));
+      } else {
+        glass.add(pane, original, 1, height, seed, url, rows);
+      }
     }
     group.add(pane);
     markSurface(pane);
@@ -419,7 +432,8 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
             if (span.part !== "riser") {
               const back = skyDepth(panelKit);
               skyBehindPane(panelKit, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back,
-                pane => { pane.rotation.y = face.rotY; }, variantRows(panel.variant));
+                pane => { pane.rotation.y = face.rotY; }, variantRows(panel.variant),
+                map.world === "scifi" && cellAt(map, nx, ny) === "wall" ? { cell: { x, y }, side: d } : undefined);
             }
             panelKit.slots.push({ ...face, y, variant: panel.variant, part: span.part });
           }
@@ -444,5 +458,5 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   // standing water mirrors the open sky, when there is one
   decals.setWaterSky(sky.getTexture());
 
-  return { facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits, disposeGlass: glass.dispose };
+  return { facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits, syncGlass, disposeGlass: glass.dispose };
 }

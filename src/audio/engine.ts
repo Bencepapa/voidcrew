@@ -141,6 +141,16 @@ if (typeof document !== "undefined") {
 
 // ---- the limiter: many voices at once must not clip; and the meter after it
 
+let vacuum = false;
+let vacuumFilter: BiquadFilterNode | undefined;
+
+export function setVacuumAudio(on: boolean) {
+  if (on === vacuum) return;
+  vacuum = on;
+  if (vacuumFilter) vacuumFilter.frequency.setTargetAtTime(on ? 680 : vacuumFilter.context.sampleRate / 2,
+    vacuumFilter.context.currentTime, 0.12);
+}
+
 let limited = false;
 let meter: StereoMeter | null = null;
 function ensureLimiter() {
@@ -154,7 +164,12 @@ function ensureLimiter() {
   limiter.attack.value = 0.003;
   limiter.release.value = 0.15;
   Howler.masterGain.disconnect();
-  Howler.masterGain.connect(limiter);
+  vacuumFilter = ctx.createBiquadFilter();
+  vacuumFilter.type = "lowpass";
+  vacuumFilter.frequency.value = vacuum ? 680 : ctx.sampleRate / 2;
+  vacuumFilter.Q.value = 0.707;
+  Howler.masterGain.connect(vacuumFilter);
+  vacuumFilter.connect(limiter);
   limiter.connect(ctx.destination);
   try {
     meter = createStereoMeter(ctx, limiter);

@@ -24,6 +24,7 @@ export const itemInfoEn = {
   "itemInfo.noValue": "Worthless to a buyer.",
   "itemInfo.noUse": "Nothing to use it for in the field.",
   "itemInfo.useHp": "Restores {n} HP.",
+  "itemInfo.useOxygen": "Refills a crew member's suit oxygen.",
   "itemInfo.useEn": "Restores {n} energy.",
   "itemInfo.useSelf": "Click its hand box: the holder uses it.",
   "itemInfo.useHurt": "Click its hand box: the most hurt crewmate gets it.",

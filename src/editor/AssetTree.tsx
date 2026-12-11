@@ -180,7 +180,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
       pick: () => choose("door", () => p.source.current.onDoorTypeChoice(id)),
     });
   }
-  const events: Entry[] = [toolEntry("start",t("editorBar.start"),<Flag size={28}/>), toolEntry("restricted",t("editorBar.restricted"),<Ban size={28}/>), toolEntry("wall",t("editorBar.chanceWall"),<Dices size={28}/>)];
+  const events: Entry[] = [toolEntry("start",t("editorBar.start"),<Flag size={28}/>), toolEntry("restricted",t("editorBar.restricted"),<Ban size={28}/>), ...(p.world === "scifi" ? [toolEntry("vacuum", t("air.paint"), <Ban size={28}/>)] : []), toolEntry("wall",t("editorBar.chanceWall"),<Dices size={28}/>)];
   for (const kind of ["message", "image", "shop"] as const) {
     events.push({
       ...toolEntry("event", t(`events.${kind}`), kind === "message" ? <MessageSquare size={28}/> : kind === "shop" ? <Store size={28}/> : <Image size={28}/>),

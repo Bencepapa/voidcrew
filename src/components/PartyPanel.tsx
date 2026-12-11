@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useSharedImages } from "../render/sharedImages";
 import { useEffect, useState } from "react";
 import type { Crewmate } from "../game/types";
@@ -116,6 +117,15 @@ function CrewHands({
 // The crew: name, bars and hands each - and their portrait, beside their
 // stats when the screen is wide (landscape), under them when it's tall
 // (portrait).
+function SuitOxygen({ member }: { member: Crewmate }) {
+  if (!member.maxO2) return null;
+  const current = member.o2 ?? member.maxO2;
+  return <>
+    <div className="text-[9px] text-sky-200">{t("air.oxygen", { current, max: member.maxO2 })}</div>
+    <Bar value={current} max={member.maxO2} color="#38bdf8" />
+  </>;
+}
+
 export function PartyPanel({
   crew,
   compact,
@@ -151,6 +161,7 @@ export function PartyPanel({
               </div>
               <Bar value={c.hp} max={c.maxHp} color="#dc2626" />
               <Bar value={c.en} max={c.maxEn} color="#2563eb" />
+              <SuitOxygen member={c} />
               <Avatar mate={c} className="hidden portrait:block w-full aspect-[4/3]" />
               <CrewHands mate={c} index={i} readyAt={readyAt} aiming={aiming === i} onUseHand={onUseHand} />
             </div>
@@ -177,6 +188,7 @@ export function PartyPanel({
             <Bar value={c.hp} max={c.maxHp} color="#dc2626" />
             <div className="text-[10px] text-neutral-300">EN {c.en}/{c.maxEn}</div>
             <Bar value={c.en} max={c.maxEn} color="#2563eb" />
+            <SuitOxygen member={c} />
             <Avatar mate={c} className="hidden portrait:block w-full aspect-[4/3]" />
             <CrewHands mate={c} index={i} readyAt={readyAt} aiming={aiming === i} onUseHand={onUseHand} />
           </div>

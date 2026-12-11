@@ -108,7 +108,7 @@ import { MAPS, START_MAP } from "./game/map";
 import { updateMapUrl } from "./editor/mapUrl";
 import { WORLDS, assetInWorld, setActiveWorld } from "./game/worlds";
 import type { GameMap, Linked } from "./game/types";
-import { blankMap, resizeMap, addDecal, removeDecal, updateDecal, addLight, addProp, anchorAt, dig, fill, paintTexture, removeLight, removeProp, removePropIndex, updateProp, setHeight, toggleBridge, toggleDoor, toggleLadder, updateDoor, addActor, removeActor, updateActor, updateLight, addChanceWall, removeChanceWall, updateChanceWall, addItem, removeItem, updateItem, updateExit, toggleExit, toggleStairs, updateStairs, toggleRestricted, addSmoke, removeSmoke, updateSmoke, addSound, removeSound, updateSound, setStart, clearCells, digCells, fillCells } from "./editor/mapEdits";
+import { blankMap, resizeMap, addDecal, removeDecal, updateDecal, addLight, addProp, anchorAt, dig, fill, paintTexture, removeLight, removeProp, removePropIndex, updateProp, setHeight, toggleBridge, toggleDoor, toggleLadder, updateDoor, addActor, removeActor, updateActor, updateLight, addChanceWall, removeChanceWall, updateChanceWall, addItem, removeItem, updateItem, updateExit, toggleExit, toggleStairs, updateStairs, setLayerCell, toggleRestricted, addSmoke, removeSmoke, updateSmoke, addSound, removeSound, updateSound, setStart, clearCells, digCells, fillCells } from "./editor/mapEdits";
 import { PROP_TYPES, flamePosition, isSharedPropId, propBlocks, propPlacement, propRetexturable } from "./game/props";
 import { MIN_HEADROOM } from "./game/heights";
 import type { ActorInfo, DecalChoice, DecalInfo, DoorInfo, LightInfo, LightPlace, MapLook, PropInfo, ItemInfo, SmokeInfo, SoundInfo } from "./editor/EditorBar";
@@ -222,6 +222,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const variation = useMemo(() => editMode || phase !== "run" ? null : { seed, mood }, [editMode, phase, seed, mood]);
   const {
     map,
+    air,
+    vacuumCells,
     loadRevision,
     pickUpClicked,
     pos,
@@ -1663,6 +1665,10 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       const facing: Direction = here ? order[(order.indexOf(map.start.facing) + 1) % 4] : dir;
       result = applyEdit(map.id, (file) => setStart(file, cell, facing));
       if (!("error" in result)) pushLog(t("app.startAt", { x: cell.x, y: cell.y, facing: facing }), "editor");
+    } else if (editTool === "vacuum") {
+      if (target.kind !== "floor" || map.world !== "scifi") return;
+      const cell = target.cell;
+      result = applyEdit(map.id, (file) => setLayerCell(file, "vacuum", cell, map.vacuumAt?.(cell.x, cell.y) ? 0 : 1));
     } else if (editTool === "restricted") {
       // a click on a floor: restricted, or not any more
       if (target.kind === "wall") return;
@@ -3066,6 +3072,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
 
   const renderViewport = (mode?: GameModeView) => (
     <GameViewport
+      atmosphere={map.world === "scifi" ? air : undefined}
       onTopdownExit={placePartyAt}
       map={map}
       pos={pos}
@@ -3312,7 +3319,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           mapId={map.id}
           mapSize={{ width: map.width, height: map.height }}
           onResize={resize}
-          mapLook={{ playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
+          mapLook={{ vacuum: map.vacuum, airSupply: map.airSupply, playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           roomCaptureHeight={{
             value: map.render?.roomCaptureHeight ?? "middle",
             onChange: roomCaptureHeight => editRenderBlock(render => cleanRenderLook({ ...render, roomCaptureHeight })),
@@ -3475,7 +3482,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   );
   // the left column's map (edit mode wraps it in the collapsible block below)
   const minimap = (
-    <Minimap
+    <Minimap vacuumCells={vacuumCells}
       map={map}
       pos={pos}
       dir={dir}
@@ -3569,9 +3576,9 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           viewport={phase === "run" && viewport}
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}
-          minimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} />}
+          minimap={<Minimap vacuumCells={vacuumCells} map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} />}
           hurtAt={hurtAt}
-          bigMinimap={<Minimap map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} big />}
+          bigMinimap={<Minimap vacuumCells={vacuumCells} map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} big />}
           crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onUseQuick, onReorder: reorderParty, onDismiss: leaveMember }}
           log={<FantasyLog log={log} />}
           debugPanel={
@@ -3636,7 +3643,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
 
         <div data-hud className="absolute top-2 left-2 flex gap-1 pointer-events-none portrait:right-24 landscape:w-52 landscape:max-w-[48vw] landscape:flex-col">
           <div className="w-28 shrink-0">
-            <Minimap map={map} pos={pos} dir={dir} compact loot={editMode ? undefined : lootMarks} locked={lockedDoors} showRestricted={editMode} />
+            <Minimap vacuumCells={vacuumCells} map={map} pos={pos} dir={dir} compact loot={editMode ? undefined : lootMarks} locked={lockedDoors} showRestricted={editMode} />
           </div>
           <div className="min-w-0 portrait:flex-1 portrait:h-28 landscape:h-36">
             <LogPanel log={log} compact />

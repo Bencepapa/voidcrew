@@ -37,6 +37,8 @@ import type { PuddleRipple } from "../game/puddle";
 import type { SurfaceAlpha } from "../game/surfaceAlpha";
 
 export interface MapLook extends MapReflections, ReliefSeamSettings {
+  vacuum?: boolean;
+  airSupply?: boolean;
   audio?: MapAudio;
   weather?: Weather;
   // lightning strikes and their flash directions (see GameMap.lightning)
@@ -487,6 +489,7 @@ export const TOOL_HELP: Partial<Record<EditTool, Key>> = {
   exit: "link.exitHelp",
   stairs: "link.stairsHelp",
   restricted: "editorBar.clickAFloorRestrictedShadedRedOn",
+  vacuum: "air.paintHint",
   start: "editorBar.clickAFloorThePartyStartsThere",
   item: "editorBar.clickAFloorOrATableBed",
   wall: "editorBar.clickAWallOrAFloorA",
@@ -496,7 +499,7 @@ const TOOL_LABELS: Partial<Record<EditTool, Key>> = {
   event: "events.group",
   ladder: "editorBar.ladder", bridge: "editorBar.bridge", door: "editorBar.door", prop: "editorBar.prop", roofauto: "roofauto.group", fenceblock: "fence.block", fenceedge: "fence.edge", fencemid: "fence.mid", fencelayer: "fence.layered", fencecross: "fence.crossTool", decal: "editorBar.decal",
   robot: "editorBar.npc", item: "editorBar.item", smoke: "editorBar.particles", sound: "sound.tool", exit: "editorBar.exit", stairs: "link.stairsTool", start: "editorBar.start",
-  restricted: "editorBar.restricted", wall: "editorBar.chanceWall", map: "editorBar.map",
+  vacuum: "air.paint", restricted: "editorBar.restricted", wall: "editorBar.chanceWall", map: "editorBar.map",
 };
 export function editorToolLabel(tool: EditTool): string {
   if(tool==="select")return t("editorBar.select");

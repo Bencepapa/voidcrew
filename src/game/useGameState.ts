@@ -45,6 +45,7 @@ import { coolSpell, spellReadyAt } from "./spellStore";
 import { componentsNow, spendComponent } from "./workshopStore";
 import { isWeaponItem, itemName, itemRules } from "./itemRules";
 import { itemInfo } from "./itemInfo";
+import { useAtmosphere, type AirAction } from "./useAtmosphere";
 import { applyUse } from "./itemUse";
 import { hasKey, t, type Key } from "../i18n";
 import { HACKER_ROLE, HACK_ENERGY, HACK_MS, conditionsMet, parseAction, triggerMatches, unlockedFlag } from "./story";
@@ -780,6 +781,25 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const setWorldFrozen = useCallback((on: boolean) => {
     frozenRef.current = on;
   }, []);
+  const { air, vacuumCells } = useAtmosphere({
+    map, doors: openDoors, scope: JSON.stringify([map.id, loadRevision, levelRevision, seed]),
+    paused: () => frozenRef.current || readyMapRef.current !== map.id || inLift || transit !== null || wipedRef.current !== null,
+    position: () => posRef.current, crew: () => crewRef.current, immortal: () => immortalRef.current,
+    updateCrew: (next, hurt) => {
+      crewRef.current = next;
+      setCrew(next);
+      if (hurt) {
+        setHurtAt(performance.now());
+        wipeIfDownRef.current();
+      }
+    },
+    warn: (message) => pushLog(message, "warn"),
+  });
+  const changeAir = useCallback((kind: AirAction, cell: Vec2, side: Direction) => {
+    if (mapRef.current.world !== "scifi" || !air.change(kind, cell, side)) return false;
+    pushLog(t(kind === "break-glass" ? "air.breach" : "air.sealed"), kind === "break-glass" ? "warn" : "success");
+    return true;
+  }, [air, pushLog]);
   // the map editor: to another deck outright (no lift ride), at its start
   const enterMap = useCallback((to: GameMap) => {
     closeTimers.current.forEach((t) => clearTimeout(t));
@@ -1174,7 +1194,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (aimRef.current || busy()) return true;
       const outcome = applyUse(crewRef.current, mate.id, type.use, rollAmount);
       if (!outcome.ok) {
-        pushLog(outcome.reason === "down" ? `${mate.name} is down.` : `Nobody needs the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
+        pushLog(outcome.reason === "down" ? `${mate.name} is down.` : type.use.oxygen ? t("air.canisterFull", { name: mate.name }) : `Nobody needs the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
         return true;
       }
       changeInventory((inv) => takeSlot(inv, loc, itemRules, 1)?.inv ?? null);
@@ -1182,7 +1202,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setCrew(outcome.crew);
       const target = outcome.crew.find((c) => c.id === outcome.target)!;
       const gains = [outcome.hp > 0 ? `+${outcome.hp} HP` : "", outcome.en > 0 ? `+${outcome.en} EN` : ""].filter(Boolean).join(", ");
-      pushLog(`${mate.name} uses the ${type.name.toLowerCase()}${target.id === mate.id ? "" : ` on ${target.name}`}: ${gains}.`, "heal");
+      pushLog(outcome.o2 ? t("air.canisterUsed", { name: mate.name, n: outcome.o2 }) : `${mate.name} uses the ${type.name.toLowerCase()}${target.id === mate.id ? "" : ` on ${target.name}`}: ${gains}.`, "heal");
       return true;
     },
     [pushLog],
@@ -1531,6 +1551,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         else if (step.kind === "alert") raiseAlert(step.amount);
         else if (step.kind === "power") setPowerRef.current(step.on);
         else if (step.kind === "stance") setStanceRef.current(step.stance);
+        else if (step.kind === "break-glass" || step.kind === "seal-breach") changeAir(step.kind, step.cell, step.side);
         else if (step.kind === "turrets") setFixturesRef.current("turrets", step.mode);
         else if (step.kind === "cameras") setFixturesRef.current("cameras", step.on ? "hostile" : "off");
         else if (step.kind === "unlock" || step.kind === "open") {
@@ -1539,7 +1560,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         }
       }
     },
-    [raiseFlag, pushLog],
+    [raiseFlag, pushLog, changeAir],
   );
   // something happened: the deck's triggers waiting for it go off (not
   // while editing - no variation is played then)
@@ -2140,14 +2161,14 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     if (aimRef.current || busy()) return "busy";
     const outcome = applyUse(crewRef.current, mate.id, { ...type.use, target: "self" }, rollAmount);
     if (!outcome.ok) {
-      pushLog(outcome.reason === "down" ? `${mate.name} is down.` : `${mate.name} doesn't need the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
+      pushLog(outcome.reason === "down" ? `${mate.name} is down.` : type.use.oxygen ? t("air.canisterFull", { name: mate.name }) : `${mate.name} doesn't need the ${type.name.toLowerCase()} now.`, outcome.reason === "down" ? "danger" : "warn");
       return null;
     }
     changeInventory((inv) => takeSlot(inv, loc, itemRules, 1)?.inv ?? null);
     crewRef.current = outcome.crew;
     setCrew(outcome.crew);
     const gains = [outcome.hp > 0 ? `+${outcome.hp} HP` : "", outcome.en > 0 ? `+${outcome.en} EN` : ""].filter(Boolean).join(", ");
-    pushLog(`${mate.name} uses the ${type.name.toLowerCase()}: ${gains}.`, "heal");
+    pushLog(outcome.o2 ? t("air.canisterUsed", { name: mate.name, n: outcome.o2 }) : `${mate.name} uses the ${type.name.toLowerCase()}: ${gains}.`, "heal");
     return null;
   }, [pushLog]);
   const useSlotOnCrewRef = useRef(useSlotOnCrew);
@@ -2257,6 +2278,16 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         useDoorLock(ahead, lock);
         return;
       }
+    }
+    if (map.world === "scifi" && ahead && openDoors.has(doorCellKey(ahead)) &&
+        (ahead.x !== pos.x || ahead.y !== pos.y) && doorAt(map, ahead.x, ahead.y).kind === "standard") {
+      setOpenDoors(previous => {
+        const next = new Set(previous);
+        next.delete(doorCellKey(ahead));
+        return next;
+      });
+      pushLog(t("air.doorClosed"));
+      return;
     }
     // a dead door ahead: forced open
     if (ahead && !powerRef.current && !openDoors.has(doorCellKey(ahead))) {
@@ -2663,6 +2694,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         setDir(facing);
         setElevation(height ?? floorHeight(mapRef.current, x, y));
       },
+      __voidcrewAir: () => ({ air: air.airAt(posRef.current), vents: air.vents(), vacuum: air.vacuumCells(), crew: crewRef.current }),
+      __voidcrewGlass: (x: number, y: number, side: Direction, seal = false) => changeAir(seal ? "seal-breach" : "break-glass", { x, y }, side),
       __voidcrewPos: () => ({ ...posRef.current, map: mapRef.current.id }),
       __voidcrewActors: () => actorsRef.current,
       __voidcrewTouch: (action: string) => touchRef.current(action),
@@ -2710,6 +2743,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
   return {
     map,
+    air,
+    vacuumCells,
     loadRevision,
     pickUpClicked,
     haul,

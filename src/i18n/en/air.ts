@@ -1,0 +1,15 @@
+export const airEn = {
+  "air.breach": "Hull breach! Air is escaping.",
+  "air.sealed": "Hull breach sealed.",
+  "air.enterVacuum": "Vacuum detected. Breathing from suit oxygen.",
+  "air.lowOxygen": "{name}'s suit oxygen is low.",
+  "air.doorClosed": "The door slides shut.",
+  "air.oxygen": "O₂ {current}/{max}",
+  "air.mapVacuum": "Deck starts in vacuum",
+  "air.supply": "Refill sealed rooms with air",
+  "air.paint": "Vacuum marker",
+  "air.paintHint": "Click a floor to toggle a vacuum marker. Its room starts airless.",
+  "air.canisterUsed": "{name} uses an oxygen canister (+{n} O₂).",
+  "air.canisterFull": "{name}'s suit oxygen is already full.",
+  "assetTree.name.Oxygen canister": "Oxygen canister",
+};

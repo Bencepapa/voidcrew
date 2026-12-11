@@ -1,0 +1,15 @@
+export const airHu = {
+  "air.breach": "Lék a hajótesten! Szökik a levegő.",
+  "air.sealed": "A léket lezártad.",
+  "air.enterVacuum": "Vákuum! A csapat a szkafander oxigénjét használja.",
+  "air.lowOxygen": "{name} szkafanderében kevés az oxigén.",
+  "air.doorClosed": "Az ajtó becsúszik a helyére.",
+  "air.oxygen": "O₂ {current}/{max}",
+  "air.mapVacuum": "A fedélzet vákuumban indul",
+  "air.supply": "A zárt helyiségek levegő-utánpótlást kapnak",
+  "air.paint": "Vákuumjelölő",
+  "air.paintHint": "Kattints egy padlócellára a jelölés váltásához. A helyiség levegő nélkül indul.",
+  "air.canisterUsed": "{name} oxigénpalackot használ (+{n} O₂).",
+  "air.canisterFull": "{name} szkafanderének oxigénkészlete tele van.",
+  "assetTree.name.Oxygen canister": "Oxigénpalack",
+};

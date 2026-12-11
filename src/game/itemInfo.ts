@@ -51,6 +51,7 @@ export function itemInfo(item: string, texts: Texts, uid?: number, owned: readon
   const descKey = `itemInfo.desc.${item}`;
   lines.push(has(descKey) ? t(descKey) : t(`itemInfo.cat.${type.category}`));
   if (type.use) {
+    if (type.use.oxygen) lines.push(t("itemInfo.useOxygen"));
     if (type.use.hp) lines.push(t("itemInfo.useHp", { n: range(type.use.hp) }));
     if (type.use.en) lines.push(t("itemInfo.useEn", { n: range(type.use.en) }));
     lines.push(t(type.use.target === "self" ? "itemInfo.useSelf" : "itemInfo.useHurt"));

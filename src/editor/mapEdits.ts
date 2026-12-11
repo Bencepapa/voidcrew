@@ -46,6 +46,7 @@ export type EditTool =
   | "sound"
   | "exit"
   | "stairs"
+  | "vacuum"
   | "restricted"
   | "wall"
   | "start"
@@ -72,7 +73,7 @@ export type EditSurface = "wall" | "floor" | "ceiling";
 export type TextureLayer = "floorTexture" | "wallTexture" | "ceilingTexture";
 
 type Layers = NonNullable<MapFile["layers"]>;
-const LAYER_NAMES: (keyof Layers)[] = ["floor", "ceiling", "floorTexture", "wallTexture", "ceilingTexture"];
+const LAYER_NAMES: (keyof Layers)[] = ["floor", "ceiling", "floorTexture", "wallTexture", "ceilingTexture", "vacuum"];
 
 const setChar = (row: string, x: number, char: string) => row.slice(0, x) + char + row.slice(x + 1);
 

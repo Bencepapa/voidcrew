@@ -117,6 +117,9 @@ import { createPostPipeline } from "../render/viewport/postPipeline";
 import { trackViewportMatrixChildren } from "../render/viewport/staticSceneMatrices";
 import { createBakeRuntime } from "../render/viewport/bakeRuntime";
 import { createSkySurface } from "../render/viewport/skySurface";
+import { createVenting } from "../render/viewport/venting";
+import { setVacuumAudio } from "../audio/engine";
+import { VACUUM_AIR } from "../game/airRooms";
 import { createSmokeFire } from "../render/viewport/smokeFire";
 import { beamOf } from "../game/beams";
 import { createSunBeams } from "../render/sunBeams";
@@ -168,6 +171,7 @@ export function GameViewport({
   dir,
   elevation,
   openDoors,
+  atmosphere,
   ride,
   transit,
   actors,
@@ -219,6 +223,8 @@ export function GameViewport({
 }: GameViewportProps) {
   // EXPERIMENT (exp/prop-thinning): ?propThin=half|halfFence|fences|billboards|all drops props for render perf measurement
   const map = useMemo(() => thinProps(mapIn), [mapIn]);
+  const atmosphereRef = useRef(atmosphere);
+  atmosphereRef.current = atmosphere;
   const lootRef = useRef({ lootedProps, takenItems, spills });
   lootRef.current = { lootedProps, takenItems, spills };
   const attachmentSourceRef = useRef(attachmentPresenceRef);
@@ -1267,7 +1273,7 @@ export function GameViewport({
     let reliefStats: ReliefStats | null = null;
 
     const {
-      disposeGlass, facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
+      disposeGlass, syncGlass, facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
     } = createStructuralSurfaces({
       settings, doorPreview, map,
       group, lightGrid, wallHeight, primarySet, accentSet, accentKit, wallKits, wallKitFor, floorKitAt,
@@ -1382,6 +1388,19 @@ export function GameViewport({
     const smokeFire = createSmokeFire({
       scene, group, camera, map, getLatestMap: () => latestMapRef.current, settings, lightGrid,
       wallHeight, floorY, ceilingY, geometries, editModeRef, hiddenLayersRef, selectedSmokeRef, sunBeams,
+    });
+    const venting = atmosphereRef.current && map.world === "scifi" ? createVenting(group, wallHeight, soundBlocked) : undefined;
+    let glassRevision = -1;
+    const updateVenting = venting && ((dt: number, x: number, z: number) => {
+      const air = atmosphereRef.current;
+      const active = air && latestMapRef.current.id === map.id && !editModeRef.current;
+      const revision = active ? air.revision() : -2;
+      if (revision !== glassRevision) {
+        syncGlass(active ? air.finish : () => undefined);
+        glassRevision = revision;
+      }
+      setVacuumAudio(!!active && air.airAt({ x: Math.round(x), y: Math.round(z) }) < VACUUM_AIR);
+      smokeFire.setAirForces(venting.update(active ? air.vents() : [], dt));
     });
     // a lever, button or plate switched emitters on or off (see emitterStore.ts): the particle systems are made anew -
     // only when the set of shown emitters really changed
@@ -1624,7 +1643,7 @@ export function GameViewport({
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
       reflectionTest, puddles, renderer, rideRef, scene,
       syncPropShadows: propShadowBatch.sync,
-      selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, actorEffects,
+      selectionBox, settings, settingsRef, setTopdown, shaftLight, shipAccentRef, smokeBodies, smokeFire, actorEffects, updateVenting,
       topdown, topdownControls, transitRef, updateActors, updateAimFrame,
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,
       updateLockMarkers: () => updateLockMarkers(), updatePartyCover, updateTracers, wallHeight,
@@ -1716,6 +1735,10 @@ export function GameViewport({
       decals.dispose();
       disposeLightGrid(lightGrid);
     editorMarkers.disposeLinkPlates();
+    if (venting) {
+      venting.dispose();
+      setVacuumAudio(false);
+    }
     smokeFire.dispose();
     editorMarkers.disposeSoundMarkers();
     smokeFire.disposeMarkerDetails();

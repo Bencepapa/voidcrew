@@ -24,6 +24,7 @@ export const itemInfoHu = {
   "itemInfo.noValue": "Vevőnek értéktelen.",
   "itemInfo.noUse": "Terepen nem használható semmire.",
   "itemInfo.useHp": "{n} HP-t állít helyre.",
+  "itemInfo.useOxygen": "Feltölti a csapattag szkafanderének oxigénkészletét.",
   "itemInfo.useEn": "{n} energiát állít helyre.",
   "itemInfo.useSelf": "Kattints a kéz dobozára: a tartója használja.",
   "itemInfo.useHurt": "Kattints a kéz dobozára: a legsebesültebb társ kapja.",
