@@ -90,7 +90,7 @@ export function planShip(entry: GameMap, seed: number, mood: ShipMood): ShipPlan
   // the code-holding terminals, with the cell their screen is seen from
   const holders: { deck: GameMap; terminal: string; cell: string }[] = [];
   const decks: GameMap[] = [];
-  const codeLocks: { deck: GameMap; key: string; label: string; planned: PlannedLock; hackable: boolean }[] = [];
+  const codeLocks: { deck: GameMap; key: string; label: string; planned: PlannedLock; alternative: boolean }[] = [];
 
   for (const full of shipDecks(entry)) {
     // (as it is in this variation: a door or a terminal's screen left out
@@ -112,7 +112,7 @@ export function planShip(entry: GameMap, seed: number, mood: ShipMood): ShipPlan
       const planned: PlannedLock = {};
       deckLocks.set(key, planned);
       if (lock.code) {
-        codeLocks.push({ deck, key, label: door.label?.replace(/\n/g, "") || `door ${key}`, planned, hackable: !!lock.hack });
+        codeLocks.push({ deck, key, label: door.label?.replace(/\n/g, "") || `door ${key}`, planned, alternative: !!(lock.hack || lock.keyItem) });
       }
     }
     for (const [id, terminal] of Object.entries(deck.terminals ?? {})) {
@@ -125,8 +125,8 @@ export function planShip(entry: GameMap, seed: number, mood: ShipMood): ShipPlan
   // party can get to - never behind the lock itself. Working outward: first
   // the terminals reached with every lock shut; each lock whose code is
   // placed then counts as open, which may bring more terminals in reach
-  // (another lock's code behind it). A lock whose code can't be placed can
-  // only be hacked - or, if it can't, it's off.
+  // (another lock's code behind it). A lock without a placed code stays on
+  // if it can be hacked or has an inventory key.
   const reachable = (deck: GameMap) => {
     const shut = new Set([...(locks.get(deck.id) ?? new Map<string, PlannedLock>()).entries()].filter(([, p]) => !p.code).map(([k]) => k));
     for (const lock of codeLocks) if (lock.deck === deck && lock.planned.code === undefined) shut.add(lock.key);
@@ -151,7 +151,7 @@ export function planShip(entry: GameMap, seed: number, mood: ShipMood): ShipPlan
       placed = true;
     }
   }
-  for (const lock of waiting) if (!lock.hackable) locks.get(lock.deck.id)!.delete(lock.key);
+  for (const lock of waiting) if (!lock.alternative) locks.get(lock.deck.id)!.delete(lock.key);
   const breaker = (decks[0]?.decals ?? []).some((d) => d.action === "power");
   const powerOff = breaker && roll(`${seed}|power`) < POWER_OFF_ODDS[MOOD_LEVELS.light.indexOf(mood.light)];
   return { locks, codes, powerOff };

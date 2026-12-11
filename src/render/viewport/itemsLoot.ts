@@ -33,6 +33,7 @@ interface ItemsLootContext {
   propReliefDepth: number;
   wallHeight: number;
   floorY(x: number, z: number): number;
+  plateOffsetAt(x: number, z: number, floor: number): number;
 }
 
 export function createItemsLoot(ctx: ItemsLootContext) {
@@ -93,7 +94,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
   // the loose items, by index in map.items; and what's flying (spilled
   // out of a container, or drawn in to the party's feet)
   // (`toss`: an item the party has just dropped, flying from its hands to where it lies)
-  const looseItems = new Map<number, { obj: THREE.Object3D; cell: string; taken: boolean; home: THREE.Vector3; toss?: { start: number; from?: THREE.Vector3; rest: THREE.Vector3 } }>();
+  const looseItems = new Map<number, { obj: THREE.Object3D; cell: string; taken: boolean; home: THREE.Vector3; toss?: { start: number; from?: THREE.Vector3 } }>();
   interface Flyer {
     obj: THREE.Object3D;
     from: THREE.Vector3;
@@ -130,7 +131,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
           cell: cellKey(spec.cell.x, spec.cell.y),
           taken: !!lootRef.current.takenItems?.has(index),
           // (real time: the game's clock stands still while the inventory is open, which is where an item is dropped from)
-          toss: tossed ? { start: performance.now(), rest: obj.position.clone() } : undefined,
+          toss: tossed ? { start: performance.now() } : undefined,
         });
       }).catch((err) => console.error("Item build failed:", err));
     });
@@ -174,6 +175,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
   // the loot's sprites: the loose ones turned to the camera (shown while
   // in sight and not taken), new spills let out, the flyers moved
   const feetAt = new THREE.Vector3();
+  const plateRest = new THREE.Vector3();
   function updateLoot(camX: number, camZ: number, feetY: number, faceX = camX, faceZ = camZ) {
     const now = gameClock.now();
     const loot = lootRef.current;
@@ -199,20 +201,23 @@ export function createItemsLoot(ctx: ItemsLootContext) {
         flyers.push({ obj: item.obj, from: item.obj.position.clone(), rest: item.obj.position.clone(), start: now - SPILL_REST_MS });
       }
       if (item.taken) continue;
+      const { home } = item;
+      const offset = ctx.plateOffsetAt(home.x, home.z, home.y - ITEM_LIFT);
+      plateRest.set(home.x, home.y + offset, home.z);
       if (item.toss) {
         // just dropped: out of the party's hands to where it lies, in a little arc (as a spill's items fly)
         const toss = item.toss;
         toss.from ??= new THREE.Vector3(camX, feetY + ITEM_LIFT + 0.35 * wallHeight, camZ);
         const p = (performance.now() - toss.start) / SPILL_OUT_MS;
         if (p >= 1) {
-          item.obj.position.copy(toss.rest);
+          item.obj.position.copy(plateRest);
           item.toss = undefined;
         } else {
           const q = Math.max(0, p);
-          item.obj.position.lerpVectors(toss.from, toss.rest, q);
+          item.obj.position.lerpVectors(toss.from, plateRest, q);
           item.obj.position.y += Math.sin(q * Math.PI) * 0.18;
         }
-      }
+      } else item.obj.position.copy(plateRest);
       // (not the one being dragged to the screen's hands and backpack - see slotDrag's beginWorldDrag)
       item.obj.visible = getVisibleCells().has(item.cell) && draggedWorldItem() !== index;
       item.obj.rotation.y = Math.atan2(faceX - item.obj.position.x, faceZ - item.obj.position.z);
@@ -240,6 +245,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
         obj.position.y += Math.sin(p * Math.PI) * 0.18;
       } else if (t < SPILL_REST_MS) {
         obj.position.copy(f.rest);
+        if (f.spillId !== undefined) obj.position.y += ctx.plateOffsetAt(f.rest.x, f.rest.z, f.rest.y - ITEM_LIFT);
       } else if (t < SPILL_REST_MS + SPILL_IN_MS) {
         // drawn in to the party's feet, shrinking
         const q = (t - SPILL_REST_MS) / SPILL_IN_MS;

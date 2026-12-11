@@ -22,7 +22,7 @@ export function FloorOperablePreview({ model, size, appearance, world }: {
   const floorSet = TEXTURE_SETS[world === "fantasy" ? "fantasyfloor1" : "floor1"];
   const texture = appearance.texture;
   const custom = isTextureSetId(texture) ? TEXTURE_SETS[texture].diffuse : images.find(image => image.id === texture)?.url;
-  const { look, gap, sink, sinkMs } = appearance;
+  const { look, gap, sink, sinkMs, plateStyle, plateShape, plateHeight } = appearance;
   const [width, height, depth] = size;
   useEffect(() => {
     const element = host.current;
@@ -67,13 +67,14 @@ export function FloorOperablePreview({ model, size, appearance, world }: {
     const floorMat = new THREE.MeshStandardMaterial({ map: floorMap, roughness: 1 });
     const tileMat = tileMap === floorMap ? floorMat : new THREE.MeshStandardMaterial({ map: tileMap, roughness: 1 });
     const full = new THREE.PlaneGeometry(1, 1);
-    const opening = [width, depth] as const;
+    const diameter = Math.min(width, depth);
+    const opening = plateShape === "round" ? [diameter, diameter, "round"] as const : [width, depth] as const;
     const surround = look === "floor" ? cutFloorGeometry(full, opening, false) : full;
     const top = look === "floor" ? cutOperableTile(full, opening, gap) : undefined;
     for (const on of [false, true]) {
-      const modelAppearance = { look, gap, sink, sinkMs, texture };
+      const modelAppearance = { look, gap, sink, sinkMs, texture, plateStyle, plateShape, plateHeight };
       const built = buildOperableModel(model, [width, height, depth], 0, DEFAULT_SETTINGS.wallHeight, () => {},
-        top ? { appearance: modelAppearance, opening, geometry: top, material: tileMat } : undefined);
+        top ? { appearance: modelAppearance, opening, geometry: top, source: full, material: tileMat, sideMaterial: tileMat } : undefined);
       built.group.getObjectByName("fenceMarker")!.visible = false;
       built.group.position.x = on ? 0.61 : -0.61;
       setOperablePose(built.group, on, false);
@@ -110,7 +111,7 @@ export function FloorOperablePreview({ model, size, appearance, world }: {
       if (tileMap !== floorMap) tileMap.dispose();
       floorMap.dispose();
     };
-  }, [model, width, height, depth, floorSet, texture, custom, look, gap, sink, sinkMs]);
+  }, [model, width, height, depth, floorSet, texture, custom, look, gap, sink, sinkMs, plateStyle, plateShape, plateHeight]);
 
   return <figure className="min-w-0 overflow-hidden rounded border border-neutral-800">
     <div ref={host} aria-hidden="true"/>

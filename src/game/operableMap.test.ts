@@ -43,6 +43,18 @@ const plain = parseMap("p", { ...file(), props: [{ prop: "crate1", x: 1, y: 1, a
 assert.equal(plain.props![0].operable, undefined);
 // (a map that ends up as JSON again keeps nothing it does not use)
 assert.equal(JSON.stringify(plain.props![0]).includes("operable"), false);
+assert.equal(plain.doors?.[0]?.mechanismOnly, undefined);
+const variants: MapFile = {
+  ...file(),
+  doors: [{ x: 3, y: 1, kind: "standard", facing: "E", mechanismOnly: true, lock: { keyItem: "datachip", hack: 1 } }],
+  props: [{ prop: "plate1", x: 2, y: 1, at: "center", operable: {
+    plateStyle: "raised", plateHeight: 8, plateShape: "round", targets: [{ kind: "door", x: 3, y: 1, bypassLock: true }],
+  } }],
+};
+const restored = parseMap("variants", JSON.parse(JSON.stringify(variants)));
+assert.equal(restored.doors?.[0]?.mechanismOnly, true);
+assert.deepEqual(restored.doors?.[0]?.lock, { keyItem: "datachip", hack: 1 });
+assert.deepEqual(restored.props?.[0]?.operable, variants.props?.[0]?.operable);
 
 // ---- the operable props are known props, in both worlds
 for (const id of ["lever1", "button1", "plate1", "trapcell1", "arrowslit1", "glyph1"]) {

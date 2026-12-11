@@ -16,6 +16,7 @@ export interface FloorOperableInput {
 export function createOperableFloorSurface(deps: {
   floorGeo: THREE.BufferGeometry;
   floorMat: THREE.MeshStandardMaterial;
+  sideMaterial: THREE.MeshStandardMaterial;
   floorDepth: number;
   isRelief: boolean;
   floorKitFor: (id: import("../textureSets").TextureSetId) => WallKit;
@@ -30,7 +31,8 @@ export function createOperableFloorSurface(deps: {
     const relief = kit && deps.isRelief
       ? await deps.buildRelief(kit, { height: 1, flushEdges: false, floorEdges: true, depth: deps.floorDepth })
       : null;
-    const geometry = cutOperableTile(relief?.geometry ?? deps.floorGeo, opening, appearance.gap);
+    const source = relief?.geometry ?? deps.floorGeo;
+    const geometry = cutOperableTile(source, opening, appearance.gap);
     deps.geometries.push(geometry);
     let material = kit?.wallMat ?? deps.floorMat;
     const texture = appearance.texture;
@@ -50,6 +52,9 @@ export function createOperableFloorSurface(deps: {
         material = imageMaterial;
       }
     }
-    return { appearance, opening, geometry, material: kit && relief ? [material, kit.sideMat] : material };
+    return {
+      appearance, opening, geometry, source, sideMaterial: deps.sideMaterial,
+      material: kit && relief ? [material, kit.sideMat] : material,
+    };
   };
 }

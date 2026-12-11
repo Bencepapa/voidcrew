@@ -99,12 +99,14 @@ export function useOperables(env: OperableEnv) {
           if (effect.action === "open") {
             if (open) break;
             if (e.isLocked(effect.cell)) {
-              if (!effect.force) {
+              if (!effect.force && !effect.bypassLock) {
                 if (!silent) e.pushLog(t("operable.locked"), "warn");
                 break;
               }
-              e.unlock(effect.cell);
-              if (!silent) e.pushLog(t("operable.override"));
+              if (effect.force) {
+                e.unlock(effect.cell);
+                if (!silent) e.pushLog(t("operable.override"));
+              }
             }
             e.openDoor(effect.cell, !silent);
           } else if (open) {

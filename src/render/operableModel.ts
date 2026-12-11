@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { OperableModel } from "../game/props";
 import type { ResolvedFloorOperableAppearance } from "../game/floorOperableAppearance";
-import type { FloorOpening } from "./viewport/floorOperableGeometry";
+import { cutFloorGeometry, operableTileOpening, type FloorOpening } from "./viewport/floorOperableGeometry";
+import { plateSides } from "./viewport/plateSides";
 import { profTask } from "./viewport/frameProfiler";
 
 // The operable props' models (see game/operables.ts, props.ts kind "operable"): a lever, a button, a pressure plate, a
@@ -20,7 +21,9 @@ export interface OperableFloorSurface {
   appearance: ResolvedFloorOperableAppearance;
   opening: FloorOpening;
   geometry: THREE.BufferGeometry;
+  source: THREE.BufferGeometry;
   material: THREE.Material | THREE.Material[];
+  sideMaterial: THREE.MeshStandardMaterial;
 }
 
 const METAL = 0x4a4f57;
@@ -62,16 +65,36 @@ export function buildOperableModel(
     const [width, depth] = floor.opening;
     const tile = new THREE.Group();
     tile.name = "floor_tile";
-    const top = new THREE.Mesh(floor.geometry, floor.material);
-    top.rotation.x = -Math.PI / 2;
-    top.name = "plate_top";
-    top.userData.baseY = 0;
-    top.userData.drop = floor.appearance.sink / 100;
+    const surface = new THREE.Mesh(floor.geometry, floor.material);
+    surface.rotation.x = -Math.PI / 2;
     group.userData.floorOpening = floor.opening;
     group.userData.poseMs = floor.appearance.sinkMs;
     floor.geometry.computeBoundingBox();
-    const bottom = (floor.geometry.boundingBox?.min.z ?? 0) - top.userData.drop - 0.01;
-    box(width, 0.01, depth, dark, 0, bottom - 0.005, 0, tile);
+    const low = floor.geometry.boundingBox?.min.z ?? 0;
+    const raised = model === "plate" && floor.appearance.plateStyle === "raised";
+    const top = new THREE.Group();
+    top.name = "plate_top";
+    top.userData.baseY = raised ? floor.appearance.plateHeight / 100 : 0;
+    top.userData.drop = raised ? top.userData.baseY : floor.appearance.sink / 100;
+    top.add(surface);
+    if (model === "plate") {
+      const cap = operableTileOpening(floor.opening, floor.appearance.gap);
+      group.userData.plateFootprint = cap;
+      // The raised cap's sides reach into the socket even at full extension.
+      const thickness = 0.035 + top.userData.baseY;
+      const bottom = low - top.userData.drop - thickness - 0.012;
+      const rim = cutFloorGeometry(floor.source, floor.opening, true);
+      const sleeve = plateSides(rim, floor.opening, bottom, true);
+      rim.dispose();
+      const edge = plateSides(floor.geometry, cap, low - thickness, false);
+      geometries.push(sleeve, edge);
+      tile.add(new THREE.Mesh(sleeve, dark));
+      top.add(new THREE.Mesh(edge, floor.sideMaterial));
+      box(width, 0.01, depth, dark, 0, bottom - 0.005, 0, tile);
+    } else {
+      const bottom = low - top.userData.drop - 0.01;
+      box(width, 0.01, depth, dark, 0, bottom - 0.005, 0, tile);
+    }
     tile.add(top);
     group.add(tile);
     editMark(group, geometries, model === "plate" ? "plate" : "trap", width, depth, wallHeight);

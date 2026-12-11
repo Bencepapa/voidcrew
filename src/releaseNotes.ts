@@ -18,6 +18,10 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Kulcsos ajtózár", text: "Az ajtóhoz kulcsként használható tárgy választható, és a zár feltörése is engedélyezhető." },
+      { title: "Csak mechanizmussal nyitható ajtó", text: "A kézi nyitás letiltható, miközben a kapcsolók és a történet továbbra is nyithatják az ajtót." },
+      { title: "Zár megkerülése", text: "A karok és nyomólapok az ajtó zárjának eltávolítása nélkül is nyithatják az ajtót." },
+      { title: "Mozgó nyomólapok", text: "A kör vagy négyzet alakú, süllyesztett vagy kiemelt nyomólap lenyomásakor a kamera és a rajta lévő tárgyak a lappal együtt mozognak." },
       { title: "Tisztább keret a 3D nézet körül", text: "A fantasy felületen a nézet kerete nem takar le barna sávot a játéktérből, és nincs mellette átlátszó rés." },
       { title: "Pályánkénti játéknézet", text: "A pályabeállításokban mentett játéknézet megnyitáskor és kapun vagy lépcsőn érkezve is automatikusan érvényesül." },
       { title: "Takarásban is látszó kalandfigura", text: "A bokor, boltív vagy fal mögé került figura halvány sziluettként átsejlik, így játék közben nem lehet elveszíteni." },

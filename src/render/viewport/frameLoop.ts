@@ -87,6 +87,7 @@ interface FrameLoopDeps {
   fadeRef: RefObject<HTMLDivElement | null>;
   fences: Pick<ReturnType<typeof import("./fenceMarkers").createFenceMarkers>, "syncFenceMarkers">;
   floorY: (x: number, y: number) => number;
+  plateOffsetAt: (x: number, z: number, floor: number) => number;
   fog: THREE.Fog;
   fogBackground: THREE.Color;
   setHorizon: (active: boolean) => void;
@@ -390,9 +391,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const downAtMs = downAtRef.current;
     const down = downAtMs === null ? 0 : Math.min(1, (now - downAtMs) / DOWN_FALL_MS);
     const fall = down < 0.8 ? (down / 0.8) ** 2 : 1 - Math.sin(((down - 0.8) / 0.2) * Math.PI) * 0.08;
-    const standY = cam.y * wallHeight + s.eyeHeight + bobY * (1 - down);
-    const eyeY = standY + (cam.y * wallHeight + DOWN_EYE - standY) * fall;
-    const floorBase = cam.y * wallHeight;
+    const floor = cam.y * wallHeight;
+    const plateOffset = editModeRef.current || anim?.jumpSide || anim?.climb ? 0 : deps.plateOffsetAt(cam.x, cam.z, floor);
+    const floorBase = floor + plateOffset;
+    const standY = floorBase + s.eyeHeight + bobY * (1 - down);
+    const eyeY = standY + (floorBase + DOWN_EYE - standY) * fall;
     camera.position.set(camX, resting.sink > 0 ? floorBase + (eyeY - floorBase) * (1 - resting.sink) : eyeY, camZ);
 
     // aiming: turn to the target and zoom - framing it while a part is
@@ -613,7 +616,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const faceZ = outside ? camera.position.z : camZ;
     updateActors(faceX, faceZ);
     actorEffects.update(actorsRef.current, actorMeshes, gameNow);
-    updateLoot(camX, camZ, cam.y * wallHeight, faceX, faceZ);
+    updateLoot(camX, camZ, floorBase, faceX, faceZ);
     profEnd("actorsAndEditor");
     profBegin("particlesSmoke");
     smokeFire.updateParticles(gameDt, t, s, getSightCells(), smokeBodies);
@@ -628,7 +631,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     updateTracers();
     camera.updateMatrixWorld();
     selectionBox.updateEditHighlight();
-    updatePartyCover(camX, cam.y * wallHeight, camZ, s.eyeHeight);
+    updatePartyCover(camX, floorBase, camZ, s.eyeHeight);
     if (aimWeapon) updateAimFrame(aimWeapon, camX, camZ, aimZoom);
     else if (aimFrameRef.current) aimFrameRef.current = null;
     profEnd("actorsAndEditor");

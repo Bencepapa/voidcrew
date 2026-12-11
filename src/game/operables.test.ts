@@ -33,6 +33,20 @@ function world(open: string[] = []) {
 }
 const doorEffects = (effects: OperableEffect[]) => effects.flatMap((e) => (e.type === "door" ? [`${e.action}@${e.cell.x},${e.cell.y}${e.force ? "!" : ""}`] : []));
 
+{
+  const map = mapOf([prop("plate1", 2, 1, "center", { targets: [{ kind: "door", x: 4, y: 1, bypassLock: true }] })]);
+  const w = world();
+  const pressed = evaluatePlates(map, initialOperableState(), w.ctx(0, at(2, 1)));
+  const open = pressed.effects.find(e => e.type === "door");
+  assert.equal(open?.action, "open");
+  assert.equal(open?.bypassLock, true);
+  assert.equal(open?.force, false);
+  w.apply(pressed.effects);
+  assert.deepEqual(doorEffects(evaluatePlates(map, pressed.state, w.ctx(1, at(1, 1))).effects), ["close@4,1"]);
+  assert.deepEqual(readOperable({ targets: [{ kind: "door", x: 4, y: 1, force: true, bypassLock: true }] }),
+    { targets: [{ kind: "door", x: 4, y: 1, force: true }] });
+}
+
 // ---- reading a map file's block: junk is dropped
 assert.equal(readOperable(undefined), undefined);
 assert.equal(readOperable("lever"), undefined);

@@ -514,6 +514,7 @@ export interface DoorSpec extends Linked {
   sounds?: DoorSounds;
   // locked: it stays shut until its key is known or it's hacked (see story.ts)
   lock?: Lock;
+  mechanismOnly?: boolean;
 }
 
 // A wall left to chance (see variation.ts): its cell is a wall with this

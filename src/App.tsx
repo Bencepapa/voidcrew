@@ -2090,9 +2090,10 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       chance: spec.chance ?? 1,
       links: linksOf(spec),
       lock: spec.lock,
+      mechanismOnly: spec.mechanismOnly,
     };
   })();
-  const changeDoor = (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; facing?: Direction; label?: string; chance?: number; lock?: Lock; sounds?: DoorInfo["sounds"] } & Linked, merge?: string) => {
+  const changeDoor = (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; facing?: Direction; label?: string; chance?: number; lock?: Lock; mechanismOnly?: boolean; sounds?: DoorInfo["sounds"] } & Linked, merge?: string) => {
     if (!selectedDoor) return;
     const cell = selectedDoor;
     const spec = doorAt(map, cell.x, cell.y);
@@ -3538,7 +3539,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       syncPose={syncPose}
       pickUpItem={pickUpModeItem}
       use={use}
-      openDoor={openDoorAt}
+      openDoor={(cell) => openDoorAt(cell, true)}
       storyText={modeStoryText}
       setEditor={setModeEditor}
     >

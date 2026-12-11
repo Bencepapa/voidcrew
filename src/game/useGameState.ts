@@ -36,7 +36,7 @@ import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./stor
 import { setStoryGameBridge } from "./story/storyGameBridge";
 import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
-import { LEFT, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
+import { LEFT, countOf, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
 // how long a rest takes (ms; the world runs on meanwhile)
 import { REST_MS, endRestView, startRestView } from "../render/viewport/restView";
@@ -1309,7 +1309,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   }, []);
   // the crew's hacker, if they're standing
   const hacker = () => crewRef.current.find((c) => c.role === HACKER_ROLE && c.hp > 0);
-  const lockedText = (lock: Lock) => lockedMessage(lock, hacker()?.name);
+  const lockedText = (lock: Lock) => lock.keyItem && !lock.code
+    ? lock.message || t(lock.hack ? "operable.doorKeyPickHint" : "operable.doorKeyNeeded")
+    : lockedMessage(lock, hacker()?.name);
   // A lock opened, if it can be: its key known (at once), else hacked (when
   // `hack` - the hacker's energy and some time); `done` once it's open.
   // False: it stays shut (and the party has been told why).
@@ -1317,24 +1319,25 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // (false: they can't)
   const hackLock = useCallback(
     (lock: ActiveLock, done: () => void): boolean => {
-      const h = hacker();
+      const picking = !!lock.keyItem && !lock.code;
+      const h = picking ? crewRef.current.find((c) => c.hp > 0) : hacker();
       if (!lock.hack || !h) {
         pushLog(lockedText(lock), "warn");
         return false;
       }
       const cost = HACK_ENERGY * lock.hack;
       if (h.en < cost) {
-        pushLog(`${h.name} is too drained to hack it (needs ${cost} EN).`, "warn");
+        pushLog(picking ? t("operable.doorPickEnergy", { name: h.name, cost }) : `${h.name} is too drained to hack it (needs ${cost} EN).`, "warn");
         return false;
       }
       crewRef.current = crewRef.current.map((c) => (c.id === h.id ? { ...c, en: c.en - cost } : c));
       setCrew(crewRef.current);
       const ms = HACK_MS * lock.hack;
       busyUntilRef.current = performance.now() + ms;
-      pushLog(`${h.name} jacks into the lock... (-${cost} EN)`);
+      pushLog(picking ? t("operable.doorPicking", { name: h.name, cost }) : `${h.name} jacks into the lock... (-${cost} EN)`);
       raiseAlert(ALERT_NOISE.hack);
       afterLevelDelay(() => {
-        pushLog(`${h.name} cracks it: the lock clicks open.`, "success");
+        pushLog(picking ? t("operable.doorPicked", { name: h.name }) : `${h.name} cracks it: the lock clicks open.`, "success");
         done();
       }, ms);
       return true;
@@ -1376,8 +1379,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // A lock tried: opened at once with its key, else its keypad or the hacker (see hackLock); `done` once it is open.
   const tryLock = useCallback(
     (lock: ActiveLock, hack: boolean, done: () => void, cell?: Vec2): boolean => {
-      if (lock.key && hasFlag(lock.key)) {
-        pushLog("You have what it takes: the lock clicks open.", "success");
+      const held = !!cell && !!lock.keyItem && countOf(getInventory(), lock.keyItem) > 0;
+      if (held || (lock.key && hasFlag(lock.key))) {
+        pushLog(held ? t("operable.doorKeyUsed") : "You have what it takes: the lock clicks open.", "success");
         done();
         return true;
       }
@@ -1487,6 +1491,27 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [hasFlag],
   );
+  const mechanismWarning = useRef({ key: "", at: 0 });
+  const canOpenDoorByHand = useCallback((cell: Vec2) => {
+    const m = mapRef.current;
+    if (!doorAt(m, cell.x, cell.y).mechanismOnly) return true;
+    const key = `${m.id}:${doorCellKey(cell)}`;
+    const now = performance.now();
+    const previous = mechanismWarning.current;
+    if (previous.key !== key || now - previous.at >= 750) {
+      mechanismWarning.current = { key, at: now };
+      pushLog(t("operable.doorMechanismOnly"), "warn");
+    }
+    return false;
+  }, [pushLog]);
+  const useDoorLock = useCallback((cell: Vec2, lock: ActiveLock) => {
+    if (lock.keyItem && performance.now() < busyUntilRef.current) return;
+    openLock(lock, true, () => {
+      raiseFlag(unlockedFlag(mapRef.current.id, cell), true);
+      if (powerRef.current) storyRef.current.open(cell);
+      else pushLog("Unlocked - but without power it has to be forced (Use).", "warn");
+    }, cell);
+  }, [openLock, pushLog, raiseFlag]);
   // (set below, once the doors and terminals can be opened)
   const storyRef = useRef<{ open: (cell: Vec2) => void; show: (id: string, forced: boolean) => void }>({
     open: () => {},
@@ -1883,6 +1908,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     // a shut door on the way (in the next cell, or this one's far side)
     const door = doorCrossed(map, pos, next);
     if (door && !openDoors.has(doorCellKey(door))) {
+      if (!canOpenDoorByHand(door)) return;
       // locked: open only with its key (hacking takes Use)
       const lock = doorLock(door);
       if (lock && !unlockDoor(lock, door)) return;
@@ -1901,7 +1927,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
     setPos(next);
     setElevation(way.y);
-  }, [pos, dir, elevation, map, pushLog, openingDoor, openDoors, startOpening, startLift, doorLock, unlockDoor, afterLevelDelay]);
+  }, [pos, dir, elevation, map, pushLog, openingDoor, openDoors, startOpening, startLift, canOpenDoorByHand, doorLock, unlockDoor, afterLevelDelay]);
 
   const moveForward = useCallback(() => step(dir), [step, dir]);
   const moveBackward = useCallback(() => step(behindOf(dir)), [step, dir]);
@@ -2224,15 +2250,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     }
     // a locked door ahead
     const ahead = doorCrossed(map, pos, stepForward(pos, dir));
-    const lock = ahead && !openDoors.has(doorCellKey(ahead)) ? doorLock(ahead) : null;
-    if (ahead && lock) {
-      openLock(lock, true, () => {
-        raiseFlag(unlockedFlag(map.id, ahead), true);
-        // (no power: unlocked, but it still has to be forced)
-        if (powerRef.current) storyRef.current.open(ahead);
-        else pushLog("Unlocked - but without power it has to be forced (Use).", "warn");
-      }, ahead);
-      return;
+    if (ahead && !openDoors.has(doorCellKey(ahead))) {
+      if (!canOpenDoorByHand(ahead)) return;
+      const lock = doorLock(ahead);
+      if (lock) {
+        useDoorLock(ahead, lock);
+        return;
+      }
     }
     // a dead door ahead: forced open
     if (ahead && !powerRef.current && !openDoors.has(doorCellKey(ahead))) {
@@ -2314,7 +2338,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setSpills((prev) => [...prev.slice(-8), ...newSpills.map(spill => ({ ...spill, scope: dropScope }))]);
     }
     setLooted((prev) => new Set([...prev, ...keys]));
-  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, doorLock, openLock, raiseFlag, lockGate]);
+  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, canOpenDoorByHand, doorLock, useDoorLock, raiseFlag, lockGate]);
 
   // The breaker: the ship's power back on (if it's down)
   const throwBreaker = () => {
@@ -2606,9 +2630,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
   // free movement: bumping into a closed door opens it
   const openDoorAt = useCallback(
-    (cell: Vec2) => {
-      if (openingDoor || openDoors.has(doorCellKey(cell))) return;
+    (cell: Vec2, explicit = false) => {
+      if (openingDoor || openDoors.has(doorCellKey(cell)) || !canOpenDoorByHand(cell)) return;
       const lock = doorLock(cell);
+      if (explicit && lock?.keyItem) {
+        useDoorLock(cell, lock);
+        return;
+      }
       if (lock && !unlockDoor(lock, cell)) return;
       if (!powerRef.current) {
         pushLog("No power to the door. Use to force it open.", "warn");
@@ -2617,7 +2645,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       startOpening(cell);
       afterLevelDelay(() => setOpeningDoor(null), DOOR_ANIM_MS);
     },
-    [openingDoor, openDoors, startOpening, doorLock, unlockDoor, afterLevelDelay],
+    [openingDoor, openDoors, startOpening, canOpenDoorByHand, doorLock, useDoorLock, unlockDoor, afterLevelDelay],
   );
 
   // dev-only: jump anywhere from the console, e.g. __voidcrewTeleport(6, 3, "S")

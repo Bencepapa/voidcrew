@@ -45,7 +45,7 @@ function Chance({value,onChange}: {value:number;onChange:(value:number|undefined
 export function doorLock(lock: Lock | undefined, patch: Partial<Lock>): Lock | undefined {
   const next: Lock = { ...lock, ...patch };
   for (const key of Object.keys(next) as (keyof Lock)[]) if (next[key] === undefined) delete next[key];
-  return next.key || next.hack || next.code ? next : undefined;
+  return next.key || next.keyItem || next.hack || next.code ? next : undefined;
 }
 
 export function smokeBlow(blow: { speed: number; yaw: number; pitch: number }) {

@@ -41,13 +41,37 @@ export function FloorOperableFields({ model, value, defaults, override, onChange
       </select>
     </label>
     {resolved.look === "floor" && <>
+      {model === "plate" && <>
+        <label className="grid gap-1">{t("operable.appearance.plateStyle")}
+          <select className={field} value={value?.plateStyle ?? ""} onChange={event => {
+            const style = event.currentTarget.value;
+            onChange({ plateStyle: style === "sunken" || style === "raised" ? style : undefined });
+          }}>
+            <option value="">{t("operable.appearance.inherit", { value: t(`operable.appearance.${inherited.plateStyle}`) })}</option>
+            <option value="sunken">{t("operable.appearance.sunken")}</option>
+            <option value="raised">{t("operable.appearance.raised")}</option>
+          </select>
+        </label>
+        <label className="grid gap-1">{t("operable.appearance.plateShape")}
+          <select className={field} value={value?.plateShape ?? ""} onChange={event => {
+            const shape = event.currentTarget.value;
+            onChange({ plateShape: shape === "square" || shape === "round" ? shape : undefined });
+          }}>
+            <option value="">{t("operable.appearance.inherit", { value: t(`operable.appearance.${inherited.plateShape}`) })}</option>
+            <option value="square">{t("operable.appearance.square")}</option>
+            <option value="round">{t("operable.appearance.round")}</option>
+          </select>
+        </label>
+      </>}
       <label className="grid gap-1">{t("operable.appearance.texture")}
         <select className={field} value={value?.texture ?? ""} onChange={event => onChange({ texture: event.currentTarget.value || undefined })}>
           <option value="">{override ? t("operable.appearance.inherit", { value: inheritedTexture || t("operable.appearance.cellTexture") }) : t("operable.appearance.cellTexture")}</option>
           {[...textures].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
-      {(["gap", "sink", "sinkMs"] as const).map(key => <label key={key} className="flex items-center justify-between gap-2">
+      {(["gap", "sink", "sinkMs", "plateHeight"] as const).filter(key =>
+        key === "plateHeight" ? model === "plate" && resolved.plateStyle === "raised" : key !== "sink" || resolved.plateStyle !== "raised",
+      ).map(key => <label key={key} className="flex items-center justify-between gap-2">
         {t(`operable.appearance.${key}`)}
         <input className={`${field} w-20`} type="number" step="any" min={0} max={FLOOR_OPERABLE_LIMITS[key]}
           value={value?.[key] ?? ""} placeholder={String(inherited[key])} onBlur={commit} onChange={event => {

@@ -29,6 +29,8 @@ import type { Vec2 } from "./types";
 // security - see ShipMood.locks).
 export interface Lock {
   key?: string;
+  // An inventory item that opens a door's lock.
+  keyItem?: string;
   hack?: number;
   code?: boolean;
   chance?: number;

@@ -7,6 +7,8 @@ import { doorTextureOptions, useDoorCatalog } from "../sharedDoorTypes";
 import { useTextureVersion } from "../textureLibrary";
 import { TexturePicker, textureOptions } from "../TexturePicker";
 import { DoorSoundFields } from "../DoorSoundFields";
+import { ITEM_TYPES } from "../../game/items";
+import { assetInWorld } from "../../game/worlds";
 
 // a door's own leaf or frame texture: unset (the door type's) or one of the door / wall textures
 function DoorTexture({ field, value, textures, onChange }: {
@@ -50,6 +52,11 @@ return <>
 {linkFields(p.door.links, p.linkIds, p.onDoorChange)}
 </Section>
 <Section kind="door" section="advanced">
+<label className="flex items-center gap-1">
+  <input type="checkbox" checked={p.door.mechanismOnly === true}
+    onChange={event => p.onDoorChange({ mechanismOnly: event.currentTarget.checked || undefined })}/>
+  {t("operable.mechanismOnly")}
+</label>
 <DoorSoundFields sounds={p.door.sounds} defaults={types.find(type => type.id === p.door?.type)?.definition.sounds}
   world={p.doorWorld} onChange={sounds => p.onDoorChange({ sounds })}/>
 <label className="flex items-center gap-1">
@@ -69,7 +76,16 @@ return <>
                 className="w-20 bg-neutral-800 border border-neutral-700 px-1"
               />
             </label>
-<KindChoice label={t("editorBar.hack")} title={t("editorBar.whetherTheCrewSHackerCanBreak")} value={String(p.door.lock?.hack ?? 0)} options={(["no","easy","hard","veryHard"] as const).map((key,i) => ({value:String(i),label:t(`editorBar.${key}`)}))} onChange={v => p.onDoorChange({lock:doorLock(p.door!.lock,{hack:Number(v) || undefined})})}/>
+<KindChoice label={t("operable.doorKeyItem")} value={p.door.lock?.keyItem ?? ""} options={[
+  { value: "", label: t("editorBar.no") },
+  ...Object.entries(ITEM_TYPES).filter(([id]) => assetInWorld(id, p.doorWorld) || id === p.door?.lock?.keyItem)
+    .map(([value, item]) => ({ value, label: item.name })),
+  ...(p.door.lock?.keyItem && !Object.hasOwn(ITEM_TYPES, p.door.lock.keyItem)
+    ? [{ value: p.door.lock.keyItem, label: p.door.lock.keyItem }] : []),
+]} onChange={keyItem => p.onDoorChange({ lock: doorLock(p.door!.lock, { keyItem: keyItem || undefined }) })}/>
+<KindChoice label={t(p.door.lock?.keyItem && !p.door.lock.code ? "operable.doorPickDifficulty" : "editorBar.hack")}
+  value={String(p.door.lock?.hack ?? 0)} options={(["no","easy","hard","veryHard"] as const).map((key,i) => ({value:String(i),label:t(`editorBar.${key}`)}))}
+  onChange={v => p.onDoorChange({lock:doorLock(p.door!.lock,{hack:Number(v) || undefined})})}/>
 <label className="flex items-center gap-1" title={t("editorBar.aKeypadItsCodeANewOne")}>
               <input
                 type="checkbox"

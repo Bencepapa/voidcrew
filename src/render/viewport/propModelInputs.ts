@@ -62,7 +62,10 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
   const appearance = floorOperableAppearance(type, spec.operable);
   if (appearance?.look === "floor") {
     const scale = spec.scale ?? 1;
-    const opening = [Math.max(0.01, Math.min(1, type.size[0] * scale)), Math.max(0.01, Math.min(1, type.size[2] * scale))] as const;
+    const width = Math.max(0.01, Math.min(1, type.size[0] * scale));
+    const depth = Math.max(0.01, Math.min(1, type.size[2] * scale));
+    const diameter = Math.min(width, depth);
+    const opening = appearance.plateShape === "round" ? [diameter, diameter, "round"] as const : [width, depth] as const;
     const floor = { appearance, opening, floorSet: deps.floorSetAt?.(m, spec.cell.x, spec.cell.y) };
     return { key: `${spec.prop}|floor|${JSON.stringify(floor)}`, floor };
   }

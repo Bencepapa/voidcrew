@@ -29,8 +29,8 @@ export type EmitterAction = "on" | "off" | "toggle";
 export interface RewardItem { item: string; qty: number }
 
 export type OperableTarget =
-  // the door cell at x,y: opened, closed or flipped; `force` opens a locked one too (else it stays shut and says so)
-  | { kind: "door"; x: number; y: number; action?: DoorAction; force?: boolean }
+  // The door cell at x,y. Bypass leaves its lock intact, while force breaks it.
+  | { kind: "door"; x: number; y: number; action?: DoorAction; force?: boolean; bypassLock?: boolean }
   // the wall trap(s) in the cell x,y (those hanging on `side`, if given) fire
   | { kind: "trap"; x: number; y: number; side?: Direction }
   // the smoke / fire emitter(s) addressed (a cell + `index`, an `id`, or an `area` of cells) switched on / off / toggled
@@ -123,7 +123,8 @@ export function readTarget(raw: unknown): OperableTarget | undefined {
   if (!isCell(r.x) || !isCell(r.y)) return undefined;
   if (r.kind === "door") {
     const action = r.action === "close" || r.action === "toggle" ? r.action : undefined;
-    return { kind: "door", x: r.x, y: r.y, ...(action ? { action } : {}), ...(r.force === true ? { force: true } : {}) };
+    return { kind: "door", x: r.x, y: r.y, ...(action ? { action } : {}), ...(r.force === true ? { force: true } : {}),
+      ...(r.bypassLock === true && r.force !== true ? { bypassLock: true } : {}) };
   }
   if (r.kind === "trap") return { kind: "trap", x: r.x, y: r.y, ...(isSide(r.side) ? { side: r.side } : {}) };
   return undefined;
@@ -317,7 +318,7 @@ export interface OperableContext {
 
 export type OperableEffect =
   // the door cell opens or closes (`force`: even a locked one)
-  | { type: "door"; cell: Vec2; action: "open" | "close"; force: boolean; source: string }
+  | { type: "door"; cell: Vec2; action: "open" | "close"; force: boolean; bypassLock?: boolean; source: string }
   // a wall trap fires: along `cells`, `hit` when the party stands on one
   | { type: "shot"; source: string; projectile: Projectile; damage: number; from: Vec2; dir: Direction; cells: Vec2[]; hit: boolean }
   // a source changed (for the log and the pose): `on` is its new state
@@ -365,7 +366,8 @@ function work(map: OperableMap, sources: OperableSource[], source: OperableSourc
       }
       const base = target.action ?? "open";
       const action = active ? base : inverse(base);
-      effects.push({ type: "door", cell, action: action === "toggle" ? (ctx.doorOpen(cell) ? "close" : "open") : action, force: target.force === true, source: source.key });
+      effects.push({ type: "door", cell, action: action === "toggle" ? (ctx.doorOpen(cell) ? "close" : "open") : action,
+        force: target.force === true, ...(target.bypassLock ? { bypassLock: true } : {}), source: source.key });
     } else if (target.kind === "emitter") {
       switchEmitters(map, source, target, active, s, effects);
     } else if (target.kind === "sound") {

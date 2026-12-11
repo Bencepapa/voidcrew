@@ -21,8 +21,9 @@ import type { createStructuralProps } from "./structuralProps";
 import { freezeStaticProp } from "./staticPropTransforms";
 import { refreshStaticPropPlacement } from "./staticSceneMatrices";
 import type { WallKit } from "./walls";
-import type { createFloorOpenings, FloorOpening } from "./floorOperableGeometry";
+import type { createFloorOpenings, FloorOpening, FloorOpeningSource } from "./floorOperableGeometry";
 import type { FloorOperableInput } from "./operableFloorSurface";
+import { createPlateSupport } from "./plateSupport";
 
 export function createPropScene(deps: {
   map: GameMap;
@@ -58,6 +59,7 @@ export function createPropScene(deps: {
 
   // the props placed, by index in the map's props (the editor's selection)
   const propObjects = new Map<number, THREE.Object3D>();
+  const plateSupport = createPlateSupport();
   const alphaMaterials = new WeakMap<THREE.Object3D, THREE.MeshStandardMaterial>();
   const attachmentProps = new Map<number, THREE.Object3D[]>();
   let attachmentPresence: ReadonlySet<string> | null = null;
@@ -154,15 +156,19 @@ export function createPropScene(deps: {
   let propSpecs: PropSpec[] = map.props ?? [];
   let propsMap = map;
   function syncFloorOpenings() {
-    const openings = new Map<string, FloorOpening>();
+    const openings = new Map<string, FloorOpeningSource>();
+    plateSupport.clear();
     propSpecs.forEach((spec, index) => {
       const object = propObjects.get(index);
       const opening = object?.userData.floorOpening as FloorOpening | undefined;
       const tile = object?.getObjectByName("floor_tile");
-      if (!opening || !tile) return;
+      if (!object || !opening || !tile) return;
       const key = `${spec.cell.x},${spec.cell.y}`;
       tile.visible = !openings.has(key);
-      if (tile.visible) openings.set(key, opening);
+      if (tile.visible) {
+        openings.set(key, { opening, isVisible: () => object.parent === group && object.visible && tile.visible });
+        plateSupport.add(key, object);
+      }
     });
     deps.floorOpenings.sync(openings);
   }
@@ -258,6 +264,7 @@ export function createPropScene(deps: {
       group.remove(obj);
     }
     propObjects.clear();
+    plateSupport.clear();
     farProps.clear();
     deps.floorOpenings.sync(new Map());
     attachmentProps.clear();
@@ -364,5 +371,7 @@ export function createPropScene(deps: {
   return {
     propObjects, markedProps, applyProps, setAttachmentPresence, getPlacementRevision: () => placementRevision, dispose,
     setPropFar, getPropSpecs: () => propSpecs,
+    plateOffsetAt: plateSupport.offsetAt,
+    updatePlateProps: () => plateSupport.updateProps(placementRevision, propObjects, propSpecs, floorY),
   };
 }

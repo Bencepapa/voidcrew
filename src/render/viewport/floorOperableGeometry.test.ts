@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createFloorOpenings, cutFloorGeometry, cutOperableTile } from "./floorOperableGeometry";
+import { plateSides } from "./plateSides";
+import { createPlateSupport } from "./plateSupport";
+import { resolveFloorOperableAppearance } from "../../game/floorOperableAppearance";
 
 const floor = new THREE.PlaneGeometry(1, 1, 3, 3);
 const originalPositions = floor.getAttribute("position");
@@ -39,11 +42,87 @@ for (let i = 0; i < p.count; i++) {
 const registry = createFloorOpenings([]);
 const floorMesh = new THREE.Mesh(floor);
 registry.register(0, 0, floorMesh);
-registry.sync(new Map([["0,0", opening]]));
+let capVisible = true;
+registry.sync(new Map([["0,0", { opening, isVisible: () => capVisible }]]));
 near(area(floorMesh.geometry), area(surround));
-const lateMesh = new THREE.Mesh(floor);
-registry.register(0, 0, lateMesh);
-assert.equal(lateMesh.geometry, floorMesh.geometry);
-registry.sync(new Map());
-assert.equal(lateMesh.geometry, floor);
+const cut = floorMesh.geometry;
+capVisible = false;
+registry.refreshVisibility();
 assert.equal(floorMesh.geometry, floor);
+const previewFloor = new THREE.Mesh(floor);
+registry.register(0, 0, previewFloor);
+assert.equal(previewFloor.geometry, floor);
+capVisible = true;
+registry.refreshVisibility();
+assert.equal(floorMesh.geometry, cut);
+assert.equal(previewFloor.geometry, cut);
+registry.sync(new Map());
+assert.equal(previewFloor.geometry, floor);
+assert.equal(floorMesh.geometry, floor);
+
+const round = [0.62, 0.62, "round"] as const;
+const roundTop = cutFloorGeometry(floor, round, true);
+const roundSurround = cutFloorGeometry(floor, round, false);
+near(area(roundTop), 16 * 0.31 ** 2 * Math.sin(Math.PI / 16));
+near(area(roundTop) + area(roundSurround), 1);
+const sleeve = plateSides(roundTop, round, -0.15, true);
+const edge = sleeve.getAttribute("position");
+assert.ok(edge.count > 32 * 6);
+for (let i = 0; i < edge.count; i++) {
+  if (Math.abs(edge.getY(i) + 0.15) < 1e-6) continue;
+  near(edge.getY(i), edge.getX(i) / 10 - edge.getZ(i) / 20);
+}
+
+// Sample the cap and its riders in the middle of a press without relying on
+// the browser's frame rate or real-time scheduling.
+let now = 0;
+const frames: FrameRequestCallback[] = [];
+Object.defineProperty(performance, "now", { value: () => now, configurable: true });
+globalThis.requestAnimationFrame = (frame) => frames.push(frame);
+const { buildOperableModel, setOperablePose } = await import("../operableModel");
+const support = createPlateSupport();
+const appearance = resolveFloorOperableAppearance("plate", { plateStyle: "raised", plateHeight: 20, sinkMs: 200 });
+const material = new THREE.MeshStandardMaterial();
+const sideMaterial = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+const [group] = [round, opening].map(shape => {
+  const geometry = cutOperableTile(floor, shape, appearance.gap);
+  const { group } = buildOperableModel("plate", [0.62, 0.05, 0.62], 0, 3, () => {}, {
+    appearance, opening: shape, geometry, source: floor, material, sideMaterial,
+  });
+  const side = group.getObjectByName("plate_top")!.children[1] as THREE.Mesh;
+  assert.equal(side.material, sideMaterial);
+  const positions = side.geometry.getAttribute("position");
+  const uv = side.geometry.getAttribute("uv");
+  assert.ok(uv.count > 0);
+  // The first two vertices of each outward quad form a vertical edge.
+  for (let i = 0; i < uv.count; i += 6) {
+    near(uv.getX(i), uv.getX(i + 1));
+    const scale = (uv.getY(i) - uv.getY(i + 1)) / (positions.getY(i) - positions.getY(i + 1));
+    near(Math.abs(uv.getX(i + 2) - uv.getX(i)), scale * Math.hypot(
+      positions.getX(i + 2) - positions.getX(i), positions.getZ(i + 2) - positions.getZ(i),
+    ));
+  }
+  if (shape[2] === "round") {
+    near(Math.min(...uv.array.filter((_, i) => i % 2 === 0)), 0);
+    near(Math.max(...uv.array.filter((_, i) => i % 2 === 0)), 1);
+  }
+  return group;
+});
+support.add("0,0", group);
+near(support.offsetAt(0, 0, 0), 0.2);
+assert.equal(support.offsetAt(0.3, 0.3, 0), 0, "a point outside the round cap stays on the floor");
+setOperablePose(group, true, true);
+now = 100;
+frames.shift()!(now);
+near(group.getObjectByName("plate_top")!.position.y, 0.05);
+near(support.offsetAt(0, 0, 0), 0.05);
+now = 200;
+frames.shift()!(now);
+near(support.offsetAt(0, 0, 0), 0);
+setOperablePose(group, false, true);
+now = 300;
+frames.shift()!(now);
+near(support.offsetAt(0, 0, 0), 0.15);
+now = 400;
+frames.shift()!(now);
+near(support.offsetAt(0, 0, 0), 0.2);

@@ -132,7 +132,7 @@ export interface EditorBarProps {
   doorWorld: WorldId;
   doorTypeChoice?: string;
   onDoorTypeChoice: (id?: string) => void;
-  onDoorChange: (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; label?: string; chance?: number; lock?: Lock; sounds?: DoorSounds } & Linked, merge?: string) => void;
+  onDoorChange: (patch: { kind?: "standard" | "lift"; type?: string; leafTexture?: string; frameTexture?: string; offset?: number; label?: string; chance?: number; lock?: Lock; mechanismOnly?: boolean; sounds?: DoorSounds } & Linked, merge?: string) => void;
   onDoorFlip: () => void;
   onDoorDelete: () => void;
   onDoorDeselect: () => void;
@@ -297,6 +297,7 @@ export interface ActorInfo {
 
 // the selected door as the panel shows it
 export interface DoorInfo {
+  mechanismOnly?: boolean;
   // where it stands in its cell, toward its front (see DoorSpec.offset)
   offset: number;
   facing: Direction;

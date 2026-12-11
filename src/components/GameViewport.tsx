@@ -1361,7 +1361,9 @@ export function GameViewport({
       primarySet, sharedPropKitFor: (id, normal) => sharedPropKitFor(id, undefined, normal), roofKitFor, settingsRef, wallHeight, propReliefDepth, hybrid, buildPuddle: puddles.build,
       buildPropRelief, farReliefLevels, fenceLevelsOf, geometries, fences, lightGrid, ownMaterials, kitTexture,
       busted, markSprite, propKits, createWallKit, cabinGlass, cavity,
-      buildOperableFloor: createOperableFloorSurface({ floorGeo, floorMat, floorDepth, isRelief, floorKitFor, buildRelief, kitTexture, geometries, ownMaterials }),
+      buildOperableFloor: createOperableFloorSurface({
+        floorGeo, floorMat, sideMaterial: primaryKit.sideMat, floorDepth, isRelief, floorKitFor, buildRelief, kitTexture, geometries, ownMaterials,
+      }),
     });
     const propScene = createPropScene({
       map, group, wallHeight, reliefDepth, primarySet, floorY, wallKitFor, buildPillar, buildChamfer, puddleLift: floorDepth + 0.004,
@@ -1419,6 +1421,7 @@ export function GameViewport({
       group, map, getLatestMap: () => latestMapRef.current, lootRef, getVisibleCells: () => getSightCells(),
       draggedWorldItem, markLooted: lootChalk.markLooted, isDisposed: () => disposed, track, geometries, grids: cache.grids,
       sharedPropKitFor, loadWithRetry, buildPropRelief, lightGrid, propReliefDepth, wallHeight, floorY,
+      plateOffsetAt: propScene.plateOffsetAt,
     });
     const { buildItems, clearItems, updateLoot, looseItems } = itemsLoot;
 
@@ -1515,6 +1518,7 @@ export function GameViewport({
         profEnd("sightRecompute");
         profBegin("sightApply");
         if (applySight(changed)) propShadowBatch.invalidate();
+        floorOpenings.refreshVisibility();
         profEnd("sightApply");
         return getSightCells();
       },
@@ -1628,6 +1632,7 @@ export function GameViewport({
       applyMaterialViews, backingMat, bakeRuntime, billboardView: propModels.billboardView, vegetationImpostors, camera, cavity, ceilingY, cullFacing,
       decals, doorAnimsRef, doorPreview, downAtRef, editModeRef, editorMarkers, facingSurfaces, fadeLevelRef,
       playDoorMotion: doorSounds.motion,
+      plateOffsetAt: propScene.plateOffsetAt,
       externalViewRef, fadeRef, fences, floorY, fog, fogBackground, setHorizon: sky.setHorizon, freeTickRef, hiddenLayersRef, itemsLoot, latestMapRef,
       layFlatSprites, lightFixtures, lightGrid, liveRef, map, mapLightState, newMap, onStatsRef, ownAccents,
       ownMaterials, peekRefRef, pointLight, postPipeline, propObjects, propInstances, markedProps, getPlacementRevision, getReliefStats: () => reliefStats,
@@ -1638,6 +1643,7 @@ export function GameViewport({
       updateEventMarkers: () => updateEventMarkers(), updateLightPool,
       updateLockMarkers: () => updateLockMarkers(), updatePartyCover, updateTracers, wallHeight,
       updateLoot: (x, z, y, faceX, faceZ) => {
+        propScene.updatePlateProps();
         const present = getAttachmentPresence();
         if (present !== attachmentPresence) {
           attachmentPresence = present;

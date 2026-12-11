@@ -130,8 +130,12 @@ export function OperableFields({ info, onChange, floorDefaults, soundDefaults }:
           <KindChoice value={target.action ?? "open"} options={(["open", "close", "toggle"] as const).map((a) => ({ value: a, label: t(`operable.action.${a}`) }))}
             onChange={(action) => setTarget(i, { ...target, action: action === "open" ? undefined : (action as "close" | "toggle") })}/>
           <label className="flex items-center gap-1" title={t("operable.forceTitle")}>
-            <input type="checkbox" checked={target.force === true} onChange={(e) => setTarget(i, { ...target, force: e.target.checked || undefined })}/>
+            <input type="checkbox" checked={target.force === true} onChange={(e) => setTarget(i, { ...target, force: e.target.checked || undefined, bypassLock: undefined })}/>
             {t("operable.force")}
+          </label>
+          <label className="flex items-center gap-1" title={t("operable.bypassLockTitle")}>
+            <input type="checkbox" checked={target.bypassLock === true} onChange={(e) => setTarget(i, { ...target, bypassLock: e.target.checked || undefined, force: undefined })}/>
+            {t("operable.bypassLock")}
           </label>
         </>}
         {(target.kind === "emitter" || target.kind === "sound") && <KindChoice value={target.action ?? "on"} options={(["on", "off", "toggle"] as const).map((a) => ({ value: a, label: t(`operable.emitterAction.${a}`) }))}

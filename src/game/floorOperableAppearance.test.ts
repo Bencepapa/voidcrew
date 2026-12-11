@@ -6,6 +6,7 @@ import type { PropType } from "./props";
 
 assert.deepEqual(resolveFloorOperableAppearance("plate"), {
   look: "floor", texture: undefined, gap: 1, sink: 3, sinkMs: 150,
+  plateStyle: "sunken", plateShape: "square", plateHeight: 5,
 });
 assert.equal(resolveFloorOperableAppearance("trapcell").gap, 0);
 assert.equal(readFloorOperableAppearance({ look: "sprite", texture: "../stone", sink: NaN, sinkMs: Infinity }), undefined);
@@ -18,7 +19,13 @@ const defaults = { look: "box", texture: "fantasyfloor1", gap: 2, sink: 7, sinkM
 const override = { look: "floor", gap: 0, sink: 0 } as const;
 assert.deepEqual(resolveFloorOperableAppearance("plate", defaults, override), {
   look: "floor", texture: "fantasyfloor1", gap: 0, sink: 0, sinkMs: 300,
+  plateStyle: "sunken", plateShape: "square", plateHeight: 5,
 });
+assert.deepEqual(readOperable({ plateStyle: "raised", plateShape: "round", plateHeight: 999 }), {
+  plateStyle: "raised", plateShape: "round", plateHeight: 50,
+});
+assert.equal(readFloorOperableAppearance({ plateStyle: "unknown", plateShape: "triangle", plateHeight: Infinity }), undefined);
+assert.equal(resolveFloorOperableAppearance("trapcell", { plateShape: "round" }).plateShape, "square");
 assert.deepEqual(readOperable({ ...override, hold: false }), { ...override, hold: false });
 assert.deepEqual(readOperable({ look: "invalid", texture: "", delay: 4 }), { delay: 4 });
 

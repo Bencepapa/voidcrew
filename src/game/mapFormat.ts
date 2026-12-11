@@ -136,6 +136,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     sounds?: DoorSounds;
     chance?: number;
     lock?: Lock;
+    mechanismOnly?: boolean;
     id?: string;
     with?: string;
     without?: string;
@@ -485,6 +486,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       sounds: readDoorSounds(d.sounds),
       chance: d.chance,
       lock: d.lock,
+      ...(d.mechanismOnly === true ? { mechanismOnly: true } : {}),
       id: d.id,
       with: d.with,
       without: d.without,
