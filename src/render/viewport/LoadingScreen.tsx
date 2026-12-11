@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useSharedImages } from "../sharedImages";
+import { LoadStatusList } from "./LoadStatusList";
 
 // Shown over the view while a map's scene loads: the deck's name and a
 // progress bar, fading out once it's all built. `image`: a shared still
 // image's id (see MapFile.loadingImage, MapLinkTarget.loadingImage) shown
 // behind the text, dimmed so the text stays readable - none: the plain screen.
-export function LoadingScreen({ loading, inLift, title, image }: { loading: { title: string; progress: number } | null; inLift: boolean; title: string; image?: string }) {
+export function LoadingScreen({ loading, inLift, title, image, detail }: { loading: { title: string; progress: number } | null; inLift: boolean; title: string; image?: string; detail?: boolean }) {
   const images = useSharedImages();
   // keep the last title and picture while fading out
   const [shown, setShown] = useState(loading);
@@ -29,6 +30,7 @@ export function LoadingScreen({ loading, inLift, title, image }: { loading: { ti
         <div className="w-48 h-1 bg-green-950 overflow-hidden">
           <div className="h-full bg-green-500 transition-[width] duration-200" style={{ width: `${Math.round((shown?.progress ?? 1) * 100)}%` }} />
         </div>
+        {detail && loading && <LoadStatusList />}
       </div>
     </div>
   );

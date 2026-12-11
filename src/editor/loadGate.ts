@@ -3,6 +3,8 @@
 // registered" effects and the background loader all ask through here; only an explicit Refresh forces a reload.
 // Pure (no storage, no network of its own), so it can be tested.
 
+import { beginLoadTask } from "../loadStatus";
+
 export type LoadKind = "builtinAssets" | "textures" | "images" | "props" | "doors" | "actors" | "sounds" | "footsteps" | "shops" | "dialogues" | "stories" | "heads";
 
 const done = new Set<string>();
@@ -21,10 +23,12 @@ export function loadOnce(kind: LoadKind, world: string, load: () => Promise<unkn
   const running = inflight.get(key);
   if (running) return running;
   const promise = (async () => {
+    const task = beginLoadTask("shared", "load.list", { what: kind });
     try {
       await load();
       done.add(key);
     } finally {
+      task.end();
       inflight.delete(key);
     }
   })();

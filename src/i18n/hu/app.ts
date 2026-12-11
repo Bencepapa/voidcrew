@@ -1,4 +1,11 @@
 export const appHu = {
+  "load.seconds": "{s} mp",
+  "load.build": "Pálya építése",
+  "load.progress": "Pálya: {textures}/{texturesTotal} textúra, {builds}/{buildsTotal} elem",
+  "load.warmup": "Grafikus kártya előkészítése",
+  "load.refs": "A pálya megosztott elemei",
+  "load.rebuildWait": "Újraépítés vár a megosztott tartalomra",
+  "load.list": "Megosztott lista: {what}",
   "aim.part.WING": "SZÁRNY",
   "app.mapLinkLoading": "Pálya betöltése…",
   "app.mapLinkMissing": "A pálya nem található: {id}",

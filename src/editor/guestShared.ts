@@ -31,6 +31,7 @@ import { loadSharedTexturesById } from "./sharedTextures";
 import { sharedInfo } from "./textureLibrary";
 import { loadSharedSounds } from "./sharedSounds";
 import { loadOnce } from "./loadGate";
+import { beginLoadTask } from "../loadStatus";
 import { loadSharedStories } from "./sharedCommon";
 import { creatureSpawnActorRefs } from "./mapStore";
 
@@ -78,10 +79,16 @@ export async function loadBuiltinPropTexturesForMap(map: GameMap) {
   const missing = [...ids].filter(id => isSharedTextureId(id) && !isTextureSetId(id) && !asked.has(id));
   const missingImages = [...images].filter(id => !sharedImage(id) && !asked.has(id));
   for (const id of [...missing, ...missingImages]) asked.add(id);
-  await Promise.all([
-    missing.length ? loadSharedTexturesById(missing) : undefined,
-    missingImages.length ? loadSharedImagesById(missingImages) : undefined,
-  ]);
+  if (!missing.length && !missingImages.length) return;
+  const task = beginLoadTask("shared", "load.refs");
+  try {
+    await Promise.all([
+      missing.length ? loadSharedTexturesById(missing) : undefined,
+      missingImages.length ? loadSharedImagesById(missingImages) : undefined,
+    ]);
+  } finally {
+    task.end();
+  }
 }
 
 /** What the map references that is not registered yet and was not asked for before. */
@@ -114,6 +121,15 @@ function missing(map: GameMap, extraImages: readonly string[]) {
  */
 export async function loadSharedForMap(map: GameMap, extraImages: readonly string[] = []): Promise<void> {
   if (!sharedConfigured) return;
+  const task = beginLoadTask("shared", "load.refs");
+  try {
+    await loadReferenced(map, extraImages);
+  } finally {
+    task.end();
+  }
+}
+
+async function loadReferenced(map: GameMap, extraImages: readonly string[]): Promise<void> {
   void loadOnce("stories", map.world, () => loadSharedStories(map.world)).catch(error => console.warn("[story] Shared load failed", error));
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const need = missing(map, extraImages);
