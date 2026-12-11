@@ -3,7 +3,8 @@ import { AssetDeleteControls } from "./AssetDeleteControls";
 import { ACTOR_TYPES } from "../game/actors";
 import { readActorSockets } from "../game/actorAttachments";
 import { useEffect, useMemo, useState } from "react";
-import { ACTOR_ROW_ROLES, ACTOR_VIEW_SECTORS, sheetLayout, type ActorRowRole } from "../game/actorSheets";
+import { rolesOf, sequencesOf } from "../game/actorSequences";
+import { ACTOR_VIEW_SECTORS, sheetLayout } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
 import { ActorAlignment } from "./ActorAlignment";
 import { ActorAttachmentFields } from "./ActorAttachmentFields";
@@ -13,6 +14,7 @@ import type { ChannelEditor } from "./channelEditor";
 import { decode, MAX_PNG_BYTES } from "./imageTools";
 import { ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
 import { repackFiles } from "./sheetRepack";
+import { RowSequenceFields } from "./RowSequenceFields";
 import { SheetSlicer } from "./SheetSlicer";
 import type { SheetSlicing } from "./sheetSlicing";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
@@ -39,7 +41,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   const [checkSockets, setCheckSockets] = useState(false);
   const [error, setError] = useState("");
   const { diffuse, transparency, cols, roles } = draft;
-  const layout = useMemo(() => sheetLayout(cols, roles, draft.directions), [cols, roles, draft.directions]);
+  const layout = useMemo(() => sheetLayout(cols, roles, draft.directions, draft.sequences), [cols, roles, draft.directions, draft.sequences]);
   const validGrid = actorGridValid(draft.width, draft.height, cols, roles.length);
   // what the grid adjuster cuts: the stored original, else the sheet as it is with its transparency
   const sliceVersion = useMemo(() => ({}), [draft.source?.diffuse ?? diffuse, draft.source ? null : transparency]);
@@ -77,7 +79,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         if (width !== draft.width || height !== draft.height) throw new Error(t("assetManager.npcSheet.normalSize"));
         change({ normal: png, source: undefined });
       } else {
-        change({ diffuse: png, width, height, offsets: [], source: undefined, normal: width === draft.width && height === draft.height ? draft.normal : null });
+        change({ diffuse: png, width, height, offsets: [], source: undefined, mask: width === draft.width && height === draft.height ? draft.mask : null, normal: width === draft.width && height === draft.height ? draft.normal : null });
         setCheckSockets(!!draft.sockets?.length);
       }
     });
@@ -86,6 +88,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   // the sheet's normal map for the shared channel UI: a sprite sheet is drawn as a billboard (shaded by its normal map, no
   // relief), so it has a normal only: Uploaded / None, and the AI run makes the normal and drops the depth
   const normalUrl = useBlobUrl(draft.normal);
+  const maskUrl = useBlobUrl(draft.mask ?? null);
   const channelEditor: ChannelEditor = {
     view: { pixelArt: false, transparency, slot: key => key === "diffuse" ? { mode: "uploaded", has: !!diffuse } : { mode: draft.normal ? "uploaded" : "none", has: !!draft.normal } },
     busy, aiDepth: false, channels: ["normal"], accept: "image/png,image/webp",
@@ -106,14 +109,14 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   };
 
   async function applySlicing(slicing: SheetSlicing) {
-    const from = draft.source ?? { diffuse: draft.diffuse!, normal: draft.normal, transparency };
+    const from = draft.source ?? { diffuse: draft.diffuse!, normal: draft.normal, mask: draft.mask, transparency };
     const diffuse = (await actorDiffuse(from))!;
-    const out = await repackFiles({ diffuse, normal: from.normal }, slicing);
+    const out = await repackFiles({ diffuse, normal: from.normal, mask: from.mask }, slicing);
     // (the figure keeps its size on the map when its cell grows or shrinks)
     const grown = out.cell[1] / (draft.height / roles.length);
     const worldHeight = Math.min(ACTOR_HEIGHT_MAX, Math.max(ACTOR_HEIGHT_MIN, Math.round(draft.worldHeight * grown * 100) / 100));
     change({
-      diffuse: out.diffuse, normal: out.normal, width: out.width, height: out.height, offsets: [], worldHeight,
+      diffuse: out.diffuse, normal: out.normal, mask: out.mask, width: out.width, height: out.height, offsets: [], worldHeight,
       transparency: { ...transparency, source: "alpha" }, source: { ...from, slicing },
     });
     setCheckSockets(!!draft.sockets?.length);
@@ -122,16 +125,15 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   function resizeGrid(nextCols: number, nextRows: number) {
     const nextRoles = Array.from({ length: nextRows }, (_, i) => roles[i] ?? "unused");
     if (!nextRoles.includes("idle")) nextRoles[0] = "idle";
+    const sequences = draft.sequences && Object.fromEntries(Object.entries(draft.sequences)
+      .map(([role, rows]) => [role, rows.filter(row => row < nextRows)]).filter(([, rows]) => rows.length));
+    if (sequences && !sequences.idle) sequences.idle = [nextRoles.indexOf("idle")];
     change({
+      sequences,
       cols: nextCols, roles: nextRoles, offsets: [],
       sockets: readActorSockets(draft.sockets, { cols: nextCols, rows: nextRows }),
       directions: cols === nextCols ? draft.directions : defaultActorDirections(nextCols),
     });
-  }
-
-  function setRole(row: number, role: ActorRowRole) {
-    const unique = role === "idle" || role === "hit" || role === "wreck";
-    change({ roles: roles.map((current, i) => i === row ? role : unique && current === role ? "unused" : current) });
   }
 
   function publish() {
@@ -231,13 +233,11 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
     <div className="flex flex-wrap gap-2">
       <details {...toned("navy")} className="tone-boxed max-w-full flex-1 p-2">
         <summary {...toned("navy")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.npcSheet.roles")}</summary>
-        <fieldset disabled={busy || signIn} className="mt-2 flex flex-wrap gap-2">
-          {roles.map((role, i) => <label key={i} className="flex items-center gap-1">
-            {t("assetManager.row", { n: i + 1 })}
-            <select className={field} value={role} onChange={e => setRole(i, e.target.value as ActorRowRole)}>
-              {ACTOR_ROW_ROLES.map(option => <option key={option} value={option}>{t(`assetManager.npcSheet.role.${option}`)}</option>)}
-            </select>
-          </label>)}
+        <fieldset disabled={busy || signIn} className="mt-2">
+          <RowSequenceFields layout={layout} onChange={next => {
+            const sequences = sequencesOf(next);
+            change({ sequences, roles: rolesOf(sequences, roles.length) });
+          }}/>
         </fieldset>
       </details>
       <details {...toned("olive")} className="tone-boxed max-w-full flex-1 p-2">
@@ -281,7 +281,8 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         onOffsetsChange={offsets => { if (!busy && !signIn) change({ offsets }); }}/>
       <ActorAttachmentFields image={image} layout={{ ...layout, cellAspect: (image.width / cols) / (image.height / roles.length) }}
         offsets={draft.offsets} world={draft.world} worldHeight={draft.worldHeight}
-        value={draft} disabled={busy || signIn} onChange={change}/>
+        value={draft} disabled={busy || signIn} onChange={change}
+        maskUrl={maskUrl} onMask={mask => change({ mask, source: undefined })}/>
     </>}
   </div>;
 }

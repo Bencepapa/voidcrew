@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { ITEM_TYPES } from "../game/items";
+import { itemName } from "../game/itemRules";
+import { assetInWorld } from "../game/worlds";
 import type { ActorAttachmentFields as AttachmentFields } from "../game/actorAttachmentFields";
 import type { ActorSocket } from "../game/actorAttachments";
 import type { ActorSheetLayout } from "../game/actorSheets";
@@ -9,6 +12,8 @@ import { ActorAttachmentList } from "./ActorAttachmentList";
 import { ActorAttachmentPreview } from "./ActorAttachmentPreview";
 import { attachmentButton, attachmentField, attachmentLabel as label } from "./attachmentEditorLabels";
 import type { AnchorCell } from "./actorAnchorEdits";
+import { ActorMaskPainter } from "./ActorMaskPainter";
+import { useActorMask } from "./useActorMask";
 
 const standard = ["handR", "handL", "head"] as const;
 const noSockets: ActorSocket[] = [];
@@ -18,7 +23,7 @@ function isStandard(id: string): id is typeof standard[number] {
   return standard.some(value => value === id);
 }
 
-export function ActorAttachmentFields({ image, layout, offsets, world, worldHeight, actorScale = 1, value, disabled, onChange }: {
+export function ActorAttachmentFields({ image, layout, offsets, world, worldHeight, actorScale = 1, value, disabled, onChange, maskUrl, onMask }: {
   image: HTMLImageElement | null;
   layout: ActorSheetLayout & { cellAspect: number };
   offsets: readonly (readonly [number, number])[];
@@ -28,6 +33,9 @@ export function ActorAttachmentFields({ image, layout, offsets, world, worldHeig
   value: AttachmentFields;
   disabled?: boolean;
   onChange?: (patch: AttachmentFields) => void;
+  // the cover mask (see actorMask.ts); painted when it can be saved
+  maskUrl?: string | null;
+  onMask?: (mask: Blob | null) => void;
 }) {
   useLang();
   const [open, setOpen] = useState(false);
@@ -46,6 +54,15 @@ export function ActorAttachmentFields({ image, layout, offsets, world, worldHeig
     cell: [image ? image.width / layout.cols : 1, image ? image.height / layout.rows : 1] as const, offsets,
   }), [image, layout.cols, layout.rows, offsets]);
   const write = !disabled && onChange ? onChange : undefined;
+  const mask = useActorMask(open ? image : null, maskUrl);
+  // the fitting booth: items tried on at the grip points, never saved
+  const [tryOn, setTryOn] = useState<Record<string, string>>({});
+  const items = useMemo(() => Object.keys(ITEM_TYPES).filter(id => assetInWorld(id, world))
+    .sort((a, b) => itemName(a).localeCompare(itemName(b))), [world, open]);
+  const fitted = useMemo(() => [
+    ...attachments.filter(att => !tryOn[att.socket]),
+    ...standard.flatMap(id => tryOn[id] ? [{ id: "try-" + id, socket: id, item: tryOn[id] }] : []),
+  ], [attachments, tryOn]);
   const name = newName.trim();
   const socketName = (id: string) => isStandard(id) ? label(id) : id;
 
@@ -78,11 +95,23 @@ export function ActorAttachmentFields({ image, layout, offsets, world, worldHeig
       </div>
       {image && <ActorAnchorGrid image={image} layout={layout} alignment={alignment} cell={cell} onCell={setFrame}
         socket={socket} onChange={write ? setSocket : undefined}/>}
+      <fieldset className="flex flex-wrap items-center gap-3 rounded border border-neutral-700 p-2">
+        <legend className="px-1 font-semibold">{label("tryOn")}</legend>
+        {standard.map(id => <label key={id}>{socketName(id)} <select className={attachmentField} value={tryOn[id] ?? ""}
+          onChange={event => setTryOn({ ...tryOn, [id]: event.target.value })}>
+          <option value="">—</option>
+          {items.map(item => <option key={item} value={item}>{itemName(item)}</option>)}
+        </select></label>)}
+        <span className="text-neutral-400">{label("tryOnHint")}</span>
+      </fieldset>
+      {image && mask && <ActorMaskPainter image={image} layout={layout} alignment={alignment} cell={cell} onCell={setFrame}
+        sockets={sockets} attachments={fitted} worldHeight={worldHeight} actorScale={actorScale} mask={mask}
+        onMask={!disabled && onMask ? onMask : undefined}/>}
       <div className="grid min-w-0 gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 19rem), 1fr))" }}>
         <ActorAttachmentList attachments={attachments} world={world} selectedSocket={socketId} socketIds={socketIds}
           socketName={socketName} onChange={write ? next => write({ attachments: next }) : undefined}/>
         {image && <ActorAttachmentPreview image={image} layout={layout} alignment={alignment} cell={cell} sockets={sockets}
-          attachments={attachments} worldHeight={worldHeight} actorScale={actorScale}/>}
+          attachments={fitted} mask={mask} worldHeight={worldHeight} actorScale={actorScale}/>}
       </div>
     </div>}
   </details>;

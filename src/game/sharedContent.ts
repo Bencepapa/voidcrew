@@ -52,9 +52,9 @@ export function readCommonDefinition(kind: CommonKind, meta: unknown, id: string
 export const bundledActorFolder = (id: string) => `shared-actors/${id}/`;
 
 /** The files of a published NPC revision: the colour map (png or webp) and, when it has one, the normal map. */
-export function actorFiles(definition: { diffuseFile?: string; hasNormal?: boolean }): string[] {
+export function actorFiles(definition: { diffuseFile?: string; hasNormal?: boolean; hasMask?: boolean }): string[] {
   const diffuse = definition.diffuseFile === "diffuse.webp" ? "diffuse.webp" : "diffuse.png";
-  return definition.hasNormal === true ? [diffuse, "normal.png"] : [diffuse];
+  return [diffuse, ...(definition.hasNormal === true ? ["normal.png"] : []), ...(definition.hasMask === true ? ["mask.png"] : [])];
 }
 
 /** Ids of shared definitions look like <world>_<kind>_<uuid>; true when `id` is one of that world and kind. */

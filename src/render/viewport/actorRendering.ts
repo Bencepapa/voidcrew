@@ -1,3 +1,4 @@
+import { poseRow, sequenceOf } from "../../game/actorSequences";
 import * as THREE from "three";
 import { playCreatureCall, preloadCreatureCall } from "../../audio/creatureSound";
 import type { Blocked } from "../../audio/soundField";
@@ -18,7 +19,7 @@ import { actorSheetFiles } from "../actorSheetFiles";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import type { SmokeBody } from "../smoke";
 import { ACTOR_FLASH_MS, ACTOR_FADE_MS, ACTOR_SHOOT_POSE_MS, ACTOR_DIE_FRAME_MS,
-  ACTOR_SHOOT_FRAME_MS, ACTOR_HIT_POSE_MS, ACTOR_FLASH, GLOW_COLORS, MAX_CRIT_ZONES,
+  ACTOR_SHOOT_FRAME_MS, ACTOR_HIT_POSE_MS, ACTOR_IDLE_FRAME_MS, ACTOR_POSE_FRAME_MS, ACTOR_FLASH, GLOW_COLORS, MAX_CRIT_ZONES,
   highlightMaterial, type PartHighlight } from "./actors";
 import { createActorAttachmentMeshes } from "./actorAttachmentMeshes";
 import type { AimFocus } from "./contracts";
@@ -182,6 +183,20 @@ export function createActorRendering(deps: {
     tex.magFilter = THREE.NearestFilter;
     glowMaps.set(typeName, tex);
     return tex;
+  };
+  // each sheet's cover mask, by its file (a draft's changes with every stroke)
+  const maskMaps = new Map<string, THREE.Texture>();
+  const maskLoader = new THREE.TextureLoader();
+  const maskOf = (url: string) => {
+    let texture = maskMaps.get(url);
+    if (!texture) {
+      texture = maskLoader.load(busted(url));
+      texture.magFilter = THREE.NearestFilter;
+      texture.minFilter = THREE.NearestFilter;
+      texture.generateMipmaps = false;
+      maskMaps.set(url, texture);
+    }
+    return texture;
   };
   // Warmup waits for the map's actor normals. Actors introduced later can
   // already be drawn flat while their sheets load.
@@ -413,23 +428,27 @@ export function createActorRendering(deps: {
         row = call !== undefined ? type.callRow!
           : actor.rest?.spot?.pose === "hang" && type.hangRow !== undefined ? type.hangRow : type.idleRow;
       }
+      const hitPose = poseRow(sequenceOf(type, "hit"), now - actor.hitAt, ACTOR_HIT_POSE_MS, ACTOR_POSE_FRAME_MS);
+      const attackPose = poseRow(sequenceOf(type, "attack"), now - actor.lastAttack, ACTOR_SHOOT_POSE_MS, ACTOR_POSE_FRAME_MS);
       if (sinceDeath >= 0 && falls) {
         const frame = Math.floor(sinceDeath / ACTOR_DIE_FRAME_MS);
         row = frame < type.dieRows!.length ? type.dieRows![frame] : type.wreckRow!;
       } else if (actor.playingDead && type.wreckRow !== undefined) {
         // lying still as if dead
         row = type.wreckRow;
-      } else if (type.hitRow !== undefined && now - actor.hitAt < ACTOR_HIT_POSE_MS) {
-        row = type.hitRow;
-      } else if (type.shootRows && now - actor.lastAttack < ACTOR_SHOOT_POSE_MS) {
+      } else if (hitPose !== undefined) {
+        row = hitPose;
+      } else if (type.spinningShot && type.shootRows && now - actor.lastAttack < ACTOR_SHOOT_POSE_MS) {
         // (its firing rows in turn: the chaingun spinning)
         row = type.shootRows[Math.floor(now / ACTOR_SHOOT_FRAME_MS) % type.shootRows.length];
       } else if (type.watcher && actor.diedAt === null) {
         // a camera's light: red raising the alarm, amber watching the crew
         row = actor.hostile ? type.watcher.alarmRow : actor.watching ? type.watcher.watchRow : type.idleRow;
-      } else if (type.shootRow !== undefined && now - actor.lastAttack < ACTOR_SHOOT_POSE_MS) {
-        row = type.shootRow;
+      } else if (attackPose !== undefined) {
+        row = attackPose;
       }
+      // (standing as several rows: they loop)
+      if (row === type.idleRow && type.idleRows) row = type.idleRows[Math.floor(now / ACTOR_IDLE_FRAME_MS) % type.idleRows.length];
       // a new shot: its muzzle flash, at its chest - or a hung turret's
       // barrels (a camera only calls it in: no flash)
       if (actor.lastAttack !== entry.lastAttack) {
@@ -514,17 +533,20 @@ export function createActorRendering(deps: {
 
       const uvKey = `${col},${row},${mirror},${onCeiling}`;
       // (a see-through body - fading out, or a ghost - hides what it carries)
-      attachments.update(mesh, actor.id, actor.type, h, { col, row, mirror, onCeiling }, uvKey !== entry.uvKey,
-        entry.material.transparent);
-      if (uvKey === entry.uvKey) continue;
-      entry.uvKey = uvKey;
+      // its sheet cell's corners: mirrored, and upside down on the ceiling
       let u0 = col / type.cols;
       let u1 = (col + 1) / type.cols;
       if (mirror) [u0, u1] = [u1, u0];
       let v0 = 1 - (row + 1) / type.rows;
       let v1 = 1 - row / type.rows;
-      // (upside down on the ceiling)
       if (onCeiling) [v0, v1] = [v1, v0];
+      const maskUrl = type.sheetFiles?.mask;
+      const sheetMap = entry.material.map;
+      attachments.update(mesh, actor.id, actor.type, h, { col, row, mirror, onCeiling }, uvKey !== entry.uvKey,
+        entry.material.transparent,
+        maskUrl && sheetMap ? { mask: maskOf(maskUrl), sheet: sheetMap, rect: [u0, v0, u1, v1] } : undefined);
+      if (uvKey === entry.uvKey) continue;
+      entry.uvKey = uvKey;
       const uv = mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
       uv.setXY(0, u0, v1);
       uv.setXY(1, u1, v1);
@@ -556,6 +578,8 @@ export function createActorRendering(deps: {
   function dispose() {
     for (const id of [...actorMeshes.keys()]) removeActorMesh(id);
     attachments.dispose();
+    for (const texture of maskMaps.values()) texture.dispose();
+    maskMaps.clear();
     for (const mat of actorMaterials.values()) mat.dispose();
     for (const tex of glowMaps.values()) tex?.dispose();
   }

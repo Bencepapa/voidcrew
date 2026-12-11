@@ -22,8 +22,8 @@ export interface SheetSlicerProps {
 }
 
 export function SheetSlicer(props: SheetSlicerProps) {
-  const [open, setOpen] = useState(false);
-  return <details {...toned("teal")} className="tone-boxed p-2" onToggle={event => setOpen(event.currentTarget.open)}>
+  const [open, setOpen] = useState(true);
+  return <details {...toned("teal")} className="tone-boxed p-2" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary {...toned("teal")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.slicer.title")}</summary>
     {open && <Slicer {...props}/>}
   </details>;
@@ -61,6 +61,8 @@ function Slicer({ load, version, cols, rows, disabled, onApply }: SheetSlicerPro
   }, [version, cols, rows]);
 
   const ready = source && slicing && slicingFits(slicing, cols, rows);
+  // the margin left of and above the picture, where the lines' grips are
+  const margin = source ? Math.max(14, Math.round(Math.max(source.canvas.width, source.canvas.height) / 28)) : 0;
   const col = selected % cols, row = Math.floor(selected / cols);
 
   useEffect(() => {
@@ -68,6 +70,10 @@ function Slicer({ load, version, cols, rows, disabled, onApply }: SheetSlicerPro
     if (!ctx || !ready) return;
     const { width, height } = source.canvas;
     const line = Math.max(1, Math.max(width, height) / 600);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, width + margin * 1.5, height + margin * 1.5);
+    ctx.setTransform(1, 0, 0, 1, margin, margin);
     ctx.fillStyle = "#222";
     ctx.fillRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = false;
@@ -78,6 +84,16 @@ function Slicer({ load, version, cols, rows, disabled, onApply }: SheetSlicerPro
     for (const x of slicing.xs) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
     for (const y of slicing.ys) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
     ctx.stroke();
+    // a grip outside the picture for every line: pointed at it
+    ctx.fillStyle = "#50dc78";
+    const tip = margin * .8, half = margin * .32;
+    const grip = (points: [number, number][]) => {
+      ctx.beginPath();
+      points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.fill();
+    };
+    for (const x of slicing.xs) grip([[x, 0], [x - half, -tip * .5], [x - half, -tip], [x + half, -tip], [x + half, -tip * .5]]);
+    for (const y of slicing.ys) grip([[0, y], [-tip * .5, y - half], [-tip, y - half], [-tip, y + half], [-tip * .5, y + half]]);
     for (let i = 0; i < cols * rows; i++) {
       const [dx, dy] = slicing.shifts[i];
       if (i !== selected && !dx && !dy) continue;
@@ -104,7 +120,7 @@ function Slicer({ load, version, cols, rows, disabled, onApply }: SheetSlicerPro
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const scale = event.currentTarget.width / bounds.width;
-    return { x: (event.clientX - bounds.left) * scale, y: (event.clientY - bounds.top) * scale, grab: GRAB * scale };
+    return { x: (event.clientX - bounds.left) * scale - margin, y: (event.clientY - bounds.top) * scale - margin, grab: GRAB * scale };
   };
   const down = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (!ready || disabled || busy || event.button !== 0) return;
@@ -115,6 +131,12 @@ function Slicer({ load, version, cols, rows, disabled, onApply }: SheetSlicerPro
       .map((cut, index) => ({ axis, index, far: Math.abs(cut - at) }))
       .reduce((best, next) => next.far < best.far ? next : best);
     const hit = [nearest("xs", x), nearest("ys", y)].sort((a, b) => a.far - b.far)[0];
+    // (a grip in the margin: its line, however thin the picture is shown)
+    if (x < 0 || y < 0) {
+      const line = y < 0 ? nearest("xs", x) : nearest("ys", y);
+      if (line.far <= Math.max(grab, margin / 2)) drag.current = { axis: line.axis, index: line.index };
+      return;
+    }
     if (hit.far <= grab) { drag.current = { axis: hit.axis, index: hit.index }; return; }
     // inside the selected frame's rect: move it; else select the frame under the pointer
     const rect = frameRect(slicing, col, row);
@@ -167,7 +189,7 @@ function Slicer({ load, version, cols, rows, disabled, onApply }: SheetSlicerPro
     <div className="grid items-start gap-3 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
       {/* (arrow keys move the frame here, not the alignment's below) */}
       <div data-actor-anchor-editor="" onKeyDown={key}>
-        <SheetViewport height="max(22rem, 70vh)"><canvas ref={sheet} width={source.canvas.width} height={source.canvas.height}
+        <SheetViewport height="max(22rem, 70vh)"><canvas ref={sheet} width={source.canvas.width + margin * 1.5} height={source.canvas.height + margin * 1.5}
           className="cursor-crosshair touch-none" tabIndex={0} aria-label={t("assetManager.slicer.title")}
           onPointerDown={down} onPointerMove={move}
           onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}/></SheetViewport>

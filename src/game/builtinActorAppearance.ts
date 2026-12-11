@@ -7,7 +7,7 @@ import { actorElevationValid } from "./sharedActorDefinition";
 import { readActorSockets } from "./actorAttachments";
 import { readActorAttachmentFields, type ActorAttachmentFields } from "./actorAttachmentFields";
 
-export const ACTOR_FILE_ROLES = ["diffuse", "normal", "emissive"] as const;
+export const ACTOR_FILE_ROLES = ["diffuse", "normal", "emissive", "mask"] as const;
 export type ActorFileRole = typeof ACTOR_FILE_ROLES[number];
 export type ActorFiles = Partial<Record<ActorFileRole, string>> & { diffuse: string };
 export type FrameOffset = [number, number];
@@ -28,7 +28,7 @@ export interface ActorAppearance extends ActorAttachmentFields {
 }
 
 export const actorSingleRows = ["idleRow", "shootRow", "hitRow", "wreckRow", "hangRow", "callRow"] as const;
-export const actorMultiRows = ["walkRows", "shootRows", "dieRows"] as const;
+export const actorMultiRows = ["walkRows", "shootRows", "dieRows", "idleRows", "hitRows"] as const;
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 const integer = (n: unknown, min: number, max: number): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= min && n <= max;
@@ -36,10 +36,10 @@ const pair = (value: unknown, valid: (n: unknown) => boolean): value is FrameOff
   Array.isArray(value) && value.length === 2 && value.every(valid);
 
 export function actorAppearance(type: ActorType, factor: number, alignment?: ActorAppearance["alignment"]): ActorAppearance {
-  const { name, height, cellAspect, cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, hangRow, callRow, directions } = type;
+  const { name, height, cellAspect, cols, rows, idleRow, idleRows, hitRows, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, hangRow, callRow, directions } = type;
   return {
     name, height: height * factor, cellAspect,
-    layout: { cols, rows, idleRow, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, hangRow, callRow, directions },
+    layout: { cols, rows, idleRow, idleRows, hitRows, walkRows, shootRow, shootRows, hitRow, dieRows, wreckRow, hangRow, callRow, directions },
     ...(alignment && { alignment: { cell: alignment.cell, offsets: alignment.offsets.slice(0, cols * rows) } }),
     ...(type.elevation ? { elevation: type.elevation } : {}), ...(type.neutral ? { neutral: true } : {}),
     ...(type.wide ? { wide: true } : {}), ...(type.ambient ? { ambient: true } : {}),
@@ -115,7 +115,7 @@ export function applyActorAppearance(type: ActorType, factor: number, appearance
   const ratio = Math.round(height / factor / type.height * 1e6) / 1e6;
   const sized = ratio === 1 || type.ceiling ? {} : { eyeHeight: type.eyeHeight * ratio, body: sizedBody(type.body, ratio) };
   return {
-    ...type, ...sized, shootRow: undefined, shootRows: undefined, hitRow: undefined, dieRows: undefined, wreckRow: undefined,
+    ...type, ...sized, shootRow: undefined, shootRows: undefined, hitRow: undefined, idleRows: undefined, hitRows: undefined, dieRows: undefined, wreckRow: undefined,
     hangRow: undefined, callRow: undefined, directions: undefined, ...layout, name, height: height / factor, cellAspect, sheetFiles,
     ...(elevation !== undefined ? { elevation: elevation || undefined } : {}),
     // (neutral wins over harmless: it fights back instead of fleeing)
@@ -138,6 +138,7 @@ export function resizeActorLayout(layout: SocketLayout, cols: number, rows: numb
   const next = { ...layout, cols, rows, idleRow: Math.min(layout.idleRow, rows - 1) };
   for (const key of actorSingleRows.slice(1)) if ((layout[key] ?? -1) >= rows) delete next[key];
   for (const key of actorMultiRows) if (layout[key]) next[key] = layout[key].filter(row => row < rows);
+  for (const key of ["idleRows", "hitRows"] as const) if (next[key] && next[key].length < 2) delete next[key];
   if (!next.walkRows.length) next.walkRows = [next.idleRow];
   if (layout.directions?.some(direction => direction.col >= cols)) {
     next.directions = layout.directions.map((direction, sector) => direction.col < cols ? direction : defaultActorView(cols, sector));

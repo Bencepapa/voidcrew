@@ -1,7 +1,7 @@
 import type { ActorSheetLayout } from "../game/actorSheets";
 
 export function drawFrame(
-  ctx: CanvasRenderingContext2D, image: HTMLImageElement, layout: Pick<ActorSheetLayout, "cols" | "rows">,
+  ctx: CanvasRenderingContext2D, image: HTMLImageElement | HTMLCanvasElement, layout: Pick<ActorSheetLayout, "cols" | "rows">,
   col: number, row: number, x: number, y: number, w: number, h: number,
   [dx, dy]: readonly [number, number] = [0, 0], mirror = false,
 ) {

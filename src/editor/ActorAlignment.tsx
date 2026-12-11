@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t, useLang, type Key } from "../i18n";
-import { defaultActorView, type ActorSheetLayout } from "../game/actorSheets";
+import { sequenceOf } from "../game/actorSequences";
+import { turnViews, type ActorSheetLayout } from "../game/actorSheets";
 import { SheetViewport } from "./SheetViewport";
 import { drawFrame as drawActorFrame } from "./drawActorFrame";
 
@@ -24,9 +25,10 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
   const cellW = image ? image.width / type.cols : 1;
   const cellH = image ? image.height / type.rows : 1;
   const count = type.cols * type.rows;
-  const attack = type.shootRows ?? (type.shootRow === undefined ? [] : [type.shootRow]);
+  const attack = sequenceOf(type, "attack");
   const death = [...(type.dieRows ?? []), ...(type.wreckRow === undefined ? [] : [type.wreckRow])];
-  const hit = type.hitRow === undefined ? [] : [type.hitRow];
+  const hit = sequenceOf(type, "hit");
+  const idle = sequenceOf(type, "idle");
   const [sel, setSel] = useState({ col: 0, row: 0 });
   const [ghost, setGhost] = useState<Ghost>("idle");
   const [mode, setMode] = useState<PreviewMode>("walk");
@@ -112,18 +114,20 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
       if (!ctx || !image) return;
       const step = Math.floor(((performance.now() - start) / 1000) * fps);
       const walkRow = type.walkRows[step % type.walkRows.length];
-      // walk + turn: a whole walk cycle in each view
-      const sector = Math.floor(step / (mode === "both" ? type.walkRows.length : 1)) % 8;
-      const view = type.directions?.[sector] ?? defaultActorView(type.cols, sector);
+      // going round: the animation plays on, the view changes under it (walking: a whole cycle in each view)
+      const views = turnViews(type);
+      const view = views[Math.floor(step / (mode === "both" ? type.walkRows.length : 3)) % views.length];
+      // turning plays the animation the selected row belongs to
+      const turning = [type.walkRows, attack, hit, death, idle].find(rows => rows.includes(sel.row)) ?? [sel.row];
       // a fight, in this column: standing, firing twice, falling, the wreck
       const fight = [
-        type.idleRow,
-        type.idleRow,
-        ...(type.shootRows ?? [type.shootRow]),
-        type.idleRow,
-        ...(type.shootRows ?? [type.shootRow]),
-        type.idleRow,
-        type.hitRow,
+        ...idle,
+        ...idle,
+        ...attack,
+        ...idle,
+        ...attack,
+        ...idle,
+        ...hit,
         ...(type.dieRows ?? []),
         type.wreckRow,
         type.wreckRow,
@@ -132,7 +136,7 @@ export function ActorAlignment({ image, layout: type, offsets, onOffsetsChange }
       const still = mode !== "turn" && mode !== "both";
       const col = still ? sel.col : view.col;
       const sequence = mode === "fight" ? fight : mode === "attack" ? attack : mode === "hit" ? hit : mode === "die" ? death : undefined;
-      const row = mode === "turn" ? sel.row : sequence ? sequence[step % sequence.length] ?? type.idleRow : walkRow;
+      const row = mode === "turn" ? turning[step % turning.length] : sequence ? sequence[step % sequence.length] ?? type.idleRow : walkRow;
       const mirror = still ? false : view.mirror;
       ctx.fillStyle = "#1a1a1a";
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);

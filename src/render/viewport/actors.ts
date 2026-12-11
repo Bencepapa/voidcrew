@@ -17,6 +17,9 @@ export const ACTOR_SHOOT_POSE_MS = 350;
 export const ACTOR_DIE_FRAME_MS = 260;
 // each of its firing rows, when it has several (ActorType.shootRows)
 export const ACTOR_SHOOT_FRAME_MS = 70;
+// the shortest a frame of a several-row attack or hit shows; a standing loop's frame
+export const ACTOR_POSE_FRAME_MS = 90;
+export const ACTOR_IDLE_FRAME_MS = 280;
 // how long its hit pose shows (ActorType.hitRow)
 export const ACTOR_HIT_POSE_MS = 320;
 // aiming: how often the hit chances are worked out again (real ms), and how

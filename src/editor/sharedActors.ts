@@ -29,11 +29,12 @@ import { textureStatus } from "./textureLibrary";
 export { actorGridValid, diffuseFileOf, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type DiffuseFile } from "../game/sharedActorDefinition";
 type Offset = ActorOffsets["offsets"][number];
 
-export interface ActorDraft extends Omit<ActorDefinition, "hasNormal"> {
+export interface ActorDraft extends Omit<ActorDefinition, "hasNormal" | "hasMask"> {
   id: string;
   world: WorldId;
   diffuse: Blob | null;
   normal: Blob | null;
+  mask?: Blob | null;
   transparency: Transparency;
   // the sheet before its grid was adjusted (draft only, never published)
   source?: SheetSource & { transparency: Transparency };
@@ -121,9 +122,10 @@ export async function reviseActor(id: string, world: WorldId) {
     if (!response.ok) throw new Error(t("assetManager.npcSheet.loadError"));
     return response.blob();
   };
-  const { hasNormal, ...definition } = asset.definition;
-  const [diffuse, normal] = await Promise.all([read(diffuseFileOf(asset.definition)), hasNormal ? read("normal.png") : null]);
-  return { ...definition, id, world, diffuse, normal, transparency: alpha } satisfies ActorDraft;
+  const { hasNormal, hasMask, ...definition } = asset.definition;
+  const [diffuse, normal, mask] = await Promise.all([read(diffuseFileOf(asset.definition)), hasNormal ? read("normal.png") : null,
+    hasMask ? read("mask.png") : null]);
+  return { ...definition, id, world, diffuse, normal, mask, transparency: alpha } satisfies ActorDraft;
 }
 
 let sizing: Promise<unknown> = Promise.resolve();
@@ -203,12 +205,13 @@ function install(entries: Map<string, PublishedActor>) {
     if (entry.rev <= knownActorRevision(id)) continue;
     if (catalog.has(id)) revised.add(id);
     const d = entry.definition;
-    const layout = sheetLayout(d.cols, d.roles, d.directions);
+    const layout = sheetLayout(d.cols, d.roles, d.directions, d.sequences);
     const cell: ActorOffsets["cell"] = [d.width / layout.cols, d.height / layout.rows];
     const source = ACTOR_TYPES.robot1;
     const type: ActorType = {
       ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: cell[0] / cell[1],
-      sheetFiles: { diffuse: entry.base + diffuseFileOf(d), normal: d.hasNormal ? entry.base + "normal.png" : undefined },
+      sheetFiles: { diffuse: entry.base + diffuseFileOf(d), normal: d.hasNormal ? entry.base + "normal.png" : undefined,
+        mask: d.hasMask ? entry.base + "mask.png" : undefined },
       loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d), ...actorAttachmentsOnSheet(d, layout),
     };
     setSharedActorOffsets(id, { cell, offsets: d.offsets });
@@ -297,6 +300,7 @@ export async function publishActor(draft: ActorDraft) {
     const definition = readDefinition({ ...meta, diffuseFile: name })!;
     const files: { name: string; blob: Blob }[] = [{ name, blob }];
     if (normal) files.push({ name: "normal.png", blob: normal });
+    if (draft.mask) files.push({ name: "mask.png", blob: draft.mask });
     return publishDefinition(draft.world, "actor", draft.id, definition, files).then(base => ({ definition, base, rev: definitionRevisionOf(base) }));
   };
   let published;

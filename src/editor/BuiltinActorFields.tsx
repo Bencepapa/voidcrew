@@ -1,7 +1,7 @@
 import { toned } from "./groupTones";
 import { useEffect, useState } from "react";
 import {
-  actorGridAllowsZones, actorMultiRows, actorSingleRows, readActorAppearance, resizeActorLayout, type ActorAppearance,
+  actorGridAllowsZones, readActorAppearance, resizeActorLayout, type ActorAppearance,
 } from "../game/builtinActorAppearance";
 import { ACTOR_VIEW_SECTORS, defaultActorView, type ActorSheetLayout } from "../game/actorSheets";
 import { ACTOR_TYPES } from "../game/actors";
@@ -17,13 +17,15 @@ import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinD
 import { importActorSheet } from "./sharedActors";
 import { ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
 import { repackFiles } from "./sheetRepack";
+import { ChannelCards } from "./ChannelControls";
+import type { ChannelEditor } from "./channelEditor";
+import { MAX_PNG_BYTES } from "./imageTools";
+import { RowSequenceFields } from "./RowSequenceFields";
 import { SheetSlicer } from "./SheetSlicer";
 import { evenSlicing, type SheetSlicing } from "./sheetSlicing";
 import { errorText } from "./TexturePanel";
 
 const field = "rounded border border-neutral-700 bg-neutral-900 px-2 py-1";
-const singleRoles = ["idle", "attack", "hit", "wreck", "hang", "call"] as const;
-const multiRoles = ["walk", "attack", "die"] as const;
 
 export function BuiltinActorFields({ id }: { id: string }) {
   useBuiltinDefinitions();
@@ -90,6 +92,8 @@ export function BuiltinActorFields({ id }: { id: string }) {
         if (!image || width !== image.width || height !== image.height) {
           delete sources.normal;
           delete replacements.normal;
+          delete sources.mask;
+          delete replacements.mask;
         }
       }
       await saveBuiltinDefinitionDraft({ ...current, sources, replacements, slicingSource: undefined });
@@ -99,10 +103,29 @@ export function BuiltinActorFields({ id }: { id: string }) {
   }
   const removeNormal = () => {
     const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
-    void saveBuiltinDefinitionDraft({
+    return saveBuiltinDefinitionDraft({
       ...current, sources: { ...current.sources, normal: undefined }, replacements: { ...current.replacements, normal: undefined },
       slicingSource: undefined,
     }).catch(reason => setError(errorText(reason)));
+  };
+  const normalEditor: ChannelEditor = {
+    view: { pixelArt: false, transparency: { source: "alpha", colorKey: "#ff00ff" },
+      slot: key => key === "diffuse" ? { mode: "uploaded", has: !!files.diffuse } : { mode: files.normal ? "uploaded" : "none", has: !!files.normal } },
+    busy: busy || importing, aiDepth: false, channels: ["normal"], accept: "image/png,image/webp",
+    modes: () => ["uploaded", "none"],
+    chooseFile: (_key, file) => importSheet(file, "normal"),
+    setMode: (_key, mode, open) => {
+      if (mode === "uploaded") { if (!files.normal) open?.(); }
+      else void removeNormal();
+    },
+    remove: async () => { await removeNormal(); },
+    diffuseBlob: () => fetchFile(files.diffuse),
+    applyAiMaps: async (_depth, normal) => {
+      if (!normal) return;
+      if (normal.size > MAX_PNG_BYTES) throw new Error(t("assetManager.npcSheet.fileError"));
+      await importSheet(new File([normal], "normal.png", { type: "image/png" }), "normal");
+    },
+    onError: setError,
   };
   const fetchFile = async (url: string) => {
     const response = await fetch(url);
@@ -112,10 +135,10 @@ export function BuiltinActorFields({ id }: { id: string }) {
   async function sheetSource() {
     const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
     if (current.slicingSource) return current.slicingSource;
-    const read = (role: "diffuse" | "normal" | "emissive") => current.replacements[role] ??
+    const read = (role: "diffuse" | "normal" | "emissive" | "mask") => current.replacements[role] ??
       (current.sources[role] ? fetchFile(current.sources[role]!) : undefined);
-    const [diffuse, normal, emissive] = await Promise.all([read("diffuse"), read("normal"), read("emissive")]);
-    return { diffuse: diffuse!, normal, emissive };
+    const [diffuse, normal, emissive, mask] = await Promise.all([read("diffuse"), read("normal"), read("emissive"), read("mask")]);
+    return { diffuse: diffuse!, normal, emissive, mask };
   }
   async function loadSlicing() {
     const source = await sheetSource();
@@ -135,11 +158,20 @@ export function BuiltinActorFields({ id }: { id: string }) {
     const height = Math.min(ACTOR_HEIGHT_MAX, Math.max(ACTOR_HEIGHT_MIN, Math.round(current.appearance.height * grown * 100) / 100));
     await saveBuiltinDefinitionDraft({
       ...current, sources: { diffuse: current.sources.diffuse },
-      replacements: { diffuse: out.diffuse, normal: out.normal ?? undefined, emissive: out.emissive ?? undefined },
+      replacements: {
+        diffuse: out.diffuse, normal: out.normal ?? undefined, emissive: out.emissive ?? undefined, mask: out.mask ?? undefined,
+      },
       appearance: { ...current.appearance, height, cellAspect: out.cell[0] / out.cell[1], alignment: undefined },
       slicingSource: { ...source, slicing },
     });
     setCheckSockets(!!current.appearance.sockets?.length);
+  }
+  function setMask(mask: Blob | null) {
+    const current = builtinActorDraft(id) ?? newBuiltinActorDraft(id);
+    void saveBuiltinDefinitionDraft({
+      ...current, sources: { ...current.sources, mask: undefined }, replacements: { ...current.replacements, mask: mask ?? undefined },
+      slicingSource: undefined,
+    }).catch(reason => setError(errorText(reason)));
   }
   return <section className="space-y-3 text-xs">
     <BuiltinDefinitionActions kind="actors" id={id} name={type.name} valid={valid && !importing} onBusy={setBusy}/>
@@ -173,46 +205,26 @@ export function BuiltinActorFields({ id }: { id: string }) {
           )}>{Array.from({ length: key === "cols" ? 16 : 64 }, (_, index) => <option key={index}>{index + 1}</option>)}</select>
         </label>)}
       </div>
-      <div className="flex flex-wrap gap-3">
-        {(["diffuse", "normal"] as const).map(role => <label key={role} className="grid gap-1">
-          {t(role === "diffuse" ? "assetManager.npcSheet.diffuse" : "assetManager.normal")}
-          <input type="file" accept="image/png,image/webp" onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void importSheet(file, role);
-          }}/>
-        </label>)}
-        {files.normal && <button type="button" className={field} onClick={removeNormal}>{t("assetManager.builtin.removeNormal")}</button>}
-      </div>
+      <label className="grid gap-1">
+        {t("assetManager.npcSheet.diffuse")}
+        <input type="file" accept="image/png,image/webp" onChange={event => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void importSheet(file, "diffuse");
+        }}/>
+      </label>
+      <div className="max-w-md"><ChannelCards editor={normalEditor} channels={["normal"]} urls={{ normal: files.normal }}/></div>
       <details {...toned("navy")} className="tone-boxed p-2">
         <summary>{t("assetManager.npcSheet.roles")}</summary>
-        <p>{t("assetManager.builtin.rowSequence")}</p>
-        <div className="flex flex-wrap gap-3">
-          {actorSingleRows.map((key, index) => (key !== "callRow" || type.restCall) && <label key={key}>
-            {t(`assetManager.npcSheet.role.${singleRoles[index]}`)}{" "}
-            <select className={field} value={layout[key] ?? ""} onChange={event => change({
-              layout: { ...layout, [key]: event.target.value === "" ? undefined : +event.target.value },
-            })}>
-              {key !== "idleRow" && <option value="">—</option>}
-              {Array.from({ length: layout.rows }, (_, row) => <option key={row} value={row}>{row + 1}</option>)}
-            </select>
-          </label>)}
-          {actorMultiRows.map((key, index) => <label key={key}>
-            {t(`assetManager.builtin.sequence.${multiRoles[index]}`)}{" "}
-            <input key={JSON.stringify(layout[key])} className={field + " w-32"} defaultValue={layout[key]?.map(row => row + 1).join(", ")}
-              onBlur={event => {
-                const value = event.target.value.trim();
-                const rows = value ? value.split(",").map(row => Number(row.trim()) - 1) : [];
-                if (rows.length > 128 || rows.some(row => !Number.isInteger(row) || row < 0 || row >= layout.rows)) {
-                  setError(t("assetManager.npcSheet.invalid"));
-                  event.target.value = layout[key]?.map(row => row + 1).join(", ") ?? "";
-                } else if (value !== (layout[key]?.map(row => row + 1).join(", ") ?? "")) {
-                  const sequence = rows.length ? rows : key === "walkRows" ? [layout.idleRow] : undefined;
-                  change({ layout: { ...layout, [key]: sequence } });
-                }
-              }}/>
-          </label>)}
-        </div>
+        <RowSequenceFields layout={layout} onChange={next => change({ layout: next })}/>
+        {type.restCall && <label>{t("assetManager.npcSheet.role.call")}{" "}
+          <select className={field} value={layout.callRow ?? ""} onChange={event => change({
+            layout: { ...layout, callRow: event.target.value === "" ? undefined : +event.target.value },
+          })}>
+            <option value="">—</option>
+            {Array.from({ length: layout.rows }, (_, row) => <option key={row} value={row}>{row + 1}</option>)}
+          </select>
+        </label>}
       </details>
       <details {...toned("olive")} className="tone-boxed p-2">
         <summary>{t("assetManager.npcSheet.directions")}</summary>
@@ -246,7 +258,8 @@ export function BuiltinActorFields({ id }: { id: string }) {
     </fieldset>
     <ActorAttachmentFields image={valid ? image : null} layout={{ ...layout, cellAspect: appearance.cellAspect }}
       offsets={alignment?.offsets ?? []} world={assetWorld(id)} worldHeight={appearance.height}
-      actorScale={actorSize(id)} value={appearance} disabled={busy || importing || !!draft?.restore} onChange={change}/>
+      actorScale={actorSize(id)} value={appearance} disabled={busy || importing || !!draft?.restore} onChange={change}
+      maskUrl={files.mask} onMask={setMask}/>
     {checkSockets && !!appearance.sockets?.length && <p role="status" className="text-amber-300">{t("assetManager.npcSheet.checkSockets")}</p>}
     {(error || (image && gridChanged && !valid)) && <p role="alert" className="text-red-300">{error || t("assetManager.npcSheet.invalid")}</p>}
   </section>;

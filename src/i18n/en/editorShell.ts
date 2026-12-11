@@ -94,7 +94,7 @@ export const editorShellEn = {
   "editorShell.actorEditor.resetFrame": "Reset frame",
   "editorShell.actorEditor.preview": "Preview",
   "editorShell.actorEditor.previewWalk": "walk (this column)",
-  "editorShell.actorEditor.previewTurn": "turn round (this row)",
+  "editorShell.actorEditor.previewTurn": "turn round (with this row's animation)",
   "editorShell.actorEditor.previewBoth": "walk + turn",
   "editorShell.actorEditor.previewFight": "fire, fall, wreck (this column)",
   "editorShell.actorEditor.footer": "{count} frames; shifts are in sheet pixels and mirror with mirrored views. Save writes src/actors/{sheet}.json, which the running game picks up.",

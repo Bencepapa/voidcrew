@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ActorAttachment, ActorAttachmentOffsets, ActorSocket } from "../game/actorAttachments";
-import { defaultActorView, type ActorSheetLayout } from "../game/actorSheets";
+import { sequenceOf } from "../game/actorSequences";
+import { turnViews, type ActorSheetLayout } from "../game/actorSheets";
 import { t } from "../i18n";
-import { attachmentArtGrip } from "../render/attachmentArtGrip";
-import { actorAttachmentPlacement } from "../render/viewport/actorAttachmentPlacement";
-import { attachmentPreviewArt } from "./PropAttachmentFields";
 import { attachmentField, attachmentLabel as label } from "./attachmentEditorLabels";
 import type { AnchorCell } from "./actorAnchorEdits";
-import { drawFrame } from "./drawActorFrame";
+import { loadPictures, paintFitted } from "./actorFitting";
+import type { ActorMask } from "./useActorMask";
 
 const modes = ["walk", "turn", "fight", "die"] as const;
 const width = 300, height = 250;
 
-export function ActorAttachmentPreview({ image, layout, alignment, attachments, sockets, cell, worldHeight, actorScale }: {
+export function ActorAttachmentPreview({ image, layout, alignment, attachments, sockets, cell, worldHeight, actorScale, mask }: {
   image: HTMLImageElement;
   layout: ActorSheetLayout & { cellAspect: number };
   alignment: ActorAttachmentOffsets;
@@ -21,25 +20,12 @@ export function ActorAttachmentPreview({ image, layout, alignment, attachments, 
   cell: AnchorCell;
   worldHeight: number;
   actorScale: number;
+  mask?: ActorMask | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<typeof modes[number]>("turn");
-  const arts = useMemo(() => new Map(attachments.flatMap(att => {
-    const art = attachmentPreviewArt(att);
-    return art ? [[att.id, art] as const] : [];
-  })), [attachments]);
   const pictures = useRef(new Map<string, HTMLImageElement>());
-  useEffect(() => {
-    const loaded = new Map<string, HTMLImageElement>();
-    for (const { paths: { diffuse: url } } of arts.values()) {
-      if (loaded.has(url)) continue;
-      const existing = pictures.current.get(url);
-      const picture = existing ?? new Image();
-      if (!existing) picture.src = url;
-      loaded.set(url, picture);
-    }
-    pictures.current = loaded;
-  }, [arts]);
+  const arts = useMemo(() => loadPictures(attachments, pictures.current), [attachments]);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
@@ -47,19 +33,19 @@ export function ActorAttachmentPreview({ image, layout, alignment, attachments, 
     const attacks = layout.shootRows ?? (layout.shootRow === undefined ? [] : [layout.shootRow]);
     const death = [...(layout.dieRows ?? []), layout.wreckRow, layout.wreckRow, layout.wreckRow]
       .filter((row): row is number => row !== undefined);
-    const fight = [layout.idleRow, layout.idleRow, ...attacks, layout.idleRow, ...attacks, layout.hitRow]
+    const fight = [layout.idleRow, layout.idleRow, ...attacks, layout.idleRow, ...attacks, ...sequenceOf(layout, "hit")]
       .filter((row): row is number => row !== undefined);
     const sequence = mode === "walk" ? layout.walkRows : mode === "fight" ? [...fight, ...death] : mode === "die" ? death : [cell.row];
     const h = Math.min(height * .67, width * .67 / layout.cellAspect);
     const w = h * layout.cellAspect;
     const parent = { w: worldHeight * layout.cellAspect, h: worldHeight };
-    const px = h / parent.h;
     const start = performance.now();
     function paint() {
       if (!ctx) return;
       const step = Math.floor((performance.now() - start) / 180);
       const sector = step % 8;
-      const view = mode === "turn" ? layout.directions?.[sector] ?? defaultActorView(layout.cols, sector) : { col: cell.col, mirror: false };
+      const views = turnViews(layout);
+      const view = mode === "turn" ? views[sector % views.length] : { col: cell.col, mirror: false };
       const index = step % sequence.length;
       const row = sequence[index] ?? layout.idleRow;
       const carrying = mode !== "die" && (mode !== "fight" || index < fight.length);
@@ -70,32 +56,10 @@ export function ActorAttachmentPreview({ image, layout, alignment, attachments, 
       ctx.fillStyle = "#262626";
       ctx.fillRect(0, 0, width, height);
       ctx.imageSmoothingEnabled = false;
-      const placed = (carrying ? attachments : []).flatMap(att => {
-        const art = arts.get(att.id);
-        const picture = art && pictures.current.get(art.paths.diffuse);
-        if (!picture?.naturalWidth || !art) return [];
-        const placement = actorAttachmentPlacement({
-          att, socket: sockets.find(socket => socket.id === att.socket), layout, offsets: alignment, frame, parent,
-          art: { w: art.height * picture.naturalWidth / picture.naturalHeight, h: art.height }, actorScale,
-          itemGrip: attachmentArtGrip(att),
-        });
-        return placement.visible ? [{ placement, picture }] : [];
+      paintFitted(ctx, {
+        image, layout, alignment, sockets, attachments: carrying ? attachments : [], arts, mask, frame, parent, actorScale,
+        centre: [x, y], w, h,
       });
-      function drawArt(behind: boolean) {
-        if (!ctx) return;
-        for (const { placement: p, picture } of placed) {
-          if ((p.z < 0) !== behind) continue;
-          ctx.save();
-          ctx.translate(x + p.x * px, y - p.y * px);
-          ctx.rotate(-p.rotation);
-          ctx.scale(p.scaleX * px, p.scaleY * px);
-          ctx.drawImage(picture, -.5, -.5, 1, 1);
-          ctx.restore();
-        }
-      }
-      drawArt(true);
-      drawFrame(ctx, image, layout, view.col, row, x - w / 2, y - h / 2, w, h, undefined, view.mirror);
-      drawArt(false);
       ctx.fillStyle = "#d4d4d4";
       ctx.font = "12px sans-serif";
       ctx.fillText(t("editorShell.actorEditor.frameLabel", {
@@ -105,7 +69,7 @@ export function ActorAttachmentPreview({ image, layout, alignment, attachments, 
     paint();
     const timer = window.setInterval(paint, 60);
     return () => window.clearInterval(timer);
-  }, [image, layout, alignment, attachments, sockets, cell, mode, worldHeight, actorScale, arts]);
+  }, [image, layout, alignment, attachments, sockets, cell, mode, worldHeight, actorScale, arts, mask]);
 
   return <div className="flex min-w-0 flex-col gap-2">
     <label>{label("preview")} <select className={attachmentField} value={mode} onChange={event => setMode(event.target.value as typeof mode)}>

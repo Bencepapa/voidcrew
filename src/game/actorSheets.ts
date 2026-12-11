@@ -1,3 +1,5 @@
+import { SEQUENCE_ROLES, withSequence, type ActorSequences } from "./actorSequences";
+
 export const ACTOR_VIEW_SECTORS = ["front", "frontLeft", "left", "backLeft", "back", "backRight", "right", "frontRight"] as const;
 export const ACTOR_ROW_ROLES = ["unused", "idle", "walk", "attack", "hit", "die", "wreck", "hang"] as const;
 export const MAX_ACTOR_ROWS = 32;
@@ -13,6 +15,9 @@ export interface ActorSheetLayout {
   cols: number;
   rows: number;
   idleRow: number;
+  // standing and hit as several rows (idleRow / hitRow is the first)
+  idleRows?: number[];
+  hitRows?: number[];
   walkRows: number[];
   shootRow?: number;
   shootRows?: number[];
@@ -39,18 +44,28 @@ export function actorView(layout: Pick<ActorSheetLayout, "cols" | "directions">,
   return layout.directions?.[sector] ?? defaultActorView(layout.cols, sector);
 }
 
-export function sheetLayout(cols: number, roles: ActorRowRole[], directions?: ActorView[]): ActorSheetLayout {
+// The views a figure shows going round: all eight sectors (45° apart), or, for a
+// sheet with only front, side and back, the four that differ (90° apart).
+export function turnViews(layout: Pick<ActorSheetLayout, "cols" | "directions">): ActorView[] {
+  const views = layout.directions ?? Array.from({ length: 8 }, (_, sector) => defaultActorView(layout.cols, sector));
+  return new Set(views.map(view => view.col)).size > 3 ? views : views.filter((_, sector) => sector % 2 === 0);
+}
+
+export function sheetLayout(cols: number, roles: ActorRowRole[], directions?: ActorView[], sequences?: ActorSequences): ActorSheetLayout {
   const rowsFor = (role: ActorRowRole) => roles.flatMap((value, index) => value === role ? [index] : []);
   const idleRow = Math.max(0, roles.indexOf("idle"));
   const walkRows = rowsFor("walk");
   const shootRows = rowsFor("attack");
   const dieRows = rowsFor("die");
-  return {
+  let layout: ActorSheetLayout = {
     cols, rows: roles.length, idleRow, walkRows: walkRows.length ? walkRows : [idleRow], directions,
     shootRow: shootRows[0], shootRows: shootRows.length ? shootRows : undefined,
     hitRow: rowsFor("hit")[0], dieRows: dieRows.length ? dieRows : undefined, wreckRow: rowsFor("wreck")[0],
     hangRow: rowsFor("hang")[0],
   };
+  // (written out as lists: their order and repeats say more than a role a row)
+  if (sequences) for (const role of SEQUENCE_ROLES) layout = withSequence(layout, role, sequences[role] ?? []);
+  return layout;
 }
 
 export const isSharedActorId = (id: string) =>

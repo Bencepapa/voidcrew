@@ -52,7 +52,7 @@ function resolveActorSources(id: string, restore = false): ActorFiles {
   const remote = !restore && state.entry;
   const files = remote ? remote.files : repoFiles[id] ?? { diffuse: `actors/${repoActors[id].sheet}/diffuse.png` };
   const resolve = (role: ActorFileRole, file?: string) => file ? remote ? state.url(role, file) : base + file : undefined;
-  return { diffuse: resolve("diffuse", files.diffuse)!, normal: resolve("normal", files.normal), emissive: resolve("emissive", files.emissive) };
+  return { diffuse: resolve("diffuse", files.diffuse)!, normal: resolve("normal", files.normal), emissive: resolve("emissive", files.emissive), mask: resolve("mask", files.mask) };
 }
 
 function draftActorSources(draft: BuiltinActorDraft): ActorFiles {
@@ -70,7 +70,7 @@ function draftActorSources(draft: BuiltinActorDraft): ActorFiles {
     return url;
   };
   objectUrls.set(id, cached);
-  return { diffuse: resolve("diffuse")!, normal: resolve("normal"), emissive: resolve("emissive") };
+  return { diffuse: resolve("diffuse")!, normal: resolve("normal"), emissive: resolve("emissive"), mask: resolve("mask") };
 }
 
 export function newBuiltinPropDraft(id: string, restore = false): BuiltinPropDraft {

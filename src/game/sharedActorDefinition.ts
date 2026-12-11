@@ -1,5 +1,6 @@
 // The definition a published (uploaded) NPC is stored as: what is written, and what is read back.
 import { ACTOR_ROW_ROLES, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type ActorRowRole, type ActorView } from "./actorSheets";
+import { sequencesValid, type ActorSequences } from "./actorSequences";
 import type { Body } from "./heights";
 import { readActorAttachmentFields, type ActorAttachmentFields } from "./actorAttachmentFields";
 
@@ -19,9 +20,13 @@ export interface ActorDefinition extends ActorAttachmentFields {
   worldHeight: number;
   cols: number;
   roles: ActorRowRole[];
+  // each animation as a list of rows, in playing order (missing: as the roles say)
+  sequences?: ActorSequences;
   directions: ActorView[];
   offsets: [number, number][];
   hasNormal: boolean;
+  // a cover mask beside the sheet (mask.png, see actorMask.ts)
+  hasMask?: boolean;
   // File name of the colour map in the revision folder; missing in old revisions = "diffuse.png".
   diffuseFile?: DiffuseFile;
   // how high it flies (wall heights; missing = 0, it walks - see flight.ts)
@@ -52,6 +57,7 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       !d.roles.every(role => ACTOR_ROW_ROLES.includes(role)) ||
       d.roles.filter(role => role === "idle").length !== 1 ||
       d.roles.filter(role => role === "hit").length > 1 || d.roles.filter(role => role === "hang").length > 1 || d.roles.filter(role => role === "wreck").length > 1 ||
+      (d.sequences !== undefined && !sequencesValid(d.sequences, d.roles.length)) ||
       !Array.isArray(d.directions) || d.directions.length !== 8 ||
       !d.directions.every(view => view && Number.isInteger(view.col) && view.col >= 0 && view.col < d.cols &&
         typeof view.mirror === "boolean") ||
@@ -59,6 +65,7 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       !d.offsets.every(offset => Array.isArray(offset) && offset.length === 2 &&
         offset.every(n => Number.isInteger(n) && Math.abs(n) <= 2048)) ||
       typeof d.hasNormal !== "boolean" ||
+      (d.hasMask !== undefined && typeof d.hasMask !== "boolean") ||
       (d.diffuseFile !== undefined && d.diffuseFile !== "diffuse.png" && d.diffuseFile !== "diffuse.webp") ||
       (d.elevation !== undefined && !actorElevationValid(d.elevation)) ||
       (d.neutral !== undefined && typeof d.neutral !== "boolean") ||
@@ -69,12 +76,12 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
 }
 
 // what publishing writes for a draft (the colour map's file name is added once it is encoded)
-export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "diffuseFile"> & { normal: unknown }): ActorDefinition {
-  const { name, width, height, cols, roles, directions, worldHeight, elevation, neutral, wide, ambient } = draft;
+export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "hasMask" | "diffuseFile"> & { normal: unknown; mask?: unknown }): ActorDefinition {
+  const { name, width, height, cols, roles, sequences, directions, worldHeight, elevation, neutral, wide, ambient } = draft;
   const offsets = Array.from({ length: cols * roles.length }, (_, index): [number, number] => draft.offsets[index] ?? [0, 0]);
   // (the defaults are left out: a walking, harmless NPC is written as before)
   return {
-    name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, hasNormal: !!draft.normal,
+    name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, ...(sequences ? { sequences } : {}), hasNormal: !!draft.normal, ...(draft.mask ? { hasMask: true } : {}),
     ...(elevation ? { elevation } : {}), ...(neutral ? { neutral } : {}), ...(wide ? { wide } : {}),
     ...(ambient ? { ambient } : {}),
     ...readActorAttachmentFields(draft, { cols, rows: roles.length }),

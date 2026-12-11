@@ -6,11 +6,15 @@ import { actorTypeOffsets } from "../actorOffsets";
 import { attachmentArtGrip } from "../attachmentArtGrip";
 import { actorAttachmentPlacement, type ActorFrame } from "./actorAttachmentPlacement";
 import { createAttachmentMaterials, type AttachmentArt, type AttachmentMaterialDeps } from "./attachmentMaterials";
+import { createMaskCut, cutByMask, type MaskCut } from "./actorMaskCut";
+import { MASK_CHANNEL } from "../../game/actorMask";
 
 interface Child {
   att: ActorAttachment;
   mesh?: THREE.Mesh;
   art?: AttachmentArt;
+  // set where the actor's mask cuts into it
+  cut?: MaskCut;
   // Its placement on the current frame shows it.
   placed: boolean;
 }
@@ -25,6 +29,14 @@ interface AttachmentSet {
   present: ReadonlySet<string> | null | undefined;
   h: number;
   hidden: boolean;
+  mask?: ActorMask;
+}
+
+// an actor's cover mask on its current frame
+export interface ActorMask {
+  mask: THREE.Texture;
+  sheet: THREE.Texture;
+  rect: readonly [u0: number, v0: number, u1: number, v1: number];
 }
 
 // Socket attachments (a sword in the hand, a hat on the head): small child
@@ -77,6 +89,14 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
         mesh.position.set(p.x, p.y, p.z);
         mesh.rotation.set(0, 0, p.rotation);
         mesh.scale.set(p.scaleX, p.scaleY, 1);
+        if (child.cut && set.mask) {
+          mesh.updateMatrix();
+          child.cut.uCutChild.value.copy(mesh.matrix);
+          child.cut.uCutSize.value.set(set.h * type.cellAspect, set.h);
+          child.cut.uCutRect.value.set(...set.mask.rect);
+          child.cut.uCutMask.value = set.mask.mask;
+          child.cut.uCutSheet.value = set.mask.sheet;
+        }
       }
     }
     mesh.visible = child.placed && !set.hidden;
@@ -86,15 +106,18 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
     for (const child of set.children) place(set, child);
   }
 
-  function build(parent: THREE.Mesh, typeName: string, h: number, present: ReadonlySet<string> | null | undefined) {
+  function build(parent: THREE.Mesh, typeName: string, h: number, present: ReadonlySet<string> | null | undefined,
+    mask: ActorMask | undefined) {
     const source = ACTOR_TYPES[typeName]?.attachments ?? [];
-    const set: AttachmentSet = { typeName, source, children: [], present, h, hidden: false };
+    const set: AttachmentSet = { typeName, source, children: [], present, h, hidden: false, mask };
     sets.set(parent, set);
     for (const att of source) {
       if (present !== null && !present?.has(att.id)) continue;
       const child: Child = { att, placed: false };
       set.children.push(child);
-      void artOf(att).then(art => {
+      // (a masked one has a material of its own: its cut follows this actor's frame)
+      const channel = mask && Object.hasOwn(MASK_CHANNEL, att.socket) ? MASK_CHANNEL[att.socket] : undefined;
+      void (channel === undefined ? artOf(att) : arts.artFor(att)).then(art => {
         if (!art || disposed || sets.get(parent) !== set) return;
         const mesh = new THREE.Mesh(unitQuad, art.material);
         mesh.name = "actorAttachment";
@@ -103,6 +126,11 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
         mesh.raycast = () => {};
         child.mesh = mesh;
         child.art = art;
+        if (channel !== undefined) {
+          child.cut = createMaskCut();
+          child.cut.uCutChannel.value.set(+(channel === 0), +(channel === 1), +(channel === 2));
+          cutByMask(art.material, child.cut);
+        }
         parent.add(mesh);
         place(set, child);
       });
@@ -113,7 +141,10 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
   function detach(parent: THREE.Mesh) {
     const set = sets.get(parent);
     if (!set) return;
-    for (const child of set.children) if (child.mesh) parent.remove(child.mesh);
+    for (const child of set.children) {
+      if (child.mesh) parent.remove(child.mesh);
+      if (child.cut) child.art?.material.dispose();
+    }
     sets.delete(parent);
   }
 
@@ -121,18 +152,19 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
   // (or size) changed. `hidden`: faded out or a ghost - the child would
   // stay opaque over a see-through body.
   function update(parent: THREE.Mesh, actorId: number, typeName: string, h: number, frame: ActorFrame,
-    frameChanged: boolean, hidden: boolean) {
+    frameChanged: boolean, hidden: boolean, mask?: ActorMask) {
     let set = sets.get(parent);
     const source = ACTOR_TYPES[typeName]?.attachments ?? [];
     const presence = deps.getPresence?.() ?? null;
     const present = presence ? presence.get(actorId) : null;
-    if (set && (set.typeName !== typeName || set.source !== source || set.present !== present)) {
+    if (set && (set.typeName !== typeName || set.source !== source || set.present !== present ||
+      set.mask?.mask !== mask?.mask)) {
       detach(parent);
       set = undefined;
     }
     if (!set) {
       if (!source.length) return;
-      set = build(parent, typeName, h, present);
+      set = build(parent, typeName, h, present, mask);
       frameChanged = true;
     }
     if (hidden !== set.hidden) {
@@ -141,6 +173,7 @@ export function createActorAttachmentMeshes(deps: AttachmentMaterialDeps & {
     }
     if (!frameChanged && set.h === h) return;
     set.h = h;
+    set.mask = mask;
     set.frame = { ...frame };
     placeAll(set);
   }

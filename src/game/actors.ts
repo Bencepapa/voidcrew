@@ -37,7 +37,9 @@ export interface ActorType extends ActorSheetLayout {
   // sprite sheet: public/actors/<sheet>/ (diffuse.png, normal.png), a grid
   // of `cols` directions x `rows` poses (see scripts/make-actor-sheet.ts)
   sheet: string;
-  sheetFiles?: { diffuse: string; normal?: string; emissive?: string };
+  // its firing rows loop (a chaingun spinning up) instead of playing once an attack
+  spinningShot?: boolean;
+  sheetFiles?: { diffuse: string; normal?: string; emissive?: string; mask?: string };
   sockets?: ActorSocket[];
   attachments?: ActorAttachment[];
   effects?: ActorEffect[];
@@ -348,6 +350,7 @@ export const ACTOR_TYPES: Record<string, ActorType> = withTestStoryActors({
     idleRow: 0,
     walkRows: [0, 1],
     shootRows: [2, 3],
+    spinningShot: true,
     hitRow: 4,
     dieRows: [4, 5],
     wreckRow: 6,
@@ -504,6 +507,7 @@ export const ACTOR_TYPES: Record<string, ActorType> = withTestStoryActors({
     idleRow: 0,
     walkRows: [0],
     shootRows: [1, 2],
+    spinningShot: true,
     hitRow: 3,
     dieRows: [3],
     wreckRow: 4,

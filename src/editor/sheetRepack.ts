@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { decode, encode, MAX_PNG_BYTES } from "./imageTools";
 import { cropCells, repackSheet, slicedCell, trimToFit, type Pixels, type SheetSlicing } from "./sheetSlicing";
 
-export interface SheetFiles { diffuse: Blob; normal?: Blob | null; emissive?: Blob | null }
+export interface SheetFiles { diffuse: Blob; normal?: Blob | null; emissive?: Blob | null; mask?: Blob | null }
 // the sheet as it was before cutting, kept in the draft so it can be cut again
 export interface SheetSource extends SheetFiles { slicing: SheetSlicing }
 
@@ -48,6 +48,7 @@ export async function repackFiles(files: SheetFiles, slicing: SheetSlicing) {
     // (empty: a flat normal, no glow)
     normal: await extra(files.normal, [128, 128, 255, 255]),
     emissive: await extra(files.emissive, [0, 0, 0, 255]),
+    mask: await extra(files.mask, [0, 0, 0, 255]),
     width, height, cell,
   };
 }

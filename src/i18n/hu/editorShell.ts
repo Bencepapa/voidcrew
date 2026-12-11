@@ -95,7 +95,7 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.actorEditor.resetFrame": "Képkocka visszaállítása",
   "editorShell.actorEditor.preview": "Előnézet",
   "editorShell.actorEditor.previewWalk": "járás (ez az oszlop)",
-  "editorShell.actorEditor.previewTurn": "körbefordulás (ez a sor)",
+  "editorShell.actorEditor.previewTurn": "körbefordulás (a sor animációjával)",
   "editorShell.actorEditor.previewBoth": "járás + fordulás",
   "editorShell.actorEditor.previewFight": "tüzelés, elhullás, roncs (ez az oszlop)",
   "editorShell.actorEditor.footer": "{count} képkocka; az eltolások képpontban értendők, és tükrözött nézeteknél tükröződnek. A mentés a src/actors/{sheet}.json fájlt írja, amelyet a futó játék felvesz.",

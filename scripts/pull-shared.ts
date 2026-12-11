@@ -390,7 +390,7 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
         }
         const diffuse = name.startsWith("diffuse");
         const one = await encodeSource(bytes, { pngOnly: !diffuse });
-        const stem = diffuse ? "diffuse" : "normal";
+        const stem = diffuse ? "diffuse" : name.startsWith("mask") ? "mask" : "normal";
         files[`${stem}.${one.ext}`] = one.bytes;
         record(id, `npc ${stem}`, `${stem}.${one.ext}`, one);
         if (diffuse) {
