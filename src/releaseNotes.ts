@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
-      { title: "Tisztább keret a 3D nézet körül", text: "A fantasy felületen a nézet kerete nem takar le barna sávot a játéktérből, nincs mellette átlátszó rés, a kis térkép pedig kitölti a panelje szélességét." },
+      { title: "Tisztább keret a 3D nézet körül", text: "A fantasy felületen a nézet kerete nem takar le barna sávot a játéktérből, és nincs mellette átlátszó rés." },
       { title: "Pályánkénti játéknézet", text: "A pályabeállításokban mentett játéknézet megnyitáskor és kapun vagy lépcsőn érkezve is automatikusan érvényesül." },
       { title: "Takarásban is látszó kalandfigura", text: "A bokor, boltív vagy fal mögé került figura halvány sziluettként átsejlik, így játék közben nem lehet elveszíteni." },
       { title: "A kalandfigura áthelyezése", text: "A pályaszerkesztőben a figura egérrel arrébb húzható, a „Játék innen” gomb (Shift+Tab) pedig a kamera elé teszi, és onnan indítja a játékot." },
@@ -49,7 +49,7 @@ export const RELEASES: Release[] = [
       { title: "Pályánkénti megjelenítés és hang", text: "A játék a pályafájlból is átveszi a fényprobe-csillogás, a kamera, a füst, az izzás, a hátsó tompítás és a teremvisszhang beállításait." },
       { title: "Pályák törlése és visszaállítása", text: "A Pályakezelőben bejelentkezve a megosztott és a beépített pályákat is törölheted és visszaállíthatod." },
       { title: "Pályafájlok eltávolítása jóváhagyással", text: "A pull:shared pályánként jóváhagyást kér a törölt pályák fájljainak eltávolítása előtt." },
-      { title: "Átdolgozott kis térkép a szerkesztőben", text: "A kis térkép a csapat környékét mutatja gombok és feliratok nélkül (a nagyítás gombja a fejlécébe került), a nagy térkép egérgörgővel nagyítható, asset keresésekor a kis térkép összecsukódik, a beállítások pedig a Fájl menüből nyithatók." },
+      { title: "Átdolgozott kis térkép", text: "A szerkesztőben a kis térkép a csapat környékét mutatja gombok és feliratok nélkül (a nagyítás gombja a fejlécébe került), a nagy térkép egérgörgővel nagyítható, asset keresésekor a kis térkép összecsukódik, a beállítások pedig a Fájl menüből nyithatók; a fantasy játékfelületen a kis térkép kitölti a panelje szélességét." },
       { title: "Fájl menü és Pályakezelő", text: "A Fájl menüben menthetsz, a Ctrl+O-val nyíló Pályakezelőben pedig hely szerint böngészheted, szűrheted és átnevezheted a pályákat, és láthatod, ha újabb megosztott verzió érhető el." },
       { title: "Egyszerűbb mentés a pályabeállításokban", text: "A Pályabeállítások megjelenítési csúszkái közvetlenül a pályát módosítják: visszavonhatók, mentetlen változásként jelennek meg, és a Ctrl+S menti őket (a fejlámpa erőssége is), ezért a „Mentés a pályába” gomb megszűnt." },
       { title: "HRTF a játék beállításaiban", text: "A fantasy Beállítások Hang fül Haladó részében is bekapcsolható a HRTF (3D hang fejhallgatóhoz), ugyanaz a kapcsoló, mint a Hibakeresés Hang részében; a választás újratöltés után is megmarad." },
