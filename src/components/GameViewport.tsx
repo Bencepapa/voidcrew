@@ -408,7 +408,7 @@ export function GameViewport({
   // the status of what is still loading; a player waits behind the loading
   // screen until it runs smoothly (?release=1 shows that to an editor too)
   const autoShared = useAutoLoadShared();
-  const authoring = (autoShared || !!editMode) && !/[?&]release=1\b/.test(location.search);
+  const authoring = (autoShared || !!editMode || import.meta.env.DEV) && !/[?&]release=1\b/.test(location.search);
   const [revealedMap, setRevealedMap] = useState<string | null>(null);
   const held = !authoring && revealedMap !== map.id;
   useEffect(() => {
