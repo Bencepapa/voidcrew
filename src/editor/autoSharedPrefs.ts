@@ -1,6 +1,6 @@
 // Whether the game loads the whole shared store by itself (the Debug panel's switch).
-// Off for guests and for the plain Pages build; on for a signed-in editor and in a dev
-// build; `?shared=on` or the stored switch turns it on (see autoSharedPolicy.ts).
+// Off for guests and for the plain Pages build; on for a signed-in editor,
+// off in dev builds too; `?shared=on` or the stored switch turns it on (see autoSharedPolicy.ts).
 
 import { useSyncExternalStore } from "react";
 import { resolveAutoShared, sharedParamChoice, storedChoice } from "./autoSharedPolicy";
@@ -20,7 +20,7 @@ const hasWindow = typeof window !== "undefined";
 // (the URL choice lasts for this page load only)
 let param = hasWindow ? sharedParamChoice(window.location.search) : null;
 let stored = hasWindow ? storedChoice(readStored()) : null;
-const compute = () => resolveAutoShared({ param, stored, signedIn: !!sharedToken(), dev: import.meta.env.DEV });
+const compute = () => resolveAutoShared({ param, stored, signedIn: !!sharedToken() });
 
 let enabled = compute();
 const listeners = new Set<() => void>();
