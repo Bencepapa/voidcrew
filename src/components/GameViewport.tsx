@@ -142,6 +142,10 @@ import { createStructuralTiles } from "../render/viewport/structuralTiles";
 import { createStructuralDoors, type DoorCell } from "../render/viewport/structuralDoors";
 import { createStructuralProps } from "../render/viewport/structuralProps";
 import { LoadingScreen } from "../render/viewport/LoadingScreen";
+import { LoadStatusList } from "../render/viewport/LoadStatusList";
+import { waitForSmooth } from "../render/viewport/waitForSmooth";
+import { beginLoadTask, createSettledTrigger } from "../loadStatus";
+import { useAutoLoadShared } from "../editor/autoSharedPrefs";
 
 export type { TextureSetId, WallProfileId, GeometryViewId, ViewportSettings } from "../render/viewport/settings";
 export { FLOOR_BASE_DEPTH } from "../render/viewport/walls";
@@ -257,20 +261,20 @@ export function GameViewport({
   useEffect(() => {
     const hot = import.meta.hot;
     if (!hot) return;
-    const onChange = () => setTextureVersion((v) => v + 1);
+    const onChange = () => { localVersionRef.current++; setTextureVersion((v) => v + 1); };
     hot.on(TEXTURE_CHANGED_EVENT, onChange);
     return () => hot.off(TEXTURE_CHANGED_EVENT, onChange);
   }, []);
   // a saved per-texture tuning (Asset Manager): the relief meshes rebuilt
   useEffect(() => onTextureTuningSaved(() => setTextureVersion((v) => v + 1)), []);
   useEffect(() => onSharedDoorsChanged(ids => {
-    if (latestMapRef.current.doors?.some(spec => spec.type && ids.has(spec.type))) setTextureVersion(version => version + 1);
+    if (latestMapRef.current.doors?.some(spec => spec.type && ids.has(spec.type))) sharedRebuild.trigger();
   }), []);
   useEffect(() => onSharedActorsChanged((_ids, revised) => {
-    if (latestMapRef.current.actors?.some(spec => revised.has(spec.actor))) setTextureVersion(version => version + 1);
+    if (latestMapRef.current.actors?.some(spec => revised.has(spec.actor))) sharedRebuild.trigger();
   }), []);
   useEffect(() => onSharedPropsChanged(ids => {
-    if (latestMapRef.current.props?.some(spec => ids.has(spec.prop))) setTextureVersion(version => version + 1);
+    if (latestMapRef.current.props?.some(spec => ids.has(spec.prop))) sharedRebuild.trigger();
   }), []);
   useEffect(() => {
     const read = () => new Map(latestMapRef.current.props?.flatMap(spec => {
@@ -280,7 +284,7 @@ export function GameViewport({
     let urls = read();
     return onSharedImagesChanged(() => {
       const next = read();
-      if ([...next].some(([id, url]) => urls.get(id) !== url)) setTextureVersion(version => version + 1);
+      if ([...next].some(([id, url]) => urls.get(id) !== url)) sharedRebuild.trigger();
       urls = next;
     });
   }, []);
@@ -288,14 +292,13 @@ export function GameViewport({
     const current = latestMapRef.current;
     if (current.items?.some(item => ids.has(item.item)) ||
         current.props?.some(prop => prop.loot?.some(item => ids.has(item.item)))) {
-      setTextureVersion(version => version + 1);
+      sharedRebuild.trigger();
     }
   }), []);
   const activeTextureKits = useRef(new Set<string>());
   // A texture whose files changed (a draft's map uploaded or removed, a publish, the store listed again): the scene
   // is built from the texture table once, so it would keep showing the old (often flat) maps; rebuilt when the edits settle
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const off = onSharedTexturesChanged((ids) => {
       // (a map that uses none of them keeps its scene: a full rebuild blanks the view for seconds)
       const current = latestMapRef.current;
@@ -303,10 +306,9 @@ export function GameViewport({
         const type = doorType(spec.type);
         return type?.leaf === id || type?.frame === id;
       }))) return;
-      clearTimeout(timer);
-      timer = setTimeout(profTask("sharedTextureRefresh", () => setTextureVersion((v) => v + 1)), 800);
+      sharedRebuild.trigger();
     });
-    return () => { off(); clearTimeout(timer); };
+    return off;
   }, []);
   // the prop editor (see propEditState): its boxes drawn over the edited
   // type's props at once; the props rebuilt once its edits settle
@@ -402,6 +404,23 @@ export function GameViewport({
   // shown (a rebuild of the same map - a settings change - skips it)
   const [loading, setLoading] = useState<{ title: string; progress: number } | null>({ title: map.name, progress: 0 });
   const shownMapRef = useRef<string | null>(null);
+  // An editor or dev session gets into the game as soon as it is built, with
+  // the status of what is still loading; a player waits behind the loading
+  // screen until it runs smoothly (?release=1 shows that to an editor too)
+  const autoShared = useAutoLoadShared();
+  const authoring = (autoShared || !!editMode) && !/[?&]release=1\b/.test(location.search);
+  const [revealedMap, setRevealedMap] = useState<string | null>(null);
+  const held = !authoring && revealedMap !== map.id;
+  useEffect(() => {
+    if (loading) return;
+    if (authoring) setRevealedMap(map.id);
+    else if (revealedMap !== map.id) return waitForSmooth(() => setRevealedMap(map.id));
+  }, [loading, authoring, revealedMap, map.id]);
+  // shared content arriving: one rebuild once it has all come in
+  const [sharedRebuild] = useState(() => createSettledTrigger(profTask("sharedRefresh", () => setTextureVersion((v) => v + 1))));
+  useEffect(() => () => sharedRebuild.cancel(), [sharedRebuild]);
+  // (only a changed local file needs a new address; see `bust`)
+  const localVersionRef = useRef(0);
   // a new map (a lift ride's arrival) places the camera outright
   const cameraMapRef = useRef(map);
 
@@ -643,7 +662,7 @@ export function GameViewport({
     const shaftLight = new THREE.PointLight(SHAFT_LIGHT_COLOR, 0, 2.2, 2);
     scene.add(shaftLight);
 
-    const bust = textureVersion ? `?v=${textureVersion}` : "";
+    const bust = localVersionRef.current ? `?v=${localVersionRef.current}` : "";
     // (a draft texture's or an Auto map's blob: URL can't take a query string; those change their URL instead.
     // A remote (shared store) URL is a revision folder `.../rN/...` that never changes, so it never gets one either:
     // a `?v=` would only force a re-download of every shared file on each bump, see concept/supabase-egress-audit.md)
@@ -652,9 +671,9 @@ export function GameViewport({
       wantSharedUrl(url);
       return /^(blob|data):/.test(url) || (/^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) ? url : url + bust;
     };
-    if (cache.version !== bust) {
+    if (cache.version !== String(textureVersion)) {
       clearSceneCache(cache);
-      cache.version = bust;
+      cache.version = String(textureVersion);
     }
     // a texture loaded once (see SceneCache); `onLoad` runs once it's in -
     // straight away if it already is
@@ -688,10 +707,12 @@ export function GameViewport({
     const warmup = newMap && !doorPreview && sceneWarmupEnabled();
     if (newMap && !doorPreview) delete window.__voidcrewWarmup;
     if (newMap) setLoading({ title: map.name, progress: 0 });
+    const buildTask = beginLoadTask("build", "load.build");
     const checkReady = () => {
       if (disposed || ready || warming) return;
       const progress = (texturesLoaded + buildsTotal - buildsPending) / Math.max(1, texturesTotal + buildsTotal);
       if (newMap) setLoading({ title: map.name, progress });
+      buildTask.update("load.progress", { textures: texturesLoaded, texturesTotal, builds: buildsTotal - buildsPending, buildsTotal });
       if (texturesTotal > 0 && texturesLoaded >= texturesTotal) milestones["textures loaded"] ??= performance.now() - buildStart;
       if (buildsTotal > 0 && buildsPending === 0) milestones["geometry builds done"] ??= performance.now() - buildStart;
       if (buildsPending > 0 || texturesLoaded < texturesTotal) return;
@@ -708,6 +729,7 @@ export function GameViewport({
         const compileFrom = performance.now();
         if (warmup) {
           warming = true;
+          buildTask.update("load.warmup");
           try {
             const s = settingsRef.current;
             applyMaterialViews(s);
@@ -769,6 +791,7 @@ export function GameViewport({
         }
         shownMapRef.current = map.id;
         setLoading(null);
+        buildTask.end();
         for (const start of afterReady.splice(0)) start();
         onReadyRef.current?.(map.id);
       }, 0);
@@ -1248,7 +1271,7 @@ export function GameViewport({
     if (settings.decalsEnabled) track(decals.add(map.decals ?? []));
     const stopSharedDecals = onSharedDecalsChanged(ids => {
       const specs = latestMapRef.current.decals ?? [];
-      if (!disposed && ids.has("puddle_large") && latestMapRef.current.props?.some(spec => spec.prop === PUDDLE_PROP)) setTextureVersion(version => version + 1);
+      if (!disposed && ids.has("puddle_large") && latestMapRef.current.props?.some(spec => spec.prop === PUDDLE_PROP)) sharedRebuild.trigger();
       if (!disposed && settings.decalsEnabled && specs.some(spec => ids.has(spec.decal))) track(decals.reset(specs));
     });
     // dev-only: inspect from the console
@@ -1650,6 +1673,7 @@ export function GameViewport({
 
     return () => {
       disposed = true;
+      buildTask.end();
       attachExternalViewRef.current = null;
       detachView?.();
       offDoorSounds?.();
@@ -1771,7 +1795,8 @@ export function GameViewport({
         </button>
       )}
       <div ref={fadeRef} className="pointer-events-none absolute inset-0 bg-black opacity-0" />
-      <LoadingScreen loading={loading} image={transit?.image ?? map.loadingImage} inLift={!!ride} title={WORLDS[map.world].loop === "ship" ? "USV HORIZON" : WORLDS[map.world].name.toUpperCase()} />
+      {authoring && !loading && <LoadStatusList floating />}
+      <LoadingScreen loading={loading ?? (held ? { title: map.name, progress: 1 } : null)} detail={authoring} image={transit?.image ?? map.loadingImage} inLift={!!ride} title={WORLDS[map.world].loop === "ship" ? "USV HORIZON" : WORLDS[map.world].name.toUpperCase()} />
     </div>
   );
 }

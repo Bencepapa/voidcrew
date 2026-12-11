@@ -19,7 +19,7 @@ import { loadSharedDialogues, loadSharedShops, loadSharedStories } from "./share
 import { loadOnce } from "./loadGate";
 
 const IDLE_DELAY_MS = 1200;
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 60_000;
 const RETRY_MS = 60_000;
 
 let world: WorldId | null = null;

@@ -1,4 +1,11 @@
 export const appEn = {
+  "load.seconds": "{s} s",
+  "load.build": "Building the level",
+  "load.progress": "Level: {textures}/{texturesTotal} textures, {builds}/{buildsTotal} parts",
+  "load.warmup": "Preparing the graphics card",
+  "load.refs": "Shared assets of this map",
+  "load.rebuildWait": "Waiting to rebuild with new shared content",
+  "load.list": "Shared list: {what}",
   "aim.part.WING": "WING",
   "app.mapLinkLoading": "Loading map…",
   "app.mapLinkMissing": "Map not found: {id}",
