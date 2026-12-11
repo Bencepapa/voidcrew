@@ -15,6 +15,7 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   m("setting.map.strike", "effects.lightningStrike", ["villám", "villámcsapás", "lightning strike", "thunder"], [], ["debug.lights.lightning"]),
   m("setting.map.timeOfDay", "inspector.timeOfDay", ["napszak", "csatolmányok napszaka", "time of day"], ["nappal", "alkony", "éjjel", "day", "dusk", "night"]),
   m("setting.map.pickup", "pickup.mode", ["tárgyfelvétel", "item pickup"]),
+  m("setting.map.playMode", "inspector.playMode", ["játéknézet", "játék nézete", "pálya nézete", "play mode", "play view", "map view"]),
   m("setting.map.showTitle", "mapDialog.showTitle", ["cím mutatása", "pálya címe", "show title"]),
   m("setting.reflections.room", "editorBar.roomReflections", ["szobatükröződés", "room reflections", "cubemap"]),
   m("setting.reflections.captureHeight", "editorBar.roomCaptureHeight", ["tócsa", "szabad ég", "tükröződés magassága", "puddle", "reflection capture height", "open sky"]),

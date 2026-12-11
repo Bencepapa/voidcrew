@@ -1,5 +1,7 @@
 import { hazeOf } from "./game/haze";
 import type { GameMode, GameModeView, ModeEditor } from "./addons/gameMode";
+import { resolveMapPlayMode } from "./game/mapPlayMode";
+import { yawOf } from "./game/freeMovement";
 import { forceOf } from "./game/forces";
 import { particleTuningOf } from "./game/particleTuning";
 import { BEAM_COLOR, beamOf } from "./game/beams";
@@ -183,30 +185,25 @@ const linksOf = (item: Linked): Linked => ({ id: item.id, with: item.with, witho
 
 const BEAM_HEX = `#${BEAM_COLOR.toString(16).padStart(6, "0")}`;
 
-export default function App({ initialMap, initialEditMode = false, gameMode }: { initialMap: GameMap; initialEditMode?: boolean; gameMode?: GameMode }) {
+export default function App({ initialMap, initialEditMode = false, gameModes, modeOverride }: {
+  initialMap: GameMap; initialEditMode?: boolean; gameModes: ReadonlyMap<string, GameMode>; modeOverride?: string;
+}) {
   const [seed, setSeed] = useState(() => Number(new URLSearchParams(location.search).get("seed")) || newSeed());
   // A direct map/seed link opens a deck. Otherwise only the open world
   // starts in the viewport; Void Crew starts at the base.
   const [phase, setPhase] = useState<"base" | "pick" | "run">(() => {
     const query = new URLSearchParams(location.search);
-    return query.has("map") || query.has("seed") || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
+    return query.has("map") || query.has("seed") || resolveMapPlayMode(gameModes, initialMap.playMode, modeOverride)
+      || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
   const [editMode, setEditMode] = useState(initialEditMode);
-  const modeActive = !!gameMode && !editMode;
-  const Mode = gameMode?.Component;
+  const modeFor = useCallback((map: GameMap) => resolveMapPlayMode(gameModes, map.playMode, modeOverride), [gameModes, modeOverride]);
+  const usesExternalControls = useCallback((map: GameMap) => !!modeFor(map), [modeFor]);
   const [modeEditor, setModeEditor] = useState<ModeEditor | null>(null);
   const modeEditorRef = useRef(modeEditor);
   modeEditorRef.current = modeEditor;
   const bindModeEditor = useCallback((element: HTMLDivElement | null) => element ? modeEditor?.bind(element) : undefined, [modeEditor]);
   const [modeStoryText, setModeStoryText] = useState<{ text: string } | null>(null);
-  useLayoutEffect(() => {
-    if (!gameMode) return;
-    const url = new URL(location.href);
-    if (editMode) url.searchParams.set("edit", "1");
-    else url.searchParams.delete("edit");
-    history.replaceState(history.state, "", url);
-    setModeStoryText(null);
-  }, [gameMode, editMode]);
   const [resetEditorActors, setResetEditorActors] = useState(readResetEditorActors);
   const changeResetEditorActors = (value: boolean) => {
     setResetEditorActors(value);
@@ -302,7 +299,17 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
     syncPose,
     openDoorAt,
     faceActor,
-  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors, !!gameMode);
+  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors, usesExternalControls);
+  const gameMode = modeFor(map);
+  const modeActive = !!gameMode && !editMode;
+  const Mode = gameMode?.Component;
+  useLayoutEffect(() => {
+    const url = new URL(location.href);
+    if (editMode && gameMode) url.searchParams.set("edit", "1");
+    else url.searchParams.delete("edit");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
+    setModeStoryText(null);
+  }, [gameMode, editMode, loadRevision]);
   const pickUpModeItem = useCallback((index: number) => pickUpClicked(index, true), [pickUpClicked]);
   // gates and stairs may lead to published maps: fetched, so the party can go there
   useLinkedSharedMaps(map);
@@ -3302,7 +3309,7 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
           mapId={map.id}
           mapSize={{ width: map.width, height: map.height }}
           onResize={resize}
-          mapLook={{ weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
+          mapLook={{ playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           roomCaptureHeight={{
             value: map.render?.roomCaptureHeight ?? "middle",
             onChange: roomCaptureHeight => editRenderBlock(render => cleanRenderLook({ ...render, roomCaptureHeight })),
@@ -3514,13 +3521,14 @@ export default function App({ initialMap, initialEditMode = false, gameMode }: {
   );
 
   const ModePlayHud = gameMode?.PlayHud;
-  const modeBlocked = worldPaused.blocksView || storyWindowOpen || !!terminal || !!keypad || !!linkPrompt || inLift || !!runEnd || wipedAt !== null;
+  const modeBlocked = worldPaused.blocksView || storyWindowOpen || !!terminal || !!keypad || !!linkPrompt || inLift || !!transit || !!runEnd || wipedAt !== null;
   const modeHost = Mode && (
     <Mode
       active={modeActive}
       blocked={modeBlocked}
       map={map}
       loadRevision={loadRevision}
+      arrivalPose={transit || inLift ? { x: pos.x, z: pos.y, y: elevation, yaw: yawOf(dir), fallSpeed: 0 } : undefined}
       settings={viewSettings}
       openDoors={openDoors}
       openingDoor={openingDoor}

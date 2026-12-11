@@ -2,6 +2,7 @@ import { ACTOR_TYPES } from "./actors";
 import type { AdventureCamera } from "./adventureCameraTypes";
 import { readCreatureSpawns, type CreatureSpawnSpec } from "./creatureSpawns";
 import { hazeOf } from "./haze";
+import { readMapPlayMode } from "./mapPlayMode";
 import { forceOf } from "./forces";
 import { particleTuningOf, type ParticleTuning } from "./particleTuning";
 import { DIR_VECTOR, rightOf } from "./movement";
@@ -158,6 +159,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   // the cells where the crew mustn't be (see GameMap.restricted)
   restricted?: [number, number][];
   timeOfDay?: GameMap["timeOfDay"];
+  playMode?: string;
   weather?: GameMap["weather"];
   lightning?: GameMap["lightning"];
   // smoke emitters (see SmokeSpec)
@@ -449,6 +451,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
     reliefDepth: file.reliefDepth,
     ...readReliefSeamSettings(file),
     render: cleanRenderLook(file.render),
+    playMode: readMapPlayMode(file.playMode),
     ...readMapReflections(file),
     look: cleanLook(file.look),
     name: file.name,
@@ -515,6 +518,7 @@ export function parseMap(id: string, file: MapFile): GameMap {
       acoustics: undefined,
       audio: undefined,
       timeOfDay: undefined,
+      playMode: undefined,
       weather: undefined,
       // (the flashes' directions are baked: the viewport rebakes on its own, see GameViewport)
       lightning: undefined,

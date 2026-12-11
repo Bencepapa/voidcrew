@@ -21,6 +21,7 @@ import { MapMusicFields } from "../MapMusicFields";
 import { MapRenderFooter, useRenderControls } from "../../components/MapRenderSettings";
 import { searchAnchor } from "../../search/searchAnchor";
 import { TimeOfDayField } from "./TimeOfDayField";
+import { MapPlayModeField } from "./MapPlayModeField";
 import { CreatureSpawnFields } from "./CreatureSpawnFields";
 import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
 import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
@@ -46,6 +47,7 @@ const audioLevel = (key: "rear" | "reverb", value: number | undefined) => {
 const subheading = (label: string) => <strong className="text-neutral-200">{label}</strong>;
 
 return <>
+<MapPlayModeField value={p.mapLook.playMode} onChange={(playMode) => p.onMapLook({ playMode })} />
 <Section kind="map" section="transform">
 <span className="text-neutral-400">{t("editorBar.x", { v1: p.mapSize.width, v2: p.mapSize.height })}</span>
 <div className="flex flex-wrap gap-1">{(["N", "S", "W", "E"] as Direction[]).map((edge) => (

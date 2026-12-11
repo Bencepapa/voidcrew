@@ -2,7 +2,9 @@ import { findSearchTarget, type SearchTarget, type SearchTargetKind } from "./ta
 
 export type OpenForTarget = (id: string, target: SearchTarget) => void | Promise<void>;
 
-const openers = new Map<SearchTargetKind, OpenForTarget>();
+// Vite can serve timestamped and plain imports of this module during development.
+const openers: Map<SearchTargetKind, OpenForTarget> = import.meta.hot?.data.openers ?? new Map();
+if (import.meta.hot) import.meta.hot.data.openers = openers;
 
 export function registerOpener(kind: SearchTargetKind, openForTarget: OpenForTarget): () => void {
   openers.set(kind, openForTarget);

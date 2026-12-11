@@ -1,6 +1,7 @@
 {
   "name": "Kastélyterem",
   "showTitle": false,
+  "playMode": "adventure",
   "deck": 2,
   "textures": { "wall": "fantasywall1", "floor": "fantasyfloor1", "ceiling": "fantasywall1" },
   "render": { "headlamp": false, "ambientIntensity": 3 },
