@@ -305,8 +305,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const Mode = gameMode?.Component;
   useLayoutEffect(() => {
     const url = new URL(location.href);
-    if (editMode && gameMode) url.searchParams.set("edit", "1");
-    else url.searchParams.delete("edit");
+    // (?edit=1 only opens the editor: Tab neither adds it, and playing takes it off)
+    if (!editMode) url.searchParams.delete("edit");
     if (url.href !== location.href) history.replaceState(history.state, "", url);
     setModeStoryText(null);
   }, [gameMode, editMode, loadRevision]);
@@ -3126,6 +3126,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       {renderViewport()}
       {editMode && modeEditor && (
         <button type="button" title="Shift+Tab" onClick={() => { modeEditor.playHere(); setEditMode(false); }}
+          // (else the view's look-around takes the press, and no click arrives)
+          onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}
           className="absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded border border-amber-700/80 bg-neutral-950/95 px-3 py-1.5 text-sm text-amber-100 hover:bg-neutral-800">
           {t("app.modePlayHere")}
         </button>
