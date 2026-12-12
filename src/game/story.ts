@@ -10,7 +10,7 @@ import type { Direction, Vec2 } from "./types";
 //   "set:flag"      the flag up         "clear:flag"   the flag down
 //   "log:text"      a line in the log   "show:id"      a terminal opened
 //   "unlock:x,y"    the door there unlocked (it stays shut)
-//   "break-glass:x,y,N" / "seal-breach:x,y,N"  change a hull window
+//   "crack-glass:x,y,N" / "break-glass:x,y,N" / "seal-breach:x,y,N"  change a hull window
 //   "open:x,y"      the door there unlocked and opened
 //   "alert:20"      the ship's alert up (or down: "alert:-20") that much
 //   "power:on"      the ship's power back (or "power:off")
@@ -96,7 +96,7 @@ export function conditionsMet(conditions: string[] | undefined, has: (flag: stri
 export type StoryStep =
   | { kind: "set" | "clear" | "log" | "show"; value: string }
   | { kind: "unlock" | "open"; cell: Vec2 }
-  | { kind: "break-glass" | "seal-breach"; cell: Vec2; side: Direction }
+  | { kind: "crack-glass" | "break-glass" | "seal-breach"; cell: Vec2; side: Direction }
   | { kind: "alert"; amount: number }
   | { kind: "power"; on: boolean }
   | { kind: "stance"; stance: "dormant" | "fooled" | "hostile" }
@@ -118,7 +118,7 @@ export function parseAction(action: string): StoryStep | null {
     const amount = Number(value);
     return Number.isFinite(amount) ? { kind, amount } : null;
   }
-  if (kind === "break-glass" || kind === "seal-breach") {
+  if (kind === "crack-glass" || kind === "break-glass" || kind === "seal-breach") {
     const face = /^(-?\d+)\s*,\s*(-?\d+)\s*,\s*([NESW])$/i.exec(value);
     if (!face) return null;
     const x = Number(face[1]), y = Number(face[2]);

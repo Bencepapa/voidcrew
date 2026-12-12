@@ -9,6 +9,8 @@ import { TOPDOWN_REACH } from "./camera";
 import { LIGHT_SPOT_GAP, ORIGIN_NDC, SURFACE_PIXELS } from "./constants";
 import type { EditTarget, ViewportRef } from "./contracts";
 import { EDIT_REACH, TOOL_LAYER } from "./editor";
+import { withWindowRay } from "./windowRaycast";
+import type { WindowFace } from "../../game/windowGlass";
 import { passesEditTransparency, raycastDrawn, seeThrough } from "./raycastObjects";
 
 // The editor layer a picked object belongs to (a locked one is looked
@@ -102,7 +104,9 @@ export function createEditPicking({
     const lightTool = editToolRef.current === "light" || selecting;
     const locked = lockedLayersRef.current;
     const hiddenLayers = hiddenLayersRef.current;
-    const intersections = raycastDrawn(editRaycaster, group.children);
+    const linking = operableLink.active();
+    const raycast = () => raycastDrawn(editRaycaster, group.children);
+    const intersections = linking ? withWindowRay(editRaycaster, "editor", raycast) : raycast();
     if (updateLamp) {
       for (const hit of intersections) {
         if (!hit.face || seeThrough(hit.object)) continue;
@@ -128,7 +132,7 @@ export function createEditPicking({
         return (
           (h.object.userData.actorId === undefined || editToolRef.current === "robot" || selecting) &&
           (lightTool || h.object.userData.mapLight === undefined) &&
-          passesEditTransparency(h.object, editToolRef.current === "item" || selecting || operableLink.active(), editToolRef.current === "prop" || selecting, editToolRef.current === "decal" || selecting) &&
+          ((linking && h.object.userData.windowFace) || passesEditTransparency(h.object, editToolRef.current === "item" || selecting || operableLink.active(), editToolRef.current === "prop" || selecting, editToolRef.current === "decal" || selecting)) &&
           // (a fence's floor mark: the Select tool and the fence tools point at it, the others see the floor under it)
           (h.object.parent?.name !== "fenceMarker" || selecting || editToolRef.current.startsWith("fence")) &&
           // (the thing being dragged is looked through: what's behind it is
@@ -138,6 +142,8 @@ export function createEditPicking({
       });
     const hit = hits[0];
     if (!hit?.face) return null;
+    const window = hit.object.userData.windowFace as WindowFace | undefined;
+    if (linking && window) return { kind: "wall", cell: window.cell, window };
     // the Decal tool: a decal lies on its surface - it counts if it's as
     // near as the nearest hit
     const decalHit =

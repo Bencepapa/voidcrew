@@ -1,6 +1,11 @@
 export const airEn = {
+  "air.cracked": "The window cracks.",
+  "air.windowMissing": "No glazed hull window at {x},{y} {side}.",
+  "air.windowShots": "Shots can damage hull windows",
+  "air.windowHits": "Hits to break glass",
+  "air.windowChance": "Chance per pane hit (0–1)",
   "air.breach": "Hull breach! Air is escaping.",
-  "air.sealed": "Hull breach sealed.",
+  "air.sealed": "Hull window sealed.",
   "air.enterVacuum": "Vacuum detected. Breathing from suit oxygen.",
   "air.lowOxygen": "{name}'s suit oxygen is low.",
   "air.doorClosed": "The door slides shut.",

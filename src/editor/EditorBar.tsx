@@ -1,3 +1,4 @@
+import type { WindowShots } from "../game/windowShots";
 import type { MapAudio } from "../game/mapAudio";
 import type { RoomCaptureHeight } from "../game/roomCaptureHeight";
 import type { HazeSpec } from "../game/haze";
@@ -39,6 +40,7 @@ import type { SurfaceAlpha } from "../game/surfaceAlpha";
 export interface MapLook extends MapReflections, ReliefSeamSettings {
   vacuum?: boolean;
   airSupply?: boolean;
+  windowShots?: WindowShots;
   audio?: MapAudio;
   weather?: Weather;
   // lightning strikes and their flash directions (see GameMap.lightning)

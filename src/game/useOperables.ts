@@ -1,3 +1,4 @@
+import { WINDOW_AIR_ACTION, type AirAction, type WindowFace } from "./windowGlass";
 import { useCallback, useEffect, useRef, type MutableRefObject } from "react";
 import { t } from "../i18n";
 import { gameClock } from "./clock";
@@ -37,6 +38,7 @@ export interface OperableEnv {
   itemsOn?: (cell: Vec2) => number;
   itemsKey?: string;
   // a door opens (`animated`: the panel slides, with the log line and the story's "open" event) / shuts
+  changeAir: (kind: AirAction, cell: Vec2, side: WindowFace["side"], silent?: boolean) => boolean;
   openDoor: (cell: Vec2, animated: boolean) => void;
   closeDoor: (cell: Vec2) => void;
   // whether a door is locked still, and the lock taken off (a lever that forces it)
@@ -119,6 +121,9 @@ export function useOperables(env: OperableEnv) {
           }
           break;
         }
+        case "window":
+          e.changeAir(WINDOW_AIR_ACTION[effect.action], effect.cell, effect.side, silent);
+          break;
         case "shot": {
           // (wander mode: the traps are not armed - no shot, no damage, no log; see playMode.ts)
           if (!trapsActive()) break;

@@ -1,5 +1,6 @@
 // Applying the engine's Effect[] to the game, in the order the engine returned them.
 // The target is injected (the live one is in storyRuntime.ts) so the order and the routing stay testable.
+import type { StoryGameBridge } from "./storyGameBridge";
 import type { Effect } from "./storyEngine";
 import type { StoryStat } from "./storyCrew";
 import type { QuestState } from "./state";
@@ -25,6 +26,7 @@ export interface StoryEffectTarget {
   emit(event: string, arg?: string): void;
   /** `@lightning`: one strike on the map */
   lightning(): void;
+  glass: StoryGameBridge["glass"];
   sun(amount: number, ms: number): void;
   stat(who: string, stat: StoryStat, delta: number, durationMs?: number): void;
   partyJoin(who: string, quiet?: boolean): void;
@@ -52,6 +54,7 @@ export function applyStoryEffects(effects: readonly Effect[], target: StoryEffec
       case "chapterBlocked": target.chapterBlocked(e.chapter); break;
       case "emit": target.emit(e.event, e.arg); break;
       case "sun": target.sun(e.amount, e.ms); break;
+      case "glass": target.glass(e.action, e.cell, e.side); break;
       case "lightning": target.lightning(); break;
       case "stat": target.stat(e.who, e.stat, e.delta, e.durationMs); break;
       case "partyJoin": target.partyJoin(e.who, e.quiet); break;

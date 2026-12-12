@@ -1,3 +1,5 @@
+import type { Vec2 } from "./types";
+import type { WindowFace } from "./windowGlass";
 import type { ActorState, BodyPart } from "./actors";
 
 // Combat: each crewmate has a weapon (or tool) in hand (see meta.ts), with a cooldown. Using it
@@ -46,7 +48,9 @@ export const CRIT_DAMAGE = 2;
 // or something else
 export type ShotResult =
   | { kind: "actor"; actor: number; part: BodyPart; crit?: string }
-  | { kind: "miss"; hit: "wall" | "prop" | "nothing" };
+  | { kind: "miss"; hit: "wall" | "prop" | "nothing"; window?: WindowFace };
+
+export type EnemyWindowRay = (actor: number, party: Vec2, elevation: number, range: number) => WindowFace | undefined;
 
 // bullet time: how fast the world runs while aiming
 export const AIM_TIME_RATE = 0.08;

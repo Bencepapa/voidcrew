@@ -1,5 +1,10 @@
 // English strings of the operable props: levers, buttons, pressure plates, trap cells and wall traps (see game/operables.ts).
 export const operableEn = {
+  "operable.target.window": "Hull window {x},{y} {side}",
+  "operable.windowAction.crack": "Crack",
+  "operable.windowAction.break": "Break",
+  "operable.windowAction.seal": "Seal",
+  "minimap.problem.operableWindowMissing": "Target {x},{y} {side} must be a glazed sci-fi hull window.",
   "operable.mechanismOnly": "Open by mechanism only",
   "operable.doorMechanismOnly": "This door cannot be opened by hand.",
   "operable.doorKeyItem": "Key item",
@@ -76,9 +81,9 @@ export const operableEn = {
   "operable.forceTitle": "Works on a locked door too (it unlocks it). Off: a locked door stays shut.",
   "operable.removeTarget": "Remove",
   "operable.link.start": "Link a target",
-  "operable.link.active": "Click a door, a wall trap, a smoke / fire emitter, an \"appears when triggered\" NPC or item in the view (Esc or the button: done)",
+  "operable.link.active": "Click a door, a hull window, a wall trap, a smoke / fire emitter, an \"appears when triggered\" NPC or item in the view (Esc or the button: done)",
   "operable.link.done": "Done linking",
-  "operable.link.nothing": "That is no door, wall trap, emitter, or \"appears when triggered\" NPC or item.",
+  "operable.link.nothing": "That is no door, hull window, wall trap, emitter, or \"appears when triggered\" NPC or item.",
   "operable.link.added": "Linked {what}.",
   "operable.decal.on": "Works as a lever or button",
   "operable.decal.kind": "It is a",

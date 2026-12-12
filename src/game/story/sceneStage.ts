@@ -1,5 +1,10 @@
 // The scene's camera and prop moves as they run: the player (StoryScene) puts them in, the view samples them every
 // frame. No pose on either end of a camera move means the game's own camera. Pure code.
+import { airFaceKey } from "../airRooms";
+import type { GlassFinish } from "../glassFinish";
+import { changeWindowFinish, WINDOW_AIR_ACTION, type AirAction } from "../windowGlass";
+import type { Direction, Vec2 } from "../types";
+import { getStoryGameBridge } from "./storyGameBridge";
 import type { CameraPose, ObjectMove, SceneCursor, SceneGlow } from "./storyScene";
 
 interface Tween<T> { from: T; to: T; start: number; ms: number }
@@ -13,6 +18,7 @@ interface Stage {
   sun?: Tween<number>;
   objects: Map<string, Tween<ObjectMove>>;
   hidden: Set<string>;
+  glass?: ReadonlyMap<string, readonly AirAction[]>;
 }
 
 const gameStage: Stage = { objects: new Map(), hidden: new Set() };
@@ -59,7 +65,14 @@ const poseNow = (camera: Stage["camera"], now: number): CameraPose | undefined =
 
 export function stageMoves(moves: SceneCursor["moves"], now: number, stage = gameStage) {
   for (const move of moves) {
-    if (move.k === "hide") { if (move.on) stage.hidden.add(move.target); else stage.hidden.delete(move.target); }
+    if (move.k === "glass") {
+      if (stage === gameStage) getStoryGameBridge()?.glass(move.action, move.cell, move.side);
+      else {
+        const key = airFaceKey(move.cell, move.side);
+        const actions = stage.glass?.get(key) ?? [];
+        stage.glass = new Map(stage.glass).set(key, [...actions, WINDOW_AIR_ACTION[move.action]]);
+      }
+    } else if (move.k === "hide") { if (move.on) stage.hidden.add(move.target); else stage.hidden.delete(move.target); }
     else if (move.k === "camera") stage.camera = { from: poseNow(stage.camera, now), to: move.pose, start: now, ms: move.ms };
     else if (move.k === "glow") {
       // (a running change is cut short: the next one starts from its nearer end)
@@ -115,11 +128,18 @@ export const stageBlur = (now: number): number => numberAt(visibleStage().blur, 
 export const stageSun = (now: number): number => numberAt(visibleStage().sun, stageTime(now));
 export const resetStageSun = () => { gameStage.sun = undefined; };
 
+export const previewGlass = () => preview?.stage.glass;
+
+export function stagedGlassFinish(glass: ReturnType<typeof previewGlass>, cell: Vec2, side: Direction, original: GlassFinish, current: GlassFinish) {
+  return glass?.get(airFaceKey(cell, side))?.reduce((finish, action) => changeWindowFinish(action, finish, original), current) ?? current;
+}
+
 export function clearStage(stage = gameStage) {
   const propsChanged = stage.camera || stage.objects.size;
   stage.glow = undefined;
   stage.blur = undefined;
   stage.camera = undefined;
   stage.objects.clear();
+  stage.glass = undefined;
   if (stage === gameStage && propsChanged) for (const listener of propListeners) listener();
 }

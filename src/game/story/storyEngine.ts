@@ -33,6 +33,7 @@ export interface EngineOptions {
 }
 
 export type Effect =
+  | Extract<StoryCommand, { kind: "glass" }>
   | { kind: "sun"; amount: number; ms: number }
   | { kind: "give" | "take"; item: string; n: number }
   | { kind: "reward"; what: string; n: number }
@@ -643,6 +644,10 @@ export class StoryEngine {
       }
       case "object": this.beat(run, { k: "object", target: cmd.target, move: cmd.move, ms: cmd.ms }); break;
       case "glow": this.beat(run, { k: "glow", ...(cmd.glow && { glow: cmd.glow }), ms: cmd.ms }); break;
+      case "glass":
+        if (run.scene) this.beat(run, { k: "glass", action: cmd.action, cell: cmd.cell, side: cmd.side, ms: 0 });
+        else eff.push(cmd);
+        break;
       case "sun":
         if (run.scene) this.beat(run, { k: "sun", amount: cmd.amount, ms: cmd.ms });
         else eff.push({ kind: "sun", amount: cmd.amount, ms: cmd.ms });

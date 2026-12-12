@@ -1,4 +1,5 @@
 export const storyDiagnosticsEn = {
+  "story.diagnostic.glassSyntax": "Malformed @glass (want `@glass crack|break|seal x y N|E|S|W`)",
   "story.diagnostic.harloweUnsupported": "Unsupported Harlowe construct \"{0}\"",
   "story.diagnostic.harloweInvalid": "Malformed or unsupported arguments or placement for Harlowe construct \"{0}\"",
   "story.diagnostic.boundVariableWrite": "Bound variable \"{0}\" is read-only",

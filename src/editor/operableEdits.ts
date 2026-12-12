@@ -5,7 +5,9 @@ import {
   OPERABLE_PROPS, emittersAt, isAddressed, operableSources, readOperable,
   type OperableKind, type OperableMap, type OperableSpec, type OperableTarget, type RewardItem,
 } from "../game/operables";
-import type { Vec2 } from "../game/types";
+import type { GameMap, Vec2 } from "../game/types";
+import type { WindowFace } from "../game/windowGlass";
+import { hasHullWindow } from "./hullWindowTarget";
 
 // Edits on the operable props' settings and their links (see game/operables.ts): pure functions on a map file, as
 // mapEdits.ts's - `applyEdit` runs them. A source is addressed by where its entry lies in the file: the props' or the
@@ -36,7 +38,7 @@ export function setOperable(file: MapFile, ref: SourceRef, patch: Partial<Operab
 const sameTarget = (a: OperableTarget, b: OperableTarget) => {
   if (a.kind !== b.kind) return false;
   if (a.kind === "door") return a.x === (b as typeof a).x && a.y === (b as typeof a).y;
-  if (a.kind === "trap") return a.x === (b as typeof a).x && a.y === (b as typeof a).y && a.side === (b as typeof a).side;
+  if (a.kind === "trap" || a.kind === "window") return a.x === (b as typeof a).x && a.y === (b as typeof a).y && a.side === (b as typeof a).side;
   if (a.kind === "reward") return false;
   const o = b as typeof a;
   return a.x === o.x && a.y === o.y && a.index === o.index && a.id === o.id && JSON.stringify(a.area) === JSON.stringify(o.area);
@@ -80,6 +82,7 @@ export const rewardWith = (target: Extract<OperableTarget, { kind: "reward" }>, 
 // else is a target.
 export interface LinkHit {
   door?: Vec2;
+  window?: WindowFace;
   prop?: number;
   cell: Vec2;
   smoke?: number;
@@ -87,7 +90,7 @@ export interface LinkHit {
   actor?: number;
   item?: number;
 }
-export function linkTargetFor(map: OperableMap, hit: LinkHit): OperableTarget | undefined {
+export function linkTargetFor(map: OperableMap, hit: LinkHit, hasWindow?: (face: WindowFace) => boolean): OperableTarget | undefined {
   const cellIs = (c: Vec2) => map.cells[c.y]?.[c.x] === "door";
   if (hit.door && cellIs(hit.door)) return { kind: "door", x: hit.door.x, y: hit.door.y };
   const at = (list: { cell: Vec2; dormant?: boolean }[] | undefined, i: number | undefined, kind: "emitter" | "sound" | "spawn" | "item"): OperableTarget | undefined => {
@@ -103,6 +106,10 @@ export function linkTargetFor(map: OperableMap, hit: LinkHit): OperableTarget | 
     const spec = map.props?.[hit.prop];
     if (spec && OPERABLE_PROPS[spec.prop]?.kind === "emitter") return { kind: "trap", x: spec.cell.x, y: spec.cell.y, ...(["N", "E", "S", "W"].includes(spec.at) ? { side: spec.at as "N" | "E" | "S" | "W" } : {}) };
     return undefined;
+  }
+  if (hit.window && hasWindow?.(hit.window)) {
+    const { cell, side } = hit.window;
+    return { kind: "window", x: cell.x, y: cell.y, side, action: "break" };
   }
   if (cellIs(hit.cell)) return { kind: "door", x: hit.cell.x, y: hit.cell.y };
   const traps = emittersAt(operableSources(map), { x: hit.cell.x, y: hit.cell.y });
@@ -148,7 +155,8 @@ export function fixTargetsBeforeRemove(file: MapFile, kind: Addressable, removed
 }
 
 // which of a map's targets address anything (for the panel: a hint on the ones that point nowhere)
-export const targetFound = (map: OperableMap, t: OperableTarget): boolean => {
+export const targetFound = (map: GameMap, t: OperableTarget): boolean => {
+  if (t.kind === "window") return hasHullWindow(map, { cell: { x: t.x, y: t.y }, side: t.side });
   if (t.kind === "emitter") return resolveAddress(map.smokes, t).length > 0;
   if (t.kind === "sound") return resolveAddress(soundEntries(map.sounds), t).length > 0;
   if (t.kind === "spawn") return resolveAddress(map.actors, t, (a) => a.dormant === true).length > 0;
@@ -171,17 +179,17 @@ export interface OperableInfo {
   missing?: number[];
 }
 // (`map`: the map the source is on, to find the targets that address nothing)
-const withMissing = (info: OperableInfo, map?: OperableMap): OperableInfo => {
+const withMissing = (info: OperableInfo, map?: GameMap): OperableInfo => {
   const missing = map ? (info.spec.targets ?? []).flatMap((t, i) => (targetFound(map, t) ? [] : [i])) : [];
   return missing.length ? { ...info, missing } : info;
 };
-export function operableInfo(spec: { prop: string; at: string; rotation?: number; operable?: OperableSpec }, index: number, map?: OperableMap): OperableInfo | undefined {
+export function operableInfo(spec: { prop: string; at: string; rotation?: number; operable?: OperableSpec }, index: number, map?: GameMap): OperableInfo | undefined {
   const type = Object.hasOwn(OPERABLE_PROPS, spec.prop) ? OPERABLE_PROPS[spec.prop] : undefined;
   return type
     ? withMissing({ source: { from: "prop", index }, kind: type.kind, spec: spec.operable ?? {}, at: spec.at, rotation: spec.rotation ?? 0, ...(type.projectile ? { projectile: type.projectile } : {}) }, map)
     : undefined;
 }
 // a decal that works as a lever or button (undefined: it is only a picture)
-export function decalOperableInfo(spec: { operable?: OperableSpec }, index: number, map?: OperableMap): OperableInfo | undefined {
+export function decalOperableInfo(spec: { operable?: OperableSpec }, index: number, map?: GameMap): OperableInfo | undefined {
   return spec.operable ? withMissing({ source: { from: "decal", index }, kind: spec.operable.kind ?? "button", spec: spec.operable, at: "", rotation: 0 }, map) : undefined;
 }

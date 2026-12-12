@@ -3,6 +3,8 @@ import { type ClickEvent, type InteractionTarget } from "../../game/interactions
 import type { LootSpill } from "../../game/items";
 import type { Direction, GameMap, Vec2 } from "../../game/types";
 import type { ActorState, BodyPart } from "../../game/actors";
+import type { WindowFace } from "../../game/windowGlass";
+import type { EnemyWindowRay } from "../../game/combat";
 import type { ShotResult, Weapon } from "../../game/combat";
 import type { PartyStrike } from "../../game/frontAttack";
 import type { FreePose } from "../../game/freeMovement";
@@ -74,6 +76,7 @@ export interface EditDrag {
 // out (with the open cell it's dug from, whose face was pointed at), or the
 // floor / ceiling of a cell to fill, paint or hang a light in.
 export interface EditTarget {
+  window?: WindowFace;
   kind: "wall" | "floor" | "ceiling";
   cell: Vec2;
   from?: Vec2;
@@ -160,6 +163,7 @@ export interface GameViewportProps {
   aimFrameRef?: MutableRefObject<AimFrame | null>;
   aimFocusRef?: MutableRefObject<AimFocus | null>;
   // written here: how much of the party each hostile actor sees past cover
+  enemyWindowRayRef?: MutableRefObject<EnemyWindowRay | null>;
   partyCoverRef?: MutableRefObject<Map<number, number>>;
   // read here: Void Fantasy's attacks made without aiming, to draw (see frontAttack.ts)
   partyStrikesRef?: MutableRefObject<PartyStrike[]>;

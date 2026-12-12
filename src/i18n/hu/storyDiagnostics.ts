@@ -1,4 +1,5 @@
 export const storyDiagnosticsHu = {
+  "story.diagnostic.glassSyntax": "Hibás @glass (helyesen: `@glass crack|break|seal x y N|E|S|W`)",
   "story.diagnostic.harloweUnsupported": "Nem támogatott Harlowe-elem: „{0}”",
   "story.diagnostic.harloweInvalid": "Hibás vagy nem támogatott argumentumok vagy elhelyezés ennél a Harlowe-elemnél: „{0}”",
   "story.diagnostic.boundVariableWrite": "A(z) „{0}” kötött változó csak olvasható",

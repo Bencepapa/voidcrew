@@ -33,7 +33,7 @@ import { resetStageSun } from "./story/sceneStage";
 import { storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
 import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
-import { setStoryGameBridge } from "./story/storyGameBridge";
+import { setStoryGameBridge, type StoryGameBridge } from "./story/storyGameBridge";
 import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
 import { LEFT, countOf, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
@@ -45,14 +45,15 @@ import { coolSpell, spellReadyAt } from "./spellStore";
 import { componentsNow, spendComponent } from "./workshopStore";
 import { isWeaponItem, itemName, itemRules } from "./itemRules";
 import { itemInfo } from "./itemInfo";
-import { useAtmosphere, type AirAction } from "./useAtmosphere";
+import { useAtmosphere } from "./useAtmosphere";
+import { WINDOW_AIR_ACTION, type AirAction, type WindowFace } from "./windowGlass";
 import { applyUse } from "./itemUse";
 import { hasKey, t, type Key } from "../i18n";
 import { HACKER_ROLE, HACK_ENERGY, HACK_MS, conditionsMet, parseAction, triggerMatches, unlockedFlag } from "./story";
 import type { Lock, StoryEvent } from "./story";
 import { lockedAway, planShip } from "./shipPlan";
 import { gateLink, loadingImageFor, resolveArrival, stairsLink, type LinkKind, type MapLink } from "./mapLinks";
-import type { ShotResult } from "./combat";
+import type { EnemyWindowRay, ShotResult } from "./combat";
 import { cellKey, visibleCells } from "./visibility";
 import { enemiesOff, storedPickupMode } from "./playPrefs";
 import { playActive, trapsActive, usePlayActive } from "./playMode";
@@ -304,6 +305,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     applyParty(next);
     return true;
   }, [applyParty]);
+  const storyGlass = useRef<StoryGameBridge["glass"]>(() => {});
   // the story's live crew commands and stat queries (see storyRuntime.ts / storyGameBridge.ts)
   useEffect(() => {
     setStoryGameBridge({
@@ -330,6 +332,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       },
       join: joinMember,
       leave: leaveMember,
+      glass: (action, cell, side) => storyGlass.current(action, cell, side),
       walk: (cells) => {
         let at = posRef.current;
         let y = elevationRef.current;
@@ -398,6 +401,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const spottedRef = useRef<Spotted | null>(null);
   // how much of the party each actor sees past cover (0..1, by actor id),
   // measured in the scene by the viewport; unmeasured: fully exposed
+  const enemyWindowRayRef = useRef<EnemyWindowRay | null>(null);
   const partyCoverRef = useRef(new Map<number, number>());
   // testing: hits never take a crewmate below 1 HP
   const immortalRef = useRef(false);
@@ -795,11 +799,26 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     warn: (message) => pushLog(message, "warn"),
   });
-  const changeAir = useCallback((kind: AirAction, cell: Vec2, side: Direction) => {
+  const changeAir = useCallback((kind: AirAction, cell: Vec2, side: Direction, silent = false) => {
     if (mapRef.current.world !== "scifi" || !air.change(kind, cell, side)) return false;
-    pushLog(t(kind === "break-glass" ? "air.breach" : "air.sealed"), kind === "break-glass" ? "warn" : "success");
+    if (!silent) {
+      const message = kind === "crack-glass" ? "air.cracked" : kind === "break-glass" ? "air.breach" : "air.sealed";
+      pushLog(t(message), kind === "seal-breach" ? "success" : "warn");
+    }
     return true;
   }, [air, pushLog]);
+  storyGlass.current = (action, cell, side) => {
+    if (mapRef.current.world !== "scifi" || !air.hasWindow(cell, side)) {
+      pushLog(t("air.windowMissing", { ...cell, side }), "warn");
+      return;
+    }
+    changeAir(WINDOW_AIR_ACTION[action], cell, side);
+  };
+  const damageWindow = useCallback((face: WindowFace) => {
+    if (mapRef.current.world !== "scifi" || !mapRef.current.windowShots) return;
+    const action = air.shot(face, Math.random);
+    if (action) changeAir(action, face.cell, face.side);
+  }, [air, changeAir]);
   // the map editor: to another deck outright (no lift ride), at its start
   const enterMap = useCallback((to: GameMap) => {
     closeTimers.current.forEach((t) => clearTimeout(t));
@@ -966,6 +985,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         const odds = ` (${Math.round(chance * 100)}%)`;
         if (Math.random() >= chance) {
           pushLog(`${name} fires and misses${odds}.`);
+          if (m.world === "scifi" && m.windowShots && attacker && !ACTOR_TYPES[attacker.type].melee) {
+            const face = enemyWindowRayRef.current?.(attacker.id, posRef.current, elevationRef.current, ACTOR_TYPES[attacker.type].attackRange);
+            if (face) damageWindow(face);
+          }
           continue;
         }
         const victim = standing[Math.floor(Math.random() * standing.length)];
@@ -991,7 +1014,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       }
     }, ACTOR_TICK_MS);
     return () => clearInterval(timer);
-  }, [pushLog, updateActors]);
+  }, [damageWindow, pushLog, updateActors]);
 
   // the effects hurt every second (poison, bleeding, burning); a downed crewmate has none
   useEffect(() => {
@@ -1280,6 +1303,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         }
       } else {
         pushLog(`${mate.name} misses${result.hit === "nothing" ? "." : ` and hits the ${result.hit}.`}`);
+        if (result.window && !isMelee(weapon)) damageWindow(result.window);
       }
       aimFiredRef.current = true;
       creatureWatch.noise(posRef.current, NOISE_RADIUS.shot);
@@ -1288,7 +1312,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setReadyAt((prev) => withCooldown(prev, mate.id, current.hand, now, weapon.cooldownMs));
       endAim();
     },
-    [endAim, pushLog, updateActors],
+    [damageWindow, endAim, pushLog, updateActors],
   );
   // a new deck: no aiming carries over
   useEffect(() => {
@@ -1551,7 +1575,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         else if (step.kind === "alert") raiseAlert(step.amount);
         else if (step.kind === "power") setPowerRef.current(step.on);
         else if (step.kind === "stance") setStanceRef.current(step.stance);
-        else if (step.kind === "break-glass" || step.kind === "seal-breach") changeAir(step.kind, step.cell, step.side);
+        else if (step.kind === "crack-glass" || step.kind === "break-glass" || step.kind === "seal-breach") changeAir(step.kind, step.cell, step.side);
         else if (step.kind === "turrets") setFixturesRef.current("turrets", step.mode);
         else if (step.kind === "cameras") setFixturesRef.current("cameras", step.on ? "hostile" : "off");
         else if (step.kind === "unlock" || step.kind === "open") {
@@ -1693,6 +1717,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     pos,
     elevation,
     openDoorsRef,
+    changeAir,
     // (a pressure plate is held down by what the party dropped on it)
     itemsOn: (cell) => itemsOnCell(liveDropSpecs, cell),
     itemsKey: platesKey(liveDropSpecs),
@@ -2695,7 +2720,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         setElevation(height ?? floorHeight(mapRef.current, x, y));
       },
       __voidcrewAir: () => ({ air: air.airAt(posRef.current), vents: air.vents(), vacuum: air.vacuumCells(), crew: crewRef.current }),
-      __voidcrewGlass: (x: number, y: number, side: Direction, seal = false) => changeAir(seal ? "seal-breach" : "break-glass", { x, y }, side),
+      __voidcrewGlass: (x: number, y: number, side: Direction, action: keyof typeof WINDOW_AIR_ACTION = "break") =>
+        changeAir(WINDOW_AIR_ACTION[action], { x, y }, side),
       __voidcrewPos: () => ({ ...posRef.current, map: mapRef.current.id }),
       __voidcrewActors: () => actorsRef.current,
       __voidcrewTouch: (action: string) => touchRef.current(action),
@@ -2771,6 +2797,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     aim,
     hurtAt,
     partyCoverRef,
+    enemyWindowRayRef,
     partyStrikesRef,
     fireWeapon,
     activateHand,

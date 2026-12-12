@@ -3,6 +3,7 @@ import { DIR_VECTOR } from "./movement";
 import { soundEntries, soundKeys, soundOn } from "./soundOperables";
 import type { Direction, Vec2 } from "./types";
 import { readSwitchSounds, type SwitchSounds } from "./switchSounds";
+import { isWindowAction, type WindowAction, type WindowFace } from "./windowGlass";
 import { readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
 
 // Operable props: things the party pulls, presses or steps on, and the things they work.
@@ -33,6 +34,7 @@ export type OperableTarget =
   | { kind: "door"; x: number; y: number; action?: DoorAction; force?: boolean; bypassLock?: boolean }
   // the wall trap(s) in the cell x,y (those hanging on `side`, if given) fire
   | { kind: "trap"; x: number; y: number; side?: Direction }
+  | { kind: "window"; x: number; y: number; side: Direction; action: WindowAction }
   // the smoke / fire emitter(s) addressed (a cell + `index`, an `id`, or an `area` of cells) switched on / off / toggled
   // (not to be confused with a wall trap, `OperableKind` "emitter": that fires a shot). The default action is "on"; as the
   // source goes off (a lever pushed back, a plate left) the inverse follows, unless the source latches.
@@ -125,6 +127,9 @@ export function readTarget(raw: unknown): OperableTarget | undefined {
     const action = r.action === "close" || r.action === "toggle" ? r.action : undefined;
     return { kind: "door", x: r.x, y: r.y, ...(action ? { action } : {}), ...(r.force === true ? { force: true } : {}),
       ...(r.bypassLock === true && r.force !== true ? { bypassLock: true } : {}) };
+  }
+  if (r.kind === "window" && isSide(r.side) && isWindowAction(r.action)) {
+    return { kind: "window", x: r.x, y: r.y, side: r.side, action: r.action };
   }
   if (r.kind === "trap") return { kind: "trap", x: r.x, y: r.y, ...(isSide(r.side) ? { side: r.side } : {}) };
   return undefined;
@@ -336,6 +341,7 @@ export type OperableEffect =
   // dormant items (indices in the map's items) appear
   | { type: "reveal"; source: string; items: number[] }
   // credits and items go to the party; `key` tells the runtime which reward it is (to remember it was paid)
+  | ({ type: "window"; action: WindowAction } & WindowFace)
   | { type: "reward"; source: string; key: string; credits: number; items: RewardItem[] };
 
 export interface Step {
@@ -373,7 +379,9 @@ function work(map: OperableMap, sources: OperableSource[], source: OperableSourc
     } else if (target.kind === "sound") {
       switchSounds(map, source, target, active, s, effects);
     } else if (!active) {
-      // (what follows happens as a source goes on: a shot, a spawn, a reveal, a reward are not undone when it goes off)
+      // (what follows happens as a source goes on: shots, broken windows, spawns, reveals and rewards are not undone when it goes off)
+    } else if (target.kind === "window") {
+      effects.push({ type: "window", action: target.action, cell: { x: target.x, y: target.y }, side: target.side });
     } else if (target.kind === "trap") {
       const traps = emittersAt(sources, target);
       if (!traps.length) effects.push({ type: "blocked", source: source.key, reason: "noTrap" });
@@ -589,7 +597,7 @@ export interface OperableProblem {
   code:
     | "operableNoTarget" | "operableDoorMissing" | "operableTrapMissing" | "operableFacesWall" | "operableUnused"
     | "operableEmitterMissing" | "operableSpawnMissing" | "operableItemMissing" | "operableInactiveUnused" | "operableDormantUnused"
-    | "operableSoundMissing" | "operableSoundInactiveUnused";
+    | "operableSoundMissing" | "operableSoundInactiveUnused" | "operableWindowMissing";
   cell: Vec2;
   params?: Record<string, string | number>;
 }
@@ -601,7 +609,7 @@ export function describeAddress(a: Address): string {
   return `${a.x},${a.y}${a.index !== undefined ? `#${a.index + 1}` : ""}`;
 }
 
-export function operableProblems(map: OperableMap): OperableProblem[] {
+export function operableProblems(map: OperableMap, hasWindow?: (face: WindowFace) => boolean): OperableProblem[] {
   const sources = operableSources(map);
   const out: OperableProblem[] = [];
   const targeted = new Set<string>();
@@ -611,6 +619,11 @@ export function operableProblems(map: OperableMap): OperableProblem[] {
     for (const target of source.spec.targets ?? []) {
       if (target.kind === "door") {
         if ((map.cells[target.y]?.[target.x] ?? "wall") !== "door") out.push({ code: "operableDoorMissing", cell: source.cell, params: { x: target.x, y: target.y } });
+      } else if (target.kind === "window") {
+        const { x, y, side } = target;
+        if (hasWindow && !hasWindow({ cell: { x, y }, side })) {
+          out.push({ code: "operableWindowMissing", cell: source.cell, params: { x, y, side } });
+        }
       } else if (target.kind === "trap") {
         const traps = emittersAt(sources, target);
         if (!traps.length) out.push({ code: "operableTrapMissing", cell: source.cell, params: { x: target.x, y: target.y } });
@@ -685,6 +698,10 @@ export function targetCells(map: OperableMap, t: OperableTarget): Vec2[] {
     case "door":
     case "trap":
       return [{ x: t.x, y: t.y }];
+    case "window": {
+      const offset = DIR_VECTOR[t.side];
+      return [{ x: t.x + offset.x * 0.5, y: t.y + offset.y * 0.5 }];
+    }
     case "emitter":
       return resolveAddress(map.smokes, t).map((i) => map.smokes![i].cell);
     case "sound":

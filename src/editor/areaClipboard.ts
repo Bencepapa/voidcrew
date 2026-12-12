@@ -260,7 +260,7 @@ function turnTarget(t: ClipTarget, tx: Tx): ClipTarget {
   const next = { ...t };
   if (next.rel) next.rel = tx.cell(...next.rel);
   if (next.relArea) next.relArea = rectOf(tx.cell(next.relArea.x0, next.relArea.y0), tx.cell(next.relArea.x1, next.relArea.y1));
-  // (the side a wall trap hangs on turns with the trap)
+  // (window and wall trap faces turn with their cells)
   if (next.rel && next.side) next.side = tx.dir(next.side);
   return next;
 }

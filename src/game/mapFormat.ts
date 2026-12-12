@@ -1,3 +1,4 @@
+import { readWindowShots, type WindowShots } from "./windowShots";
 import { ACTOR_TYPES } from "./actors";
 import type { AdventureCamera } from "./adventureCameraTypes";
 import { readCreatureSpawns, type CreatureSpawnSpec } from "./creatureSpawns";
@@ -115,6 +116,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   layout: string[];
   vacuum?: boolean;
   airSupply?: boolean;
+  windowShots?: WindowShots;
   layers?: {
     vacuum?: LayerFile<number>;
     floor?: LayerFile<number>;
@@ -487,6 +489,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
     cameras: file.cameras,
     vacuum: file.vacuum === true,
     airSupply: file.airSupply === true,
+    windowShots: worldOfMap(id) === "scifi" ? readWindowShots(file.windowShots) : undefined,
     vacuumAt: vacuum ? (x, y) => vacuum[y]?.[x] === 1 : undefined,
     restricted: (file.restricted ?? []).map(([x, y]) => ({ x, y })),
     chanceWalls: (file.chanceWalls ?? []).map((w) => ({ cell: { x: w.x, y: w.y }, chance: w.chance, id: w.id, with: w.with, without: w.without })),
@@ -528,6 +531,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
       restricted: undefined,
       vacuum: undefined,
       airSupply: undefined,
+      windowShots: undefined,
       layers: file.layers && { ...file.layers, vacuum: undefined },
       // (redone in place by the viewport - see applyLightsRef)
       decals: undefined,

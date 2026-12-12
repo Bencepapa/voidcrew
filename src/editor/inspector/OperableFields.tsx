@@ -1,4 +1,5 @@
 import { useContext, useEffect } from "react";
+import { WINDOW_ACTIONS, isWindowAction } from "../../game/windowGlass";
 import { t } from "../../i18n";
 import { ITEM_TYPES } from "../../game/items";
 import { OPERABLE_DEFAULTS, facingOf, type OperableSpec, type OperableTarget } from "../../game/operables";
@@ -140,6 +141,9 @@ export function OperableFields({ info, onChange, floorDefaults, soundDefaults }:
         </>}
         {(target.kind === "emitter" || target.kind === "sound") && <KindChoice value={target.action ?? "on"} options={(["on", "off", "toggle"] as const).map((a) => ({ value: a, label: t(`operable.emitterAction.${a}`) }))}
           onChange={(action) => setTarget(i, { ...target, action: action === "on" ? undefined : (action as "off" | "toggle") })}/>}
+        {target.kind === "window" && <KindChoice value={target.action}
+          options={WINDOW_ACTIONS.map(action => ({ value: action, label: t(`operable.windowAction.${action}`) }))}
+          onChange={action => { if (isWindowAction(action)) setTarget(i, { ...target, action }); }}/>}
         {target.kind === "reward" && <RewardFields target={target} onChange={(next) => setTarget(i, next)} commit={commit}/>}
         <button type="button" className={`${BUTTON} ${idle}`} onClick={() => patch({ targets: targets.filter((_, j) => j !== i) })}>{t("operable.removeTarget")}</button>
       </div>)}

@@ -2,7 +2,10 @@ import * as THREE from "three";
 import { ACTOR_TYPES, BODY_PARTS, actorHeight, critAt, type ActorState, type BodyPart } from "../../game/actors";
 import { gameClock } from "../../game/clock";
 
-import { weaponAccuracy, type ShotResult, type Weapon } from "../../game/combat";
+import { withWindowRay } from "./windowRaycast";
+import { MISSILE_HEIGHT } from "../../game/frontAttack";
+import type { WindowFace } from "../../game/windowGlass";
+import { weaponAccuracy, type EnemyWindowRay, type ShotResult, type Weapon } from "../../game/combat";
 import type { PartyStrike } from "../../game/frontAttack";
 import { cellKey } from "../../game/visibility";
 import { PARTY_COVER_REFRESH_MS, PARTY_BODY_HEIGHTS, PARTY_BODY_HALF_WIDTH, CHANCE_GRID,
@@ -23,6 +26,7 @@ export function createCombatAiming(deps: {
   aimFrameRef: { current: AimFrame | null };
   partyCoverRef: { readonly current: Map<number, number> } | undefined;
   cellOf: (obj: THREE.Object3D) => string | null;
+  windowShotsEnabled: () => boolean;
   getSceneVersion: () => number;
   actorsRef: { readonly current: readonly ActorState[] };
   actorMeshes: ReadonlyMap<number, ActorEntry>;
@@ -33,7 +37,7 @@ export function createCombatAiming(deps: {
 }) {
   const {
     container, scene, group, camera, wallHeight, doorPreview, aimFrameRef,
-    partyCoverRef, cellOf, getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash, partyStrikesRef,
+    partyCoverRef, cellOf, windowShotsEnabled, getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash, partyStrikesRef,
   } = deps;
 
   // --- Aiming (see combat.ts): while a crewmate aims, each frame lists
@@ -252,8 +256,16 @@ export function createCombatAiming(deps: {
     aimNdc.set((sx / cw) * 2 - 1, -((sy / ch) * 2 - 1));
     aimRaycaster.setFromCamera(pickPoint(camera, aimNdc), camera);
     aimRaycaster.far = 40;
-    for (const hit of aimRaycaster.intersectObjects(group.children, true)) {
-      if (!drawnChain(hit.object) || seeThrough(hit.object)) continue;
+    const intersect = () => aimRaycaster.intersectObjects(group.children, true);
+    const hits = windowShotsEnabled() ? withWindowRay(aimRaycaster, "shot", intersect) : intersect();
+    for (const hit of hits) {
+      if (!drawnChain(hit.object)) continue;
+      const window = hit.object.userData.windowFace as WindowFace | undefined;
+      if (window) {
+        addTracer(hit.point);
+        return { kind: "miss", hit: "wall", window };
+      }
+      if (seeThrough(hit.object)) continue;
       const id = hit.object.userData.actorId as number | undefined;
       if (id !== undefined) {
         const actor = actorsRef.current.find((a) => a.id === id);
@@ -273,6 +285,32 @@ export function createCombatAiming(deps: {
     addTracer(aimRaycaster.ray.at(8, aimVec).clone());
     return { kind: "miss", hit: "nothing" };
   }
+
+  // Extend a missed attack through the party toward its first world impact.
+  const enemyWindowRay: EnemyWindowRay = (actor, party, elevation, range) => {
+    const from = actorMeshes.get(actor)?.mesh.position;
+    if (!from) return undefined;
+    const to = aimVec.set(party.x, (elevation + MISSILE_HEIGHT) * wallHeight, party.y);
+    const direction = aimDir.copy(to).sub(from);
+    if (direction.lengthSq() < 1e-6) return undefined;
+    direction.normalize();
+    to.copy(from).addScaledVector(direction, range);
+    aimRaycaster.set(from, direction);
+    aimRaycaster.far = range;
+    const hits = withWindowRay(aimRaycaster, "shot", () => aimRaycaster.intersectObjects(objectsAlong(from, to), true));
+    for (const hit of hits) {
+      if (!drawnChain(hit.object)) continue;
+      const window = hit.object.userData.windowFace as WindowFace | undefined;
+      if (window) return window;
+      const id = hit.object.userData.actorId as number | undefined;
+      if (id !== undefined) {
+        const other = actorsRef.current.find(a => a.id === id);
+        if (id === actor || !other || other.diedAt !== null || !hit.uv || alphaAt(other.type, hit.uv.x, hit.uv.y) < 128) continue;
+        return undefined;
+      }
+      if (!seeThrough(hit.object)) return undefined;
+    }
+  };
 
   // a shot's trace: a bright line from below the camera to where it hit,
   // fading out
@@ -327,5 +365,5 @@ export function createCombatAiming(deps: {
     }
   }
 
-  return { updateAimFrame, updatePartyCover, updateTracers, dispose };
+  return { enemyWindowRay, updateAimFrame, updatePartyCover, updateTracers, dispose };
 }

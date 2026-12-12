@@ -387,6 +387,9 @@ function shiftAll(file: MapFile, dx: number, dy: number) {
   for (const list of [file.doors, file.lifts, file.ladders, file.bridges, file.lights, file.sounds, file.props, file.decals, file.faceTextures, file.chanceWalls, file.wallInteractions, file.exits, file.stairs]) {
     for (const item of list ?? []) move(item);
   }
+  for (const entry of [...(file.props ?? []), ...(file.decals ?? [])]) {
+    for (const target of entry.operable?.targets ?? []) if (target.kind === "window") move(target);
+  }
   shiftZones(file, dx, dy);
   for (const actor of file.actors ?? []) {
     move(actor);

@@ -8,7 +8,7 @@ const trackFor = {
   sfx: "sound", ambient: "sound",
   camera: "camera", glow: "camera", blur: "camera", sun: "camera",
   object: "props", hide: "props",
-  black: "system", clear: "system", walk: "system", notice: "system",
+  black: "system", clear: "system", walk: "system", notice: "system", glass: "system",
 } as const;
 
 export type TimelineTrack = (typeof trackFor)[keyof typeof trackFor];

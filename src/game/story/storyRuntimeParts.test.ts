@@ -42,6 +42,7 @@ import type { Effect } from "./storyEngine";
     questChanged: (id, s) => seen.push(`quest ${id} ${s}`),
     emit: (e, a) => seen.push(`emit ${e} ${a ?? ""}`.trim()),
     sun: () => {},
+    glass: () => seen.push("glass"),
     lightning: () => seen.push("lightning"),
     stat: (w, st, d, ms) => seen.push(`stat ${w} ${st} ${d}${ms ? ` ${ms}` : ""}`),
     partyJoin: (w) => seen.push(`join ${w}`),

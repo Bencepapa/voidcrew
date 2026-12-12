@@ -82,3 +82,70 @@ assert.deepEqual(parseAction("seal-breach:13,1,N"), { kind: "seal-breach", cell:
 assert.equal(parseAction("break-glass:13,1"), null);
 assert.equal(parseAction("seal-breach:13,1,X"), null);
 console.log("airRooms: ok");
+
+const { createAtmosphere } = await import("./atmosphere");
+const { evaluatePlates, initialOperableState, operate, operableLinks } = await import("./operables");
+const { validateMap } = await import("../editor/validate");
+const { registerMapWorld } = await import("./worlds");
+const { default: crewQuarters } = await import("../maps/scifi/deck0-crew.json");
+const crewFile = crewQuarters as MapFile;
+const deck = parseMap("deck0-crew", crewFile);
+const crewWindow = { cell: { x: 13, y: 1 }, side: "N" as const };
+const atmosphere = createAtmosphere();
+atmosphere.sync(deck, closed, "visit");
+assert.ok(atmosphere.hasWindow(crewWindow.cell, crewWindow.side));
+assert.ok(deck.airSupply && deck.items?.some(item => item.item === "oxygen_canister"));
+assert.deepEqual(deck.windowShots, { hits: 2, chance: 0.5 });
+assert.ok(!deck.triggers?.some(trigger => trigger.x === 13 && trigger.y === 1));
+assert.equal(atmosphere.shot(crewWindow, () => 0.5), undefined);
+assert.equal(atmosphere.shot(crewWindow, () => 0), "crack-glass");
+assert.equal(atmosphere.change("crack-glass", crewWindow.cell, "N"), true);
+assert.equal(atmosphere.finish(crewWindow.cell, "N"), "cracked");
+atmosphere.tick(1);
+assert.deepEqual(atmosphere.vents(), []);
+assert.equal(atmosphere.airAt(crewWindow.cell), 1);
+assert.equal(atmosphere.shot(crewWindow, () => 0), "break-glass");
+assert.equal(atmosphere.change("break-glass", crewWindow.cell, "N"), true);
+assert.equal(atmosphere.change("crack-glass", crewWindow.cell, "N"), false);
+assert.equal(atmosphere.shot(crewWindow, () => 0), undefined);
+atmosphere.tick(1);
+assert.ok(atmosphere.vents().length > 0);
+assert.equal(atmosphere.change("seal-breach", crewWindow.cell, "N"), true);
+assert.equal(atmosphere.finish(crewWindow.cell, "N"), undefined, "restores the original wired glass");
+assert.deepEqual(atmosphere.vents(), []);
+assert.equal(atmosphere.shot(crewWindow, () => 0), "crack-glass", "seal clears counted hits");
+atmosphere.change("crack-glass", crewWindow.cell, "N");
+atmosphere.sync(deck, closed, "restart");
+assert.equal(atmosphere.finish(crewWindow.cell, "N"), undefined);
+assert.equal(atmosphere.shot(crewWindow, () => 0), "crack-glass", "a fresh load clears counted hits");
+assert.equal(parseAction("crack-glass:13,1,n")?.kind, "crack-glass");
+assert.equal(parseAction("crack-glass:13,1,wrong"), null);
+assert.equal(parseMap("deck0-crew", { ...crewFile, windowShots: undefined }).windowShots, undefined);
+
+const context = { now: 0, party: crewWindow.cell, doorOpen: () => false };
+const stepped = evaluatePlates(deck, initialOperableState(), context);
+const windowEffects = (effects: typeof stepped.effects) => effects.filter(effect => effect.type === "window");
+assert.deepEqual(windowEffects(stepped.effects), [{ type: "window", action: "break", ...crewWindow }]);
+const leftTrap = evaluatePlates(deck, stepped.state, { ...context, party: { x: 13, y: 2 } });
+assert.deepEqual(windowEffects(leftTrap.effects), []);
+assert.deepEqual(windowEffects(evaluatePlates(deck, leftTrap.state, context).effects), []);
+assert.ok(operableLinks(deck).some(link => link.kind === "window" && link.to.x === 13 && link.to.y === 0.5));
+
+assert.ok(!validateMap(deck).some(problem => problem.code === "operableWindowMissing"));
+const noGlass = parseMap("crew-no-glass", { ...crewFile, faceTextures: [] });
+assert.equal(validateMap(noGlass).find(problem => problem.code === "operableWindowMissing")?.severity, "error");
+registerMapWorld("fantasy-crew", "fantasy");
+const fantasy = parseMap("fantasy-crew", crewFile);
+assert.equal(fantasy.windowShots, undefined);
+assert.equal(validateMap(fantasy).find(problem => problem.code === "operableWindowMissing")?.severity, "error");
+
+const controls = parseMap("crew-controls", { ...crewFile, props: [
+  { prop: "plate1", x: 13, y: 1, at: "center", operable: { targets: [{ kind: "window", x: 13, y: 1, side: "N", action: "crack" }] } },
+  { prop: "button1", x: 13, y: 2, at: "E", operable: { targets: [{ kind: "window", x: 13, y: 1, side: "N", action: "seal" }] } },
+] });
+const pressed = evaluatePlates(controls, initialOperableState(), context);
+assert.deepEqual(windowEffects(pressed.effects), [{ type: "window", action: "crack", ...crewWindow }]);
+const released = evaluatePlates(controls, pressed.state, { ...context, party: { x: 13, y: 2 } });
+assert.deepEqual(windowEffects(released.effects), [], "a plate release never changes glass");
+const button = operate(controls, released.state, "button1@13,2:E", context);
+assert.deepEqual(windowEffects(button.effects), [{ type: "window", action: "seal", ...crewWindow }]);

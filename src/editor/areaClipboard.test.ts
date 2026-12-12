@@ -544,4 +544,24 @@ const turned = (clip: AreaClip) => rotateClip(clip);
   assert.deepEqual(viaStore, other);
 }
 
+
+// Local window targets follow a rotated copy, including the wall side.
+{
+  const source = houseMap();
+  source.props!.push({ prop: "trapcell1", x: 5, y: 4, at: "center", operable: { targets: [
+    { kind: "window", x: 6, y: 4, side: "N", action: "crack" },
+    { kind: "window", x: 2, y: 1, side: "N", action: "seal" },
+  ] } });
+  source.faceTextures!.push({ x: 6, y: 4, face: "N", texture: "crewwindow1" });
+  const target = blank();
+  pasteArea(target, rotateClip(clipOf(source)), { x: 12, y: 7 });
+  const pane = target.faceTextures!.find(face => face.texture === "crewwindow1")!;
+  assert.equal(pane.face, "E");
+  const parsed = parseMap("t", target);
+  assert.deepEqual(parsed.props?.find(prop => prop.prop === "trapcell1")?.operable?.targets, [
+    { kind: "window", x: pane.x, y: pane.y, side: "E", action: "crack" },
+    { kind: "window", x: 2, y: 1, side: "N", action: "seal" },
+  ]);
+}
+
 console.log("areaClipboard: ok");

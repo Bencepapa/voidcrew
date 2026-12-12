@@ -1,3 +1,4 @@
+import type { WindowShots } from "./windowShots";
 import type { CreatureSpawnSpec } from "./creatureSpawns";
 import type { AdventureCamera } from "./adventureCameraTypes";
 import type { HazeSpec } from "./haze";
@@ -150,6 +151,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   restricted?: Vec2[];
   vacuum?: boolean;
   airSupply?: boolean;
+  windowShots?: WindowShots;
   vacuumAt?: (x: number, y: number) => boolean;
   // the deck's story (see story.ts): its terminals by id, and its triggers
   terminals?: Record<string, Terminal>;

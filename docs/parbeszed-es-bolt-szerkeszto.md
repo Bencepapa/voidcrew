@@ -137,6 +137,11 @@ Ha egy `@` jelű sort nem ismer fel (például `@wave`, vagy `@end` plusz szó),
 
 A figyelmeztetés nem akadályozza meg az importálást.
 
+### Hajóablak vezérlése (`@glass`)
+
+A `@glass crack 13 1 N` megrepeszti az aktuális pálya (13, 1) mezőjének északi hajóablakát. A `break` betöri az üveget és megnyitja a léket, a `seal` helyreállítja az üveget. A repedt üveg még megtartja a levegőt. A koordináták egész számok, az oldal `N`, `E`, `S` vagy `W`. Ha a megadott faloldalon nincs üvegezett hajóablak vagy a pálya fantasy világban van, a játék figyelmeztet. Jelenetben a parancs a többi jelenetlépés sorrendjében fut. Az előnézetben csak az ablak látványa változik.
+
+
 ## 4. Az NPC kiválasztja a belépőjét
 
 A szerkesztőben egy NPC-nek a **Inspector** (tulajdonságok) panelen van egy **Beszélgetés** csoportja. Itt állítod be, melyik könyvtárból, melyik belépő passzusból induljon a beszélgetése.

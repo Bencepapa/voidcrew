@@ -68,6 +68,7 @@ import { mapUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
 import { onSharedPropsChanged } from "../editor/sharedProps";
 import { doorType, onSharedDoorsChanged } from "../editor/sharedDoorTypes";
 import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
+import { previewGlass, stagedGlassFinish } from "../game/story/sceneStage";
 import { createSceneStageView } from "../render/viewport/sceneStageView";
 import type { DoorAnimation } from "../render/viewport/doorAnimation";
 import {
@@ -181,6 +182,7 @@ export function GameViewport({
   aimFrameRef: aimFrameRefProp,
   aimFocusRef: aimFocusRefProp,
   partyCoverRef,
+  enemyWindowRayRef,
   partyStrikesRef,
   onTouch,
   onInteraction,
@@ -1391,12 +1393,16 @@ export function GameViewport({
     });
     const venting = atmosphereRef.current && map.world === "scifi" ? createVenting(group, wallHeight, soundBlocked) : undefined;
     let glassRevision = -1;
+    let lastPreviewGlass: ReturnType<typeof previewGlass>;
     const updateVenting = venting && ((dt: number, x: number, z: number) => {
       const air = atmosphereRef.current;
       const active = air && latestMapRef.current.id === map.id && !editModeRef.current;
       const revision = active ? air.revision() : -2;
-      if (revision !== glassRevision) {
-        syncGlass(active ? air.finish : () => undefined);
+      const preview = previewGlass();
+      if (revision !== glassRevision || preview !== lastPreviewGlass) {
+        syncGlass((cell, side, original) => stagedGlassFinish(preview, cell, side, original,
+          (active ? air.finish(cell, side) : undefined) ?? original));
+        lastPreviewGlass = preview;
         glassRevision = revision;
       }
       setVacuumAudio(!!active && air.airAt({ x: Math.round(x), y: Math.round(z) }) < VACUUM_AIR);
@@ -1583,8 +1589,10 @@ export function GameViewport({
     if (interactionUseRef) interactionUseRef.current = useInteraction;
     const combatAiming = createCombatAiming({
       container, scene, group, camera, wallHeight, doorPreview: !!doorPreview, aimFrameRef, partyCoverRef, partyStrikesRef,
+      windowShotsEnabled: () => latestMapRef.current.id === map.id && !!latestMapRef.current.windowShots,
       cellOf, getSceneVersion: liveEdits.getSceneVersion, actorsRef, actorMeshes, alphaAt, addFlash,
     });
+    if (enemyWindowRayRef) enemyWindowRayRef.current = combatAiming.enemyWindowRay;
     const { updateAimFrame, updatePartyCover, updateTracers } = combatAiming;
 
     const stopResize = observeViewportSize(container, renderer, camera, () => settingsRef.current.fov);
@@ -1724,6 +1732,7 @@ export function GameViewport({
       postPipeline.disposeFaceMaterials();
       actorRendering.dispose();
       actorEffects.dispose();
+      if (enemyWindowRayRef?.current === combatAiming.enemyWindowRay) enemyWindowRayRef.current = null;
       combatAiming.dispose();
       disposeGlass();
       floorMat.dispose();

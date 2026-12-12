@@ -22,6 +22,7 @@ import { MapMusicFields } from "../MapMusicFields";
 import { MapRenderFooter, useRenderControls } from "../../components/MapRenderSettings";
 import { searchAnchor } from "../../search/searchAnchor";
 import { TimeOfDayField } from "./TimeOfDayField";
+import { WindowShotsFields } from "./WindowShotsFields";
 import { MapPlayModeField } from "./MapPlayModeField";
 import { CreatureSpawnFields } from "./CreatureSpawnFields";
 import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
@@ -53,6 +54,7 @@ return <>
     {t(field === "vacuum" ? "air.mapVacuum" : "air.supply")}
   </label>
 ))}
+{world === "scifi" && <WindowShotsFields value={p.mapLook.windowShots} onChange={(windowShots, field) => p.onMapLook({ windowShots }, field)} />}
 <MapPlayModeField value={p.mapLook.playMode} onChange={(playMode) => p.onMapLook({ playMode })} />
 <Section kind="map" section="transform">
 <span className="text-neutral-400">{t("editorBar.x", { v1: p.mapSize.width, v2: p.mapSize.height })}</span>

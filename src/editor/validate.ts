@@ -16,6 +16,7 @@ import { unknownDoorSounds } from "../game/doorSounds";
 import { isSharedSampleId } from "../audio/soundDefinition";
 import { isTextureSetId } from "../render/textureSets";
 import { fenceIndex, fenceProblems } from "../game/fences";
+import { hasHullWindow } from "./hullWindowTarget";
 import { operableProblems, type OperableKind } from "../game/operables";
 import { propLockProblems } from "../game/propLocks";
 import { soundProblems } from "../game/sounds";
@@ -147,9 +148,9 @@ export function validateMap(map: GameMap): Problem[] {
     if (d.lock?.code && !codes) add("missingCode", d.cell);
   }
   // levers, buttons, plates and traps: every target has to be a door or a wall trap; a wall trap should not face a wall
-  for (const p of operableProblems(map)) {
+  for (const p of operableProblems(map, face => hasHullWindow(map, face))) {
     add(p.code, p.cell, p.code === "operableNoTarget" ? { kind: t(`operable.kind.${p.params!.kind as OperableKind}`) }
-      : p.code === "operableDormantUnused" ? { what: t(`minimap.problem.what.${p.params!.what as "npc" | "item"}`) } : p.params);
+      : p.code === "operableDormantUnused" ? { what: t(`minimap.problem.what.${p.params!.what as "npc" | "item"}`) } : p.params, p.code === "operableWindowMissing" ? "error" : "warning");
   }
   // the locks of chests, levers and buttons: a key, one that something on the map gives (see propLocks.ts)
   for (const p of propLockProblems(map)) add(p.code, p.cell, p.params);

@@ -1,6 +1,11 @@
 export const airHu = {
+  "air.cracked": "Megreped az ablak.",
+  "air.windowMissing": "A(z) {x},{y} {side} faloldalon nincs üvegezett hajóablak.",
+  "air.windowShots": "A lövések rongálhatják a hajóablakokat",
+  "air.windowHits": "Találatok száma a törésig",
+  "air.windowChance": "Esély üvegtalálatonként (0–1)",
   "air.breach": "Lék a hajótesten! Szökik a levegő.",
-  "air.sealed": "A léket lezártad.",
+  "air.sealed": "A hajóablak helyreállt.",
   "air.enterVacuum": "Vákuum! A csapat a szkafander oxigénjét használja.",
   "air.lowOxygen": "{name} szkafanderében kevés az oxigén.",
   "air.doorClosed": "Az ajtó becsúszik a helyére.",

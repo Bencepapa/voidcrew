@@ -135,6 +135,7 @@ function effectTarget(): StoryEffectTarget {
     chapterBlocked: () => { /* saved after the batch */ },
     questChanged: () => { /* saved after the batch */ },
     emit: () => { /* the engine queued it itself; nothing for the game to do */ },
+    glass: (action, cell, side) => getStoryGameBridge()?.glass(action, cell, side),
     lightning: () => requestLightningStrike(),
     sun: (amount, ms) => stageMoves([{ k: "sun", amount, ms }], performance.now()),
     stat: (who, stat, delta, durationMs) => {

@@ -1,5 +1,7 @@
 // Parser of the story-engine Twee dialect (concept/story-example/README.md) on top of the dialogue parser's header/link helpers.
 // Pure code. Nothing throws: every complaint is a StoryProblem, and a bad expression is kept as an ExprRef with its error.
+import { isWindowAction, type WindowAction, type WindowFace } from "../windowGlass";
+import type { Direction } from "../types";
 import { diagnostic, withCommandLine, type StoryDiagnostic } from "./storyDiagnostics";
 import { parseLink } from "../dialogue";
 import { EMPTY_CONTEXT, evalExpr, parseExpr, type Expr, type ExprError, type Value, type VarRef } from "./expr";
@@ -49,6 +51,7 @@ export type StoryCommand =
   /** `@glow [strength= rays= threshold= source=prop time=]`, `@glow off [seconds]` */
   | { kind: "glow"; glow?: SceneGlow; ms: number }
   | { kind: "blur"; amount: number; ms: number }
+  | ({ kind: "glass"; action: WindowAction } & WindowFace)
   | { kind: "sun"; amount: number; ms: number }
   | { kind: "object"; target: string; move: ObjectMove; ms: number }
   /** who says the following lines of a scene; none: the narrator */
@@ -224,6 +227,14 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
     }
     case "move": return parts.length <= 1 && /^[1-9]\d?$/.test(parts[0] ?? "1") ? { kind: "move", cells: Number(parts[0] ?? 1) } : bad(diagnostic("moveSyntax")`Malformed @move (want \`@move [cells]\`)`);
     case "clear": return parts.length === 0 ? { kind: "clear" } : bad(diagnostic("clearSyntax")`@clear takes no arguments`);
+    case "glass": {
+      const [action, rawX, rawY, rawSide] = parts;
+      const x = Number(rawX), y = Number(rawY), side = rawSide?.toUpperCase();
+      return parts.length === 4 && isWindowAction(action) && /^\d+$/.test(rawX) && /^\d+$/.test(rawY)
+        && Number.isSafeInteger(x) && Number.isSafeInteger(y) && /^[NESW]$/.test(side ?? "")
+        ? { kind: "glass", action, cell: { x, y }, side: side as Direction }
+        : bad(diagnostic("glassSyntax")`Malformed @glass (want \`@glass crack|break|seal x y N|E|S|W\`)`);
+    }
     case "lightning": return parts.length === 0 ? { kind: "lightning" } : bad(diagnostic("lightningSyntax")`@lightning takes no arguments`);
     case "hide": case "show":
       return parts.length === 1 ? { kind: "hide", target: parts[0], on: word === "hide" } : bad(diagnostic("hideSyntax")`Malformed @hide / @show (want \`@hide prop\`)`);

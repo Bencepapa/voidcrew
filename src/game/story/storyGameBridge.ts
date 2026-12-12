@@ -1,6 +1,7 @@
 // The live game's side of the story's crew commands (@stat, @party) and stat queries.
 // useGameState registers it; storyRuntime asks it through the StoryHost and applies the effects.
 // No React, no DOM: a small bridge so the pure engine and a test host stay possible.
+import type { WindowAction, WindowFace } from "../windowGlass";
 import type { Crewmate } from "../types";
 import type { StoryStat } from "./storyCrew";
 
@@ -15,6 +16,7 @@ export interface StoryGameBridge {
   leave(who: string): boolean;
   /** the party steps up to `cells` cells forward (stops at a wall, a drop, a door); how many it did */
   walk(cells: number): number;
+  glass(action: WindowAction, cell: WindowFace["cell"], side: WindowFace["side"]): void;
 }
 
 let bridge: StoryGameBridge | null = null;

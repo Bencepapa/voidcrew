@@ -1,81 +1,11 @@
 ﻿import { useLayoutEffect, useRef, useState } from "react";
-import { textureTuning, textureTuningSnapshot } from "../render/textureTuning";
 import { t } from "../i18n";
-import { airFaceKey, createAirRooms, VACUUM_AIR } from "./airRooms";
-import { airWindows, type AirWindow } from "./airWindows";
+import { VACUUM_AIR } from "./airRooms";
+import { createAtmosphere } from "./atmosphere";
+export type { Atmosphere } from "./atmosphere";
 import { gameClock } from "./clock";
 import { crewOxygen, LOW_OXYGEN } from "./crewOxygen";
-import type { GlassFinish } from "./glassFinish";
-import type { Direction, Crewmate, GameMap, Vec2 } from "./types";
-
-export type AirAction = "break-glass" | "seal-breach";
-
-function createAtmosphere() {
-  let rooms = createAirRooms();
-  let windows: AirWindow[] = [];
-  let overrides = new Map<string, GlassFinish>();
-  let revision = 0;
-  let previous: GameMap | undefined;
-  let open: ReadonlySet<string> | undefined;
-  let tuning: ReturnType<typeof textureTuningSnapshot> | undefined;
-  let scope: string | undefined;
-  const finish = (cell: Vec2, side: Direction) => overrides.get(airFaceKey(cell, side));
-  const readBreaches = () => rooms.setBreaches(windows.filter(window => (finish(window.cell, window.side) ?? window.finish) === "broken"));
-  const sameDoors = (a: ReadonlySet<string> | undefined, b: ReadonlySet<string>) =>
-    a === b || (a?.size === b.size && [...a].every(key => b.has(key)));
-
-  return {
-    sync(map: GameMap, doors: ReadonlySet<string>, nextScope: string) {
-      const currentTuning = textureTuningSnapshot();
-      const reset = scope !== nextScope || previous?.vacuum !== map.vacuum || previous?.vacuumAt !== map.vacuumAt;
-      if (reset) {
-        rooms = createAirRooms();
-        overrides = new Map();
-        revision++;
-        scope = nextScope;
-      }
-      if (reset || map.cells !== previous?.cells || map.floorHeights !== previous?.floorHeights ||
-          map.ceilingHeights !== previous?.ceilingHeights || map.doors !== previous?.doors ||
-          map.airSupply !== previous?.airSupply || !sameDoors(open, doors)) {
-        rooms.rebuild(map, reset ? new Set() : doors);
-        if (reset && doors.size) rooms.rebuild(map, doors);
-        readBreaches();
-      }
-      if (reset || map.cells !== previous?.cells || map.floorHeights !== previous?.floorHeights ||
-          map.ceilingHeights !== previous?.ceilingHeights || map.faceTextureAt !== previous?.faceTextureAt ||
-          map.faceLevelTextureAt !== previous?.faceLevelTextureAt || map.wallTextureAt !== previous?.wallTextureAt ||
-          map.textures?.wall !== previous?.textures?.wall || tuning !== currentTuning) {
-        windows = map.world === "scifi" ? airWindows(map, textureTuning) : [];
-        readBreaches();
-      }
-      previous = map;
-      open = doors;
-      tuning = currentTuning;
-    },
-    change(kind: AirAction, cell: Vec2, side: Direction) {
-      const key = airFaceKey(cell, side);
-      const current = finish(cell, side);
-      const broken = kind === "break-glass";
-      const changed = windows.find(window => airFaceKey(window.cell, window.side) === key &&
-        ((current ?? window.finish) === "broken") !== broken);
-      if (!changed) return false;
-      // sealed: its own glass again, or plain glass if the map had it broken
-      if (broken || changed.finish === "broken") overrides.set(key, broken ? "broken" : "clear");
-      else overrides.delete(key);
-      revision++;
-      readBreaches();
-      return true;
-    },
-    finish,
-    revision: () => revision,
-    tick: (dt: number) => rooms.tick(dt),
-    airAt: (cell: Vec2) => rooms.airAt(cell),
-    vacuumCells: () => rooms.vacuumCells(),
-    vents: () => rooms.vents(),
-  };
-}
-
-export type Atmosphere = ReturnType<typeof createAtmosphere>;
+import type { Crewmate, GameMap, Vec2 } from "./types";
 
 interface Options {
   map: GameMap;

@@ -2,6 +2,11 @@
 import type { operableEn } from "../en/operable";
 
 export const operableHu: Partial<Record<keyof typeof operableEn, string>> = {
+  "operable.target.window": "Hajóablak {x},{y} {side}",
+  "operable.windowAction.crack": "Megrepesztés",
+  "operable.windowAction.break": "Betörés",
+  "operable.windowAction.seal": "Helyreállítás",
+  "minimap.problem.operableWindowMissing": "A(z) {x},{y} {side} cél csak üvegezett sci-fi hajóablak lehet.",
   "operable.mechanismOnly": "Csak mechanizmussal nyitható",
   "operable.doorMechanismOnly": "Ez az ajtó kézzel nem nyitható.",
   "operable.doorKeyItem": "Kulcsként használt tárgy",
@@ -75,9 +80,9 @@ export const operableHu: Partial<Record<keyof typeof operableEn, string>> = {
   "operable.forceTitle": "Zárt ajtón is működik (feloldja). Ki: a zárt ajtó zárva marad.",
   "operable.removeTarget": "Töröl",
   "operable.link.start": "Cél összekötése",
-  "operable.link.active": "Kattints a nézetben egy ajtóra, falcsapdára, füst- / tűzkibocsátóra, vagy egy „kiváltásra jelenik meg” NPC-re / tárgyra (Esc vagy a gomb: kész)",
+  "operable.link.active": "Kattints a nézetben egy ajtóra, hajóablakra, falcsapdára, füst- / tűzkibocsátóra, vagy egy „kiváltásra jelenik meg” NPC-re / tárgyra (Esc vagy a gomb: kész)",
   "operable.link.done": "Kész az összekötés",
-  "operable.link.nothing": "Ez nem ajtó, falcsapda, kibocsátó, sem „kiváltásra jelenik meg” NPC vagy tárgy.",
+  "operable.link.nothing": "Ez nem ajtó, hajóablak, falcsapda, kibocsátó, sem „kiváltásra jelenik meg” NPC vagy tárgy.",
   "operable.link.added": "Összekötve: {what}.",
   "operable.decal.on": "Karként vagy gombként működik",
   "operable.decal.kind": "Ez egy",

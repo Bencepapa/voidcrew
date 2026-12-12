@@ -14,6 +14,7 @@ const placeOf = (a: Address): string =>
 export function describeTarget(target: OperableTarget): string {
   switch (target.kind) {
     case "door": return t("operable.target.door", { x: target.x, y: target.y });
+    case "window": return t("operable.target.window", { x: target.x, y: target.y, side: target.side });
     case "trap": return t("operable.target.trap", { x: target.x, y: target.y, side: target.side ? ` ${target.side}` : "" });
     case "emitter": return t("operable.target.emitter", { at: placeOf(target) });
     case "sound": return t("operable.target.sound", { at: placeOf(target) });

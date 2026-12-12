@@ -20,6 +20,9 @@ import type { BackingPanel } from "./wallBacking";
 import type { WallEdges, WallSeam } from "../reliefSeams";
 import { textureTuning } from "../textureTuning";
 import type { GlassFinish } from "../../game/glassFinish";
+import { paneOpeningTest } from "./paneOpeningMask";
+import { attachWindowRaycast } from "./windowRaycast";
+import type { WindowFace } from "../../game/windowGlass";
 import { createOpeningGlass } from "./openingGlass";
 import { registerStaticMatrices } from "./staticSceneMatrices";
 
@@ -273,13 +276,13 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   // A texture set to have the sky behind its holes: a sky pane behind the panel, deeper than its relief goes. It
   // is only seen where the texture is transparent.
   const glass = createOpeningGlass();
-  const panes: ((finish: (cell: { x: number; y: number }, side: Direction) => GlassFinish | undefined) => void)[] = [];
-  const syncGlass = (finish: (cell: { x: number; y: number }, side: Direction) => GlassFinish | undefined) => {
+  const panes: ((finish: (cell: WindowFace["cell"], side: Direction, original: GlassFinish) => GlassFinish | undefined) => void)[] = [];
+  const syncGlass = (finish: (cell: WindowFace["cell"], side: Direction, original: GlassFinish) => GlassFinish | undefined) => {
     for (const apply of panes) apply(finish);
   };
   const skyBehindPane = (kit: WallKit, height: number, x: number, y: number, z: number,
     orient: (pane: THREE.Object3D) => void, rows: [number, number] = [0, 1],
-    hull?: { cell: { x: number; y: number }; side: Direction }) => {
+    hull?: WindowFace, depth = 0) => {
     const tuning = textureTuning(kit.id);
     if (!tuning?.skyBehind) return;
     const geo = new THREE.PlaneGeometry(1, height);
@@ -295,7 +298,12 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
       const seed = [map.id, x, y, z].join(",");
       if (hull && original !== "none") {
         const setFinish = glass.switchable(pane, original, 1, height, seed, url, rows);
-        panes.push(finish => setFinish(finish(hull.cell, hull.side) ?? original));
+        let current: GlassFinish = original;
+        if (url) attachWindowRaycast(pane, hull, paneOpeningTest(url), rows, depth, () => current !== "broken");
+        panes.push(finish => {
+          current = finish(hull.cell, hull.side, original) ?? original;
+          setFinish(current);
+        });
       } else {
         glass.add(pane, original, 1, height, seed, url, rows);
       }
@@ -435,7 +443,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
               const back = skyDepth(panelKit);
               skyBehindPane(panelKit, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back,
                 pane => { pane.rotation.y = face.rotY; }, variantRows(panel.variant),
-                map.world === "scifi" && cellAt(map, nx, ny) === "wall" ? { cell, side: d } : undefined);
+                map.world === "scifi" && cellAt(map, nx, ny) === "wall" ? { cell, side: d } : undefined, back);
             }
             panelKit.slots.push({ ...face, y, variant: panel.variant, part: span.part });
           }

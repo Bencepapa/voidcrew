@@ -38,6 +38,7 @@ import { gameClock } from "./game/clock";
 import { moveActionForKey } from "./game/controls";
 import { interactionAt, type ClickEvent, type Interaction, type InteractionTarget } from "./game/interactions";
 import { setInteraction } from "./editor/mapEdits";
+import { hasHullWindow } from "./editor/hullWindowTarget";
 import { addTarget, decalOperableInfo, linkTargetFor, operableInfo } from "./editor/operableEdits";
 import { describeTarget } from "./editor/operableTargetText";
 import { jetYawFor } from "./game/emitterPresets";
@@ -269,6 +270,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     leaveMember,
     hurtAt,
     partyCoverRef,
+    enemyWindowRayRef,
     partyStrikesRef,
     activateHand,
     activateQuick,
@@ -1307,7 +1309,10 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       operableLink.cancel();
       return true;
     }
-    const to = linkTargetFor(map, { door: target.door, prop: target.prop, cell: target.cell, smoke: target.smoke, sound: target.sound, actor: target.actor, item: target.item });
+    const surface = target.surfacePoint;
+    const window = target.window ?? (surface && surface.surface !== "floor" && surface.surface !== "ceiling"
+      ? { cell: surface.cell, side: surface.surface } : undefined);
+    const to = linkTargetFor(map, { window, door: target.door, prop: target.prop, cell: target.cell, smoke: target.smoke, sound: target.sound, actor: target.actor, item: target.item }, face => hasHullWindow(map, face));
     if (!to) {
       pushLog(t("operable.link.nothing"), "editor");
       return true;
@@ -3089,6 +3094,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       aimFrameRef={aimFrameRef}
       aimFocusRef={aimFocusRef}
       partyCoverRef={partyCoverRef}
+      enemyWindowRayRef={enemyWindowRayRef}
       partyStrikesRef={partyStrikesRef}
       onTouch={touch}
       onInteraction={openInteraction}
@@ -3320,7 +3326,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           mapId={map.id}
           mapSize={{ width: map.width, height: map.height }}
           onResize={resize}
-          mapLook={{ vacuum: map.vacuum, airSupply: map.airSupply, playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, horizonBand: map.horizonBand, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
+          mapLook={{ vacuum: map.vacuum, airSupply: map.airSupply, windowShots: map.windowShots, playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, horizonBand: map.horizonBand, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           roomCaptureHeight={{
             value: map.render?.roomCaptureHeight ?? "middle",
             onChange: roomCaptureHeight => editRenderBlock(render => cleanRenderLook({ ...render, roomCaptureHeight })),
