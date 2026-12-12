@@ -24,7 +24,7 @@ import { cellsOfRuns, readZone, runsOfCells, type AcousticZone, type CellRun } f
 
 type Entry<K extends keyof MapFile> = NonNullable<MapFile[K]> extends readonly (infer E)[] ? E : never;
 
-export const LAYER_NAMES = ["floor", "ceiling", "floorTexture", "wallTexture", "ceilingTexture"] as const;
+export const LAYER_NAMES = ["floor", "ceiling", "floorTexture", "wallTexture", "ceilingTexture", "vacuum"] as const;
 export type LayerName = (typeof LAYER_NAMES)[number];
 // a cell's value in a layer: a height, a texture set, or null - the layer's default
 export type LayerValue = string | number | null;

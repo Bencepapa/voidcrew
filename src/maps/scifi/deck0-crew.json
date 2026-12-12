@@ -1,6 +1,7 @@
 {
   "name": "Deck 0 - Crew Quarters",
   "deck": 0,
+  "airSupply": true,
   "textures": {
     "wall": "crewwall1",
     "floor": "medfloor1",
@@ -203,6 +204,7 @@
     { "prop": "puddle_prop", "x": 5, "y": 4, "at": "E" },
     { "prop": "puddle_prop", "x": 6, "y": 7, "at": "center" }
   ],
+  "items": [{ "x": 13, "y": 2, "item": "oxygen_canister" }],
   "doors": [
     { "x": 2, "y": 4, "kind": "lift", "facing": "E", "label": "CREW", "labelVertical": true, "offset": -0.42 },
     { "x": 5, "y": 3, "kind": "standard", "facing": "S", "label": "C1", "offset": 0.42, "lock": { "code": true, "hack": 1, "chance": 0.5 } },
@@ -252,6 +254,7 @@
     { "decal": "hazard_stripes", "x": 7, "y": 6, "surface": "floor", "px": -55, "py": 82, "rotation": 90, "chance": 0.5 },
     { "decal": "hazard_stripes", "x": 8, "y": 6, "surface": "floor", "px": -64, "py": 78, "rotation": 90, "chance": 0.55 }
   ],
+  "triggers": [{ "on": "enter", "x": 13, "y": 1, "do": ["break-glass:13,1,N"] }],
   "terminals": {
     "noticeboard": {
       "title": "Crew notice board",

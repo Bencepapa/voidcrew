@@ -1,0 +1,25 @@
+﻿import { strict as assert } from "node:assert";
+import { crewOxygen } from "./crewOxygen";
+import { applyUse } from "./itemUse";
+import { ITEM_TYPES } from "./items";
+import type { Crewmate } from "./types";
+
+const member: Crewmate = { id: "pilot", name: "Pilot", role: "Pilot", hp: 12, maxHp: 12, en: 12, maxEn: 12, o2: 8, maxO2: 100 };
+const low = crewOxygen(member, 0.1, 1);
+assert.equal(low.o2, 4);
+assert.equal(low.hp, member.hp);
+const empty = crewOxygen(low, 0, 1);
+assert.equal(empty.o2, 0);
+assert.equal(empty.hp, member.hp);
+assert.equal(crewOxygen(empty, 0, 1).hp, member.hp - 2);
+assert.equal(crewOxygen(empty, 1, 1).o2, 2);
+assert.equal(crewOxygen(empty, 0.5, 1), empty);
+assert.equal(crewOxygen({ ...empty, hp: 1 }, 0, 1, true).hp, 1);
+assert.equal(crewOxygen({ ...empty, hp: 1 }, 0, 1).hp, 0);
+const canister = ITEM_TYPES.oxygen_canister.use!;
+const used = applyUse([empty], empty.id, canister, () => 0);
+assert.ok(used.ok);
+assert.equal(used.crew[0].o2, 100);
+assert.equal(used.o2, 100);
+assert.deepEqual(applyUse(used.crew, empty.id, canister, () => 0), { ok: false, reason: "nothing" });
+console.log("crewOxygen: ok");

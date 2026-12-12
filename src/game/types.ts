@@ -148,6 +148,9 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   // where the crew mustn't be (a vault, the bridge, the engine core): a
   // camera or a robot taking it for crew still calls it in here
   restricted?: Vec2[];
+  vacuum?: boolean;
+  airSupply?: boolean;
+  vacuumAt?: (x: number, y: number) => boolean;
   // the deck's story (see story.ts): its terminals by id, and its triggers
   terminals?: Record<string, Terminal>;
   triggers?: Trigger[];
@@ -541,6 +544,8 @@ export interface DecalSpec extends Linked, SurfaceAlpha {
 }
 
 export interface Crewmate {
+  o2?: number;
+  maxO2?: number;
   id: string;
   name: string;
   role: string;

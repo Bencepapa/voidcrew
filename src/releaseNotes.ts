@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-10",
     items: [
       { title: "Horizontsáv", text: "Az égbolt elé tájolható panoráma vagy ismétlődő kép tehető, állítható magassággal és átlátszó részletekkel." },
+      { title: "Légnyomás és vákuum", text: "A vákuum megjelölhető a szerkesztőben, a lékek kiszellőztetik a helyiséget, a zárt ajtók megtartják a levegőt, a szkafanderek oxigénje pedig palackból tölthető." },
       { title: "Üvegezett nyílások", text: "Az égboltra nyíló textúrákhoz átlátszó, dróthálós, repedt vagy kitört üveg választható, az űrhajó ablakai pedig faltextúraként festhetők." },
       { title: "Tárgyak takarják a fénysugarakat", text: "A függöny kitakarja az ablakon bejutó fénynyaláb és a benne lebegő por takart részét, a távolabbi bútorok pedig lerövidítik a nyalábot." },
       { title: "Kulcsos ajtózár", text: "Az ajtóhoz kulcsként használható tárgy választható, és a zár feltörése is engedélyezhető." },

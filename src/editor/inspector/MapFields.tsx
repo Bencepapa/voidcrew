@@ -47,6 +47,12 @@ const audioLevel = (key: "rear" | "reverb", value: number | undefined) => {
 const subheading = (label: string) => <strong className="text-neutral-200">{label}</strong>;
 
 return <>
+{world === "scifi" && (["vacuum", "airSupply"] as const).map(field => (
+  <label key={field} className="flex items-center gap-1">
+    <input type="checkbox" checked={!!p.mapLook[field]} onChange={event => p.onMapLook({ [field]: event.target.checked || undefined })} />
+    {t(field === "vacuum" ? "air.mapVacuum" : "air.supply")}
+  </label>
+))}
 <MapPlayModeField value={p.mapLook.playMode} onChange={(playMode) => p.onMapLook({ playMode })} />
 <Section kind="map" section="transform">
 <span className="text-neutral-400">{t("editorBar.x", { v1: p.mapSize.width, v2: p.mapSize.height })}</span>

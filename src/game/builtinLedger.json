@@ -487,6 +487,10 @@
     "hash": "334013b375de397980844ac77ba0ab806bb3903bfd421b62b5e652ebb028eb13",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:oxygen_canister": {
+    "hash": "398987cf05c1b83142e034df854f33dafafdb7231c3e3884a86921c5728c0043",
+    "changedAt": "2026-12-11T18:56:01.170Z"
+  },
   "image:patch_plate": {
     "hash": "390cca758538b16bda162100e62ca36f2b4311c797c78ae21f35092e4d2ca1c7",
     "changedAt": "2026-12-03T11:45:09.480Z"

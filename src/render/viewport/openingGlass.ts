@@ -82,6 +82,7 @@ export function createOpeningGlass() {
     const random = seededRandom(seed);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.NearestFilter;
     if (finish === "cracked") {
       drawCracks(context, random);
     } else if (diffuse) {
@@ -98,8 +99,27 @@ export function createOpeningGlass() {
     layer(overlay(texture, 0xffffff), 2);
   }
 
+  function switchable(pane: THREE.Mesh<THREE.PlaneGeometry>, original: GlassFinish, width: number, height: number,
+    seed: string, url: string | undefined, rows: readonly [number, number]) {
+    const layers = new Map<GlassFinish, THREE.Object3D[]>();
+    let current: GlassFinish | undefined;
+    function setFinish(finish: GlassFinish) {
+      if (current === finish) return;
+      if (current) for (const mesh of layers.get(current) ?? []) mesh.visible = false;
+      if (!layers.has(finish)) {
+        const before = pane.children.length;
+        add(pane, finish, width, height, seed, url, rows);
+        layers.set(finish, pane.children.slice(before));
+      }
+      for (const mesh of layers.get(finish) ?? []) mesh.visible = true;
+      current = finish;
+    }
+    setFinish(original);
+    return setFinish;
+  }
+
   return {
-    add,
+    add, switchable,
     dispose() {
       disposed = true;
       for (const texture of textures) texture.dispose();

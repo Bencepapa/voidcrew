@@ -127,6 +127,7 @@ interface FrameLoopDeps {
   shaftLight: THREE.PointLight;
   shipAccentRef: RefObject<number | null>;
   smokeBodies: SmokeBody[];
+  updateVenting?: (dt: number, x: number, z: number) => void;
   smokeFire: Pick<ReturnType<typeof import("./smokeFire").createSmokeFire>, "fireEmitters" | "updateParticles" | "updateMarkers" | "setVisible">;
   actorEffects: Pick<ReturnType<typeof import("./actorEffects").createActorEffects>, "update" | "updateParticles">;
   topdown: TopdownState;
@@ -619,6 +620,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     updateLoot(camX, camZ, floorBase, faceX, faceZ);
     profEnd("actorsAndEditor");
     profBegin("particlesSmoke");
+    deps.updateVenting?.(gameDt, camX, camZ);
     smokeFire.updateParticles(gameDt, t, s, getSightCells(), smokeBodies);
     actorEffects.updateParticles(gameDt, camera, getSightCells(), s.ambientIntensity, s.smokeStyle, s.particleEvery,
       !(editModeRef.current && hiddenLayersRef.current.has("smoke")));

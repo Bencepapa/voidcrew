@@ -81,6 +81,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   let placedList: SunBeam[] = [];
   // the force fields on now: the particle systems hold on to this list, so a switch changes it under them
   const forces: Force[] = [];
+  let placedForceCount = 0;
   const readForces = (m: GameMap) => {
     const on = emittersShown(m);
     forces.length = 0;
@@ -88,6 +89,11 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       if (spec.effect !== "force" || !on[i]) return;
       forces.push({ ...forceOf(spec.force), x: spec.cell.x + spec.pos[0], y: (floorHeight(map, spec.cell.x, spec.cell.y) + spec.pos[1]) * wallHeight, z: spec.cell.y + spec.pos[2] });
     });
+    placedForceCount = forces.length;
+  };
+  const setAirForces = (extra: readonly Force[]) => {
+    forces.length = placedForceCount;
+    for (const force of extra) forces.push(force);
   };
   const heat = createHeatHaze(scene);
   let hazeList: PlacedHaze[] = [];
@@ -446,7 +452,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   }
   return {
     smokeMarkers, fireEmitters, applySmoke, updateSmokeSpecs, updateParticles, updateMarkers, setVisible,
-    readForces,
+    readForces, setAirForces,
     shownChanged: (m: GameMap) => shownSig(m) !== appliedShown,
     getSmoke: () => smoke,
     setWeatherMap: (m: GameMap) => { weatherMap = m; },
