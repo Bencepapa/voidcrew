@@ -82,6 +82,7 @@ export function createOpeningGlass() {
     const random = seededRandom(seed);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.NearestFilter;
     if (finish === "cracked") {
       drawCracks(context, random);
     } else if (diffuse) {

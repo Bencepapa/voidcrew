@@ -30,7 +30,23 @@ export function drawCracks(ctx: CanvasRenderingContext2D, random: () => number) 
   }
 }
 
-const RIM_DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+// what's left of a pane: how far in (pixels) the glass still reaches at each spot along an edge - uneven shards,
+// bare frame between some of them
+function shardReach(random: () => number) {
+  const reach = new Float32Array(GLASS_TILE_SIZE);
+  for (let at = -Math.floor(random() * 8); at < GLASS_TILE_SIZE;) {
+    const width = 6 + Math.floor(random() * 15);
+    const height = random() < 0.25 ? 0 : 3 + random() ** 2 * 24;
+    const peak = width * (0.15 + random() * 0.7);
+    for (let i = Math.max(0, -at); i < width && at + i < GLASS_TILE_SIZE; i++) {
+      reach[at + i] = height * (i < peak ? i / peak : (width - i) / (width - peak));
+    }
+    at += width;
+  }
+  return reach;
+}
+
+const EDGES = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 
 export function drawShardRim(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   [top, bottom]: readonly [number, number], random: () => number) {
@@ -38,23 +54,20 @@ export function drawShardRim(ctx: CanvasRenderingContext2D, image: HTMLImageElem
   ctx.drawImage(image, 0, top * image.height, image.width, (bottom - top) * image.height, 0, 0, size, size);
   const source = ctx.getImageData(0, 0, size, size).data;
   const rim = ctx.createImageData(size, size);
-  const phase = random() * 16;
   const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size && source[(y * size + x) * 4 + 3] >= 128;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (solid(x, y)) continue;
-      const offset = (y * size + x) * 4;
-      for (const [dx, dy] of RIM_DIRECTIONS) {
-        const along = Math.abs(x * dy - y * dx) + phase;
-        const zig = Math.abs((along % 13) - 6.5);
-        const reach = 2 + Math.floor(zig * 0.85);
-        for (let step = 1; step <= reach; step++) {
+  for (const [dx, dy] of EDGES) {
+    const reach = shardReach(random);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (solid(x, y)) continue;
+        const limit = reach[dx ? y : x];
+        for (let step = 1; step <= limit; step++) {
           if (!solid(x + dx * step, y + dy * step)) continue;
-          const glint = step === reach;
-          rim.data[offset] = glint ? 190 : 130;
-          rim.data[offset + 1] = glint ? 226 : 184;
-          rim.data[offset + 2] = 247;
-          rim.data[offset + 3] = Math.max(rim.data[offset + 3], glint ? 190 : 101);
+          // clear glass with a bright broken edge
+          const cut = limit - step < 1.5;
+          const offset = (y * size + x) * 4;
+          const alpha = cut ? 200 : 62;
+          if (alpha > rim.data[offset + 3]) rim.data.set(cut ? [206, 228, 240, alpha] : [120, 152, 176, alpha], offset);
           break;
         }
       }

@@ -56,9 +56,12 @@ function createAtmosphere() {
       const key = airFaceKey(cell, side);
       const current = finish(cell, side);
       const broken = kind === "break-glass";
-      if (!windows.some(window => airFaceKey(window.cell, window.side) === key &&
-        ((current ?? window.finish) === "broken") !== broken)) return false;
-      overrides.set(key, broken ? "broken" : "clear");
+      const changed = windows.find(window => airFaceKey(window.cell, window.side) === key &&
+        ((current ?? window.finish) === "broken") !== broken);
+      if (!changed) return false;
+      // sealed: its own glass again, or plain glass if the map had it broken
+      if (broken || changed.finish === "broken") overrides.set(key, broken ? "broken" : "clear");
+      else overrides.delete(key);
       revision++;
       readBreaches();
       return true;

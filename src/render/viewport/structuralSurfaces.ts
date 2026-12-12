@@ -370,7 +370,9 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
         const v = DIR_VECTOR[d];
         const nx = x + v.x;
         const ny = y + v.y;
-        const spans = wallFaceSpans(map, { x, y }, d);
+        // (the panels below have a `y` of their own: their height)
+        const cell = { x, y };
+        const spans = wallFaceSpans(map, cell, d);
         if (!spans.length) return;
 
         const face = { x: x + v.x * 0.5, z: y + v.y * 0.5, rotY: WALL_ROTATION[d], key: surfaceKey({ x, y }, d) };
@@ -433,7 +435,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
               const back = skyDepth(panelKit);
               skyBehindPane(panelKit, variantHeight(panel.variant) * wallHeight, face.x + v.x * back, y, face.z + v.y * back,
                 pane => { pane.rotation.y = face.rotY; }, variantRows(panel.variant),
-                map.world === "scifi" && cellAt(map, nx, ny) === "wall" ? { cell: { x, y }, side: d } : undefined);
+                map.world === "scifi" && cellAt(map, nx, ny) === "wall" ? { cell, side: d } : undefined);
             }
             panelKit.slots.push({ ...face, y, variant: panel.variant, part: span.part });
           }
