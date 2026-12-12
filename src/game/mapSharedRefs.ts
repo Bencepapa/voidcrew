@@ -116,6 +116,7 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
   sound(map.music?.sound);
   for (const target of map.wallInteractions ?? []) interaction(target.interaction);
   image(map.loadingImage);
+  image(map.horizonBand?.image);
   // the map's sky: a shared sky id is an image (a built-in name or a texture-like value matches nothing)
   image(map.textures?.sky);
   return refs;

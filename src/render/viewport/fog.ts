@@ -53,6 +53,7 @@ if (!THREE.ShaderChunk.fog_fragment.includes("fogLit")) THREE.ShaderChunk.fog_fr
   if (horizonMode.x > 0.5) {
     vec3 dir = normalize(transpose(mat3(viewMatrix)) * vHorizonView);
     vec3 sky = paintedSky(horizonMap[0], horizonMode.y, horizonSunDir, horizonSunColor, horizonTint, horizonMode.z, dir);
+    sky = compositeHorizonBand(sky, dir, horizonTint, horizonMode.z);
     targetFog = linearToOutputTexel(vec4(sky, 1.0)).rgb;
   }
   #ifndef FOG_EXP2

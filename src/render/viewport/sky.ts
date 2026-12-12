@@ -1,5 +1,6 @@
 import { skyGradientStops, type SkyGradient } from "../../game/skyGradient";
 import * as THREE from "three";
+import { horizonBandGLSL, type createHorizonBand } from "./horizonBand";
 
 // The sun in the sky, for the god rays to come from (see glowPass.ts): which way it stands and how brightly it is
 // drawn (black: not at all). One for all sky panes; the post pipeline sets it every frame.
@@ -97,10 +98,10 @@ export const skyColorGLSL = `
 // A pane of sky: it shows the sky image in the direction the camera looks
 // through it, so panes next to each other join up and the sky stays far away
 // whatever the pane's distance. Not lit, not fogged.
-export function makeSkyMaterial(starfield?: THREE.CubeTexture): THREE.ShaderMaterial {
+export function makeSkyMaterial(band: ReturnType<typeof createHorizonBand>["uniforms"], starfield?: THREE.CubeTexture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     defines: starfield ? { STARFIELD_SKY: 1 } : {},
-    uniforms: { stars: { value: starfield }, map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, tint: skyTint, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
+    uniforms: { ...band, stars: { value: starfield }, map: { value: makeSkyTexture() }, gradientMode: { value: 0 }, sunDirection: skySun.direction, sunColor: skySun.color, tint: skyTint, flash: skyFlash, boltA: skyBolt.a, boltB: skyBolt.b, boltCount: skyBolt.count, boltIntensity: skyBolt.intensity },
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec3 vWorld;
@@ -123,6 +124,7 @@ export function makeSkyMaterial(starfield?: THREE.CubeTexture): THREE.ShaderMate
       uniform float boltIntensity;
       varying vec3 vWorld;
       ${skyColorGLSL}
+      ${horizonBandGLSL}
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
         #ifdef STARFIELD_SKY
@@ -143,7 +145,7 @@ export function makeSkyMaterial(starfield?: THREE.CubeTexture): THREE.ShaderMate
           }
           color += vec3(0.85, 0.92, 1.0) * glow * boltIntensity * 3.0;
         }
-        gl_FragColor = vec4(color, 1.0);
+        gl_FragColor = vec4(compositeHorizonBand(color, dir, tint, flash), 1.0);
         #include <colorspace_fragment>
       }`,
   });

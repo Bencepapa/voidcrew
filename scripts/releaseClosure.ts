@@ -153,6 +153,9 @@ export function releaseClosure(input: {
   }
   function visitMap(map: ReleaseMap) {
     const data = object(map.data);
+    // Built-in sky images are catalogued as skies. The generic image scan below covers stills.
+    const bandImage = object(data.horizonBand).image;
+    if (typeof bandImage === "string") named("sky", bandImage);
     for (const [key, value] of Object.entries(data)) {
       if (linkFields.has(key)) links(value, true);
     }

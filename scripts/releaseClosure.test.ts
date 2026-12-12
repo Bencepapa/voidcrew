@@ -48,6 +48,12 @@ const assets: ReleaseAsset[] = [
 ];
 const request = { world: "fantasy" as const, startMap: "start", maps, assets, story: ["@on level_enter legend-map\n@on level_enter ship-map"] };
 const result = releaseClosure(request);
+const band = releaseClosure({
+  ...request,
+  maps: [map("start", { horizonBand: { image: "band-sky" } })],
+  assets: [{ kind: "sky", id: "band-sky" }],
+});
+assert.ok(band.assets.has("sky:band-sky"));
 const reasons = Object.fromEntries([...result.maps].map(([id, value]) => [id, value.why]));
 assert.deepEqual(reasons, {
   start: "start", cellar: "link", forest: "link", tunnel: "link", "event-map": "story",

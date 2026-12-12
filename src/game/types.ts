@@ -15,6 +15,7 @@ import type { FenceStyle } from "./fences";
 import type { OperableSpec } from "./operables";
 import type { PropLock } from "./propLocks";
 import type { SkyGradient } from "./skyGradient";
+import type { HorizonBand } from "./horizonBand";
 import type { SoundSpec } from "./sounds";
 import type { MapMusic } from "./mapMusic";
 import type { MapAudio } from "./mapAudio";
@@ -79,6 +80,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
   hasOpenSky?: boolean;
   // the deck's own look: its default texture sets (renderer ids) - any
   // omitted falls back to the renderer's settings
+  horizonBand?: Required<HorizonBand>;
   textures?: {
     // extra deck-specific keys are kept; the ones the renderer reads are typed below
     [slot: string]: string | SkyGradient | undefined;

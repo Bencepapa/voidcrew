@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { register } from "node:module";
 import type { MapFile } from "./mapFormat";
 import { mapGlowStrength } from "./renderLook";
+import { formatMapJson, scanLayout } from "../editor/mapJson";
+import { mapSharedRefs } from "./mapSharedRefs";
 
 // The map registries use Vite's import.meta extensions.
 register("data:text/javascript," + encodeURIComponent(`
@@ -18,6 +20,18 @@ const base: MapFile = { name: "Test", deck: 1, start: { x: 1, y: 1, facing: "E" 
 const old = parseMap("test", base);
 assert.equal(old.render, undefined);
 assert.equal(old.audio, undefined);
+assert.equal(old.horizonBand, undefined);
+
+const horizonImage = "fantasy_portrait_0b8c1f6e-1111-4222-8333-444455556666";
+for (const mode of ["panorama", "tiled"] as const) {
+  const horizonBand = { image: horizonImage, mode, height: 30, offset: -4, rotation: 90, repeats: 6 };
+  const file = { ...base, horizonBand };
+  const json = formatMapJson(file, scanLayout(JSON.stringify(base, null, 2)));
+  const reloaded = parseMap("test", JSON.parse(json));
+  assert.deepEqual(reloaded.horizonBand, horizonBand);
+  assert.equal(reloaded.structureKey, old.structureKey);
+  assert.deepEqual([...mapSharedRefs(reloaded, { propTextures: () => [], doorTextures: () => [] }).images], [horizonImage]);
+}
 
 const render: MapFile["render"] = {
   bloom: false, glowStrength: 0.8, fov: 60, fisheye: 2, moveDurationMs: 0, eyeHeight: 0.4, cameraPullback: 0,

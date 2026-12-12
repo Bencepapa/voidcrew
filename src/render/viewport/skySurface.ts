@@ -6,6 +6,7 @@ import { onSharedImagesChanged, sharedImage } from "../sharedImages";
 import { makeSkyGradientTexture, makeSkyMaterial } from "./sky";
 import { getStarfield } from "../space";
 import { createSkyHorizon } from "./skyHorizon";
+import { createHorizonBand } from "./horizonBand";
 
 interface SkySurfaceContext {
   map: GameMap;
@@ -17,6 +18,7 @@ interface SkySurfaceContext {
 }
 
 export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisposed }: SkySurfaceContext) {
+  const band = createHorizonBand(loader, scene.fog?.color ?? new THREE.Color(0));
   // the open sky: walls and ceilings of the "sky" set are panes that show the
   // sky as seen from the camera. The horizon can use their same material inputs.
   let skyMat: THREE.ShaderMaterial | null = null;
@@ -26,7 +28,7 @@ export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisp
     if (!skyMat) {
       const gradient = cleanSkyGradient(map.textures?.skyGradient);
       const stars = !gradient && map.textures?.sky === STARFIELD_SKY;
-      const material = makeSkyMaterial(stars ? getStarfield() : undefined);
+      const material = makeSkyMaterial(band.uniforms, stars ? getStarfield() : undefined);
       skyMat = material;
       // A gradient wins over the image name.
       if (gradient) {
@@ -82,13 +84,17 @@ export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisp
 
   function dispose() {
     horizon.dispose();
+    band.dispose();
     skyMat?.uniforms.map.value.dispose();
     skyMat?.dispose();
   }
 
   return {
     skySurface,
-    setHorizon: horizon.set,
+    setHorizon(enabled: boolean, current: GameMap, showBand: boolean) {
+      band.set(current.horizonBand, current.timeOfDay, showBand);
+      horizon.set(enabled);
+    },
     isSkySurface: (material: THREE.Material | THREE.Material[]) => material === skyMat,
     getTexture: (): THREE.Texture | null => skyMat?.uniforms.map.value ?? null,
     stopWaiting, dispose,

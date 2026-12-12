@@ -29,6 +29,7 @@ import { readMapReflections, type MapReflections } from "./mapReflections";
 import { readReliefSeamSettings, type ReliefSeamSettings } from "./reliefSeamSettings";
 import { cleanLook, type LookSpec } from "./look";
 import { cleanSkyGradient, type SkyGradient } from "./skyGradient";
+import { readHorizonBand, type HorizonBand } from "./horizonBand";
 import { worldOfMap } from "./worlds";
 import { parsePickupMode } from "./pickupMode";
 import { PUDDLE_PROP, readPuddleRipple, type PuddleRipple } from "./puddle";
@@ -76,6 +77,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
   showTitle?: boolean;
   // deck number (lower = higher up the ship)
   deck: number;
+  horizonBand?: HorizonBand;
   // default texture sets for the deck (see GameMap.textures)
   textures?: {
     [slot: string]: string | SkyGradient | undefined;
@@ -427,6 +429,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
     id,
     deck: file.deck,
     textures,
+    horizonBand: readHorizonBand(file.horizonBand),
     labelColor: file.labelColor,
     lightColor: file.lightColor,
     accent: file.accent,
@@ -491,6 +494,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
       ...file,
       // the cleaned sky spec: a bad colour must not rebuild the scene differently
       textures,
+      horizonBand: undefined,
       lights: undefined,
       lightGridDensity: undefined,
       lightGridAmbient: undefined,

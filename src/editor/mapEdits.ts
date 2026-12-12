@@ -458,6 +458,7 @@ export function blankMap(name: string, deck: number, width: number, height: numb
     ...(place ? { place } : {}),
     deck,
     ...(like?.textures ? { textures: structuredClone(like.textures) } : {}),
+    ...(like?.horizonBand ? { horizonBand: { ...like.horizonBand } } : {}),
     ...(like?.labelColor ? { labelColor: like.labelColor } : {}),
     ...(like?.lightColor ? { lightColor: like.lightColor } : {}),
     ...(like?.lightGridDensity ? { lightGridDensity: like.lightGridDensity } : {}),

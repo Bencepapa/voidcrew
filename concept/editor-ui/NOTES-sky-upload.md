@@ -52,3 +52,11 @@ A szerkesztő a feltöltött képen megméri a **bal és jobb szélső oszlop á
 9. Debug panel → égboltválasztó: a feltöltött égbolt névvel szerepel, váltáskor a jelenet újraépül.
 10. Egy pálya egy nem létező `fantasy_sky_<uuid>`-val: Problems panelen „A pálya égboltja … nem ismert megosztott égbolt”, a játék a csillagos eget mutatja.
 11. `npm run pull:shared -- --list`: a közzétett égbolt „Would bundle sky …” sorral szerepel (a valódi futás után a `public/shared-images/` alatt a fájl, a `sharedBuiltins.json`-ban a bejegyzés; a játék hálózat nélkül mutatja).
+
+## Horizontsáv
+
+Széles, átlátszó PNG-t helyiségképként tegyél közzé, és a pálya beállításaiban válaszd ki a Horizontsáv mezőben. A meglévő állóképek és a megosztott égképek is választhatók. A sáv a gradiens vagy a generált égbolttal is működik.
+
+Panoráma módban 0°-os forgatásnál a kép bal széle északra esik, a 25%, 50% és 75% oszlop rendre keletre, délre és nyugatra. A pozitív forgatás az óramutató irányába mozdítja a képet. Mindkét módban illeszkedjen a kép két széle. Az alsó képsor a beállított függőleges eltoláshoz, a felső az eltolás és a magasság összegéhez tartozik.
+
+0°-os eltolásnál és 28° magasságnál teljes panorámához **4096 × 347 px**, négy ismétléshez **1024 × 347 px** ajánlott. A hengeres vetítéshez a szélesség és magasság aránya `2π / (ismétlésszám × (tan(felső szög) − tan(alsó szög)))`. Panorámánál az ismétlésszám 1.

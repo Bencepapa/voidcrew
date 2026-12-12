@@ -656,6 +656,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     (activeInteraction?.kind === "image" && !!activeInteraction.image && !sharedImage(activeInteraction.image)) ||
     !!map.decals?.some(({ decal }) => /^(fantasy|scifi)_decal_/.test(decal) && !sharedImage(decal)) ||
     (isSharedSkyId(map.textures?.sky) && !sharedImage(map.textures.sky)) ||
+    (!!map.horizonBand && !sharedImage(map.horizonBand.image)) ||
     !!map.items?.some(({ item }) => isSharedPickupId(item) && !sharedImage(item)) ||
     !!map.props?.some(({ loot }) => loot?.some(({ item }) => isSharedPickupId(item) && !sharedImage(item)));
   // Each list of the store is fetched in full once per page load (loadGate), and only when the whole store is
@@ -3312,7 +3313,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           mapId={map.id}
           mapSize={{ width: map.width, height: map.height }}
           onResize={resize}
-          mapLook={{ playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
+          mapLook={{ playMode: map.playMode, weather: map.weather, lightning: map.lightning, timeOfDay: map.timeOfDay, creatures: map.creatures, lightGridDensity: map.lightGridDensity, lightGridAmbient: map.lightGridAmbient, reliefDepth: map.reliefDepth, reliefSeamWidth: map.reliefSeamWidth, reliefSeamDepth: map.reliefSeamDepth, accent: map.accent, textures: map.textures, horizonBand: map.horizonBand, showTitle: map.showTitle, loadingImage: map.loadingImage, pickup: map.pickup, music: map.music, look: map.look, roomReflections: map.roomReflections, surfaceSsr: map.surfaceSsr, audio: map.audio }}
           roomCaptureHeight={{
             value: map.render?.roomCaptureHeight ?? "middle",
             onChange: roomCaptureHeight => editRenderBlock(render => cleanRenderLook({ ...render, roomCaptureHeight })),

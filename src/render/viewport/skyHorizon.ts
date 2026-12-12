@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { skyColorGLSL, skyFlash, skySun, skyTint } from "./sky";
+import { horizonBandGLSL } from "./horizonBand";
 
 let activeSky: THREE.ShaderMaterial | undefined;
 
@@ -7,6 +8,19 @@ let activeSky: THREE.ShaderMaterial | undefined;
 // survive that clone by reference, so every draw reads the same sky without a scene walk.
 // The one-element sampler array lets the renderer pick up a newly loaded sky texture.
 export const horizonFogUniforms = {
+  bandMap: { value: { length: 1, get 0() { return activeSky?.uniforms.bandMap.value[0]; } } },
+  bandProjection: { value: {
+    get x() { return activeSky?.uniforms.bandProjection.value.x ?? 0; },
+    get y() { return activeSky?.uniforms.bandProjection.value.y ?? 0; },
+    get z() { return activeSky?.uniforms.bandProjection.value.z ?? 0; },
+    get w() { return activeSky?.uniforms.bandProjection.value.w ?? 0; },
+  } },
+  bandAtmosphere: { value: {
+    get x() { return activeSky?.uniforms.bandAtmosphere.value.x ?? 0; },
+    get y() { return activeSky?.uniforms.bandAtmosphere.value.y ?? 0; },
+    get z() { return activeSky?.uniforms.bandAtmosphere.value.z ?? 0; },
+    get w() { return activeSky?.uniforms.bandAtmosphere.value.w ?? 0; },
+  } },
   horizonMap: { value: { length: 1, get 0() { return activeSky?.uniforms.map.value; } } },
   horizonMode: { value: {
     get x() { return activeSky ? 1 : 0; },
@@ -35,6 +49,7 @@ export const horizonFogGLSL = `
   uniform sampler2D horizonMap[1];
   uniform vec3 horizonMode, horizonSunDir, horizonSunColor, horizonTint;
   ${skyColorGLSL}
+  ${horizonBandGLSL}
 `;
 
 export function createSkyHorizon(scene: THREE.Scene, getSky: () => THREE.ShaderMaterial) {

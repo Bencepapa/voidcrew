@@ -10,6 +10,7 @@ import type { Direction } from "../../game/types";
 import { textureSetsOfKind } from "../../render/textureSets";
 import { TexturePicker, textureOptions } from "../TexturePicker";
 import { SkyFields } from "./SkyFields";
+import { HorizonBandFields } from "./HorizonBandFields";
 import { LookFields } from "./LookFields";
 import { AcousticsFields } from "./AcousticsFields";
 import { MapReflectionFields } from "./MapReflectionFields";
@@ -88,6 +89,7 @@ return <>
 {slider(t("debug.accentShareOfWalls"), p.renderSettings.accentRatio, 0, 1, 0.05, (accentRatio) => p.onMapRender({ ...p.mapRenderSettings, accentRatio }, "accentRatio"), 0.35)}
 </div>}
 <div {...searchAnchor("setting.textures.sky")}><SkyFields value={p.mapLook.textures} onChange={(textures) => p.onMapLook({textures}, "sky")} /></div>
+<HorizonBandFields world={world} value={p.mapLook.horizonBand} onChange={(horizonBand, merge) => p.onMapLook({ horizonBand }, merge)} />
 <Advanced>
 {subheading(t("inspector.walls"))}
 <div {...searchAnchor("setting.walls.reliefDepth")} tabIndex={-1}><OptionalNumber label={t("editorBar.relief")} title={t("editorBar.howDeepTheWallsReliefIsRebuilds")} value={p.mapLook.reliefDepth} min={0.01} max={0.12} step={0.01} defaultValue={0.04} onChange={v=>p.onMapLook({reliefDepth:v})}/></div>

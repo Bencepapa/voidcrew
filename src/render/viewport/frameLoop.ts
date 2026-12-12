@@ -90,7 +90,7 @@ interface FrameLoopDeps {
   plateOffsetAt: (x: number, z: number, floor: number) => number;
   fog: THREE.Fog;
   fogBackground: THREE.Color;
-  setHorizon: (active: boolean) => void;
+  setHorizon: (active: boolean, map: GameMap, showBand: boolean) => void;
   externalViewRef: RefObject<import("./externalView").ExternalView | undefined>;
   freeTickRef: RefObject<((dt: number) => FreePose) | undefined>;
   hiddenLayersRef: RefObject<ReadonlySet<string>>;
@@ -704,7 +704,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("materials");
     profBegin("reflections");
     const textured = s.geometryView === "textured";
-    setHorizon(textured && mapHorizon(latestMapRef.current) === "sky");
+    const currentMap = latestMapRef.current;
+    setHorizon(textured && mapHorizon(currentMap) === "sky", currentMap, textured && !overhead);
     const canRenderReflections = isReady() && textured;
     const liveMap = getLiveMap();
     const restoreRoomMaterials = puddles.update(liveMap, renderer, pointLight, camera, now, t, canRenderReflections,
