@@ -1,6 +1,12 @@
 import { storyDiagnosticsEn } from "./storyDiagnostics";
 
 export const dialogueEn = {
+  "story.editor.timelineTime": "Time in passage (seconds)",
+  "story.editor.timelineMove": "Move beat",
+  "story.editor.timelineDelete": "Delete beat",
+  "story.editor.timelineInsert": "Insert beat",
+  "story.editor.timelineLine": "One line of Twee",
+  "story.editor.timelineError": "This line could not be edited on the timeline. Check the source or edit it directly.",
   ...storyDiagnosticsEn,
   "story.label": "Story",
   "story.harloweLabel": "Harlowe",

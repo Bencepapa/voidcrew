@@ -25,10 +25,11 @@ function markerLabel({ beat, atMs }: TimelineItem) {
   return `${sceneTimeLabel(atMs)} · ${label}`;
 }
 
-export function StorySceneTimeline({ timeline, time, jump }: {
+export function StorySceneTimeline({ timeline, time, jump, select }: {
   timeline: ReturnType<typeof buildTimeline>;
   time: number;
   jump: (time: number) => void;
+  select?: (index: number) => void;
 }) {
   const { durationMs, tracks } = timeline;
   const position = (ms: number) => `${100 * ms / (durationMs || 1)}%`;
@@ -61,7 +62,7 @@ export function StorySceneTimeline({ timeline, time, jump }: {
               const label = markerLabel(item);
               return <button key={`${at}-${index}`} type="button" title={label} aria-label={label}
                 className="absolute h-4 w-4 -translate-x-1/2 rounded-full text-amber-300 hover:bg-amber-400/30 focus-visible:z-10"
-                style={{ left: position(at), top: index * 16 }} onClick={() => jump(at)}>●</button>;
+                style={{ left: position(at), top: index * 16 }} onClick={() => { jump(at); select?.(item.index); }}>●</button>;
             }))}
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-amber-400" style={{ left: position(time) }}/>
           </div>

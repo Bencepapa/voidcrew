@@ -13,6 +13,7 @@ const trackFor = {
 
 export type TimelineTrack = (typeof trackFor)[keyof typeof trackFor];
 export interface TimelineItem {
+  index: number;
   track: TimelineTrack;
   atMs: number;
   durMs?: number;
@@ -34,7 +35,7 @@ export function buildTimeline(passage: { scene?: readonly SceneBeat[] }) {
     }
     const track = trackFor[beat.k];
     const durMs = "ms" in beat ? beat.ms : undefined;
-    tracks[track].push({ track, atMs, ...(durMs !== undefined && { durMs }), beat });
+    tracks[track].push({ index, track, atMs, ...(durMs !== undefined && { durMs }), beat });
     durationMs = Math.max(durationMs, atMs + (durMs ?? 0));
   }
   return { tracks, durationMs };

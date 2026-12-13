@@ -1,6 +1,12 @@
 import { storyDiagnosticsHu } from "./storyDiagnostics";
 
 export const dialogueHu = {
+  "story.editor.timelineTime": "Idő a passzusban (másodperc)",
+  "story.editor.timelineMove": "Ütem áthelyezése",
+  "story.editor.timelineDelete": "Ütem törlése",
+  "story.editor.timelineInsert": "Ütem beszúrása",
+  "story.editor.timelineLine": "Egy sor Twee-kód",
+  "story.editor.timelineError": "Ez a sor nem szerkeszthető az idővonalon. Ellenőrizd vagy módosítsd közvetlenül a forrásban.",
   ...storyDiagnosticsHu,
   "story.label": "Sztori",
   "story.harloweLabel": "Harlowe",

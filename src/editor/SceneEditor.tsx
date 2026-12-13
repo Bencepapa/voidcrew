@@ -13,6 +13,7 @@ import { debugPassage, readTweeSource } from "../game/story/storyTweeSource";
 import type { WorldId } from "../game/worlds";
 import { t } from "../i18n";
 import { SceneCodePane } from "./SceneCodePane";
+import { SceneTimelineEditFields } from "./SceneTimelineEditFields";
 import { StorySceneTimeline, sceneTimeLabel } from "./StorySceneTimeline";
 import { useScenePlayback } from "./useScenePlayback";
 
@@ -86,11 +87,16 @@ export function SceneEditor({ world, fileId, sources, twee, readOnly, onSave, on
       <strong className="text-sm">{t("story.editor.title")}</strong>
       <span className="text-neutral-400">{fileId}{passage && ` / ${passage.name}`}</span>
       {readOnly && <span className="text-yellow-300">{t("story.editor.readOnly")}</span>}
-      <button type="button" className={button + " ml-auto"} onClick={onClose}>{t("story.editor.close")}</button>
+      <button type="button" className={button + " ml-auto"} onClick={() => {
+        if (!readOnly && text !== built) save.current(text);
+        onClose();
+      }}>{t("story.editor.close")}</button>
     </div>
     {beats && passage ? <SceneWorkspace key={revision.n} beats={beats} name={speaker} lines={lines} bodyStart={passage.line}
       startAt={time.current} onTime={ms => { time.current = ms; }}
       left={<PassageList passages={passages} selected={passage.name} pick={setPicked}/>}
+      edits={readOnly || text !== built ? undefined : line => <SceneTimelineEditFields
+        source={built} passage={passage} line={line} onChange={setText}/>}
       code={(highlight, playable, playLine) => <SceneCodePane value={text} onChange={setText} readOnly={readOnly}
         highlight={highlight} playable={playable} onPlayLine={playLine} onCaretLine={caretLine}/>}/>
       : <div className="flex min-h-0 flex-1 gap-2">
@@ -118,7 +124,7 @@ function PassageList({ passages, selected, pick }: {
   </section>;
 }
 
-function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, code }: {
+function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, edits, code }: {
   beats: readonly SceneBeat[];
   name: (id: string) => string;
   lines: readonly (number | undefined)[];
@@ -127,6 +133,7 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
   startAt: number;
   onTime: (ms: number) => void;
   left: React.ReactNode;
+  edits?: (line?: number) => React.ReactNode;
   code: (highlight: number | undefined, playable: ReadonlySet<number>, playLine: (line: number) => void) => React.ReactNode;
 }) {
   const player = useScenePlayback(beats, startAt);
@@ -148,7 +155,7 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
       jump(player.cues.times[i]);
       setFocus(i);
     };
-    if (e.key === " " && !inText) player.toggle();
+    if (e.key === " " && !inText && !(e.target instanceof HTMLButtonElement)) player.toggle();
     else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const sign = e.key === "ArrowLeft" ? -1 : 1;
       if (e.ctrlKey || e.metaKey) {
@@ -187,6 +194,7 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
             <dt className="text-neutral-400">{t("story.editor.beatTime")}</dt><dd>{sceneTimeLabel(player.cues.times[current!])}</dd>
             {Object.entries(beat).map(([key, value]) => <BeatField key={key} name={key} value={value}/>)}
           </dl> : <p className="text-neutral-500">{t("story.editor.noBeat")}</p>}
+          {edits?.(currentLine)}
         </section>
       </aside>
       <main className="relative flex min-w-0 flex-1 flex-col justify-end overflow-hidden rounded bg-black p-2">
@@ -210,7 +218,7 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
         <span className="text-neutral-500">{t("story.editor.hint")}</span>
         <span className="ml-auto tabular-nums text-neutral-300">{sceneTimeLabel(time)} / {sceneTimeLabel(durationMs)}</span>
       </div>
-      <StorySceneTimeline timeline={player.timeline} time={time} jump={jump}/>
+      <StorySceneTimeline timeline={player.timeline} time={time} jump={jump} select={setFocus}/>
     </section>
   </>;
 }
