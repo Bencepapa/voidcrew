@@ -94,7 +94,7 @@ export function releaseClosure(input: {
       include({ kind: "prop", id: "fence_edge" });
       if (ref.texture) sets.push(ref.texture);
     }
-    const needsDepth = type.kind !== "billboard" && type.kind !== "roof";
+    const needsDepth = type.kind !== "billboard" && type.kind !== "roof" && type.kind !== "operable";
     for (const id of sets) include({ kind: "texture", id, depth: needsDepth });
     if (type.kind === "billboard") {
       for (const { kind, id } of propAttachmentAssetRefs(readPropAttachments(type.attachments))) named(kind, id);

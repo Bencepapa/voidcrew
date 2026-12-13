@@ -41,6 +41,7 @@ export function buildOperableModel(
   wallHeight: number,
   prep: (material: THREE.MeshStandardMaterial) => void,
   floor?: OperableFloorSurface,
+  leverSkin?: { off?: THREE.Texture; on?: THREE.Texture },
 ): OperableBuild {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
@@ -112,8 +113,25 @@ export function buildOperableModel(
     pivot.name = "lever_handle";
     pivot.position.set(0, y0 + h / 2, -d / 2 + plate + 0.014);
     const rod = h * 0.42;
-    box(0.022, rod, 0.022, solid(0x8d9299, 0.5, 0.7), 0, rod / 2, 0, pivot);
-    box(0.06, 0.06, 0.06, solid(RED, 0.5, 0.2), 0, rod, 0, pivot);
+    const handleParts = new THREE.Group();
+    pivot.add(handleParts);
+    const handleMaterial = (skin?: THREE.Texture) => {
+      if (!skin) return;
+      const material = new THREE.MeshStandardMaterial({ map: skin, roughness: 0.7, metalness: 0.2 });
+      prep(material);
+      return material;
+    };
+    const off = handleMaterial(leverSkin?.off);
+    box(0.022, rod, 0.022, off ?? solid(0x8d9299, 0.5, 0.7), 0, rod / 2, 0, handleParts);
+    box(0.06, 0.06, 0.06, off ?? solid(RED, 0.5, 0.2), 0, rod, 0, handleParts);
+    const on = leverSkin?.on !== leverSkin?.off ? handleMaterial(leverSkin?.on) : undefined;
+    if (on) {
+      handleParts.name = "lever_off_skin";
+      const engaged = handleParts.clone();
+      engaged.name = "lever_on_skin";
+      for (const part of engaged.children as THREE.Mesh[]) part.material = on;
+      pivot.add(engaged);
+    }
     box(0.05, 0.05, 0.03, metal, 0, 0, 0, pivot);
     group.add(pivot);
   } else if (model === "button") {
@@ -215,7 +233,15 @@ export function stopOperablePose(root: THREE.Object3D) {
 // the lever's handle at pose t (0 up / off .. 1 down / on), the button's cap sunk, the plate pressed
 function applyPose(root: THREE.Object3D, t: number) {
   const handle = root.getObjectByName("lever_handle");
-  if (handle) handle.rotation.x = 0.5 + t * (Math.PI - 1);
+  if (handle) {
+    handle.rotation.x = 0.5 + t * (Math.PI - 1);
+    const off = handle.getObjectByName("lever_off_skin");
+    const on = handle.getObjectByName("lever_on_skin");
+    if (off && on) {
+      on.visible = t > 0.5;
+      off.visible = !on.visible;
+    }
+  }
   const cap = root.getObjectByName("button_cap");
   if (cap) cap.position.z = (cap.userData.baseZ as number) - 0.024 * t;
   const lamp = root.getObjectByName("button_lamp");

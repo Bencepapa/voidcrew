@@ -1,5 +1,6 @@
 import { fenceFormOf, fenceIndex, fenceModelSpec } from "../../game/fences";
 import { floorOperableAppearance } from "../../game/floorOperableAppearance";
+import { leverSkinTextures } from "../../game/leverSkin";
 import type { PropType } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
 import { propBlendsAlpha } from "../../game/surfaceAlpha";
@@ -10,7 +11,8 @@ import type { FloorOperableInput } from "./operableFloorSurface";
 // a prop type's texture sets: a box's side and top, its views, or a
 // cutout's one
 export const propSets = (type: PropType, primarySet: string): string[] =>
-  type.kind === "box"
+  type.kind === "operable" ? leverSkinTextures(type.model === "lever" ? type.leverSkin : undefined)
+    : type.kind === "box"
     ? [type.side, type.top]
     : type.kind === "views"
       ? ["front", "side", "top"].map((v) => `${type.views}_${v}`)
@@ -18,7 +20,7 @@ export const propSets = (type: PropType, primarySet: string): string[] =>
         ? [type.door, type.inside, `${type.views}_side`, `${type.views}_top`]
         : type.kind === "pillar"
           ? [type.texture ?? primarySet]
-          : type.kind === "chamfer" || type.kind === "roof" || type.kind === "fence" || type.kind === "operable" || type.kind === "puddle" || type.kind === "blocker"
+          : type.kind === "chamfer" || type.kind === "roof" || type.kind === "fence" || type.kind === "puddle" || type.kind === "blocker"
             ? []
             : [type.texture];
 

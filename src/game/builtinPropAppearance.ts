@@ -6,6 +6,7 @@ import { record } from "./builtinMediaIndex";
 import { isFloorOperableModel, readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
 import { isSwitchModel, readSwitchSounds, type SwitchSounds } from "./switchSounds";
 import { isSharedImageId } from "./mapSharedRefs";
+import { leverSkinTextures, readLeverSkin, type LeverSkin } from "./leverSkin";
 
 const views = ["front", "side", "top"] as const;
 const faces = ["front", "back", "right", "left", "top"] as const;
@@ -14,7 +15,7 @@ const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "ins
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
 export type PropAppearance = Partial<Pick<PropType, "name" | "perches" | typeof look[number]> &
-  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance; sounds: SwitchSounds }>;
+  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance; sounds: SwitchSounds; leverSkin: LeverSkin }>;
 
 export function propAppearanceTextures(kind: PropType["kind"]): readonly TextureKey[] {
   switch (kind) {
@@ -41,6 +42,7 @@ const appearanceKeys = ({ kind, ...type }: PropType) => [
   ...(kind === "views" ? ["parts", "px"] as const : []),
   ...(kind === "billboard" ? ["attachments"] as const : []),
   ...("model" in type && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
+  ...("model" in type && type.model === "lever" ? ["leverSkin"] as const : []),
   ...("model" in type && isSwitchModel(type.model) ? ["sounds"] as const : []),
 ];
 
@@ -123,6 +125,8 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
   if (perches !== undefined) result.perches = perches;
   const floorAppearance = readFloorOperableAppearance(row.floorAppearance);
   if (floorAppearance) result.floorAppearance = floorAppearance;
+  const leverSkin = readLeverSkin(row.leverSkin);
+  if (leverSkin) result.leverSkin = leverSkin;
   const sounds = readSwitchSounds(row.sounds);
   if (sounds) result.sounds = sounds;
   return result;
@@ -154,6 +158,7 @@ export function applyPropAppearance(type: PropType, appearance: PropAppearance):
 export function propAppearanceTextureIds(type: PropType): string[] {
   switch (type.kind) {
     case "operable": {
+      if (type.model === "lever") return leverSkinTextures(type.leverSkin);
       const id = type.floorAppearance?.texture;
       return id && !isSharedImageId(id) ? [id] : [];
     }

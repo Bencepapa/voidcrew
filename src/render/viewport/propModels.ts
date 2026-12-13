@@ -182,10 +182,13 @@ export function createPropModels(deps: {
     const template = new THREE.Group();
     // a lever, button, plate or trap: plain boxes (see render/operableModel.ts)
     if (type.kind === "operable") {
+      const texture = (id?: string) => isTextureSetId(id) ? propKitFor(id).wallMat.map ?? undefined : undefined;
+      const off = texture(type.leverSkin?.off);
+      const on = texture(type.leverSkin?.on);
       const built = buildOperableModel(type.model, type.size, type.elevation ?? 0, wallHeight, (mat) => {
         useLightGrid(mat, lightGrid);
         ownMaterials.push(mat);
-      }, floor ? await deps.buildOperableFloor(floor) : undefined);
+      }, floor ? await deps.buildOperableFloor(floor) : undefined, { off, on });
       geometries.push(...built.geometries);
       return built.group;
     }

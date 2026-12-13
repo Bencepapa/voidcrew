@@ -7,6 +7,7 @@ import { isFloorOperable, placeProp, type PropPlacement } from "./propPlacement"
 import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type RoofShape, type RoofSide } from "./roofPieces";
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
 import { floorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
+import type { LeverSkin } from "./leverSkin";
 
 // 3D props standing in walkable cells (crates, beds, ...), textured like the
 // walls. They sit pushed against a side or a corner of their cell. Small
@@ -201,6 +202,7 @@ export type PropType = {
       // `elevation` (above) is how high it hangs; a plate and a trap cell lie flat on their cell's floor.
       kind: "operable";
       model: OperableModel;
+      leverSkin?: LeverSkin;
       floorAppearance?: FloorOperableAppearance;
       // a lever's, button's, plate's or trap cell's default sounds (switchSounds.ts)
       sounds?: SwitchSounds;

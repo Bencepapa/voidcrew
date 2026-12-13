@@ -54,6 +54,18 @@ const band = releaseClosure({
   assets: [{ kind: "sky", id: "band-sky" }],
 });
 assert.ok(band.assets.has("sky:band-sky"));
+const lever = releaseClosure({
+  ...request,
+  maps: [map("start", { props: [{ prop: "lever" }] })],
+  assets: [
+    { kind: "prop", id: "lever", prop: { kind: "operable", model: "lever", size: [1, 1, 1], leverSkin: { off: "brass", on: "iron" } } },
+    texture("brass"), texture("iron"),
+  ],
+});
+for (const id of ["texture:brass", "texture:iron"]) {
+  assert.ok(lever.assets.has(id));
+  assert.ok(!lever.depth.has(id));
+}
 const reasons = Object.fromEntries([...result.maps].map(([id, value]) => [id, value.why]));
 assert.deepEqual(reasons, {
   start: "start", cellar: "link", forest: "link", tunnel: "link", "event-map": "story",

@@ -2,6 +2,11 @@
 import type { operableEn } from "../en/operable";
 
 export const operableHu: Partial<Record<keyof typeof operableEn, string>> = {
+  "operable.leverSkin.title": "A kapcsolókar textúrái",
+  "operable.leverSkin.off": "Kikapcsolt állás textúrája",
+  "operable.leverSkin.on": "Bekapcsolt állás textúrája",
+  "operable.leverSkin.default": "Eredeti felület",
+  "operable.leverSkin.same": "Ugyanaz, mint kikapcsolva",
   "operable.target.window": "Hajóablak {x},{y} {side}",
   "operable.windowAction.crack": "Megrepesztés",
   "operable.windowAction.break": "Betörés",

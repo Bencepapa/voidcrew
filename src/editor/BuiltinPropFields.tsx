@@ -18,6 +18,7 @@ import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefini
 import { builtinPropDraft, newBuiltinPropDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
 import { PropAttachmentFields } from "./PropAttachmentFields";
 import { FloorOperableFields } from "./FloorOperableFields";
+import { LeverSkinFields } from "./LeverSkinFields";
 import { propTextures } from "./sharedProps";
 import { errorText } from "./TexturePanel";
 
@@ -78,6 +79,9 @@ export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, dif
         })}/>}
       {type.kind === "operable" && isSwitchModel(type.model) && <SwitchSoundFields sounds={fields.sounds} world={world}
         onChange={sounds => change({ sounds })}/>}
+      {type.kind === "operable" && type.model === "lever" && <LeverSkinFields
+        textures={new Map([...textures].filter(([texture]) => isTextureSetId(texture)))}
+        value={fields.leverSkin} onChange={leverSkin => change({ leverSkin })}/>}
       {propAppearanceTextures(type.kind).map(key => {
         const ids = key === "views" ? Object.keys(TEXTURE_SETS).flatMap(id => {
           if (!id.endsWith("_side") || !assetInWorld(id, world)) return [];

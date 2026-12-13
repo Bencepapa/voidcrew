@@ -7,6 +7,7 @@ import { getDialogue } from "../game/dialogueCatalog";
 import { ITEM_TYPES } from "../game/items";
 import { mapSharedRefs } from "../game/mapSharedRefs";
 import { floorOperableTexture, PROP_TYPES } from "../game/props";
+import { leverSkinTextures } from "../game/leverSkin";
 import { doorSoundIds } from "../game/doorSounds";
 import { getShopDef, getShopIds } from "../game/shopCatalog";
 import { simpleShopRefs } from "../game/simpleShop";
@@ -20,6 +21,7 @@ export function missingSharedAssets(map: GameMap) {
     floorOperableTexture,
     propTextures: id => {
       const prop = PROP_TYPES[id];
+      if (prop?.kind === "operable" && prop.model === "lever") return leverSkinTextures(prop.leverSkin);
       if (!prop || !("texture" in prop)) return [];
       return prop.kind === "prism" ? [prop.texture, prop.textureB] : [prop.texture];
     },

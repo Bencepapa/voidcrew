@@ -1,5 +1,10 @@
 // English strings of the operable props: levers, buttons, pressure plates, trap cells and wall traps (see game/operables.ts).
 export const operableEn = {
+  "operable.leverSkin.title": "Lever handle textures",
+  "operable.leverSkin.off": "Off texture",
+  "operable.leverSkin.on": "On texture",
+  "operable.leverSkin.default": "Original surface",
+  "operable.leverSkin.same": "Same as off",
   "operable.target.window": "Hull window {x},{y} {side}",
   "operable.windowAction.crack": "Crack",
   "operable.windowAction.break": "Break",

@@ -6,6 +6,7 @@ import { buildDialogueCatalog } from "../game/dialogueCatalogCore";
 import { worldOfAssetId } from "../game/mapSharedRefs";
 import { doorSoundIds } from "../game/doorSounds";
 import { floorOperableTexture, PROP_TYPES } from "../game/props";
+import { leverSkinTextures } from "../game/leverSkin";
 import { getBundledShops, getSharedShops } from "../game/shopCatalog";
 import { bundledTextures } from "../game/sharedBuiltins";
 import type { GameMap } from "../game/types";
@@ -91,6 +92,7 @@ function inspect(map: GameMap, soundDrafts: readonly SoundDraft[]) {
     floorOperableTexture,
     propTextures: id => {
       const type = prop(id);
+      if (type?.kind === "operable" && type.model === "lever") return leverSkinTextures(type.leverSkin);
       if (!type || !("texture" in type)) return [];
       return type.kind === "prism" ? [type.texture, type.textureB] : [type.texture];
     },
