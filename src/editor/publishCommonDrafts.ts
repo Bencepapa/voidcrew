@@ -16,6 +16,7 @@ import { deleteShopDraft, getShopDrafts } from "./shopDrafts";
 import { shopFromDraft, type ShopDraft } from "./shopEdit";
 import { storyMapItems } from "./storyMapItems";
 import { storyProblemLine } from "./StoryProblems";
+import { sceneAssetProblems, sceneAuthoringAssets } from "./sceneAuthoringAssets";
 
 function requireStore() {
   if (!sharedConfigured) throw new Error(t("assetManager.sharedNotConfigured"));
@@ -40,7 +41,9 @@ export async function publishDialogueDraft(draft: DialogueDraft, onProblems?: (p
       const built = buildStoryFromSources(mergeStorySources(base, files, [draft]), { crew: knownCrew(world) });
       const prior = previous ?? repoStorySource(world, draft.id);
       const warnings = prior ? storyRevisionWarnings({ ...prior, id: draft.id }, draft.twee) : [];
-      const problems = [...built.problems, ...storyItemWarnings(built.bundle, storyMapItems(world)), ...warnings];
+      const file = built.bundle.files[draft.id];
+      const sceneProblems = file ? sceneAssetProblems(file, sceneAuthoringAssets(world)) : [];
+      const problems = [...built.problems, ...storyItemWarnings(built.bundle, storyMapItems(world)), ...warnings, ...sceneProblems];
       onProblems?.(problems);
       if (problems.some(problem => problem.severity === "error")) { blocked = true; return false; }
       const needsDrafts = buildStoryFromSources(mergeStorySources(base, [draft]), { crew: knownCrew(world) }).problems.some(problem => problem.severity === "error");

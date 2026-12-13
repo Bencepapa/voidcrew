@@ -1,5 +1,6 @@
 import type { buildTimeline, TimelineItem, TimelineTrack } from "../game/story/storyTimeline";
 import { t } from "../i18n";
+import { SceneTimelineMarker } from "./SceneTimelineMarker";
 
 const trackLabels = {
   text: "story.player.text",
@@ -25,11 +26,13 @@ function markerLabel({ beat, atMs }: TimelineItem) {
   return `${sceneTimeLabel(atMs)} · ${label}`;
 }
 
-export function StorySceneTimeline({ timeline, time, jump, select }: {
+export function StorySceneTimeline({ timeline, time, jump, select, editable, move }: {
   timeline: ReturnType<typeof buildTimeline>;
   time: number;
   jump: (time: number) => void;
   select?: (index: number) => void;
+  editable?: (index: number) => boolean;
+  move?: (index: number, deltaMs: number) => void;
 }) {
   const { durationMs, tracks } = timeline;
   const position = (ms: number) => `${100 * ms / (durationMs || 1)}%`;
@@ -60,9 +63,9 @@ export function StorySceneTimeline({ timeline, time, jump, select }: {
           <div className="relative rounded bg-neutral-900" style={{ height: rows * 16 }}>
             {[...groups].map(([at, items]) => items.map((item, index) => {
               const label = markerLabel(item);
-              return <button key={`${at}-${index}`} type="button" title={label} aria-label={label}
-                className="absolute h-4 w-4 -translate-x-1/2 rounded-full text-amber-300 hover:bg-amber-400/30 focus-visible:z-10"
-                style={{ left: position(at), top: index * 16 }} onClick={() => { jump(at); select?.(item.index); }}>●</button>;
+              return <SceneTimelineMarker key={item.index} label={label} at={at} duration={durationMs || 1000}
+                top={index * 16} movable={editable?.(item.index) === true}
+                select={() => { jump(at); select?.(item.index); }} move={time => move?.(item.index, time - at)}/>;
             }))}
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-amber-400" style={{ left: position(time) }}/>
           </div>

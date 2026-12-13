@@ -7,7 +7,7 @@ import { sceneBeatTimes, sceneStateAt, isSceneMove, type SceneBeat } from "../ga
 import { buildTimeline } from "../game/story/storyTimeline";
 import { attachScenePreviewCanvas } from "../render/viewport/scenePreviewFrame";
 
-/** Mount once per beat list (key it on the beats); `startAt` samples that time at once, silently. */
+/** A new beat list samples `startAt` silently, with a cleared preview stage. */
 export function useScenePlayback(beats: readonly SceneBeat[], startAt = 0) {
   const timeline = useMemo(() => buildTimeline({ scene: beats }), [beats]);
   const backdropAt = useMemo(() => createSceneBackdropSampler(beats), [beats]);
@@ -73,16 +73,18 @@ export function useScenePlayback(beats: readonly SceneBeat[], startAt = 0) {
     setTime(0);
   }
 
+  const priorBeats = useRef(beats);
   useLayoutEffect(() => {
     const detach = attachScenePreviewCanvas(canvas.current!);
-    if (startAt > 0) jump(Math.min(startAt, durationMs));
+    if (startAt > 0 || priorBeats.current !== beats) jump(Math.min(startAt, durationMs));
+    priorBeats.current = beats;
     return () => {
       detach?.();
       stage.clear();
       stopSounds();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage]);
+  }, [stage, beats]);
 
   useEffect(() => {
     if (playing && cursor.ambient) return playSceneSound(cursor.ambient, true);

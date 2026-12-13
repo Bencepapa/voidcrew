@@ -28,12 +28,16 @@ function seconds(ms: number): string {
   return String(ms / 1000);
 }
 
+const usesNamedDuration = (line: string) => /^\s*@(?:object\s+\S+\s+move\b|glow\s+(?!off(?:\s|$)))/i.test(line);
+const positionalDuration = /^\s*@(black|image|camera|blur|glow|sun)\s+\S+(?:[\t ]+(?<duration>\S+))?[\t ]*$/di;
+export const supportsTimelineDuration = (line: string) => usesNamedDuration(line) || positionalDuration.test(line);
+
 function changeDuration(line: string, durationMs: number): string {
   const value = seconds(durationMs);
-  const keyed = /^\s*@(?:object\s+\S+\s+move\b|glow\s+(?!off(?:\s|$)))/i.test(line);
+  const keyed = usesNamedDuration(line);
   const argument = keyed
     ? /(?<=\s)time=(?<duration>\S+)/di.exec(line)
-    : /^\s*@(black|image|camera|blur|glow|sun)\s+\S+(?:[\t ]+(?<duration>\S+))?[\t ]*$/di.exec(line);
+    : positionalDuration.exec(line);
   if (!keyed && !argument) throw new RangeError("This beat has no duration argument");
   const span = argument?.indices?.groups?.duration;
   if (span) {

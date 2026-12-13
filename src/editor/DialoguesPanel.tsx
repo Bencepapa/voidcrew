@@ -7,7 +7,7 @@ import { useDialogueLibraries } from "../game/dialogueCatalog";
 import { bundledDialogueRevisions } from "../game/sharedBuiltins";
 import { assetIsRetired } from "./assetRetirements";
 // The "Dialogues" category of the Asset Manager: local Twee libraries, a problems list and a test window.
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import { choose, parseTwee, startDialogue, type DialogueState } from "../game/dialogue";
 import { getShopIds } from "../game/shopCatalog";
@@ -22,9 +22,9 @@ import { type DialogueDraft, dialogueDraftKey, dialogueSlug, deleteDialogueDraft
 import { publishDialogueDraft } from "./publishCommonDrafts";
 import { storyMapItems } from "./storyMapItems";
 import { StoryPreview } from "./StoryPreview";
-import { SceneEditor } from "./SceneEditor";
 import { StoryProblems } from "./StoryProblems";
 
+const SceneEditor = lazy(() => import("./SceneEditor").then(module => ({ default: module.SceneEditor })));
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40";
 const field = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-200";
 
@@ -231,9 +231,10 @@ export function DialoguesPanel({ world, initialId = "", onError, onNotice }: { i
       <button type="button" className={button} onClick={checkStories}>{t("story.checkAll", { world: WORLDS[world].name })}</button>
       {story && <div className="text-xs text-neutral-400">{story.id} · {WORLDS[world].name}</div>}
       {story && sceneTwee !== undefined && <button type="button" className={button} onClick={() => setSceneEditor(true)}>{t("story.editor.open")}</button>}
-      {sceneEditor && story && row?.world && sceneTwee !== undefined && <SceneEditor key={row.key} world={row.world} fileId={story.id}
-        sources={stories.sources} twee={sceneTwee} readOnly={publishing || !!draft?.builtin?.restore}
-        onSave={saveSceneSource} onClose={() => setSceneEditor(false)}/>}
+      {sceneEditor && story && row?.world && sceneTwee !== undefined && <Suspense fallback={<p role="status">{t("story.editor.loading")}</p>}>
+        <SceneEditor key={row.key} world={row.world} fileId={story.id} sources={stories.sources} twee={sceneTwee}
+          readOnly={publishing || !!draft?.builtin?.restore} onSave={saveSceneSource} onClose={() => setSceneEditor(false)}/>
+      </Suspense>}
       {builtin && !draft && <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => void editBuiltin()}>{t("dialogue.editSource")}</button>
         {remote?.rev && <button type="button" className={button} onClick={() => void editBuiltin(true)}>{t("assetManager.builtin.restore")}</button>}

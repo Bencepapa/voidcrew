@@ -40,9 +40,11 @@ export function tweeDialect(passages: readonly TweePassage[]): "dialogue" | "sto
   const gameplay = playable.some(p => p.name === "FileData" || p.body.some(line => /^\s*@npc[\t ]+\S/i.test(line)));
   if (format && format.toLowerCase() !== "harlowe") return gameplay ? "story" : "dialogue";
   const macros = playable.some(p => (format ? macroSomewhere : knownMacro).test(p.body.map(line => /^\s*@/.test(line) ? "@" : line).join("\n")));
+  const timedScene = playable.some(p => p.body.some(line => /^\s*@scene\b/i.test(line)) &&
+    p.body.some(line => /^\s*\(\s*(?:after|\$sfx|\$ambient)\s*:/i.test(line)));
   const harloweSignals = playable.some(p => debugPassage(p) || p.tags.some(tag => lifecycleTag.test(tag))
     || p.body.some(line => /^\s*@bind\b/i.test(line)));
   const harloweHeaders = playable.some(p => p.body.some(line => /^\s*@on\b/i.test(line)));
-  if (macros || harloweSignals || (format && (gameplay || harloweHeaders))) return "harlowe";
+  if (macros || timedScene || harloweSignals || (format && (gameplay || harloweHeaders))) return "harlowe";
   return gameplay ? "story" : "dialogue";
 }

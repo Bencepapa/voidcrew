@@ -1,6 +1,17 @@
 import { storyDiagnosticsHu } from "./storyDiagnostics";
 
 export const dialogueHu = {
+  "story.editor.undo": "Visszavonás",
+  "story.editor.loading": "A jelenetszerkesztő betöltése…",
+  "story.editor.completions": "Kiegészítések",
+  "story.editor.diagnostics": "Hibajelzések",
+  "story.editor.noDiagnostics": "Nincs hibajelzés",
+  "story.editor.redo": "Újra",
+  "story.editor.playLineNumber": "Lejátszás a(z) {line}. sortól",
+  "story.editor.timelineDuration": "Időtartam (másodperc)",
+  "story.editor.timelineResize": "Időtartam beállítása",
+  "story.editor.assetDraft": "A(z) „{id}” ({kind}) helyi piszkozat. Tedd közzé a történet közzététele előtt.",
+  "story.editor.assetMissing": "A(z) „{id}” ({kind}) hiányzik. A történet közzététele előtt válassz elérhető eszközt.",
   "story.editor.timelineTime": "Idő a passzusban (másodperc)",
   "story.editor.timelineMove": "Ütem áthelyezése",
   "story.editor.timelineDelete": "Ütem törlése",

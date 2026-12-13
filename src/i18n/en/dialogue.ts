@@ -1,6 +1,17 @@
 import { storyDiagnosticsEn } from "./storyDiagnostics";
 
 export const dialogueEn = {
+  "story.editor.undo": "Undo",
+  "story.editor.loading": "Loading the scene editor…",
+  "story.editor.completions": "Completions",
+  "story.editor.diagnostics": "Diagnostics",
+  "story.editor.noDiagnostics": "No diagnostics",
+  "story.editor.redo": "Redo",
+  "story.editor.playLineNumber": "Play from line {line}",
+  "story.editor.timelineDuration": "Duration (seconds)",
+  "story.editor.timelineResize": "Set duration",
+  "story.editor.assetDraft": "{kind} “{id}” is a local draft. Publish it before publishing this story.",
+  "story.editor.assetMissing": "{kind} “{id}” is missing. Choose an available asset before publishing this story.",
   "story.editor.timelineTime": "Time in passage (seconds)",
   "story.editor.timelineMove": "Move beat",
   "story.editor.timelineDelete": "Delete beat",

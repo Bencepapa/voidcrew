@@ -1,5 +1,8 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **CodeMirror és idővonal a jelenetszerkesztőben.** Nyiss meg egy képes Twee-jelenetet. A parancs legyen kiemelve. Írj be egy félbehagyott parancsot és válaszd ki a kiegészítést, majd adj meg hiányzó képet. Jelenjen meg a hiba. Húzd arrébb a képet váltó ütemet, állítsd át a hosszát, és próbáld ki a visszavonást, illetve az újrát. A Twee-forrás és az idővonal kövesse a műveleteket. Ellenőrizve helyi Edge-tesztoldalon.
+- [ ] **Jelenet asset-ellenőrzése közzétételkor.** A teszttárban hivatkozz nem létező képre és közzé nem tett hangra egy jelenetben. A szerkesztő mindkettőt jelezze, a közzététel álljon meg. Javítsd a képhivatkozást és tedd közzé a hangot, majd próbáld újra a történetet. A jelenetben szereplő beépített kép vagy hang ne akadályozza a közzétételt.
+
 - [x] **Jelenet ütemeinek szerkesztése.** Nyiss meg egy képet váltó Twee-jelenetet. Az idővonalon módosítsd egy képváltás idejét, majd szúrj be és törölj egy `@clear` parancsot. A forrás és az idővonal kövesse a módosítást, a többi passzus maradjon érintetlen. Azonnali bezárás és újranyitás után is maradjon meg a módosítás. Ellenőrizve Edge-ben, a komponens tesztoldalán.
 - [ ] **Kapcsolókar textúrázása.** Az Eszközkezelőben a kar típusán adj meg egy, majd két eltérő textúrát. Közzététel után kapcsold át a kart egy próbatérképen. Egy textúrával a kar mindkét állásban azonos, kettővel váltáskor a felület is változik, és a kar mozgása megmarad. Az alapértékek visszaállításával térjen vissza az eredeti felület.
 

@@ -5,13 +5,20 @@ import { StorySceneBackdrop, StorySceneLine } from "../components/StoryScenePres
 import { crewOf } from "../game/crew";
 import { knownCrew } from "../game/party";
 import { sceneBeatAtTime, sceneBeatForLine, sceneBeatLines } from "../game/story/sceneSourceLines";
+import { applyEdit, supportsTimelineDuration, type StoryTimelineEdit } from "../game/story/storyTimelineSource";
+import { editableTimelineBeats } from "../game/story/timelineBeatLocation";
 import { buildStoryFromSources } from "../game/story/storyBundle";
 import { createStoryPreview, previewInitialState } from "../game/story/storyPreview";
 import type { SceneBeat } from "../game/story/storyScene";
 import { mergeStorySources } from "../game/story/storySources";
 import { debugPassage, readTweeSource } from "../game/story/storyTweeSource";
 import type { WorldId } from "../game/worlds";
-import { t } from "../i18n";
+import { t, useLang } from "../i18n";
+import { useSharedImages } from "../render/sharedImages";
+import { sceneAssetProblems, sceneAuthoringAssets, scenePropTargets } from "./sceneAuthoringAssets";
+import { useImageDrafts } from "./sharedImages";
+import { useSharedSounds } from "./sharedSounds";
+import { useSoundDrafts } from "./soundDrafts";
 import { SceneCodePane } from "./SceneCodePane";
 import { SceneTimelineEditFields } from "./SceneTimelineEditFields";
 import { StorySceneTimeline, sceneTimeLabel } from "./StorySceneTimeline";
@@ -32,6 +39,9 @@ export interface SceneEditorProps {
 
 const isScene = (body: readonly string[]) => body.some(line => /^\s*@scene\b/i.test(line));
 
+const noBeats: readonly SceneBeat[] = [];
+const noLines: ReadonlySet<number> = new Set();
+
 export function SceneEditor({ world, fileId, sources, twee, readOnly, onSave, onClose }: SceneEditorProps) {
   const [text, setText] = useState(twee);
   const [built, setBuilt] = useState(twee);
@@ -51,8 +61,23 @@ export function SceneEditor({ world, fileId, sources, twee, readOnly, onSave, on
   const [picked, setPicked] = useState("");
   const passage = passages.find(p => p.name === picked) ?? scenes[0];
 
-  const bundle = useMemo(() => buildStoryFromSources(mergeStorySources(sources, [{ id: fileId, twee: built }]),
-    { crew: knownCrew(world) }).bundle, [sources, fileId, built, world]);
+  const { bundle, problems } = useMemo(() => buildStoryFromSources(mergeStorySources(sources, [{ id: fileId, twee: built }]),
+    { crew: knownCrew(world) }), [sources, fileId, built, world]);
+  const file = bundle.files[fileId];
+  const images = useSharedImages();
+  const sounds = useSharedSounds();
+  const imageDrafts = useImageDrafts();
+  const soundDrafts = useSoundDrafts();
+  const lang = useLang();
+  const assets = useMemo(() => sceneAuthoringAssets(world), [world, images, sounds, imageDrafts, soundDrafts]);
+  const diagnostics = useMemo(() => [...problems.filter(problem => problem.file === fileId),
+    ...(file ? sceneAssetProblems(file, assets) : [])], [file, problems, fileId, assets, lang]);
+  const options = useMemo(() => ({
+    image: ["off", ...assets.published.image, ...assets.drafts.image],
+    sound: [...assets.published.sound, ...assets.drafts.sound],
+    character: knownCrew(world), pose: ["game", ...Object.keys(file?.camposes ?? {})],
+    prop: scenePropTargets(file), passage: passages.map(candidate => candidate.name),
+  }), [assets, file, world, passages]);
   const scene = useMemo(() => {
     if (!passage || !bundle.files[fileId]) return;
     try {
@@ -63,16 +88,16 @@ export function SceneEditor({ world, fileId, sources, twee, readOnly, onSave, on
   }, [bundle, fileId, passage]);
   const speaker = (id: string) => scene?.names?.[id] ?? crewOf(world).find(member => member.id === id)?.name ?? id.toUpperCase();
 
-  // a changed beat list remounts the player; the time carries over
-  const fresh = scene?.beats;
+  // Keep equivalent beats stable when the source changes without changing the preview.
+  const fresh = scene?.beats ?? noBeats;
   const [kept, setKept] = useState(fresh);
   const beats = kept === fresh || JSON.stringify(kept) === JSON.stringify(fresh) ? kept : fresh;
   if (beats !== kept) setKept(beats);
-  const [revision, setRevision] = useState({ beats, n: 0, passage: passage?.name });
+  const [previousPassage, setPreviousPassage] = useState(passage?.name);
   const time = useRef(0);
-  if (revision.beats !== beats) {
-    if (revision.passage !== passage?.name) time.current = 0;
-    setRevision({ beats, n: revision.n + 1, passage: passage?.name });
+  if (previousPassage !== passage?.name) {
+    time.current = 0;
+    setPreviousPassage(passage?.name);
   }
 
   function caretLine(line: number) {
@@ -80,7 +105,25 @@ export function SceneEditor({ world, fileId, sources, twee, readOnly, onSave, on
     if (under && isScene(under.body) && under.name !== passage?.name) setPicked(under.name);
   }
 
-  const lines = useMemo(() => passage && beats ? sceneBeatLines(passage.body, beats) : [], [passage, beats]);
+  const lines = useMemo(() => passage ? sceneBeatLines(passage.body, beats) : [], [passage, beats]);
+  const locations = useMemo(() => passage ? editableTimelineBeats(passage) : [], [passage]);
+  const canEdit = !readOnly && text === built && !!scene;
+  const [moveError, setMoveError] = useState(false);
+  const onEdit = (edit: StoryTimelineEdit) => {
+    setText(applyEdit(built, edit));
+    setMoveError(false);
+  };
+  function retime(index: number, deltaMs: number) {
+    const line = lines[index];
+    const location = line === undefined ? undefined : locations[line];
+    if (!canEdit || !passage || !location || !deltaMs) return;
+    try {
+      onEdit({ kind: "move", passage: passage.name, ...location, atMs: Math.max(0, location.atMs + deltaMs) });
+    } catch (reason) {
+      if (!(reason instanceof RangeError)) throw reason;
+      setMoveError(true);
+    }
+  }
   return <div role="dialog" aria-modal="true" aria-label={t("story.editor.title")}
     className="fixed inset-0 z-50 flex flex-col gap-2 bg-neutral-950 p-2 text-xs text-neutral-200">
     <div className="flex shrink-0 items-center gap-2">
@@ -92,20 +135,21 @@ export function SceneEditor({ world, fileId, sources, twee, readOnly, onSave, on
         onClose();
       }}>{t("story.editor.close")}</button>
     </div>
-    {beats && passage ? <SceneWorkspace key={revision.n} beats={beats} name={speaker} lines={lines} bodyStart={passage.line}
+    <SceneWorkspace beats={beats} name={speaker} lines={lines} bodyStart={passage?.line ?? 0} hasScene={!!scene}
       startAt={time.current} onTime={ms => { time.current = ms; }}
-      left={<PassageList passages={passages} selected={passage.name} pick={setPicked}/>}
-      edits={readOnly || text !== built ? undefined : line => <SceneTimelineEditFields
-        source={built} passage={passage} line={line} onChange={setText}/>}
+      left={<PassageList passages={passages} selected={passage?.name} pick={setPicked}/>}
+      editable={index => canEdit && lines[index] !== undefined && !!locations[lines[index]!]}
+      move={retime}
+      edits={canEdit && passage ? (line, beat) => <>
+        <SceneTimelineEditFields passage={passage} line={line} location={line === undefined ? undefined : locations[line]}
+          duration={line !== undefined && beat && "ms" in beat && supportsTimelineDuration(passage.body[line]) ? beat.ms : undefined}
+          onEdit={onEdit}/>
+        {moveError && <p role="alert" className="text-red-300">{t("story.editor.timelineError")}</p>}
+      </> : undefined}
       code={(highlight, playable, playLine) => <SceneCodePane value={text} onChange={setText} readOnly={readOnly}
-        highlight={highlight} playable={playable} onPlayLine={playLine} onCaretLine={caretLine}/>}/>
-      : <div className="flex min-h-0 flex-1 gap-2">
-        <aside className="w-64 shrink-0 overflow-auto"><PassageList passages={passages} selected={passage?.name} pick={setPicked}/></aside>
-        <p className="flex-1 text-neutral-500">{t("story.editor.noScene")}</p>
-        <div className="flex w-[40%] min-w-0 flex-col">
-          <SceneCodePane value={text} onChange={setText} readOnly={readOnly} playable={new Set()} onPlayLine={() => {}} onCaretLine={caretLine}/>
-        </div>
-      </div>}
+        highlight={text === built ? highlight : undefined} playable={text === built ? playable : noLines}
+        options={options} problems={text === built ? diagnostics : undefined}
+        onPlayLine={line => { if (text === built) playLine(line); }} onCaretLine={caretLine}/>}/>
   </div>;
 }
 
@@ -124,7 +168,7 @@ function PassageList({ passages, selected, pick }: {
   </section>;
 }
 
-function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, edits, code }: {
+function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, edits, editable, move, code, hasScene }: {
   beats: readonly SceneBeat[];
   name: (id: string) => string;
   lines: readonly (number | undefined)[];
@@ -133,7 +177,10 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
   startAt: number;
   onTime: (ms: number) => void;
   left: React.ReactNode;
-  edits?: (line?: number) => React.ReactNode;
+  edits?: (line?: number, beat?: SceneBeat) => React.ReactNode;
+  editable: (index: number) => boolean;
+  move: (index: number, deltaMs: number) => void;
+  hasScene: boolean;
   code: (highlight: number | undefined, playable: ReadonlySet<number>, playLine: (line: number) => void) => React.ReactNode;
 }) {
   const player = useScenePlayback(beats, startAt);
@@ -146,9 +193,9 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
 
   const keys = useRef((_: KeyboardEvent) => {});
   keys.current = (e) => {
-    const inText = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    const inText = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
     // in the code the plain keys are the text's: there the same keys go with Alt
-    if (inText ? !e.altKey : e.altKey) return;
+    if (!hasScene || (inText ? !e.altKey : e.altKey)) return;
     const clamp = (ms: number) => Math.max(0, Math.min(durationMs, ms));
     const stepBeat = (by: number) => {
       const i = Math.max(0, Math.min(beats.length - 1, (current ?? (by > 0 ? -1 : beats.length)) + by));
@@ -194,11 +241,12 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
             <dt className="text-neutral-400">{t("story.editor.beatTime")}</dt><dd>{sceneTimeLabel(player.cues.times[current!])}</dd>
             {Object.entries(beat).map(([key, value]) => <BeatField key={key} name={key} value={value}/>)}
           </dl> : <p className="text-neutral-500">{t("story.editor.noBeat")}</p>}
-          {edits?.(currentLine)}
+          {edits?.(currentLine, beat)}
         </section>
       </aside>
       <main className="relative flex min-w-0 flex-1 flex-col justify-end overflow-hidden rounded bg-black p-2">
         <canvas ref={player.canvas} aria-label={t("story.player.view")} className="absolute inset-0 h-full w-full object-contain"/>
+        {!hasScene && <p className="relative m-auto text-neutral-400">{t("story.editor.noScene")}</p>}
         <StorySceneBackdrop beats={beats} cursor={cursor} frame={player.backdropAt(time)}/>
         {cursor.line && <StorySceneLine shown={cursor.line} name={name}/>}
       </main>
@@ -206,7 +254,7 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
         {code(currentLine === undefined ? undefined : bodyStart + currentLine, playable, playLine)}
       </aside>
     </div>
-    <section className="flex max-h-[30%] shrink-0 flex-col gap-1 overflow-auto rounded border border-neutral-800 p-2">
+    {hasScene && <section className="flex max-h-[30%] shrink-0 flex-col gap-1 overflow-auto rounded border border-neutral-800 p-2">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={button} disabled={previous === undefined} onClick={() => previous !== undefined && jump(previous)}>{t("story.player.previous")}</button>
         <button type="button" className={button} onClick={player.toggle}>{t(playing ? "story.player.pause" : "story.player.play")}</button>
@@ -218,8 +266,11 @@ function SceneWorkspace({ beats, name, lines, bodyStart, startAt, onTime, left, 
         <span className="text-neutral-500">{t("story.editor.hint")}</span>
         <span className="ml-auto tabular-nums text-neutral-300">{sceneTimeLabel(time)} / {sceneTimeLabel(durationMs)}</span>
       </div>
-      <StorySceneTimeline timeline={player.timeline} time={time} jump={jump} select={setFocus}/>
-    </section>
+      <StorySceneTimeline timeline={player.timeline} time={time} jump={jump} select={setFocus} editable={editable} move={(index, delta) => {
+        jump(Math.max(0, Math.min(durationMs, player.cues.times[index] + delta)));
+        move(index, delta);
+      }}/>
+    </section>}
   </>;
 }
 

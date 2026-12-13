@@ -1,68 +1,152 @@
-// The scene editor's source pane: a plain textarea with line numbers, the playing line highlighted and a
-// "play to here" button on the lines that start a beat. Kept small so a code editor can replace it later.
-import { useEffect, useRef, useState } from "react";
+import { defaultKeymap, history, historyKeymap, isolateHistory, redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
+import { lintGutter, setDiagnostics } from "@codemirror/lint";
+import { Annotation, Compartment, EditorState, RangeSet, StateEffect, StateField, Text, Transaction, type Range } from "@codemirror/state";
+import { Decoration, EditorView, GutterMarker, gutter, keymap, lineNumbers } from "@codemirror/view";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { StoryProblem } from "../game/story/storyParse";
+import { readTweeSource } from "../game/story/storyTweeSource";
+import { tweeChange } from "../game/story/tweeAuthoring";
 import { t } from "../i18n";
+import { storyProblemMessage } from "./StoryProblems";
+import { tweeCodeMirror, type TweeOptions } from "./tweeCodeMirror";
 
-const LINE = 18;
-
-export interface SceneCodePaneProps {
+interface SceneCodePaneProps {
   value: string;
   onChange: (value: string) => void;
   readOnly?: boolean;
-  /** 0-based line of the beat playing now */
   highlight?: number;
-  /** 0-based lines that get a "play to here" button */
   playable: ReadonlySet<number>;
+  problems?: readonly StoryProblem[];
+  options?: TweeOptions;
   onPlayLine: (line: number) => void;
   onCaretLine?: (line: number) => void;
 }
 
-const lineAt = (text: string, offset: number) => text.slice(0, offset).split(/\r\n|\r|\n/).length - 1;
-
-export function SceneCodePane({ value, onChange, readOnly, highlight, playable, onPlayLine, onCaretLine }: SceneCodePaneProps) {
-  const area = useRef<HTMLTextAreaElement>(null);
-  const [scroll, setScroll] = useState({ top: 0, left: 0 });
-  const count = value.split(/\r\n|\r|\n/).length;
-
-  useEffect(() => {
-    const element = area.current;
-    if (!element || highlight === undefined) return;
-    const top = highlight * LINE;
-    if (top < element.scrollTop || top + LINE > element.scrollTop + element.clientHeight) {
-      element.scrollTop = Math.max(0, top - element.clientHeight / 3);
+const external = Annotation.define<boolean>();
+const playingLine = StateEffect.define<number | undefined>();
+const playingLineField = StateField.define({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    for (const effect of transaction.effects) if (effect.is(playingLine)) {
+      return effect.value === undefined ? Decoration.none : Decoration.set([
+        Decoration.line({ class: "cm-scene-playing" }).range(effect.value),
+      ]);
     }
-  }, [highlight]);
+    return value.map(transaction.changes);
+  },
+  provide: field => EditorView.decorations.from(field),
+});
 
-  const caret = () => {
-    const element = area.current;
-    if (element) onCaretLine?.(lineAt(element.value, element.selectionStart));
-  };
-  const label = t("story.editor.playToLine");
-  return <div className="relative flex min-h-0 flex-1 overflow-hidden rounded border border-neutral-800 bg-neutral-950 font-mono text-xs">
-    <div className="relative w-14 shrink-0 overflow-hidden border-r border-neutral-800 text-right text-neutral-500">
-      <div style={{ transform: `translateY(${-scroll.top}px)`, paddingTop: 4 }}>
-        {Array.from({ length: count }, (_, line) => <div key={line} className={"flex items-center justify-end gap-1 pr-1 " + (line === highlight ? "bg-amber-400/20 text-amber-200" : "")} style={{ height: LINE }}>
-          {playable.has(line) && <button type="button" title={label} aria-label={`${label}: ${line + 1}`}
-            className="leading-none text-emerald-400 hover:text-emerald-200" onClick={() => onPlayLine(line)}>▶</button>}
-          <span>{line + 1}</span>
-        </div>)}
-      </div>
-    </div>
-    <div className="relative min-w-0 flex-1">
-      {highlight !== undefined && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bg-amber-400/15"
-        style={{ top: 4 + highlight * LINE - scroll.top, height: LINE }}/>}
-      <textarea ref={area} value={value} readOnly={readOnly} spellCheck={false} wrap="off" aria-label={t("story.editor.code")}
-        className="absolute inset-0 resize-none whitespace-pre bg-transparent px-2 text-neutral-100 outline-none"
-        style={{ lineHeight: `${LINE}px`, paddingTop: 4, paddingBottom: 4 }}
-        onScroll={event => setScroll({ top: event.currentTarget.scrollTop, left: event.currentTarget.scrollLeft })}
-        onChange={event => onChange(event.target.value)}
-        onSelect={caret} onClick={caret}
-        onKeyDown={event => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-            event.preventDefault();
-            onPlayLine(lineAt(event.currentTarget.value, event.currentTarget.selectionStart));
+class PlayMarker extends GutterMarker {
+  constructor(readonly line: number, readonly play: (line: number) => void) { super(); }
+  eq(other: PlayMarker) { return this.line === other.line; }
+  toDOM() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "cm-scene-play";
+    button.textContent = "▶";
+    button.title = t("story.editor.playToLine");
+    button.setAttribute("aria-label", t("story.editor.playLineNumber", { line: this.line + 1 }));
+    button.addEventListener("click", () => this.play(this.line));
+    return button;
+  }
+}
+const playLines = StateEffect.define<readonly Range<GutterMarker>[]>();
+const playLinesField = StateField.define({
+  create: () => gutterSet([]),
+  update(value, transaction) {
+    for (const effect of transaction.effects) if (effect.is(playLines)) return gutterSet(effect.value);
+    return value.map(transaction.changes);
+  },
+});
+function gutterSet(ranges: readonly Range<GutterMarker>[]) { return RangeSet.of(ranges, true); }
+
+export function SceneCodePane(props: SceneCodePaneProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<EditorView>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const [editability] = useState(() => new Compartment());
+  const [depth, setDepth] = useState({ undo: 0, redo: 0 });
+  const editable = (readOnly?: boolean) => [EditorState.readOnly.of(!!readOnly), EditorView.editable.of(!readOnly)];
+  useLayoutEffect(() => {
+    const current = latest.current;
+    const view = new EditorView({
+      parent: host.current!,
+      state: EditorState.create({ doc: current.value, extensions: [
+        EditorState.lineSeparator.of(current.value.match(/\r\n|\r|\n/)?.[0] ?? "\n"),
+        editability.of(editable(current.readOnly)),
+        EditorView.contentAttributes.of({ "aria-label": t("story.editor.code"), spellcheck: "false" }),
+        EditorState.phrases.of({ Completions: t("story.editor.completions"), Diagnostics: t("story.editor.diagnostics"),
+          "No diagnostics": t("story.editor.noDiagnostics"), close: t("story.editor.close") }),
+        lineNumbers(), lintGutter(), history(), playingLineField, playLinesField,
+        gutter({ markers: state => state.state.field(playLinesField), initialSpacer: () => new PlayMarker(0, () => {}) }),
+        tweeCodeMirror(() => latest.current.options ?? {}),
+        keymap.of([{ key: "Mod-Enter", run: view => {
+          latest.current.onPlayLine(view.state.doc.lineAt(view.state.selection.main.head).number - 1);
+          return true;
+        } }, ...defaultKeymap, ...historyKeymap]),
+        EditorView.updateListener.of(update => {
+          if (update.docChanged) {
+            setDepth({ undo: undoDepth(update.state), redo: redoDepth(update.state) });
+            if (!update.transactions.some(transaction => transaction.annotation(external))) latest.current.onChange(update.state.sliceDoc());
           }
-        }}/>
-    </div>
+          if (update.selectionSet) latest.current.onCaretLine?.(update.state.doc.lineAt(update.state.selection.main.head).number - 1);
+        }),
+      ] }),
+    });
+    editor.current = view;
+    return () => { view.destroy(); editor.current = null; };
+  }, [editability]);
+
+  useLayoutEffect(() => {
+    editor.current?.dispatch({ effects: editability.reconfigure(editable(props.readOnly)) });
+  }, [editability, props.readOnly]);
+
+  useLayoutEffect(() => {
+    const view = editor.current!;
+    const before = view.state.doc.toString();
+    const after = props.value.replace(/\r\n?|\n/g, "\n");
+    if (before === after) return;
+    const { insert, ...range } = tweeChange(before, after);
+    view.dispatch({ changes: { ...range, insert: Text.of(insert.split("\n")) },
+      annotations: [external.of(true), Transaction.addToHistory.of(!props.readOnly), isolateHistory.of("full")] });
+  }, [props.value, props.readOnly]);
+
+  useLayoutEffect(() => {
+    const view = editor.current!;
+    const { doc } = view.state;
+    const range = props.highlight !== undefined && props.highlight < doc.lines ? doc.line(props.highlight + 1) : undefined;
+    const outside = range && !view.visibleRanges.some(({ from, to }) => range.from >= from && range.from <= to);
+    view.dispatch({ effects: [playingLine.of(range?.from), ...(outside ? [EditorView.scrollIntoView(range.from, { y: "center" })] : [])] });
+  }, [props.highlight, props.value]);
+
+  useLayoutEffect(() => {
+    const view = editor.current!;
+    const { doc } = view.state;
+    const markers = [...props.playable].filter(line => line < doc.lines)
+      .map(line => new PlayMarker(line, selected => latest.current.onPlayLine(selected)).range(doc.line(line + 1).from));
+    view.dispatch({ effects: playLines.of(markers) });
+  }, [props.playable, props.value]);
+
+  useLayoutEffect(() => {
+    const view = editor.current!;
+    const { doc } = view.state;
+    const passages = readTweeSource(props.value).passages;
+    const diagnostics = (props.problems ?? []).flatMap(problem => {
+      const row = problem.line ?? passages.find(passage => passage.name === problem.passage)?.line;
+      if (!row || row < 1 || row > doc.lines) return [];
+      const line = doc.line(row);
+      return [{ from: line.from, to: line.to, severity: problem.severity, message: storyProblemMessage(problem) }];
+    });
+    view.dispatch(setDiagnostics(view.state, diagnostics));
+  }, [props.problems, props.value]);
+
+  return <div className="flex min-h-0 flex-1 flex-col gap-1">
+    {!props.readOnly && <div className="flex gap-2">
+      <button type="button" className="disabled:opacity-40" disabled={!depth.undo} onClick={() => editor.current && undo(editor.current)}>{t("story.editor.undo")}</button>
+      <button type="button" className="disabled:opacity-40" disabled={!depth.redo} onClick={() => editor.current && redo(editor.current)}>{t("story.editor.redo")}</button>
+    </div>}
+    <div ref={host} className="min-h-0 flex-1 overflow-hidden rounded border border-neutral-700"/>
   </div>;
 }
