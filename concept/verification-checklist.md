@@ -260,3 +260,4 @@ Pipálható lista: húzd ki, ami rendben van; ami nem, azt írd le (melyik lép�
 # Egysoros NPC-sprite
 
 - [ ] Tölts fel egy nyolc képkockás, egysoros NPC-képet, állítsd a rácsot 8×1-re. Az elöl- és hátulnézet járáskor megtartja a nyugalmi képet, az oldal két képkockát vált, a jobb oldal tükröződik. Mentsd, nyisd meg újra, majd próbáld járőrözés közben. Ellenőrizd a korábbi többsoros sprite-ot is.
+- [x] **Közzétett ajtótípus.** Az Eszközkezelőben nyiss meg egy közzétett ajtótípust, majd válaszd a Szerkesztés piszkozatként gombot. A mezők szerkeszthetők, a Kiforduló és a Kétfelé csúszó mód választható, az utóbbi bekerül a helyi piszkozatba. Ellenőrizve Chrome-ban.

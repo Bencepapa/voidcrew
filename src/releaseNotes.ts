@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Közzétett ajtótípus szerkesztése", text: "Az Eszközkezelőből helyi piszkozat nyitható az ajtó nyitásmódjának, textúráinak és hangjainak módosításához." },
       { title: "Egysoros NPC-animációk", text: "Az NPC-szerkesztőben az elülső, oldalsó és hátsó nézet animációi külön képkockalistát kaphatnak." },
       { title: "Horizontsáv", text: "Az égbolt elé tájolható panoráma vagy ismétlődő kép tehető, állítható magassággal és átlátszó részletekkel." },
       { title: "Légnyomás és vákuum", text: "A vákuum megjelölhető a szerkesztőben, a betört ablak kiszellőzteti a helyiséget, a repedt üveg még megtartja a levegőt, a zárt ajtók megtartják a levegőt, a szkafanderek oxigénje pedig palackból tölthető." },

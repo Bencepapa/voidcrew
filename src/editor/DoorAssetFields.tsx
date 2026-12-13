@@ -81,6 +81,14 @@ export function DoorAssetFields({ asset, editable, onError }: {
   }
 
   return <div className="flex flex-col gap-2 text-sm">
+    {!editable && <>
+      <p className="text-xs text-neutral-300">{t("assetManager.doorType.editPublishedHint")}</p>
+      <button type="button" className={`${BUTTON} ${idle} self-start`} onClick={() => {
+        if (getDoorDrafts().some(draft => draft.id === id)) return;
+        try { saveDoorDraft({ ...asset, definition: { ...definition } }); }
+        catch (error) { onError(errorText(error)); }
+      }}>{t("assetManager.doorType.editPublished")}</button>
+    </>}
     <fieldset disabled={!editable || busy} className="flex min-w-0 flex-col gap-2">
       <label>{t("assetManager.image.name")}
         <input className={field} value={definition.name} maxLength={100} onChange={e => edit({ name: e.target.value })}/>
@@ -96,6 +104,7 @@ export function DoorAssetFields({ asset, editable, onError }: {
           {DOOR_MOTIONS.map(motion => <option key={motion} value={motion}>{t(`assetManager.doorType.${motion}`)}</option>)}
         </select>
       </label>
+      <p className="text-xs text-neutral-400">{t("assetManager.doorType.motionHint")}</p>
       {definition.motion === "swing" && <>
         <label>{t("assetManager.doorType.hinge")}
           <select className={field} value={definition.hinge} onChange={e => edit({ hinge: e.target.value === "right" ? "right" : "left" })}>
