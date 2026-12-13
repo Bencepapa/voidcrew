@@ -4,6 +4,7 @@ import type { ResolvedFloorOperableAppearance } from "../game/floorOperableAppea
 import { cutFloorGeometry, operableTileOpening, type FloorOpening } from "./viewport/floorOperableGeometry";
 import { plateSides } from "./viewport/plateSides";
 import { profTask } from "./viewport/frameProfiler";
+import { applySwitchSpritePose } from "./switchSpriteModel";
 
 // The operable props' models (see game/operables.ts, props.ts kind "operable"): a lever, a button, a pressure plate, a
 // hidden trap cell and two wall traps, built from plain boxes - no artwork files. Each has a pose that follows its state
@@ -232,6 +233,11 @@ export function stopOperablePose(root: THREE.Object3D) {
 
 // the lever's handle at pose t (0 up / off .. 1 down / on), the button's cap sunk, the plate pressed
 function applyPose(root: THREE.Object3D, t: number) {
+  root.userData.pose = t;
+  if (root.userData.switchSprite) {
+    applySwitchSpritePose(root, t > 0.5);
+    return;
+  }
   const handle = root.getObjectByName("lever_handle");
   if (handle) {
     handle.rotation.x = 0.5 + t * (Math.PI - 1);
@@ -248,7 +254,6 @@ function applyPose(root: THREE.Object3D, t: number) {
   if (lamp) lamp.visible = t > 0.5;
   const top = root.getObjectByName("plate_top");
   if (top) top.position.y = (top.userData.baseY as number) - (top.userData.drop as number) * t;
-  root.userData.pose = t;
 }
 
 // Puts a model's pose to its state (a lever flipped, a button down, a plate pressed): over a moment, or at once.

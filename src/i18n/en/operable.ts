@@ -1,5 +1,13 @@
 // English strings of the operable props: levers, buttons, pressure plates, trap cells and wall traps (see game/operables.ts).
 export const operableEn = {
+  "operable.sprite.title": "Switch appearance",
+  "operable.sprite.model": "3D model",
+  "operable.sprite.cutout": "Two-state sprite",
+  "operable.sprite.inherit": "Use type default",
+  "operable.sprite.off": "Off image",
+  "operable.sprite.on": "On image",
+  "operable.sprite.otherFrame": "Use the other image",
+  "operable.sprite.hint": "Choose published still images or decals. Use matching transparent PNGs so both states line up.",
   "operable.leverSkin.title": "Lever handle textures",
   "operable.leverSkin.off": "Off texture",
   "operable.leverSkin.on": "On texture",

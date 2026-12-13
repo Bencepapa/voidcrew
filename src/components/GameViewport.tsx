@@ -1,7 +1,7 @@
 import { createPropModels } from "../render/viewport/propModels";
 import { createFloorOpenings } from "../render/viewport/floorOperableGeometry";
 import { createOperableFloorSurface } from "../render/viewport/operableFloorSurface";
-import { PROP_TYPES, floorOperableTexture } from "../game/props";
+import { PROP_TYPES, floorOperableTexture, switchSpriteImagesOf } from "../game/props";
 import { createPuddleProps } from "../render/viewport/puddleProps";
 import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
@@ -286,7 +286,9 @@ export function GameViewport({
   useEffect(() => {
     const read = () => new Map(latestMapRef.current.props?.flatMap(spec => {
       const texture = floorOperableTexture(spec);
-      return texture && !isTextureSetId(texture) ? [[texture, sharedImage(texture)?.url] as const] : [];
+      const ids = switchSpriteImagesOf(spec);
+      if (texture && !isTextureSetId(texture)) ids.push(texture);
+      return ids.map(id => [id, sharedImage(id)?.url] as const);
     }));
     let urls = read();
     return onSharedImagesChanged(() => {

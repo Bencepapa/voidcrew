@@ -5,6 +5,7 @@ import type { Direction, Vec2 } from "./types";
 import { readSwitchSounds, type SwitchSounds } from "./switchSounds";
 import { isWindowAction, type WindowAction, type WindowFace } from "./windowGlass";
 import { readFloorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
+import { readSwitchSprite, type SwitchSprite } from "./switchSprite";
 
 // Operable props: things the party pulls, presses or steps on, and the things they work.
 //
@@ -74,6 +75,7 @@ export interface OperableSpec extends FloorOperableAppearance {
   flag?: string;
   // a switch's own sounds, over its type's (switchSounds.ts)
   sounds?: SwitchSounds;
+  switchSprite?: SwitchSprite;
 }
 
 export const OPERABLE_DEFAULTS = {
@@ -157,6 +159,8 @@ export function readOperable(raw: unknown): OperableSpec | undefined {
   if (typeof r.flag === "string" && r.flag.trim()) out.flag = r.flag.trim();
   const sounds = readSwitchSounds(r.sounds);
   if (sounds) out.sounds = sounds;
+  const switchSprite = readSwitchSprite(r.switchSprite);
+  if (switchSprite) out.switchSprite = switchSprite;
   return Object.keys(out).length ? out : undefined;
 }
 

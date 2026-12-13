@@ -1,5 +1,8 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **Kétállapotú kapcsolósprite.** Edge-ben, helyi tesztképekkel válts az örökölt sprite és a 3D modell között a megjelenés mezőiben. A próbatérképen kattints az egyik gombra, majd próbáld a Használat parancsot. A működtetett gomb képe váltson, a másik maradjon kikapcsolva, a bekötött jutalom járjon.
+- [ ] **Kapcsolósprite a megosztott tárból.** Tegyél közzé két átlátszó képet állóképként vagy matricaként, válaszd ki őket egy karhoz vagy gombhoz az Eszközkezelőben, és tedd közzé a típust. A pályán írd felül az egyik példány megjelenését. Mentés és vendégként újranyitás után a típus képei és a példány felülírása is jelenjenek meg.
+
 - [x] **CodeMirror és idővonal a jelenetszerkesztőben.** Nyiss meg egy képes Twee-jelenetet. A parancs legyen kiemelve. Írj be egy félbehagyott parancsot és válaszd ki a kiegészítést, majd adj meg hiányzó képet. Jelenjen meg a hiba. Húzd arrébb a képet váltó ütemet, állítsd át a hosszát, és próbáld ki a visszavonást, illetve az újrát. A Twee-forrás és az idővonal kövesse a műveleteket. Ellenőrizve helyi Edge-tesztoldalon.
 - [ ] **Jelenet asset-ellenőrzése közzétételkor.** A teszttárban hivatkozz nem létező képre és közzé nem tett hangra egy jelenetben. A szerkesztő mindkettőt jelezze, a közzététel álljon meg. Javítsd a képhivatkozást és tedd közzé a hangot, majd próbáld újra a történetet. A jelenetben szereplő beépített kép vagy hang ne akadályozza a közzétételt.
 

@@ -54,6 +54,16 @@ const band = releaseClosure({
   assets: [{ kind: "sky", id: "band-sky" }],
 });
 assert.ok(band.assets.has("sky:band-sky"));
+const switchSprites = releaseClosure({
+  ...request,
+  maps: [map("start", { props: [{ prop: "lever", operable: { switchSprite: { mode: "sprite", on: "placed-image" } } }] })],
+  assets: [
+    { kind: "prop", id: "lever", prop: { kind: "operable", model: "lever", size: [1, 1, 1], switchSprite: { mode: "sprite", off: "type-image" } } },
+    { kind: "image", id: "placed-image" }, { kind: "image", id: "type-image" },
+  ],
+});
+assert.ok(switchSprites.assets.has("image:placed-image"));
+assert.ok(switchSprites.assets.has("image:type-image"));
 const lever = releaseClosure({
   ...request,
   maps: [map("start", { props: [{ prop: "lever" }] })],

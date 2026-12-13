@@ -2,6 +2,14 @@
 import type { operableEn } from "../en/operable";
 
 export const operableHu: Partial<Record<keyof typeof operableEn, string>> = {
+  "operable.sprite.title": "Kapcsoló megjelenése",
+  "operable.sprite.model": "3D modell",
+  "operable.sprite.cutout": "Kétállapotú sprite",
+  "operable.sprite.inherit": "Típus alapértéke",
+  "operable.sprite.off": "Kikapcsolt állás képe",
+  "operable.sprite.on": "Bekapcsolt állás képe",
+  "operable.sprite.otherFrame": "A másik állás képe",
+  "operable.sprite.hint": "Válassz közzétett állóképet vagy matricát. Az egymáshoz igazított, átlátszó PNG-k pontosan fedik egymást váltáskor.",
   "operable.leverSkin.title": "A kapcsolókar textúrái",
   "operable.leverSkin.off": "Kikapcsolt állás textúrája",
   "operable.leverSkin.on": "Bekapcsolt állás textúrája",

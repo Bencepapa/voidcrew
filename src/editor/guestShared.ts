@@ -13,7 +13,7 @@ import { actorAttachmentAssetRefs } from "../game/actorAttachmentFields";
 import { sharedSample } from "../audio/sharedSamples";
 import { isSharedDefinitionId, isSharedImageId, isSharedTextureId, mapSharedRefs, worldOfAssetId } from "../game/mapSharedRefs";
 import { doorSoundIds } from "../game/doorSounds";
-import { floorOperableTexture, PROP_TYPES } from "../game/props";
+import { floorOperableTexture, PROP_TYPES, switchSpriteImagesOf } from "../game/props";
 import type { GameMap } from "../game/types";
 import type { WorldId } from "../game/worlds";
 import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
@@ -71,6 +71,7 @@ export async function loadBuiltinPropTexturesForMap(map: GameMap) {
   const ids = new Set((map.props ?? []).flatMap(spec => isSharedDefinitionId(spec.prop) ? [] : propTextureIds(spec.prop, spec.texture)));
   const images = new Set<string>();
   for (const spec of map.props ?? []) {
+    for (const id of switchSpriteImagesOf(spec)) if (isSharedImageId(id)) images.add(id);
     const tile = floorOperableTexture(spec);
     if (tile && isSharedTextureId(tile)) ids.add(tile);
     if (tile && isSharedImageId(tile) && !sharedImage(tile) && !asked.has(tile)) images.add(tile);
@@ -96,6 +97,7 @@ function missing(map: GameMap, extraImages: readonly string[]) {
   const refs = mapSharedRefs(map, {
     propTextures: propTextureIds,
     floorOperableTexture,
+    switchSpriteImages: switchSpriteImagesOf,
     doorTextures: (id) => { const type = doorType(id); return type ? [type.leaf, type.frame] : []; },
     doorSounds: (id) => doorSoundIds(doorType(id)?.sounds),
     tuning: textureTuning,

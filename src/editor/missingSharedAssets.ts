@@ -6,7 +6,7 @@ import { missingOverrideReferences, type OverrideRef } from "../game/builtinOver
 import { getDialogue } from "../game/dialogueCatalog";
 import { ITEM_TYPES } from "../game/items";
 import { mapSharedRefs } from "../game/mapSharedRefs";
-import { floorOperableTexture, PROP_TYPES } from "../game/props";
+import { floorOperableTexture, PROP_TYPES, switchSpriteImagesOf } from "../game/props";
 import { leverSkinTextures } from "../game/leverSkin";
 import { doorSoundIds } from "../game/doorSounds";
 import { getShopDef, getShopIds } from "../game/shopCatalog";
@@ -19,6 +19,7 @@ import { doorType } from "./sharedDoorTypes";
 export function missingSharedAssets(map: GameMap) {
   const refs = mapSharedRefs(map, {
     floorOperableTexture,
+    switchSpriteImages: switchSpriteImagesOf,
     propTextures: id => {
       const prop = PROP_TYPES[id];
       if (prop?.kind === "operable" && prop.model === "lever") return leverSkinTextures(prop.leverSkin);

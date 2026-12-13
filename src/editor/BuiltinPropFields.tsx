@@ -7,6 +7,7 @@ import {
 import { defaultPropShadow } from "../game/propShadow";
 import { SwitchSoundFields } from "./DoorSoundFields";
 import { isSwitchModel } from "../game/switchSounds";
+import { supportsSwitchSprite } from "../game/switchSprite";
 import { isFloorOperableModel, readFloorOperableAppearance } from "../game/floorOperableAppearance";
 import type { AttachmentContext } from "../game/mapEnvironment";
 import { PROP_TYPES } from "../game/props";
@@ -19,6 +20,7 @@ import { builtinPropDraft, newBuiltinPropDraft, saveBuiltinDefinitionDraft } fro
 import { PropAttachmentFields } from "./PropAttachmentFields";
 import { FloorOperableFields } from "./FloorOperableFields";
 import { LeverSkinFields } from "./LeverSkinFields";
+import { SwitchSpriteFields } from "./SwitchSpriteFields";
 import { propTextures } from "./sharedProps";
 import { errorText } from "./TexturePanel";
 
@@ -79,7 +81,9 @@ export function BuiltinPropFields({ id, label, openBoxes, attachmentContext, dif
         })}/>}
       {type.kind === "operable" && isSwitchModel(type.model) && <SwitchSoundFields sounds={fields.sounds} world={world}
         onChange={sounds => change({ sounds })}/>}
-      {type.kind === "operable" && type.model === "lever" && <LeverSkinFields
+      {supportsSwitchSprite(type) && <SwitchSpriteFields world={world} value={fields.switchSprite}
+        onChange={switchSprite => change({ switchSprite })}/>}
+      {type.kind === "operable" && type.model === "lever" && fields.switchSprite?.mode !== "sprite" && <LeverSkinFields
         textures={new Map([...textures].filter(([texture]) => isTextureSetId(texture)))}
         value={fields.leverSkin} onChange={leverSkin => change({ leverSkin })}/>}
       {propAppearanceTextures(type.kind).map(key => {

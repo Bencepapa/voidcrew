@@ -3,11 +3,14 @@ import { fenceFaces, isFoliageSpec, type FenceModelSpec } from "../../game/fence
 import { isSharedTextureId } from "../../game/mapSharedRefs";
 import { prismFacePlacement } from "../../game/prismFacePlacement";
 import { prismFaces, prismInset, prismSides } from "../../game/propPrism";
+import type { SwitchSpriteImages } from "../../game/switchSprite";
 import { PROP_TYPES, propReliefAmount, propReliefCells, type PropFace, type PropPart, type PropType, type PropView } from "../../game/props";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { buildOperableModel } from "../operableModel";
 import type { ReliefUvWindow } from "../reliefUvWindow";
 import { buildRoofGeometry } from "../roofMesh";
+import { sharedImage } from "../sharedImages";
+import { buildSwitchSprite } from "../switchSpriteModel";
 import { isTextureSetId, TEXTURE_SETS, textureFolder, type TextureSetId } from "../textureSets";
 import { textureTuning } from "../textureTuning";
 import { PROP_COARSE } from "./constants";
@@ -168,7 +171,7 @@ export function createPropModels(deps: {
   const billboardView = createPropBillboardView();
   const shadows = createPropShadows();
   const attachments = createPropAttachmentMeshes(deps);
-  async function buildPropTemplate(type: PropType, alphaBlend = false, floor?: FloorOperableInput): Promise<THREE.Group | null> {
+  async function buildPropTemplate(type: PropType, alphaBlend = false, floor?: FloorOperableInput, sprite?: SwitchSpriteImages): Promise<THREE.Group | null> {
     const [length, height, depth] = type.size;
     if (type.kind === "puddle") return deps.buildPuddle(length, depth);
     // (its texture sets take its own normal strength)
@@ -180,15 +183,33 @@ export function createPropModels(deps: {
     };
     const relief = propReliefAmount(propReliefDepth, type, hybrid);
     const template = new THREE.Group();
-    // a lever, button, plate or trap: plain boxes (see render/operableModel.ts)
     if (type.kind === "operable") {
+      const prepare = (mat: THREE.MeshStandardMaterial) => {
+        useLightGrid(mat, lightGrid);
+        ownMaterials.push(mat);
+      };
+      if (sprite) {
+        const image = (id: string) => {
+          const entry = sharedImage(id);
+          if (!entry) return;
+          const map = kitTexture(entry.url);
+          map.colorSpace = THREE.SRGBColorSpace;
+          return { map, aspect: entry.width / entry.height };
+        };
+        const off = image(sprite.off);
+        const on = image(sprite.on);
+        const first = off ?? on;
+        if (first) {
+          const built = buildSwitchSprite(type.size, type.elevation ?? 0, wallHeight, first, on ?? first, prepare);
+          geometries.push(...built.geometries);
+          return built.group;
+        }
+      }
       const texture = (id?: string) => isTextureSetId(id) ? propKitFor(id).wallMat.map ?? undefined : undefined;
       const off = texture(type.leverSkin?.off);
       const on = texture(type.leverSkin?.on);
-      const built = buildOperableModel(type.model, type.size, type.elevation ?? 0, wallHeight, (mat) => {
-        useLightGrid(mat, lightGrid);
-        ownMaterials.push(mat);
-      }, floor ? await deps.buildOperableFloor(floor) : undefined, { off, on });
+      const built = buildOperableModel(type.model, type.size, type.elevation ?? 0, wallHeight, prepare,
+        floor ? await deps.buildOperableFloor(floor) : undefined, { off, on });
       geometries.push(...built.geometries);
       return built.group;
     }

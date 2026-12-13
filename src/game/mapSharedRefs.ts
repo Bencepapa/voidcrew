@@ -10,6 +10,7 @@ import type { GameMap, PropSpec } from "./types";
 import { isSharedSampleId } from "../audio/soundDefinition";
 import { DOOR_SOUND_KINDS } from "./doorSounds";
 import { switchSoundIds } from "./switchSounds";
+import { resolveSwitchSprite, switchSpriteIds } from "./switchSprite";
 
 export interface SharedRefs {
   textures: Set<string>;
@@ -25,6 +26,7 @@ export interface RefLookups {
   propTextures: (propId: string, override?: string) => readonly (string | undefined)[];
   /** The resolved texture set or image on a floor-style pressure plate or trap. */
   floorOperableTexture?: (spec: PropSpec) => string | undefined;
+  switchSpriteImages?: (spec: PropSpec) => readonly string[];
   /** The leaf and frame textures of a loaded door type. */
   doorTextures: (typeId: string) => readonly (string | undefined)[];
   /** The sample ids a loaded door type plays (its doors' sounds). */
@@ -84,6 +86,7 @@ export function mapSharedRefs(map: GameMap, lookups: RefLookups): SharedRefs {
       : spec.operable?.look !== "box" ? spec.operable?.texture : undefined;
     texture(tile);
     image(tile);
+    for (const id of lookups.switchSpriteImages?.(spec) ?? switchSpriteIds(resolveSwitchSprite(undefined, spec.operable?.switchSprite))) image(id);
     for (const loot of spec.loot ?? []) image(loot.item);
     for (const id of switchSoundIds(spec.operable?.sounds)) sound(id);
     interaction(spec.interaction);

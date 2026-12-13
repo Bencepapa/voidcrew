@@ -8,6 +8,7 @@ import { ROOF_SHAPES, roofShapeRise, type RoofPieceId, type RoofSegment, type Ro
 import { fenceBoxes, fenceClosesCell, fenceIndex, type FenceForm } from "./fences";
 import { floorOperableAppearance, type FloorOperableAppearance } from "./floorOperableAppearance";
 import type { LeverSkin } from "./leverSkin";
+import { propSwitchSprite, switchSpriteIds, type SwitchSprite } from "./switchSprite";
 
 // 3D props standing in walkable cells (crates, beds, ...), textured like the
 // walls. They sit pushed against a side or a corner of their cell. Small
@@ -203,6 +204,7 @@ export type PropType = {
       kind: "operable";
       model: OperableModel;
       leverSkin?: LeverSkin;
+      switchSprite?: SwitchSprite;
       floorAppearance?: FloorOperableAppearance;
       // a lever's, button's, plate's or trap cell's default sounds (switchSounds.ts)
       sounds?: SwitchSounds;
@@ -215,6 +217,9 @@ export function floorOperableTexture(spec: PropSpec) {
   const appearance = floorOperableAppearance(PROP_TYPES[spec.prop], spec.operable);
   return appearance?.look === "floor" ? appearance.texture : undefined;
 }
+
+export const switchSpriteImagesOf = (spec: PropSpec) =>
+  switchSpriteIds(propSwitchSprite(PROP_TYPES[spec.prop], spec.operable?.switchSprite));
 
 // (the roof pieces' shapes live in roofPieces.ts, loadable without the build)
 export type { RoofSegment } from "./roofPieces";

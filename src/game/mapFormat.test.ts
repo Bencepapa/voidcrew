@@ -21,6 +21,14 @@ const old = parseMap("test", base);
 assert.equal(old.render, undefined);
 assert.equal(old.audio, undefined);
 assert.equal(old.horizonBand, undefined);
+const switchSprite = { mode: "sprite", off: "scifi_portrait_00000000-0000-0000-0000-000000000001",
+  on: "scifi_decal_00000000-0000-0000-0000-000000000002" } as const;
+const switchMap = parseMap("test", JSON.parse(JSON.stringify({
+  ...base, props: [{ prop: "button1", x: 1, y: 1, at: "N", operable: { switchSprite } }],
+} satisfies MapFile)));
+assert.deepEqual(switchMap.props?.[0]?.operable?.switchSprite, switchSprite);
+assert.deepEqual([...mapSharedRefs(switchMap, { propTextures: () => [], doorTextures: () => [] }).images],
+  [switchSprite.off, switchSprite.on]);
 
 const horizonImage = "fantasy_portrait_0b8c1f6e-1111-4222-8333-444455556666";
 for (const mode of ["panorama", "tiled"] as const) {

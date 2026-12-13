@@ -12,6 +12,7 @@ import { isSharedPickupId } from "./items";
 import { isSharedImageId, isSharedTextureId } from "./mapSharedRefs";
 import type { PropType } from "./props";
 import { switchSoundIds } from "./switchSounds";
+import { propSwitchSprite, switchSpriteIds } from "./switchSprite";
 import type { ShopDef } from "./shop";
 import { allNodes, parseStoryFile } from "./story/storyParse";
 
@@ -45,6 +46,7 @@ export function overrideReferences(content: BuiltinOverrideContent): OverrideRef
   }
   for (const { id, type } of content.props ?? []) {
     const from = `prop:${id}`;
+    for (const image of switchSpriteIds(propSwitchSprite(type))) add(out, "image", image, from);
     for (const texture of propAppearanceTextureIds(type)) add(out, "texture", texture, from);
     if (type.kind === "operable" && type.floorAppearance?.texture && isSharedImageId(type.floorAppearance.texture)) {
       add(out, "image", type.floorAppearance.texture, from);

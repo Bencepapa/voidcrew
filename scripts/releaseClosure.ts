@@ -6,6 +6,7 @@ import { propSets } from "../src/render/viewport/propModelInputs";
 import { retextured } from "../src/render/viewport/propRetexture";
 import type { PropType } from "../src/game/props";
 import type { WorldId } from "../src/game/worlds";
+import { propSwitchSprite, readSwitchSprite, resolveSwitchSprite, switchSpriteIds } from "../src/game/switchSprite";
 
 export type Ref = { kind: string; id: string; depth?: boolean; texture?: string };
 export type ReleaseAsset = Ref & {
@@ -96,6 +97,7 @@ export function releaseClosure(input: {
     }
     const needsDepth = type.kind !== "billboard" && type.kind !== "roof" && type.kind !== "operable";
     for (const id of sets) include({ kind: "texture", id, depth: needsDepth });
+    for (const id of switchSpriteIds(propSwitchSprite(type))) named("image", id);
     if (type.kind === "billboard") {
       for (const { kind, id } of propAttachmentAssetRefs(readPropAttachments(type.attachments))) named(kind, id);
     }
@@ -134,6 +136,9 @@ export function releaseClosure(input: {
       return;
     }
     const record = object(value);
+    if (field === "switchSprite") {
+      for (const id of switchSpriteIds(resolveSwitchSprite(undefined, readSwitchSprite(record)))) named("image", id);
+    }
     for (const [key, entry] of Object.entries(record)) {
       // The placement's override is resolved with its prop kind. Fences also
       // carry a separate top and a periodic decoration.

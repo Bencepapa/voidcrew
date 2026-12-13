@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { Mesh, MeshStandardMaterial, PlaneGeometry, Texture } from "three";
+import { setOperablePose } from "./operableModel";
+import { buildSwitchSprite } from "./switchSpriteModel";
+
+const off = { map: new Texture(), aspect: 1 };
+const on = { map: new Texture(), aspect: 1 };
+const { group } = buildSwitchSprite([0.16, 0.3, 0.1], 0.35, 3, off, on, () => {});
+const first = group.clone();
+const second = group.clone();
+const visible = (model: typeof group) => model.children.find(node => node.visible) as Mesh<PlaneGeometry, MeshStandardMaterial>;
+const rest = visible(first);
+assert.equal(rest.material.alphaTest, 0.5);
+assert.equal(rest.material.map, off.map);
+assert.ok(Math.abs(rest.position.y - 1.5) < 1e-8);
+assert.equal(rest.geometry.parameters.width, rest.geometry.parameters.height);
+setOperablePose(first, true, true);
+assert.equal(visible(first).material.map, on.map);
+assert.equal(visible(second).material.map, off.map);
+setOperablePose(first, false, false);
+assert.equal(visible(first).material.map, off.map);
+const single = buildSwitchSprite([0.16, 0.3, 0.1], 0.35, 3, off, off, () => {}).group;
+setOperablePose(single, true, true);
+assert.equal(single.children.length, 1);
+assert.equal(visible(single).material.map, off.map);

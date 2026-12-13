@@ -6,6 +6,7 @@ import { buildDialogueCatalog } from "../game/dialogueCatalogCore";
 import { worldOfAssetId } from "../game/mapSharedRefs";
 import { doorSoundIds } from "../game/doorSounds";
 import { floorOperableTexture, PROP_TYPES } from "../game/props";
+import { propSwitchSprite, switchSpriteIds } from "../game/switchSprite";
 import { leverSkinTextures } from "../game/leverSkin";
 import { getBundledShops, getSharedShops } from "../game/shopCatalog";
 import { bundledTextures } from "../game/sharedBuiltins";
@@ -90,6 +91,7 @@ function inspect(map: GameMap, soundDrafts: readonly SoundDraft[]) {
 
   const issues = mapAssetState(map, {
     floorOperableTexture,
+    switchSpriteImages: spec => switchSpriteIds(propSwitchSprite(prop(spec.prop), spec.operable?.switchSprite)),
     propTextures: id => {
       const type = prop(id);
       if (type?.kind === "operable" && type.model === "lever") return leverSkinTextures(type.leverSkin);

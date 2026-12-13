@@ -7,6 +7,7 @@ import { isFloorOperableModel, readFloorOperableAppearance, type FloorOperableAp
 import { isSwitchModel, readSwitchSounds, type SwitchSounds } from "./switchSounds";
 import { isSharedImageId } from "./mapSharedRefs";
 import { leverSkinTextures, readLeverSkin, type LeverSkin } from "./leverSkin";
+import { readSwitchSprite, supportsSwitchSprite, type SwitchSprite } from "./switchSprite";
 
 const views = ["front", "side", "top"] as const;
 const faces = ["front", "back", "right", "left", "top"] as const;
@@ -15,7 +16,7 @@ const textureKeys = ["texture", "textureB", "side", "top", "views", "door", "ins
 type TextureKey = typeof textureKeys[number];
 type Views = Extract<PropType, { kind: "views" }>;
 export type PropAppearance = Partial<Pick<PropType, "name" | "perches" | typeof look[number]> &
-  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance; sounds: SwitchSounds; leverSkin: LeverSkin }>;
+  Record<TextureKey, string> & Pick<Views, "parts" | "px"> & { attachments: PropAttachment[]; floorAppearance: FloorOperableAppearance; sounds: SwitchSounds; leverSkin: LeverSkin; switchSprite: SwitchSprite }>;
 
 export function propAppearanceTextures(kind: PropType["kind"]): readonly TextureKey[] {
   switch (kind) {
@@ -36,15 +37,19 @@ export const propAppearanceSized = (kind: PropType["kind"]) =>
   kind === "box" || kind === "views" || kind === "cabin" || kind === "panel" ||
   kind === "billboard" || kind === "cross" || kind === "prism";
 
-const appearanceKeys = ({ kind, ...type }: PropType) => [
-  "name" as const, "perches" as const, ...propAppearanceTextures(kind),
-  ...(propAppearanceSized(kind) ? look : []),
-  ...(kind === "views" ? ["parts", "px"] as const : []),
-  ...(kind === "billboard" ? ["attachments"] as const : []),
-  ...("model" in type && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
-  ...("model" in type && type.model === "lever" ? ["leverSkin"] as const : []),
-  ...("model" in type && isSwitchModel(type.model) ? ["sounds"] as const : []),
-];
+const appearanceKeys = (prop: PropType) => {
+  const { kind, ...type } = prop;
+  return [
+    "name" as const, "perches" as const, ...propAppearanceTextures(kind),
+    ...(propAppearanceSized(kind) ? look : []),
+    ...(kind === "views" ? ["parts", "px"] as const : []),
+    ...(kind === "billboard" ? ["attachments"] as const : []),
+    ...("model" in type && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
+    ...("model" in type && type.model === "lever" ? ["leverSkin"] as const : []),
+    ...(supportsSwitchSprite(prop) ? ["switchSprite"] as const : []),
+    ...("model" in type && isSwitchModel(type.model) ? ["sounds"] as const : []),
+  ];
+};
 
 const finite = (raw: unknown): raw is number => typeof raw === "number" && Number.isFinite(raw);
 const tuple = (raw: unknown, length: number, valid: (n: unknown) => boolean): raw is number[] =>
@@ -127,6 +132,8 @@ export function readPropAppearance(raw: unknown): PropAppearance | undefined {
   if (floorAppearance) result.floorAppearance = floorAppearance;
   const leverSkin = readLeverSkin(row.leverSkin);
   if (leverSkin) result.leverSkin = leverSkin;
+  const switchSprite = readSwitchSprite(row.switchSprite);
+  if (switchSprite) result.switchSprite = switchSprite;
   const sounds = readSwitchSounds(row.sounds);
   if (sounds) result.sounds = sounds;
   return result;

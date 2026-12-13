@@ -1,6 +1,7 @@
 import { fenceFormOf, fenceIndex, fenceModelSpec } from "../../game/fences";
 import { floorOperableAppearance } from "../../game/floorOperableAppearance";
 import { leverSkinTextures } from "../../game/leverSkin";
+import { propSwitchSprite, type SwitchSpriteImages } from "../../game/switchSprite";
 import type { PropType } from "../../game/props";
 import type { GameMap, PropSpec } from "../../game/types";
 import { propBlendsAlpha } from "../../game/surfaceAlpha";
@@ -45,6 +46,7 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
   key: string;
   fencePose?: ReturnType<typeof fenceModelShape>["pose"];
   floor?: FloorOperableInput;
+  sprite?: SwitchSpriteImages;
 } {
   const { wallHeight, primarySet, isTextureSetId, propTypes, propHeight } = deps;
   // a fence or block piece: its settings and what its neighbours make of it (see fenceModelSpec) - a
@@ -61,6 +63,8 @@ export function propBuildInput(m: PropModelMap, spec: PropSpec, index: number, d
   }
   const texture = spec.texture ?? "";
   const type = retextured(propTypes[spec.prop], texture || undefined, isTextureSetId);
+  const sprite = propSwitchSprite(type, spec.operable?.switchSprite);
+  if (sprite) return { key: `${spec.prop}|${texture}|sprite|${JSON.stringify(sprite)}`, sprite };
   const appearance = floorOperableAppearance(type, spec.operable);
   if (appearance?.look === "floor") {
     const scale = spec.scale ?? 1;

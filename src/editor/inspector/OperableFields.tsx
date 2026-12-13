@@ -6,6 +6,8 @@ import { OPERABLE_DEFAULTS, facingOf, type OperableSpec, type OperableTarget } f
 import { NumberField } from "../NumberField";
 import { SwitchSoundFields } from "../DoorSoundFields";
 import type { SwitchSounds } from "../../game/switchSounds";
+import type { SwitchSprite } from "../../game/switchSprite";
+import { SwitchSpriteFields } from "../SwitchSpriteFields";
 import { activeWorld } from "../../game/worlds";
 import { FloorOperableFields } from "../FloorOperableFields";
 import type { FloorOperableAppearance } from "../../game/floorOperableAppearance";
@@ -49,12 +51,13 @@ function RewardFields({ target, onChange, commit }: {
 
 const same = (a: SourceRef | null, b: SourceRef) => !!a && a.from === b.from && a.index === b.index;
 
-export function OperableFields({ info, onChange, floorDefaults, soundDefaults }: {
+export function OperableFields({ info, onChange, floorDefaults, soundDefaults, spriteAppearance }: {
   info: OperableInfo;
   onChange: (spec: OperableSpec | undefined) => void;
   floorDefaults?: FloorOperableAppearance;
   // the prop type's on / off sounds (game/switchSounds.ts)
   soundDefaults?: SwitchSounds;
+  spriteAppearance?: { defaults?: SwitchSprite };
 }) {
   const commit = useContext(CommitContext);
   const { kind, spec, source } = info;
@@ -92,6 +95,8 @@ export function OperableFields({ info, onChange, floorDefaults, soundDefaults }:
 
     {kind !== "emitter" && <SwitchSoundFields sounds={spec.sounds} defaults={soundDefaults} world={activeWorld()}
       onChange={(sounds) => patch({ sounds })}/>}
+    {spriteAppearance && <SwitchSpriteFields value={spec.switchSprite} defaults={spriteAppearance.defaults} world={activeWorld()}
+      override onChange={switchSprite => patch({ switchSprite })}/>}
 
     {kind === "button" && <KindChoice label={t("operable.mode")} value={spec.mode ?? "toggle"} options={[
       { value: "toggle", label: t("operable.mode.toggle") },

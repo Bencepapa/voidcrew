@@ -23,6 +23,7 @@ import { refreshStaticPropPlacement } from "./staticSceneMatrices";
 import type { WallKit } from "./walls";
 import type { createFloorOpenings, FloorOpening, FloorOpeningSource } from "./floorOperableGeometry";
 import type { FloorOperableInput } from "./operableFloorSurface";
+import type { SwitchSpriteImages } from "../../game/switchSprite";
 import { createPlateSupport } from "./plateSupport";
 
 export function createPropScene(deps: {
@@ -80,7 +81,7 @@ export function createPropScene(deps: {
     }
     return model;
   }
-  const buildModel = profTask("propModelBuild", (key: string, floor?: FloorOperableInput): Promise<THREE.Group | null> => {
+  const buildModel = profTask("propModelBuild", (key: string, floor?: FloorOperableInput, sprite?: SwitchSpriteImages): Promise<THREE.Group | null> => {
     if (key.startsWith("fence|")) {
       const fenceMade = buildFence(JSON.parse(key.slice(6)) as FenceModelSpec).then(finishModel);
       propModels.set(key, fenceMade);
@@ -93,7 +94,7 @@ export function createPropScene(deps: {
         ? buildPillar(type, Number(h), setId)
         : type.kind === "chamfer"
           ? buildChamfer(type, wallKitFor(setId as TextureSetId), Number(h))
-          : buildPropTemplate(type, h === "alpha", floor);
+          : buildPropTemplate(type, h === "alpha", floor, sprite);
     const model = build.then(finishModel);
     propModels.set(key, model);
     return model;
@@ -184,7 +185,7 @@ export function createPropScene(deps: {
     // (a fence's top and decoration textures too)
     if (definition.kind === "fence" && [spec.fence?.top, spec.fence?.deco?.texture].some((id) => id && /^(scifi|fantasy)_shared_/.test(id) && !isTextureSetId(id))) return;
     const version = propsVersion;
-    const { key, floor } = propBuildInput(m, spec, index, modelInputs);
+    const { key, floor, sprite } = propBuildInput(m, spec, index, modelInputs);
     const install = profTask("propModelInstall", (made: THREE.Group | null) => {
       if (!made || version !== propsVersion) return;
       const now = propSpecs[index];
@@ -234,7 +235,7 @@ export function createPropScene(deps: {
       freezeStaticProp(prop, PROP_TYPES[now.prop].kind, group);
       placementRevision++;
     });
-    track(async () => install(await (propModels.get(key) ?? buildModel(key, floor)))).catch((err) => console.error("Prop build failed:", err));
+    track(async () => install(await (propModels.get(key) ?? buildModel(key, floor, sprite)))).catch((err) => console.error("Prop build failed:", err));
   }
   function buildProps(m: GameMap) {
     propSpecs = m.props ?? [];
