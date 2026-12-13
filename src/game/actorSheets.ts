@@ -1,4 +1,5 @@
 import { SEQUENCE_ROLES, withSequence, type ActorSequences } from "./actorSequences";
+import { oneRowFrame, type OneRowActor } from "./oneRowActor";
 
 export const ACTOR_VIEW_SECTORS = ["front", "frontLeft", "left", "backLeft", "back", "backRight", "right", "frontRight"] as const;
 export const ACTOR_ROW_ROLES = ["unused", "idle", "walk", "attack", "hit", "die", "wreck", "hang"] as const;
@@ -28,6 +29,7 @@ export interface ActorSheetLayout {
   hangRow?: number;
   callRow?: number;
   directions?: ActorView[];
+  oneRow?: OneRowActor;
 }
 
 export function defaultActorView(cols: number, sector: number): ActorView {
@@ -38,7 +40,8 @@ export function defaultActorView(cols: number, sector: number): ActorView {
   return { col, mirror: turn > 4 && col > 0 && col < cols - 1 };
 }
 
-export function actorView(layout: Pick<ActorSheetLayout, "cols" | "directions">, angle: number): ActorView {
+export function actorView(layout: Pick<ActorSheetLayout, "cols" | "directions" | "oneRow">, angle: number): ActorView {
+  if (layout.oneRow) return oneRowFrame(layout.oneRow, angle, "idle", 0);
   const step = Math.round(Math.abs(angle) / (Math.PI / 4));
   const sector = ((angle < 0 ? -step : step) % 8 + 8) % 8;
   return layout.directions?.[sector] ?? defaultActorView(layout.cols, sector);
@@ -46,7 +49,8 @@ export function actorView(layout: Pick<ActorSheetLayout, "cols" | "directions">,
 
 // The views a figure shows going round: all eight sectors (45° apart), or, for a
 // sheet with only front, side and back, the four that differ (90° apart).
-export function turnViews(layout: Pick<ActorSheetLayout, "cols" | "directions">): ActorView[] {
+export function turnViews(layout: Pick<ActorSheetLayout, "cols" | "directions" | "oneRow">): ActorView[] {
+  if (layout.oneRow) return [0, Math.PI / 2, Math.PI, -Math.PI / 2].map(angle => actorView(layout, angle));
   const views = layout.directions ?? Array.from({ length: 8 }, (_, sector) => defaultActorView(layout.cols, sector));
   return new Set(views.map(view => view.col)).size > 3 ? views : views.filter((_, sector) => sector % 2 === 0);
 }

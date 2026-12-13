@@ -8,6 +8,7 @@ import { gameClock } from "../../game/clock";
 import { DIR_VECTOR } from "../../game/movement";
 
 import { actorView } from "../../game/actorSheets";
+import { oneRowDeathFrame, oneRowFrame } from "../../game/oneRowActor";
 import { slotOffsets } from "../../game/cellSlots";
 import { activeRestCall } from "../../game/creatureCalls";
 import { airborne, flightRow, hoverOffset } from "../../game/hover";
@@ -360,7 +361,7 @@ export function createActorRendering(deps: {
       // dead: it falls (its sheet's dying rows) and its wreck stays - or,
       // without them, it fades out
       const sinceDeath = actor.diedAt !== null ? now - actor.diedAt : -1;
-      const falls = type.dieRows !== undefined && type.wreckRow !== undefined;
+      const falls = type.oneRow ? !!type.oneRow.front.wreck?.length : type.dieRows !== undefined && type.wreckRow !== undefined;
       const dead = sinceDeath >= 0 && !falls ? sinceDeath / ACTOR_FADE_MS : 0;
       // a flier up in the air (see flightLift) - dropping once dead, down at once playing dead
       const fall = sinceDeath >= 0 ? Math.max(0, 1 - sinceDeath / ACTOR_FLIER_FALL_MS) : actor.playingDead ? 0 : 1;
@@ -416,7 +417,7 @@ export function createActorRendering(deps: {
       const cx = camX - x;
       const cz = camZ - z;
       const angle = Math.atan2(cx * f.y - cz * f.x, cx * f.x + cz * f.y);
-      const { col, mirror } = actorView(type, angle);
+      let { col, mirror } = actorView(type, angle);
       // (one that leaps: pushing off, in the air, landing)
       const hopRow = (k: number) => (k < 0.2 ? type.hop!.takeoffRow : k < 0.85 ? type.hop!.airRow : type.idleRow);
       let row = t < 1 ? (type.hop ? hopRow(t) : type.walkRows[Math.floor(t * type.walkRows.length) % type.walkRows.length]) : type.idleRow;
@@ -430,7 +431,19 @@ export function createActorRendering(deps: {
       }
       const hitPose = poseRow(sequenceOf(type, "hit"), now - actor.hitAt, ACTOR_HIT_POSE_MS, ACTOR_POSE_FRAME_MS);
       const attackPose = poseRow(sequenceOf(type, "attack"), now - actor.lastAttack, ACTOR_SHOOT_POSE_MS, ACTOR_POSE_FRAME_MS);
-      if (sinceDeath >= 0 && falls) {
+      if (type.oneRow) {
+        const hit = now - actor.hitAt;
+        const attack = now - actor.lastAttack;
+        ({ col, mirror } = sinceDeath >= 0
+          ? oneRowDeathFrame(type.oneRow, angle, Math.floor(sinceDeath / ACTOR_DIE_FRAME_MS))
+          : actor.playingDead ? oneRowFrame(type.oneRow, angle, "wreck", 0)
+          : hit >= 0 && hit < ACTOR_HIT_POSE_MS
+            ? oneRowFrame(type.oneRow, angle, "hit", Math.floor(hit / ACTOR_POSE_FRAME_MS), true)
+            : attack >= 0 && attack < ACTOR_SHOOT_POSE_MS
+              ? oneRowFrame(type.oneRow, angle, "attack", Math.floor(attack / ACTOR_POSE_FRAME_MS), true)
+              : oneRowFrame(type.oneRow, angle, t < 1 ? "walk" : "idle", t < 1 ? t : Math.floor(now / ACTOR_IDLE_FRAME_MS)));
+        row = 0;
+      } else if (sinceDeath >= 0 && falls) {
         const frame = Math.floor(sinceDeath / ACTOR_DIE_FRAME_MS);
         row = frame < type.dieRows!.length ? type.dieRows![frame] : type.wreckRow!;
       } else if (actor.playingDead && type.wreckRow !== undefined) {

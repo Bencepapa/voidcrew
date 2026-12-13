@@ -205,7 +205,7 @@ function install(entries: Map<string, PublishedActor>) {
     if (entry.rev <= knownActorRevision(id)) continue;
     if (catalog.has(id)) revised.add(id);
     const d = entry.definition;
-    const layout = sheetLayout(d.cols, d.roles, d.directions, d.sequences);
+    const layout = { ...sheetLayout(d.cols, d.roles, d.directions, d.sequences), oneRow: d.oneRow };
     const cell: ActorOffsets["cell"] = [d.width / layout.cols, d.height / layout.rows];
     const source = ACTOR_TYPES.robot1;
     const type: ActorType = {

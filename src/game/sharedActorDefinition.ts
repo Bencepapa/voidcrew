@@ -1,6 +1,7 @@
 // The definition a published (uploaded) NPC is stored as: what is written, and what is read back.
 import { ACTOR_ROW_ROLES, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type ActorRowRole, type ActorView } from "./actorSheets";
 import { sequencesValid, type ActorSequences } from "./actorSequences";
+import { validOneRowActor, type OneRowActor } from "./oneRowActor";
 import type { Body } from "./heights";
 import { readActorAttachmentFields, type ActorAttachmentFields } from "./actorAttachmentFields";
 
@@ -22,6 +23,7 @@ export interface ActorDefinition extends ActorAttachmentFields {
   roles: ActorRowRole[];
   // each animation as a list of rows, in playing order (missing: as the roles say)
   sequences?: ActorSequences;
+  oneRow?: OneRowActor;
   directions: ActorView[];
   offsets: [number, number][];
   hasNormal: boolean;
@@ -58,6 +60,7 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       d.roles.filter(role => role === "idle").length !== 1 ||
       d.roles.filter(role => role === "hit").length > 1 || d.roles.filter(role => role === "hang").length > 1 || d.roles.filter(role => role === "wreck").length > 1 ||
       (d.sequences !== undefined && !sequencesValid(d.sequences, d.roles.length)) ||
+      (d.oneRow !== undefined && (d.roles.length !== 1 || !validOneRowActor(d.oneRow, d.cols))) ||
       !Array.isArray(d.directions) || d.directions.length !== 8 ||
       !d.directions.every(view => view && Number.isInteger(view.col) && view.col >= 0 && view.col < d.cols &&
         typeof view.mirror === "boolean") ||
@@ -81,7 +84,7 @@ export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "ha
   const offsets = Array.from({ length: cols * roles.length }, (_, index): [number, number] => draft.offsets[index] ?? [0, 0]);
   // (the defaults are left out: a walking, harmless NPC is written as before)
   return {
-    name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, ...(sequences ? { sequences } : {}), hasNormal: !!draft.normal, ...(draft.mask ? { hasMask: true } : {}),
+    name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, ...(sequences ? { sequences } : {}), ...(draft.oneRow ? { oneRow: draft.oneRow } : {}), hasNormal: !!draft.normal, ...(draft.mask ? { hasMask: true } : {}),
     ...(elevation ? { elevation } : {}), ...(neutral ? { neutral } : {}), ...(wide ? { wide } : {}),
     ...(ambient ? { ambient } : {}),
     ...readActorAttachmentFields(draft, { cols, rows: roles.length }),

@@ -22,6 +22,7 @@ import { builtinActorDraft, builtinPropDraft, isBuiltinActor, isBuiltinProp } fr
 import { BuiltinPropFields } from "./BuiltinPropFields";
 import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
 import { actorView, isSharedActorId } from "../game/actorSheets";
+import { oneRowFrame } from "../game/oneRowActor";
 import { actorSheetFiles } from "../render/actorSheetFiles";
 import { ActorThumb, Thumb } from "./Thumb";
 import { actorTypeOffsets } from "../render/actorOffsets";
@@ -970,7 +971,9 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       animate=time=>{
         const yaw=Math.atan2(camera.position.x,camera.position.z);
         sprite.rotation.y=yaw-object.rotation.y;
-        const { col, mirror } = actorView(actor, sprite.rotation.y);
+        const { col, mirror } = actor.oneRow && pose < 0
+          ? oneRowFrame(actor.oneRow, sprite.rotation.y, "walk", (time % 360) / 360)
+          : actorView(actor, sprite.rotation.y);
         const row=pose>=0 ? pose : actor.walkRows[Math.floor(time/180)%actor.walkRows.length] ?? actor.idleRow;
         const fix = actorTypeOffsets(actor);
         const [dx, dy] = fix?.offsets[row * actor.cols + col] ?? [0, 0];

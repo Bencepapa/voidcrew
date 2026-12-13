@@ -15,6 +15,8 @@ import { decode, MAX_PNG_BYTES } from "./imageTools";
 import { ACTOR_HEIGHT_MAX, ACTOR_HEIGHT_MIN } from "../game/sharedActorDefinition";
 import { repackFiles } from "./sheetRepack";
 import { RowSequenceFields } from "./RowSequenceFields";
+import { OneRowActorFields } from "./OneRowActorFields";
+import { oneRowPreset, validOneRowActor } from "../game/oneRowActor";
 import { SheetSlicer } from "./SheetSlicer";
 import type { SheetSlicing } from "./sheetSlicing";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
@@ -41,7 +43,7 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   const [checkSockets, setCheckSockets] = useState(false);
   const [error, setError] = useState("");
   const { diffuse, transparency, cols, roles } = draft;
-  const layout = useMemo(() => sheetLayout(cols, roles, draft.directions, draft.sequences), [cols, roles, draft.directions, draft.sequences]);
+  const layout = useMemo(() => ({ ...sheetLayout(cols, roles, draft.directions, draft.sequences), oneRow: draft.oneRow }), [cols, roles, draft.directions, draft.sequences, draft.oneRow]);
   const validGrid = actorGridValid(draft.width, draft.height, cols, roles.length);
   // what the grid adjuster cuts: the stored original, else the sheet as it is with its transparency
   const sliceVersion = useMemo(() => ({}), [draft.source?.diffuse ?? diffuse, draft.source ? null : transparency]);
@@ -133,6 +135,10 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
       cols: nextCols, roles: nextRoles, offsets: [],
       sockets: readActorSockets(draft.sockets, { cols: nextCols, rows: nextRows }),
       directions: cols === nextCols ? draft.directions : defaultActorDirections(nextCols),
+      oneRow: nextRows === 1 && (roles.length !== 1 || draft.oneRow)
+        ? validOneRowActor(draft.oneRow, nextCols) && JSON.stringify(draft.oneRow) !== JSON.stringify(oneRowPreset(cols))
+          ? draft.oneRow : oneRowPreset(nextCols)
+        : undefined,
     });
   }
 
@@ -234,13 +240,14 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
       <details {...toned("navy")} className="tone-boxed max-w-full flex-1 p-2">
         <summary {...toned("navy")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.npcSheet.roles")}</summary>
         <fieldset disabled={busy || signIn} className="mt-2">
-          <RowSequenceFields layout={layout} onChange={next => {
+          {roles.length === 1 && <OneRowActorFields layout={draft.oneRow} cols={cols} image={image} onChange={oneRow => change({ oneRow })} />}
+          {!draft.oneRow && <RowSequenceFields layout={layout} onChange={next => {
             const sequences = sequencesOf(next);
             change({ sequences, roles: rolesOf(sequences, roles.length) });
-          }}/>
+          }}/>}
         </fieldset>
       </details>
-      <details {...toned("olive")} className="tone-boxed max-w-full flex-1 p-2">
+      <details hidden={!!draft.oneRow} {...toned("olive")} className="tone-boxed max-w-full flex-1 p-2">
         <summary {...toned("olive")} className="tone-boxed cursor-pointer font-semibold">{t("assetManager.npcSheet.directions")}</summary>
         <fieldset disabled={busy || signIn} className="mt-2 flex flex-wrap items-center gap-2">
           {draft.directions.map((dir, i) => {
