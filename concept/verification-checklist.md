@@ -1,5 +1,7 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **NPC közzétételi feltételei.** Hozz létre egy új NPC-t. A Közzététel gomb mellett látszódjon, hogy név és sprite-lap kell. Adj meg nevet, majd tölts fel egy 101 × 70 képpontos képet az alap 5 × 7-es rácshoz. A gomb mellett jelenjen meg a kép és a rács mérete. Állítsd az oszlopok számát 1-re. A figyelmeztetés tűnjön el, és beállított megosztott tárnál a gomb legyen elérhető. Ellenőrizve helyi Edge-próbán.
+
 - [x] **Kétállapotú kapcsolósprite.** Edge-ben, helyi tesztképekkel válts az örökölt sprite és a 3D modell között a megjelenés mezőiben. A próbatérképen kattints az egyik gombra, majd próbáld a Használat parancsot. A működtetett gomb képe váltson, a másik maradjon kikapcsolva, a bekötött jutalom járjon.
 - [ ] **Kapcsolósprite a megosztott tárból.** Tegyél közzé két átlátszó képet állóképként vagy matricaként, válaszd ki őket egy karhoz vagy gombhoz az Eszközkezelőben, és tedd közzé a típust. A pályán írd felül az egyik példány megjelenését. Mentés és vendégként újranyitás után a típus képei és a példány felülírása is jelenjenek meg.
 

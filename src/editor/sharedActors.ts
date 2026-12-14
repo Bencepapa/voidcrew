@@ -1,11 +1,12 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { ACTOR_TYPES, type ActorType } from "../game/actors";
+import { checkActorDraftPublication, type ActorPublishIssue } from "../game/actorDraftPublish";
 import { actorAttachmentAssetRefs, readActorAttachmentFields, type ActorAttachmentFields } from "../game/actorAttachmentFields";
 import { defaultActorView, sheetLayout } from "../game/actorSheets";
 import { ITEM_TYPES, isSharedPickupId } from "../game/items";
 import {
-  actorDefinitionOf, diffuseFileOf, readActorDefinition as readDefinition, sharedActorSize,
+  diffuseFileOf, readActorDefinition as readDefinition, sharedActorSize,
   type ActorDefinition, type DiffuseFile,
 } from "../game/sharedActorDefinition";
 import { assetInWorld, type WorldId } from "../game/worlds";
@@ -282,8 +283,8 @@ subscribeAssetRetirements(() => {
 export async function publishActor(draft: ActorDraft) {
   if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
   const { normal } = draft;
-  const meta = actorDefinitionOf(draft);
-  if (!readDefinition(meta) || !draft.diffuse) throw new Error(t("assetManager.npcSheet.invalid"));
+  const { definition: meta, issues } = checkActorDraftPublication(draft);
+  if (!meta) throw new Error(actorPublishIssueText(issues[0], draft));
   const refs = actorAttachmentAssetRefs(meta.attachments);
   const textures = refs.some(ref => ref.kind === "texture") ? propTextures(draft.world) : undefined;
   for (const { kind, id } of refs) {
@@ -319,4 +320,10 @@ export async function publishActor(draft: ActorDraft) {
   install(new Map([[draft.id, published]]));
   await discardActorDraft(draft.id);
   return { webpRefused };
+}
+
+export function actorPublishIssueText(issue: ActorPublishIssue, draft: ActorDraft) {
+  return t(`assetManager.npcSheet.publish.${issue}`, {
+    w: draft.width, h: draft.height, cols: draft.cols, rows: draft.roles.length,
+  });
 }

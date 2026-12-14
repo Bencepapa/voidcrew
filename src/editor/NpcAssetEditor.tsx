@@ -2,7 +2,8 @@ import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { ACTOR_TYPES } from "../game/actors";
 import { readActorSockets } from "../game/actorAttachments";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { checkActorDraftPublication } from "../game/actorDraftPublish";
 import { rolesOf, sequencesOf } from "../game/actorSequences";
 import { ACTOR_VIEW_SECTORS, sheetLayout } from "../game/actorSheets";
 import { t, useLang } from "../i18n";
@@ -21,7 +22,7 @@ import { SheetSlicer } from "./SheetSlicer";
 import type { SheetSlicing } from "./sheetSlicing";
 import { sharedConfigured, sharedToken } from "./sharedAuth";
 import {
-  actorDiffuse, actorGridValid, alignActorFrames, defaultActorDirections, discardActorDraft, importActorSheet,
+  actorDiffuse, actorGridValid, actorPublishIssueText, alignActorFrames, defaultActorDirections, discardActorDraft, importActorSheet,
   MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, publishActor, saveActorDraft, type ActorDraft,
 } from "./sharedActors";
 import { errorText, SignInPopover } from "./TexturePanel";
@@ -42,9 +43,13 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
   const [status, setStatus] = useState("");
   const [checkSockets, setCheckSockets] = useState(false);
   const [error, setError] = useState("");
+  const publishHint = useId();
   const { diffuse, transparency, cols, roles } = draft;
   const layout = useMemo(() => ({ ...sheetLayout(cols, roles, draft.directions, draft.sequences), oneRow: draft.oneRow }), [cols, roles, draft.directions, draft.sequences, draft.oneRow]);
   const validGrid = actorGridValid(draft.width, draft.height, cols, roles.length);
+  const { issues } = useMemo(() => checkActorDraftPublication(draft), [draft]);
+  const publishReasons = issues.map(issue => actorPublishIssueText(issue, draft));
+  if (!sharedConfigured) publishReasons.push(t("assetManager.notConfigured"));
   // what the grid adjuster cuts: the stored original, else the sheet as it is with its transparency
   const sliceVersion = useMemo(() => ({}), [draft.source?.diffuse ?? diffuse, draft.source ? null : transparency]);
   const change = (patch: Partial<ActorDraft>) => { setDraft(current => ({ ...current, ...patch })); setStatus(""); };
@@ -163,13 +168,17 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         setStatus(t("assetManager.npcSheet.saved"));
       })}>{t("assetManager.image.saveDraft")}</button>
       <span className="publish-slot">
-        <button className={button} disabled={busy || signIn || !draft.name.trim() || !validGrid || !roles.includes("idle")} onClick={publish}>
+        <button className={button} disabled={busy || signIn || !!publishReasons.length}
+          aria-describedby={publishReasons.length ? publishHint : undefined} onClick={publish}>
           {t("assetManager.image.publish")}
         </button>
       </span>
       <AssetDeleteControls key={draft.id} target={{ kind: "actor", id: draft.id, world: draft.world }}
         name={draft.name || t("assetManager.untitled")} published={!!ACTOR_TYPES[draft.id]} disabled={busy || signIn}
         removeDraft={async () => { await discardActorDraft(draft.id); onBack(); }} onError={setError}/>
+      <div id={publishHint} role="status" className="basis-full text-right text-amber-300" hidden={!publishReasons.length}>
+        {publishReasons.map(reason => <div key={reason}>{reason}</div>)}
+      </div>
     </header>
     {error && <p role="alert" className="text-red-300">{error}</p>}
     {checkSockets && !!draft.sockets?.length && <p role="status" className="text-amber-300">{t("assetManager.npcSheet.checkSockets")}</p>}
@@ -270,7 +279,6 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
         </fieldset>
       </details>
     </div>
-    {!roles.includes("idle") && <p className="text-amber-300">{t("assetManager.npcSheet.needIdle")}</p>}
     {diffuse && <SheetSlicer cols={cols} rows={roles.length} disabled={busy || signIn} version={sliceVersion}
       load={async () => ({
         image: (await actorDiffuse(draft.source ?? { diffuse, transparency }))!, initial: draft.source?.slicing,
