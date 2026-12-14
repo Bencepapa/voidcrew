@@ -23,6 +23,7 @@ export const horizonBandGLSL = `
     // Seen from high up, the ground ends below the horizon: the image's bottom row
     // reaches down from the band (transparent texels there still show the sky).
     if (v < 0.0) {
+      dx.x = max(abs(dx.x), 0.05 * smoothstep(0.0, 0.05, -v));
       v = 0.0;
       dx.y = 0.0;
       dy.y = 0.0;

@@ -81,6 +81,9 @@ export const skyColorGLSL = `
         float v = gradientMode > 0.5 ? elevation / 3.14159265 + 0.5 : clamp(elevation / 1.5707963, 0.0, 1.0);
         vec2 uv = vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, v);
         vec3 color = texture2D(map, uv).rgb;
+        if (gradientMode <= 0.5 && dir.y < 0.0) {
+          color = textureLod(map, uv, 7.0 * smoothstep(0.0, 0.03, -dir.y)).rgb;
+        }
         if (gradientMode > 0.5) {
           // the canvas colour is sRGB: undo the GPU's decode so the ramp shows its colours
           color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
