@@ -59,6 +59,7 @@ export const debugHu = {
   "debug.sunDustOpacity": "Porszemek fényereje / áttetszősége",
   "debug.skyLightColour": "Nap és égbolt színe",
   "debug.headlampOnLSavedWithTheMap": "Fejlámpa (L) - a pályával mentve",
+  "debug.lightNeedsSource": "A fényhez fényforrás kell (fáklya vagy lámpás)",
   "debug.idleHeadBobSavedWithTheMap": "Nyugalmi fejmozgás - a pályával mentve",
   "debug.clear": "Törlés",
   "debug.removeTheMapSRenderValues": "A pálya megjelenítési értékeinek eltávolítása",

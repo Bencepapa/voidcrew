@@ -254,6 +254,7 @@ export function useRenderControls(settings: ViewportSettings, onChange: (setting
   const headlamp = (
     <>
       {check("headlamp", t("debug.headlampOnLSavedWithTheMap"), searchAnchor("setting.gameplay.headlamp"))}
+      {check("lightNeedsSource", t("debug.lightNeedsSource"), searchAnchor("setting.gameplay.lightNeedsSource"))}
       <label className="flex items-center justify-between gap-2 text-[11px]">
         {t("debug.headlampColour")}<input
           {...searchAnchor("setting.gameplay.headlampColor")}

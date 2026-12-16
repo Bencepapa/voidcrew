@@ -448,6 +448,8 @@ export interface MapItem extends Linked {
   // RUNTIME ONLY, never in a map file: set on an item the party dropped from its inventory (the id of the
   // drop - see game/dropItem.ts); the played map carries it appended to its items
   dropped?: number;
+  // RUNTIME ONLY: a dropped light source's remaining burn time in game ms (see lightSource.ts)
+  fuel?: number;
 }
 
 // A lift cabin: the cell behind a lift door. Its button (a decal with the

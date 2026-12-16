@@ -1,0 +1,201 @@
+// Portable light sources (pure rules, no UI, no storage - see lightSourceStore.ts
+// for the run's live burn and frameLoop.ts for the light it gives): one source
+// at a time sits in the party's light slot (inventory.ts's lightCrewId). A
+// torch burns fuel on its own slot; a lantern stays and burns a candle from
+// the backpack, showing 0 while no candle is left. Fuel is in game ms (Slot.fuel),
+// so it only burns while the light is on and the game clock is not paused.
+
+import { handsOf, lightCrewId, type Inventory, type Slot } from "./inventory";
+
+export type LightKind = "torch" | "lantern";
+
+export interface LightSourceDef {
+  item: string;
+  // fraction of the map's point light intensity
+  brightness: number;
+  range: number;
+  color: string;
+  durationMs: number;
+  effect: LightKind;
+}
+
+export const TORCH_BURN_MS = 5 * 60 * 1000;
+export const CANDLE_BURN_MS = 10 * 60 * 1000;
+
+export const LIGHT_SOURCES: Record<LightKind, LightSourceDef> = {
+  torch: { item: "torch", brightness: 1, range: 8, color: "#ff8a3a", durationMs: TORCH_BURN_MS, effect: "torch" },
+  lantern: { item: "lantern", brightness: 0.6, range: 5, color: "#ffd76a", durationMs: CANDLE_BURN_MS, effect: "lantern" },
+};
+
+export const CANDLE_ITEM = "candle";
+
+// whether an item is a source that goes in the light slot (the candle is fuel kept in the backpack)
+export const isLightSlotItem = (item: string): boolean => item === "torch" || item === "lantern";
+
+export const lightSlotOf = (inv: Inventory): Slot | null => handsOf(inv, lightCrewId)[0];
+
+const findCandle = (inv: Inventory): { index: number; cell: Slot } | null => {
+  for (let i = 0; i < inv.pack.length; i++) {
+    const cell = inv.pack[i];
+    if (cell?.item === CANDLE_ITEM && cell.qty > 0) return { index: i, cell };
+  }
+  return null;
+};
+
+export interface ActiveLight {
+  kind: LightKind;
+  def: LightSourceDef;
+  remainingMs: number;
+  durationMs: number;
+  // a candle is ready in the backpack but has not been put in the lantern yet
+  needsCandle: boolean;
+}
+
+// the light the party's light slot gives now (null: none, or a lantern without a candle)
+export function activeLight(inv: Inventory): ActiveLight | null {
+  const slot = lightSlotOf(inv);
+  if (!slot) return null;
+  if (slot.item === "torch") {
+    const def = LIGHT_SOURCES.torch;
+    return { kind: "torch", def, remainingMs: Math.max(0, slot.fuel ?? def.durationMs), durationMs: def.durationMs, needsCandle: false };
+  }
+  if (slot.item === "lantern") {
+    const def = LIGHT_SOURCES.lantern;
+    if (slot.fuel !== undefined && slot.fuel > 0) {
+      return { kind: "lantern", def, remainingMs: slot.fuel, durationMs: def.durationMs, needsCandle: false };
+    }
+    if (findCandle(inv)) {
+      return { kind: "lantern", def, remainingMs: def.durationMs, durationMs: def.durationMs, needsCandle: true };
+    }
+  }
+  return null;
+}
+
+export const lightFraction = (light: ActiveLight | null): number => {
+  if (!light || light.durationMs <= 0) return 0;
+  return Math.max(0, Math.min(1, light.remainingMs / light.durationMs));
+};
+
+const setLightSlot = (inv: Inventory, slot: Slot | null): Inventory => ({
+  ...inv,
+  hands: { ...inv.hands, [lightCrewId]: [slot, null] },
+});
+
+const withoutFuel = (slot: Slot): Slot => {
+  const rest: Slot = { item: slot.item, qty: slot.qty };
+  if (slot.uid !== undefined) rest.uid = slot.uid;
+  return rest;
+};
+
+// Burns the light source for `dtMs` of game time. A burnt-out torch is removed
+// from the light slot (never replaced); a lantern stays and loses its candle,
+// then takes the next candle from the backpack when there is one.
+export function burnLight(inv: Inventory, dtMs: number): { inv: Inventory; changed: boolean } {
+  const ms = Math.max(0, dtMs);
+  if (ms <= 0) return { inv, changed: false };
+  const slot = lightSlotOf(inv);
+  if (!slot) return { inv, changed: false };
+
+  if (slot.item === "torch") {
+    const remaining = (slot.fuel ?? TORCH_BURN_MS) - ms;
+    if (remaining <= 0) return { inv: setLightSlot(inv, null), changed: true };
+    return { inv: setLightSlot(inv, { ...slot, fuel: Math.round(remaining) }), changed: true };
+  }
+
+  if (slot.item === "lantern") {
+    let base = inv;
+    let lantern: Slot = slot;
+    if (lantern.fuel === undefined || lantern.fuel <= 0) {
+      const candle = findCandle(base);
+      if (!candle) {
+        if (lantern.fuel !== undefined) return { inv: setLightSlot(base, withoutFuel(lantern)), changed: true };
+        return { inv, changed: false };
+      }
+      const pack = base.pack.slice();
+      pack[candle.index] = candle.cell.qty > 1 ? { ...candle.cell, qty: candle.cell.qty - 1 } : null;
+      base = { ...base, pack };
+      lantern = { item: lantern.item, qty: lantern.qty, fuel: CANDLE_BURN_MS };
+    }
+    const remaining = (lantern.fuel ?? CANDLE_BURN_MS) - ms;
+    if (remaining <= 0) return { inv: setLightSlot(base, withoutFuel(lantern)), changed: true };
+    return { inv: setLightSlot(base, { ...lantern, fuel: Math.round(remaining) }), changed: true };
+  }
+
+  return { inv, changed: false };
+}
+
+export interface LightOutput {
+  intensity: number;
+  color: string;
+  range: number;
+  offset: [number, number, number];
+}
+
+export interface LightOutputInput {
+  // the map's "light needs a source" switch (renderLook.ts)
+  needsSource: boolean;
+  // the light is switched on (the L key / the map's headlamp setting)
+  headlamp: boolean;
+  pointLightIntensity: number;
+  headlampColor: string;
+  active: ActiveLight | null;
+  // real time in ms for the flicker
+  nowMs: number;
+  moving?: boolean;
+}
+
+// What the party's point light should be this frame. With the map switch off
+// this is the old headlamp exactly; with it on the source picks the colour,
+// reach, brightness and movement (headlampColor is ignored).
+export function lightOutput(input: LightOutputInput): LightOutput {
+  if (!input.needsSource) {
+    return {
+      intensity: input.headlamp ? input.pointLightIntensity : 0,
+      color: input.headlampColor,
+      range: 8,
+      offset: [0, 0, 0],
+    };
+  }
+  const active = input.active;
+  if (!input.headlamp || !active || active.remainingMs <= 0) {
+    return { intensity: 0, color: active?.def.color ?? input.headlampColor, range: active?.def.range ?? 8, offset: [0, 0, 0] };
+  }
+
+  const now = input.nowMs;
+  const fraction = lightFraction(active);
+  // the last 20%: fades and stutters
+  const low = fraction < 0.2 ? fraction / 0.2 : 1;
+  const stutter = 1 - (1 - low) * 0.45 * (0.5 + 0.5 * Math.sin(now / 31));
+  const fade = low * stutter;
+
+  if (active.kind === "torch") {
+    // strong flicker, and the light jumps a little
+    const flicker = 1 + 0.18 * Math.sin(now / 47) + 0.12 * Math.sin(now / 23 + 1.7) + 0.06 * Math.sin(now / 11 + 0.4);
+    const offset: [number, number, number] = [
+      0.035 * Math.sin(now / 53) + 0.018 * Math.sin(now / 19 + 0.7),
+      0.022 * Math.sin(now / 41 + 1.1) + 0.012 * Math.sin(now / 17),
+      0.035 * Math.cos(now / 61) + 0.018 * Math.cos(now / 23 + 0.3),
+    ];
+    return {
+      intensity: input.pointLightIntensity * active.def.brightness * flicker * fade,
+      color: active.def.color,
+      range: active.def.range,
+      offset,
+    };
+  }
+
+  // the lantern: a gentle flame tremble, and a sway while walking
+  const flicker = 1 + 0.035 * Math.sin(now / 90) + 0.02 * Math.sin(now / 43 + 0.8);
+  const walk = input.moving ? 1 : 0;
+  const offset: [number, number, number] = [
+    0.008 * Math.sin(now / 37) + walk * 0.045 * Math.sin(now / 210),
+    0.006 * Math.sin(now / 61),
+    0.006 * Math.cos(now / 29) + walk * 0.04 * Math.sin(now / 160 + 0.9),
+  ];
+  return {
+    intensity: input.pointLightIntensity * active.def.brightness * flicker * fade,
+    color: active.def.color,
+    range: active.def.range,
+    offset,
+  };
+}

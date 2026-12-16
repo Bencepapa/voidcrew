@@ -132,7 +132,7 @@ export function buy(
         pack[to.index] = { item: entry.item, qty: take };
         cur = { ...inv, pack };
         left -= take;
-      } else if (cell && cell.item === entry.item && cell.uid === undefined && cell.qty < max) {
+      } else if (cell && cell.item === entry.item && cell.uid === undefined && cell.fuel === undefined && cell.qty < max) {
         const take = Math.min(left, max - cell.qty);
         const pack = inv.pack.slice();
         pack[to.index] = { ...cell, qty: cell.qty + take };

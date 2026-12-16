@@ -210,6 +210,7 @@
 .fui-equip .gear-body { left: 145px; top: 84px; } .fui-equip .gear-belt { left: 145px; top: 126px; }
 .fui-equip .gear-feet { left: 145px; top: 168px; }
 .fui-equip .gear-gloves { left: 70px; top: 100px; } .fui-equip .gear-ring { left: 220px; top: 100px; }
+.fui-light .fui-slot { width: 56px; height: 56px; }
 /* the big map over the 3D view */
 .fui > .fui-bigmap { z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0c0805ee; cursor: pointer; }
 .fui-bigmap-chart { display: flex; }

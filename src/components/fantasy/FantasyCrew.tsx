@@ -17,6 +17,7 @@ import type { Key } from "../../i18n";
 import { itemRules } from "../../game/itemRules";
 import { readyAtOf, type ReadyAt } from "../../game/handCooldown";
 import { GearBoxes, HandBoxes, QuickBoxes, infoLine } from "../InventorySlots";
+import { LightSlot } from "../LightSlot";
 import { useDropOverCrew } from "../slotDrag";
 import { Avatar, useCooldownTick } from "../PartyPanel";
 import { setFantasyUiState } from "./fantasyUiState";
@@ -197,6 +198,12 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
         <Bars c={c} x={262} y={218} w={306} gap={50} />
         <div className="fui-label" style={{ left: 20, top: 404, width: 560 }}>{t("fantasyUi.equipment")} · {t("fantasyUi.defense", { n: defense })}</div>
         <GearBoxes crew={c.id} name={c.name} skin="fui-slot" />
+        {/* (the party has one light, and Balzaali carries it: only his sheet shows the place) */}
+        {c.id === "balzaali" && (
+          <div className="fui-light" style={{ left: 262, top: 344, width: 320 }}>
+            <LightSlot skin="fui-slot" />
+          </div>
+        )}
         <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />
         <div className="fui-tiny" style={{ left: 372, top: 560, width: 198 }}>{t("fantasyUi.hands")}</div>
         <QuickBoxes crew={c.id} name={c.name} skin="fui-slot" className="fui-quick sheet" onUse={(q) => p.onUseQuick?.(p.index, q) ?? false} />

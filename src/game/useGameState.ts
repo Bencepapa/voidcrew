@@ -2074,7 +2074,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           !(auto && it.dropped !== undefined && autoExempt(dropsRef.current.find((d) => d.id === it.dropped), posRef.current)),
       );
       if (!found.length) return false;
-      const stacks = found.map((it) => ({ item: it.item, count: it.count ?? 1 }));
+      const stacks = found.map((it) => ({ item: it.item, count: it.count ?? 1, ...(it.fuel !== undefined ? { fuel: it.fuel } : {}) }));
       // (a story item says what it is)
       const named = found.filter((it) => it.name);
       const plain = stacks.filter((_, i) => !found[i].name);
@@ -2118,7 +2118,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       });
       if (outcome === "far") pushLog(t("pickup.tooFar"), "warn");
       if (outcome !== "take") return false;
-      const stacks = [{ item: it.item, count: it.count ?? 1 }];
+      const stacks = [{ item: it.item, count: it.count ?? 1, ...(it.fuel !== undefined ? { fuel: it.fuel } : {}) }];
       pushLog(it.name ? `You pick up the ${it.name}.` : `You pick up ${stacksText(stacks)}.`, "success");
       addToHaul(stacks);
       setLooted((prev) => new Set([...prev, itemKey(it)]));
@@ -2148,7 +2148,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         pushLog(t("pickup.tooFar"), "warn");
         return;
       }
-      const stack = { item: it.item, qty: it.count ?? 1 };
+      const stack = { item: it.item, qty: it.count ?? 1, ...(it.fuel !== undefined ? { fuel: it.fuel } : {}) };
       const result = applyWorldDrop({ plan, target, inv: getInventory(), crew: crewRef.current, stack, use, rules: itemRules, roll: rollAmount });
       if (!result.ok) {
         pushLog(t("pickup.dropFull"), "warn");
@@ -2264,7 +2264,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         lying.map((it) => itemSpot(it.offset, (m.items ?? []).indexOf(it))),
       );
       changeInventory(() => planned.inv);
-      const drop = makeDrop({ id: ++dropIdRef.current, scope: dropScope, item: planned.item, count: planned.count, cell: landing.cell, spot, party: pos });
+      const drop = makeDrop({ id: ++dropIdRef.current, scope: dropScope, item: planned.item, count: planned.count, fuel: planned.fuel, cell: landing.cell, spot, party: pos });
       setDrops((prev) => [...prev, drop]);
       pushLog(t("drop.done", { item: stacksText([{ item: planned.item, count: planned.count }]) }));
       // (no item_picked: it is not a pick-up - but a quest that counted it is not ready any more)

@@ -90,6 +90,8 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   headlamp?: boolean;
   // the headlamp's colour ("#rrggbb"; none: the warm white default)
   headlampColor?: string;
+  // the portable light needs a source from the light slot (default off: the headlamp is free)
+  lightNeedsSource?: boolean;
   // the view bobs a little while the party stands still
   bobEnabled?: boolean;
   // the sun's shafts are drawn
@@ -104,7 +106,7 @@ export interface RenderLook extends Partial<Record<RenderNumberKey, number>> {
   smokeActors?: boolean;
 }
 
-const RENDER_BOOLEAN_KEYS = ["headlamp", "bobEnabled", "sunBeams", "probeReflections", "bloom", "smokeWalls", "smokeProps", "smokeActors"] as const;
+const RENDER_BOOLEAN_KEYS = ["headlamp", "lightNeedsSource", "bobEnabled", "sunBeams", "probeReflections", "bloom", "smokeWalls", "smokeProps", "smokeActors"] as const;
 const RENDER_COLOR_KEYS = ["headlampColor", "skyLightColor", "fogColor"] as const;
 
 // every key of a render block

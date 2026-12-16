@@ -36,7 +36,7 @@ export interface DropCheck {
   known(item: string): boolean;
 }
 
-export type InventoryDrop = { ok: true; inv: Inventory; item: string; count: number } | { ok: false; reason: DropRefusal };
+export type InventoryDrop = { ok: true; inv: Inventory; item: string; count: number; fuel?: number } | { ok: false; reason: DropRefusal };
 
 // `qty` (default: all) of the stack at `from` ("pack:3", "hand:reese:1") out of the inventory
 export function planInventoryDrop(inv: Inventory, from: string, qty: number | undefined, rules: ItemRules, check: DropCheck): InventoryDrop {
@@ -47,7 +47,7 @@ export function planInventoryDrop(inv: Inventory, from: string, qty: number | un
   if (slot.uid !== undefined) return { ok: false, reason: "unique" };
   if (check.isWeapon(slot.item)) return { ok: false, reason: "weapon" };
   if (!check.known(slot.item)) return { ok: false, reason: "unknown" };
-  return { ok: true, inv: taken.inv, item: slot.item, count: slot.qty };
+  return { ok: true, inv: taken.inv, item: slot.item, count: slot.qty, ...(slot.fuel !== undefined ? { fuel: slot.fuel } : {}) };
 }
 
 // ---- where it lands
@@ -122,12 +122,12 @@ export interface DroppedItem {
 // what marks a dropped item taken (the same set as the map's own loose items - see lootKey)
 export const dropLootKey = (scope: string, id: number): string => `${scope}|drop ${id}`;
 
-export function makeDrop(input: { id: number; scope: string; item: string; count: number; cell: Vec2; spot: Spot; party: Vec2 }): DroppedItem {
-  const { id, scope, item, count, cell, spot, party } = input;
+export function makeDrop(input: { id: number; scope: string; item: string; count: number; fuel?: number; cell: Vec2; spot: Spot; party: Vec2 }): DroppedItem {
+  const { id, scope, item, count, fuel, cell, spot, party } = input;
   return {
     id,
     scope,
-    spec: { item, cell: { x: cell.x, y: cell.y }, ...(count > 1 ? { count } : {}), offset: [spot[0], spot[1]], dropped: id },
+    spec: { item, cell: { x: cell.x, y: cell.y }, ...(count > 1 ? { count } : {}), ...(fuel !== undefined ? { fuel } : {}), offset: [spot[0], spot[1]], dropped: id },
     // (dropped ahead, the party is not on it: nothing to wait for)
     armed: !sameCell(cell, party),
   };

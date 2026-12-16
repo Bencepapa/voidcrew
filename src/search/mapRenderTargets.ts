@@ -79,6 +79,7 @@ export const MAP_RENDER_TARGETS: readonly SearchTarget[] = [
   hidden(m("setting.sky.dustOpacity", "debug.sunDustOpacity", ["porszem áttetszőség", "dust opacity"]), "setting.sky.beams"),
 
   m("setting.gameplay.headlamp", "debug.headlampOnLSavedWithTheMap", ["fejlámpa be", "headlamp on"]),
+  m("setting.gameplay.lightNeedsSource", "debug.lightNeedsSource", ["fényforrás", "fáklya", "lámpás", "light source", "torch", "lantern"]),
   m("setting.gameplay.headlampColor", "debug.headlampColour", ["fejlámpa szín", "headlamp color"]),
   m("setting.gameplay.bob", "debug.idleHeadBobSavedWithTheMap", ["fej mozgás", "idle head bob"]),
 

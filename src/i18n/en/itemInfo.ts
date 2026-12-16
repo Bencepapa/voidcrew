@@ -50,4 +50,10 @@ export const itemInfoEn = {
   "itemInfo.desc.travel_hat": "A felt hat with a broad brim.",
   "itemInfo.desc.cloth_hood": "A fitted hood made of green cloth.",
   "itemInfo.desc.gilded_crown": "A low gilded crown set with red stones.",
+  "itemInfo.desc.torch": "A burning torch: bright for five minutes, then it is gone.",
+  "itemInfo.desc.lantern": "A reusable lantern: put it in the light slot, it burns a candle from the backpack for ten minutes (60% brightness).",
+  "itemInfo.desc.candle": "A candle: the lantern's fuel, ten minutes each.",
+  "itemInfo.lightTorch": "Put it in the light slot: 100% brightness, reach 8, burns 5 minutes. L puts it out to save fuel.",
+  "itemInfo.lightLantern": "Put it in the light slot: burns a candle from the backpack (60% brightness, reach 5, 10 minutes). Without a candle it gives no light.",
+  "itemInfo.lightCandle": "Fuel for a lantern: keep candles in the backpack, the lantern takes one when lit.",
 } as const satisfies Record<string, string>;

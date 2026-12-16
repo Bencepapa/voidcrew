@@ -38,7 +38,11 @@ export interface ItemType {
   // worn on the crewmate (see GEAR_SLOTS) and/or held (a shield): how many points it takes off every hit
   gear?: GearSlot;
   defense?: number;
+  // a portable light source or its fuel (see lightSource.ts)
+  light?: LightKind;
 }
+
+export type LightKind = "torch" | "lantern" | "candle";
 
 // where armour is worn (the character sheet's equipment boxes)
 export const GEAR_SLOTS = ["head", "neck", "body", "gloves", "belt", "ring", "feet"] as const;
@@ -87,6 +91,10 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   travel_hat: { name: "Travel hat", category: "valuables", value: 12, stack: 1, pickup: { height: 0.10, grip: { u: 0.50, v: 0.05 } } },
   cloth_hood: { name: "Cloth hood", category: "valuables", value: 8, stack: 1, pickup: { height: 0.19, grip: { u: 0.50, v: 0.075 } } },
   gilded_crown: { name: "Gilded crown", category: "valuables", value: 75, stack: 1, pickup: { height: 0.10, grip: { u: 0.50, v: 0.055 } } },
+  // the portable light sources (see lightSource.ts): the lantern holds a candle, the candle is the lantern's fuel
+  torch: { name: "Torch", category: "supplies", value: 8, stack: 1, light: "torch", pickup: { height: 0.32 } },
+  lantern: { name: "Lantern", category: "supplies", value: 20, stack: 1, light: "lantern", pickup: { height: 0.26 } },
+  candle: { name: "Candle", category: "supplies", value: 3, stack: 10, light: "candle", pickup: { height: 0.14 } },
   // the other ingredients (the pouch, see ingredients.ts)
   bat_wing: { name: "Bat wing", category: "supplies", value: 4 },
   goblin_ear: { name: "Goblin ear", category: "supplies", value: 4 },
@@ -116,6 +124,8 @@ export const ITEM_TYPES: Record<string, ItemType> = {
 export interface ItemStack {
   item: string;
   count: number;
+  // remaining burn time of a dropped light source (see lightSource.ts)
+  fuel?: number;
 }
 
 // What a container holds when nobody put anything in it by hand: `rolls`

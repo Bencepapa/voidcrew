@@ -59,6 +59,7 @@ export const debugEn = {
   "debug.sunDustOpacity": "Dust opacity",
   "debug.skyLightColour": "Sun and sky colour",
   "debug.headlampOnLSavedWithTheMap": "Headlamp on (L) - saved with the map",
+  "debug.lightNeedsSource": "Light needs a source (torch or lantern)",
   "debug.idleHeadBobSavedWithTheMap": "Idle head-bob - saved with the map",
   "debug.clear": "Clear",
   "debug.removeTheMapSRenderValues": "Remove the map's render values",

@@ -6,6 +6,7 @@ import { haulOf, useInventory } from "../game/inventoryStore";
 import { activeWorld } from "../game/worlds";
 import { t } from "../i18n";
 import { HelpTip, InfoArea, QtyPopover, SlotGrid, moveInInventory, slotOfKey, splitInInventory } from "./InventorySlots";
+import { LightSlot } from "./LightSlot";
 import { cancelDrag, cancelQty, clearInfo, clearSelection, dropSlot, dropSlotAsking, pinnedSlot, useDropOverPack, useInfoSlot, usePinnedSlot, useSelectedSlot, useSlotNotice } from "./slotDrag";
 import { getInventory } from "../game/inventoryStore";
 
@@ -167,6 +168,7 @@ export function InventoryPanel({ partyDock, onClose, embedded = false }: {
             </button>
           </span>
         </header>
+        <LightSlot className="border-b border-neutral-700 pb-2" />
         <SlotGrid
           slots={inventory.pack}
           cols={PACK_COLS}

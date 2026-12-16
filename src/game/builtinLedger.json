@@ -139,13 +139,13 @@
     "storeOnly": true
   },
   "common:src/shops/smith-shop.json": {
-    "hash": "05e5fedb269abb3dde16ce7f46b61cb4f12e767ede7a3c8b29dc1073a1278da7",
-    "changedAt": "2026-12-09T13:11:21.979Z",
+    "hash": "148c4456031bd0eb3ad522e4fdfb23e5d9c604b273fa74dede222ca4634c9b4a",
+    "changedAt": "2026-12-16T23:34:00.151Z",
     "storeOnly": false
   },
   "common:src/shops/wizard-shop.json": {
-    "hash": "7e0c97cb427aa20bf63d7d85e9f85778dc414102aa73d0a699e0793eb1874aad",
-    "changedAt": "2026-12-09T15:54:24.743Z",
+    "hash": "26b3d8a5663fab2092ed9442bf59ba8e2cfb2dfc098f8a2a7d3995d8cc3e2de0",
+    "changedAt": "2026-12-16T23:34:00.151Z",
     "storeOnly": false
   },
   "common:src/story/tesztsztori-campaign.twee": {
@@ -327,6 +327,10 @@
     "hash": "006f4745136b3d96560e7c9401bf37f5a8c388d88cd6de7119e24b56c48b01c4",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:candle": {
+    "hash": "5fc58501c30fdd2645df96e3525a2da9b8a55ef80bb2d56bd85e84e8fedfa182",
+    "changedAt": "2026-12-16T23:34:00.151Z"
+  },
   "image:cart_ruts": {
     "hash": "87f4516448eb9dbf319769eeb1394c16b332dc9b3e59c30d0798d53cfed93379",
     "changedAt": "2026-12-03T11:45:09.480Z"
@@ -434,6 +438,10 @@
   "image:kid_drawing": {
     "hash": "6ad60e1ddf08205ee35b8d632fc70cb2da7c7c18a46a17857a32477cb69ff55a",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:lantern": {
+    "hash": "499326fabd98c49a0079c9f5732a0975455c36b6da2169585f19e968391e670d",
+    "changedAt": "2026-12-16T23:34:00.151Z"
   },
   "image:leaves_pile": {
     "hash": "146cf625c90f1d0dd75b71ee6a0cf6b98afa0c0cbe97c244a46d90c9a484414a",
@@ -602,6 +610,10 @@
   "image:text_medical": {
     "hash": "6f4479cc086cd66af7acfb34dbbec82c6089cecc5ae800784ba25776318c8559",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:torch": {
+    "hash": "a964f9423f78d5e7a84d1678e5b6ca41a058e5b690bde6019ea5df31cad50b6e",
+    "changedAt": "2026-12-16T23:34:00.151Z"
   },
   "image:travel_hat": {
     "hash": "b7427b5f36cc0eda341f700c373498e0f5ee53a644ccc4945f83ed6812e2e52e",

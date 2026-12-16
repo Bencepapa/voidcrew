@@ -24,6 +24,8 @@ export interface ItemRules {
   quickOk?(item: string): boolean;
   // whether it may be worn in a gear box (the box's key: "gear:<slot>:<crew>"): only what is made for that place
   gearOk?(crew: string, item: string): boolean;
+  // whether it may go into the party's light slot (only a light source)
+  lightOk?(item: string): boolean;
 }
 
 // a crewmate's quick slots are kept as a second pair of hands under the id "quick:<crew>" (so they are counted,
@@ -31,20 +33,27 @@ export interface ItemRules {
 export const quickCrew = (crew: string): string => `quick:${crew}`;
 // a crewmate's worn armour is kept the same way: one more pseudo-crew per box, "gear:<slot>:<crew>", its first hand
 export const gearCrew = (slot: string, crew: string): string => `gear:${slot}:${crew}`;
-// whether an item may go to a place (the quick and gear boxes take only what is made for them)
+// the party's one light source is kept the same way, its first hand ("light:party")
+export const lightCrewId = "light:party";
+export const lightLoc = (): Loc => handLoc(lightCrewId, LEFT);
+// whether an item may go to a place (the quick, gear and light boxes take only what is made for them)
 function fits(to: Loc, item: string, rules: ItemRules): boolean {
   if (to.kind !== "hand") return true;
   if (to.crew.startsWith("quick:")) return rules.quickOk?.(item) ?? true;
   if (to.crew.startsWith("gear:")) return to.hand === 0 && (rules.gearOk?.(to.crew, item) ?? true);
+  if (to.crew === lightCrewId) return to.hand === 0 && (rules.lightOk?.(item) ?? true);
   return true;
 }
 
 // a stack: `qty` of an item. `uid` marks a single, one-of-a-kind item (an
-// owned weapon): it never stacks or merges.
+// owned weapon): it never stacks or merges. `fuel` is a light source's
+// remaining burn time in game ms (see lightSource.ts): a partly burnt one
+// keeps it and never merges with a fresh one.
 export interface Slot {
   item: string;
   qty: number;
   uid?: number;
+  fuel?: number;
 }
 
 export const LEFT = 0;
@@ -104,7 +113,7 @@ export function slotAt(inv: Inventory, loc: Loc): Slot | null {
   return loc.hand === LEFT ? left : right;
 }
 
-const same = (a: Slot, b: Slot) => a.item === b.item && a.uid === undefined && b.uid === undefined;
+const same = (a: Slot, b: Slot) => a.item === b.item && a.uid === undefined && b.uid === undefined && a.fuel === undefined && b.fuel === undefined;
 const withPack = (inv: Inventory, index: number, slot: Slot | null): Inventory => {
   const pack = inv.pack.slice();
   pack[index] = slot;
@@ -124,14 +133,15 @@ const validLoc = (inv: Inventory, loc: Loc) => (loc.kind === "pack" ? loc.index 
 
 // Puts `qty` of an item into the backpack: onto stacks of it first, then into
 // empty cells. What didn't fit is `left`.
-export function addItem(inv: Inventory, item: string, qty: number, rules: ItemRules, uid?: number): { inv: Inventory; added: number; left: number } {
+export function addItem(inv: Inventory, item: string, qty: number, rules: ItemRules, uid?: number, fuel?: number): { inv: Inventory; added: number; left: number } {
   let pack = inv.pack.slice();
   let left = Math.max(0, Math.floor(qty));
-  const max = uid === undefined ? Math.max(1, rules.stackMax(item)) : 1;
-  if (uid === undefined) {
+  const single = uid !== undefined || fuel !== undefined;
+  const max = single ? 1 : Math.max(1, rules.stackMax(item));
+  if (!single) {
     for (let i = 0; i < pack.length && left > 0; i++) {
       const cell = pack[i];
-      if (!cell || cell.item !== item || cell.uid !== undefined || cell.qty >= max) continue;
+      if (!cell || cell.item !== item || cell.uid !== undefined || cell.fuel !== undefined || cell.qty >= max) continue;
       const take = Math.min(left, max - cell.qty);
       pack[i] = { ...cell, qty: cell.qty + take };
       left -= take;
@@ -140,7 +150,7 @@ export function addItem(inv: Inventory, item: string, qty: number, rules: ItemRu
   for (let i = 0; i < pack.length && left > 0; i++) {
     if (pack[i]) continue;
     const take = Math.min(left, max);
-    pack[i] = uid === undefined ? { item, qty: take } : { item, qty: 1, uid };
+    pack[i] = uid !== undefined ? { item, qty: 1, uid } : fuel !== undefined ? { item, qty: 1, fuel } : { item, qty: take };
     left -= take;
   }
   const requested = Math.max(0, Math.floor(qty));
@@ -149,10 +159,10 @@ export function addItem(inv: Inventory, item: string, qty: number, rules: ItemRu
 
 // Picks something up that may not fit: what's left over of a plain item
 // goes to the overflow (carried loosely), a one-of-a-kind item is not taken.
-export function addLoot(inv: Inventory, item: string, qty: number, rules: ItemRules, uid?: number): { inv: Inventory; overflowed: number; refused: number } {
-  const r = addItem(inv, item, qty, rules, uid);
+export function addLoot(inv: Inventory, item: string, qty: number, rules: ItemRules, uid?: number, fuel?: number): { inv: Inventory; overflowed: number; refused: number } {
+  const r = addItem(inv, item, qty, rules, uid, fuel);
   if (r.left <= 0) return { inv: r.inv, overflowed: 0, refused: 0 };
-  if (uid !== undefined) return { inv: r.inv, overflowed: 0, refused: r.left };
+  if (uid !== undefined || fuel !== undefined) return { inv: r.inv, overflowed: 0, refused: r.left };
   return { inv: { ...r.inv, overflow: { ...r.inv.overflow, [item]: (r.inv.overflow[item] ?? 0) + r.left } }, overflowed: r.left, refused: 0 };
 }
 
@@ -265,7 +275,7 @@ function drop(inv: Inventory, loc: Loc, slot: Slot, rules: ItemRules): { inv: In
     return { inv: withPack(inv, loc.index, slot), rest: [there] };
   }
   const [left, right] = handsOf(inv, loc.crew);
-  const one: Slot = slot.uid === undefined ? { item: slot.item, qty: 1 } : { ...slot };
+  const one: Slot = slot.uid === undefined && slot.fuel === undefined ? { item: slot.item, qty: 1 } : { ...slot, qty: 1 };
   const rest: Slot[] = slot.qty > 1 ? [{ ...slot, qty: slot.qty - 1 }] : [];
   if (rules.twoHanded(slot.item)) {
     for (const held of [left, right]) if (held) rest.push(held);
@@ -312,7 +322,7 @@ function settle(inv: Inventory, slot: Slot, preferred: Loc | null, rules: ItemRu
     }
   }
   if (!left) return cur;
-  const r = addItem(cur, left.item, left.qty, rules, left.uid);
+  const r = addItem(cur, left.item, left.qty, rules, left.uid, left.fuel);
   return r.left > 0 ? null : r.inv;
 }
 
@@ -382,7 +392,7 @@ export function moveSome(inv: Inventory, from: Loc, to: Loc, qty: number, rules:
     const there = inv.pack[to.index];
     if (there && !same(there, lifted)) return { ok: false, reason: "place" };
   }
-  const part: Slot = { item: lifted.item, qty: n };
+  const part: Slot = { ...lifted, qty: n };
   const dropped = drop(put(inv, source, { ...lifted, qty: lifted.qty - n }), to, part, rules);
   if (!dropped) return { ok: false, reason: "full" };
   let cur = dropped.inv;
@@ -413,11 +423,16 @@ export function parseInventory(raw: unknown, rules: ItemRules, known: (slot: Slo
   if (!Array.isArray(r.pack)) return null;
   const slotOf = (v: unknown): Slot | null => {
     if (!v || typeof v !== "object") return null;
-    const { item, qty, uid } = v as Record<string, unknown>;
+    const { item, qty, uid, fuel } = v as Record<string, unknown>;
     if (typeof item !== "string" || !item) return null;
     const n = typeof qty === "number" && Number.isFinite(qty) ? Math.floor(qty) : 1;
     if (n < 1) return null;
-    const slot: Slot = typeof uid === "number" && Number.isFinite(uid) ? { item, qty: 1, uid } : { item, qty: Math.min(n, Math.max(1, rules.stackMax(item))) };
+    const f = typeof fuel === "number" && Number.isFinite(fuel) && fuel > 0 ? fuel : undefined;
+    const slot: Slot = typeof uid === "number" && Number.isFinite(uid)
+      ? { item, qty: 1, uid }
+      : f !== undefined
+        ? { item, qty: 1, fuel: f }
+        : { item, qty: Math.min(n, Math.max(1, rules.stackMax(item))) };
     return known(slot) ? slot : null;
   };
   let inv = emptyInventory(size);
@@ -462,7 +477,7 @@ export function parseInventory(raw: unknown, rules: ItemRules, known: (slot: Slo
       inv = addToPouch(inv, item, Math.floor(qty), max).inv;
     }
   }
-  for (const s of extra) inv = addLoot(inv, s.item, s.qty, rules, s.uid).inv;
+  for (const s of extra) inv = addLoot(inv, s.item, s.qty, rules, s.uid, s.fuel).inv;
   return settleOverflow(inv, rules);
 }
 

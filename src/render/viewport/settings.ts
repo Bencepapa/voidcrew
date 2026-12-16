@@ -55,6 +55,8 @@ export interface ViewportSettings extends PostProcessSettings {
   headlamp: boolean;
   // the headlamp's colour (saved with the map)
   headlampColor: string;
+  // the portable light needs a light source from the inventory (saved with the map)
+  lightNeedsSource: boolean;
   // the map's lights baked (see lightGrid.ts) - any number of them, the
   // real lights left for flashes; off: every map light a real one
   bakedLights: boolean;
@@ -193,6 +195,7 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   enemyScanner: false,
   headlamp: false,
   headlampColor: "#fff2d9",
+  lightNeedsSource: false,
   bakedLights: true,
   showLightProbes: false,
   lightGridDensity: 3,

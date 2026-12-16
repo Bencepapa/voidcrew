@@ -64,9 +64,10 @@ export function putInPack(inv: Inventory, stack: Slot, rules: ItemRules, cell: n
   let cur = inv;
   let left = stack.qty;
   if (cell !== null && cell >= 0 && cell < inv.pack.length) {
-    const max = stack.uid === undefined ? Math.max(1, rules.stackMax(stack.item)) : 1;
+    const single = stack.uid !== undefined || stack.fuel !== undefined;
+    const max = single ? 1 : Math.max(1, rules.stackMax(stack.item));
     const there = inv.pack[cell];
-    const room = !there ? max : there.item === stack.item && there.uid === undefined && stack.uid === undefined ? max - there.qty : 0;
+    const room = !there ? max : !single && there.item === stack.item && there.uid === undefined && there.fuel === undefined ? max - there.qty : 0;
     const take = Math.min(left, room);
     if (take > 0) {
       const pack = inv.pack.slice();
@@ -76,7 +77,7 @@ export function putInPack(inv: Inventory, stack: Slot, rules: ItemRules, cell: n
     }
   }
   if (left <= 0) return cur;
-  const r = addItem(cur, stack.item, left, rules, stack.uid);
+  const r = addItem(cur, stack.item, left, rules, stack.uid, stack.fuel);
   return r.left > 0 ? null : r.inv;
 }
 

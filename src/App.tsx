@@ -155,6 +155,7 @@ import { MoveControls } from "./components/MoveControls";
 import { LogPanel } from "./components/LogPanel";
 import { ActionMenu } from "./components/ActionMenu";
 import { InventoryPanel } from "./components/InventoryPanel";
+import { LightStatus } from "./components/LightStatus";
 import { worldPause } from "./game/worldPause";
 import { DragGhost } from "./components/InventorySlots";
 import { FantasyScreen } from "./components/fantasy/FantasyScreen";
@@ -3178,6 +3179,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       )}
       {!editMode && !modeActive && phase === "run" && !runEnd && <MapTitle key={map.id} map={map} />}
       {!editMode && phase === "run" && !runEnd && <StoryCaption />}
+      {!editMode && phase === "run" && !runEnd && <LightStatus needsSource={!!settings.lightNeedsSource} lit={settings.headlamp} />}
       {inventoryShown && <InventoryPanel partyDock={partyDock} onClose={() => setInventoryOpen(false)} />}
       <LoadingImagePreloader ids={loadingImageIds} />
       {linkPrompt && !editMode && !runEnd && !activeInteraction && !inventoryShown && <GatePrompt prompt={linkPrompt} onGo={confirmLink} onStay={declineLink} />}

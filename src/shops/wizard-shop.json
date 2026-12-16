@@ -13,6 +13,9 @@
     { "item": "chain_shirt", "qty": 1 },
     { "item": "star_shield", "qty": 1 },
     { "item": "bone_amulet", "qty": 2 },
-    { "item": "signet_ring", "qty": 2 }
+    { "item": "signet_ring", "qty": 2 },
+    { "item": "torch", "qty": 4 },
+    { "item": "lantern", "qty": 2 },
+    { "item": "candle", "qty": -1 }
   ]
 }

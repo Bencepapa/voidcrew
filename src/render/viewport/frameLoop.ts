@@ -23,6 +23,8 @@ import { FIRE_LIGHT_INTENSITY, FIRE_LIGHT_LIFT } from "./lighting";
 import { fogRange } from "./fog";
 import { forwardOf } from "../../game/freeMovement";
 import { gameClock } from "../../game/clock";
+import { tickLightSource, activeLightNow } from "../../game/lightSourceStore";
+import { lightOutput } from "../../game/lightSource";
 import { gameSound } from "../../audio/gameSound";
 import { kitMaterials } from "./walls";
 import { MAX_STEP } from "../../game/heights";
@@ -157,7 +159,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     updatePartyCover, updateTracers, wallHeight } = deps;
   let raf = 0;
   let fogColorNow = settings.fogColor;
-  let headlampColorNow = settings.headlampColor;
+  let pointLightColorNow = settings.headlampColor;
+  let pointLightRangeNow = 8;
+  let lastCamX: number | null = null;
+  let lastCamZ: number | null = null;
   const inspectMaterialDefaults = new WeakMap<THREE.Material, { transparent: boolean; opacity: number; depthWrite: boolean }>();
   const reflectedDoorAnimations = new WeakSet<object>();
   const startedAt = performance.now();
@@ -231,6 +236,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // goes by this; the party's own moves and looking round by real time
     const gameNow = gameClock.now();
     const gameDt = dt * gameClock.rate();
+    if (!warmup && !doorPreview) tickLightSource(!editModeRef.current && s.lightNeedsSource && s.headlamp);
 
     const anim = animRef.current;
     const freeTick = warmup ? undefined : freeTickRef.current;
@@ -355,6 +361,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const fwdX = cam.tx - cam.x;
     const fwdZ = cam.tz - cam.z;
     const fwdLen = Math.hypot(fwdX, fwdZ) || 1;
+    const moving = lastCamX !== null && lastCamZ !== null && Math.hypot(cam.x - lastCamX, cam.z - lastCamZ) > 0.0005;
+    lastCamX = cam.x;
+    lastCamZ = cam.z;
 
     // the normal field of view (the aiming camera narrows it, below)
     const fov = verticalFov(s.fov, camera.aspect);
@@ -505,10 +514,23 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       backingMat.fog = !s.backingInspect;
       backingMat.needsUpdate = true;
     }
-    pointLight.intensity = s.headlamp ? s.pointLightIntensity * rideDip * bright : 0;
-    if (s.headlampColor !== headlampColorNow) {
-      headlampColorNow = s.headlampColor;
-      pointLight.color.set(s.headlampColor);
+    const light = lightOutput({
+      needsSource: !editModeRef.current && !!s.lightNeedsSource,
+      headlamp: s.headlamp,
+      pointLightIntensity: s.pointLightIntensity,
+      headlampColor: s.headlampColor,
+      active: activeLightNow(),
+      nowMs: now,
+      moving,
+    });
+    pointLight.intensity = light.intensity * rideDip * bright;
+    if (light.color !== pointLightColorNow) {
+      pointLightColorNow = light.color;
+      pointLight.color.set(light.color);
+    }
+    if (light.range !== pointLightRangeNow) {
+      pointLightRangeNow = light.range;
+      pointLight.distance = light.range;
     }
     profBegin("lightGrid");
     lightGrid.scale.value = s.bakedLights ? s.mapLightIntensity * rideDip * bright : 0;
@@ -606,10 +628,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const camCell = { x: Math.round(camX), y: Math.round(camZ) };
     const ceilingHere = cellAt(map, camCell.x, camCell.y) === "wall" ? eyeY + 0.5 : ceilingY(camCell.x, camCell.y);
     pointLight.position.set(
-      camX,
+      camX + light.offset[0],
       // above the eyes, but never through the ceiling
-      Math.min(eyeY - bobY + 0.3, ceilingHere - 0.08),
-      camZ,
+      Math.min(eyeY - bobY + 0.3, ceilingHere - 0.08) + light.offset[1],
+      camZ + light.offset[2],
     );
     profBegin("actorsAndEditor");
     // (sprites turn to whoever looks: the outside camera, if there is one)

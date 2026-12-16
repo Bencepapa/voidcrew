@@ -7,6 +7,7 @@ import {
   emptyInventory,
   equipLoadout,
   handsOf,
+  lightCrewId,
   moveSlot,
   moveSome,
   parseInventory,
@@ -126,7 +127,7 @@ export function bankRun() {
     return s && type ? { type, uid: s.uid } : null;
   };
   for (const crew of Object.keys(inventory.hands)) {
-    if (crew.startsWith("quick:") || crew.startsWith("gear:")) continue;
+    if (crew.startsWith("quick:") || crew.startsWith("gear:") || crew === lightCrewId) continue;
     const [left, right] = handsOf(inventory, crew);
     held[crew] = [carried(right), carried(left)];
   }
@@ -151,7 +152,7 @@ export function addToInventory(stacks: ItemStack[]): ItemStack[] {
       if (p.refused > 0) overflowed.push({ item: s.item, count: p.refused });
       continue;
     }
-    const r = addLoot(inv, s.item, s.count, itemRules);
+    const r = addLoot(inv, s.item, s.count, itemRules, undefined, s.fuel);
     inv = r.inv;
     if (r.overflowed > 0) overflowed.push({ item: s.item, count: r.overflowed });
   }

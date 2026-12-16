@@ -50,4 +50,10 @@ export const itemInfoHu = {
   "itemInfo.desc.travel_hat": "Széles karimájú nemezkalap.",
   "itemInfo.desc.cloth_hood": "Fejre simuló, zöld vászoncsuklya.",
   "itemInfo.desc.gilded_crown": "Alacsony aranyozott korona vörös kövekkel.",
+  "itemInfo.desc.torch": "Égő fáklya: öt percig erős fény, aztán elég.",
+  "itemInfo.desc.lantern": "Újrahasználható lámpás: tedd a fény helyre, egy gyertyát éget a hátizsákból tíz percig (60% fényerő).",
+  "itemInfo.desc.candle": "Gyertya: a lámpás üzemanyaga, darabja tíz percig ég.",
+  "itemInfo.lightTorch": "Tedd a fény helyre: 100% fényerő, 8 mező hatótáv, 5 perc égés. Az L kioltja, hogy spórolj az üzemanyaggal.",
+  "itemInfo.lightLantern": "Tedd a fény helyre: gyertyát éget a hátizsákból (60% fényerő, 5 mező hatótáv, 10 perc). Gyertya nélkül nem világít.",
+  "itemInfo.lightCandle": "Lámpás üzemanyaga: tarts gyertyát a hátizsákban, a lámpás meggyújtáskor elvesz egyet.",
 } as const satisfies Record<string, string>;

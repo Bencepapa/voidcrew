@@ -9,6 +9,7 @@
     { "item": "sword", "qty": 2 },
     { "item": "weapon:landzsa", "qty": 2 },
     { "item": "weapon:szamszerij", "qty": 1 },
-    { "item": "weapon:hosszuij", "qty": 1 }
+    { "item": "weapon:hosszuij", "qty": 1 },
+    { "item": "torch", "qty": 4 }
   ]
 }

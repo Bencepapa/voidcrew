@@ -22,6 +22,11 @@ export const itemRules: ItemRules = {
     const type = ITEM_TYPES[item];
     return !isWeaponItem(item) && type?.gear !== undefined && crew.split(":")[1] === type.gear;
   },
+  // (the candle is the lantern's fuel kept in the backpack, not a light in its own slot)
+  lightOk: (item) => {
+    const light = ITEM_TYPES[item]?.light;
+    return !isWeaponItem(item) && (light === "torch" || light === "lantern");
+  },
   stackMax: (item) => (isWeaponItem(item) ? 1 : (ITEM_TYPES[item]?.stack ?? DEFAULT_STACK)),
   twoHanded(item) {
     const weapon = weaponTypeOfItem(item);
