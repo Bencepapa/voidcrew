@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import { actorSheetFiles } from "../render/actorSheetFiles";
 import { ActorAlignment } from "./ActorAlignment";
 import { ActorAttachmentFields } from "./ActorAttachmentFields";
+import { ActorStatsFields } from "./ActorStatsFields";
 import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
 import { BuiltinDefinitionActions, useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinActorRepo, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
@@ -204,6 +205,10 @@ export function BuiltinActorFields({ id }: { id: string }) {
             key === "cols" ? +event.target.value : layout.cols, key === "rows" ? +event.target.value : layout.rows,
           )}>{Array.from({ length: key === "cols" ? 16 : 64 }, (_, index) => <option key={index}>{index + 1}</option>)}</select>
         </label>)}
+      </div>
+      <div className="max-w-md">
+        <ActorStatsFields id={id} value={appearance.stats} base={builtinActorRepo(id)} flags={appearance}
+          onChange={stats => change({ stats })}/>
       </div>
       <label className="grid gap-1">
         {t("assetManager.npcSheet.diffuse")}

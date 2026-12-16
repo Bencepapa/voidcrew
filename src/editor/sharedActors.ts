@@ -1,6 +1,7 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { ACTOR_TYPES, type ActorType } from "../game/actors";
+import { applyActorStats, behaviourFields } from "../game/actorStatsApply";
 import { checkActorDraftPublication, type ActorPublishIssue } from "../game/actorDraftPublish";
 import { actorAttachmentAssetRefs, readActorAttachmentFields, type ActorAttachmentFields } from "../game/actorAttachmentFields";
 import { defaultActorView, sheetLayout } from "../game/actorSheets";
@@ -115,7 +116,7 @@ export async function reviseActor(id: string, world: WorldId) {
 let sizing: Promise<unknown> = Promise.resolve();
 // The size, flight height or stance set from the Asset Manager's side panel: kept in the NPC's draft (made from the
 // published one if there is none).
-export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient" | "normal"> & ActorAttachmentFields>): Promise<void> {
+export function setActorDraftFields(id: string, world: WorldId, patch: Partial<Pick<ActorDraft, "worldHeight" | "elevation" | "neutral" | "wide" | "ambient" | "normal" | "stats"> & ActorAttachmentFields>): Promise<void> {
   const next = sizing.catch(() => {}).then(async () => saveActorDraft({ ...await reviseActor(id, world), ...patch }));
   sizing = next;
   return next;
@@ -159,9 +160,23 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
   });
 }
 
-// what of an uploaded NPC's type its definition (or draft) sets besides the sheet: how high it flies, how it behaves
-const sharedActorTraits = (d: Pick<ActorDefinition, "elevation" | "neutral" | "wide" | "ambient">): Partial<ActorType> =>
-  ({ elevation: d.elevation || undefined, wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral, d.ambient) });
+// An uploaded NPC borrows what its definition doesn't say from the code's combat robot.
+const BASE_TYPE = ACTOR_TYPES.robot1;
+// an uploaded NPC's type before the Asset Manager's behaviour and combat settings
+export function sharedBaseType(d: Pick<ActorDefinition, "neutral" | "ambient">): ActorType {
+  return { ...BASE_TYPE, ...behaviourFields("robot1"), loot: undefined, attacksAll: undefined, ...sharedActorBehaviour(d.neutral, d.ambient) };
+}
+export const publishedActorStats = (id: string) => catalog.get(id)?.definition.stats;
+// What of an uploaded NPC's type its definition (or draft) sets besides the sheet: how high it flies, how it behaves
+// and fights. Every behaviour value is laid down anew, so one taken back falls back to the default.
+function sharedActorType(type: ActorType, id: string, d: Pick<ActorDefinition, "elevation" | "neutral" | "wide" | "ambient" | "stats">): ActorType {
+  const plain: ActorType = {
+    ...type, ...behaviourFields("robot1"), loot: undefined, attacksAll: undefined, elevation: d.elevation || undefined,
+    wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral, d.ambient),
+  };
+  // (a copied behaviour brings its own stance: the harmless default gives way to it)
+  return applyActorStats(plain, id, d.stats, d);
+}
 
 function actorAttachmentsOnSheet(source: ActorAttachmentFields, grid: Pick<ActorType, "cols" | "rows">): ActorAttachmentFields {
   const { sockets, attachments, effects } = readActorAttachmentFields(source, grid);
@@ -171,11 +186,12 @@ function actorAttachmentsOnSheet(source: ActorAttachmentFields, grid: Pick<Actor
 type SheetFiles = NonNullable<ActorType["sheetFiles"]>;
 function actorTypeOf(id: string, d: ActorDefinition, sheetFiles: SheetFiles): ActorType {
   const layout = { ...sheetLayout(d.cols, d.roles, d.directions, d.sequences), oneRow: d.oneRow };
-  const source = ACTOR_TYPES.robot1;
-  return {
+  const source = BASE_TYPE;
+  const type: ActorType = {
     ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: (d.width / layout.cols) / (d.height / layout.rows),
-    sheetFiles, loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d), ...actorAttachmentsOnSheet(d, layout),
+    sheetFiles, glow: undefined, crits: [], ...actorAttachmentsOnSheet(d, layout),
   };
+  return sharedActorType(type, id, d);
 }
 const publishedFiles = ({ base, definition: d }: PublishedActor): SheetFiles => ({
   diffuse: base + diffuseFileOf(d), normal: d.hasNormal ? base + "normal.png" : undefined, mask: d.hasMask ? base + "mask.png" : undefined,
@@ -197,8 +213,8 @@ function compose(id: string, entry: PublishedActor) {
   const d = whole ?? entry.definition;
   const type = actorTypeOf(id, d, whole ? sheet!.files : publishedFiles(entry));
   setSharedActorOffsets(id, { cell: [d.width / d.cols, d.height / d.roles.length], offsets: d.offsets });
-  if (draft && !whole) Object.assign(type, sharedActorSize(draft, type.body), sharedActorTraits(draft), actorAttachmentsOnSheet(draft, type));
-  return type;
+  return draft && !whole
+    ? sharedActorType({ ...type, ...sharedActorSize(draft, type.body), ...actorAttachmentsOnSheet(draft, type) }, id, draft) : type;
 }
 
 // A new NPC's draft is not on any map yet: only what is published can be placed.
