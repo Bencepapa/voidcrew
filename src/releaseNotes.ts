@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 41,
+    date: "2026-12-16",
+    items: [
+      { title: "NPC-viselkedés és harci értékek", text: "Az Eszközkezelőben az NPC-knek viselkedés-sablon, életerő, sebzés, hatótáv és egyéb harci értékek, frakció, „mindent megtámad” kapcsoló és zsákmány állítható be." },
+    ],
+  },
+  {
     version: 40,
     date: "2026-12-10",
     items: [

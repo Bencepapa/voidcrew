@@ -105,6 +105,8 @@ export interface ActorType extends ActorSheetLayout {
   // whose side it's on (see FOES): the ship's robots (the default), the
   // aliens, the infected, the survivors
   faction?: Faction;
+  // it attacks every other kind of NPC, not just its faction's foes (see actorStats.ts)
+  attacksAll?: boolean;
   // it fights hand to hand: no gun, no muzzle flash
   melee?: boolean;
   // it gets about in leaps: a take-off row, a row in the air, how high it
@@ -1802,7 +1804,8 @@ export function stepActors(
     for (const o of fighters) {
       // (one lying still as if dead fools them all)
       if (o === a || o.diedAt !== null || o.inVentUntil || o.playingDead || o.friendly) continue;
-      const how = FOES[faction][ACTOR_TYPES[o.type].faction ?? "robot"];
+      // (one that attacks all spares its own kind)
+      const how = type.attacksAll && o.type !== a.type ? "reach" : FOES[faction][ACTOR_TYPES[o.type].faction ?? "robot"];
       if (!how || ACTOR_TYPES[o.type].passive || ACTOR_TYPES[o.type].neutral) continue;
       const d = Math.hypot(o.cell.x - a.cell.x, o.cell.y - a.cell.y);
       const reach = how === "adjacent" ? 1.01 : Math.max(1.01, type.attackRange);

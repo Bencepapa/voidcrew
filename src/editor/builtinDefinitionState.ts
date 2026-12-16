@@ -3,6 +3,7 @@ import { ACTOR_TYPES } from "../game/actors";
 import { actorSize } from "../game/actorSize";
 import { PROP_TYPES } from "../game/props";
 import { actorAppearance, applyActorAppearance, readActorAppearance, type ActorAppearance, type ActorFileRole, type ActorFiles } from "../game/builtinActorAppearance";
+import { applyActorStats } from "../game/actorStatsApply";
 import type { BuiltinDefinitionKind } from "../game/builtinDefinitionIndex";
 import { propAppearance, applyPropAppearance, readPropAppearance, type PropAppearance } from "../game/builtinPropAppearance";
 import { subscribeBuiltinIndex } from "../game/builtinIndexState";
@@ -90,7 +91,8 @@ export function newBuiltinActorDraft(id: string, restore = false): BuiltinActorD
 }
 
 function actorOverlay(id: string, appearance: ActorAppearance, files: ActorFiles) {
-  return applyActorAppearance(repoActors[id], actorSize(id), appearance, files);
+  const type = applyActorAppearance(repoActors[id], actorSize(id), appearance, files);
+  return type && applyActorStats(type, id, appearance.stats, appearance);
 }
 
 function installActor(id: string) {

@@ -1,3 +1,5 @@
+import { ActorStatsFields } from "./ActorStatsFields";
+import { sharedBaseType } from "./sharedActors";
 import { toned } from "./groupTones";
 import { AssetDeleteControls } from "./AssetDeleteControls";
 import { ACTOR_TYPES } from "../game/actors";
@@ -230,6 +232,10 @@ export function NpcAssetEditor({ initial, onBack, onPublished }: {
           <input type="checkbox" checked={!!draft.ambient} onChange={e => change({ ambient: e.target.checked })}/>
           {t("assetManager.npcSheet.ambient")}
         </label>
+      </div>
+      <div className="mt-2 max-w-md">
+        <ActorStatsFields id={draft.id} value={draft.stats} base={sharedBaseType(draft)} flags={draft}
+          onChange={stats => change({ stats })}/>
       </div>
       <p className="mt-2 text-neutral-400">{t("assetManager.npcSheet.gridHint")}</p>
       {diffuse && <p className={"mt-1 " + (validGrid ? "text-neutral-400" : "text-amber-300")}>
