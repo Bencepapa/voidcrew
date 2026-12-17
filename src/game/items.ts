@@ -2,6 +2,7 @@
 // they go into the party's backpack (see inventory.ts; what comes home is
 // the haul, how many of each); the base turns them into upgrades and credits.
 
+import { FANTASY_ARMOR_TYPES } from "./fantasyArmor";
 import type { AttachmentGrip } from "./actorAttachments";
 
 export type ItemCategory = "salvage" | "tech" | "supplies" | "valuables" | "data";
@@ -109,10 +110,8 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   eyeball: { name: "Eyeball", category: "supplies", value: 7 },
   death_cap: { name: "Death cap", category: "supplies", value: 6 },
   // the ui-concept's generated items (art in public/fantasy-ui, see itemArt.ts): the start kit's grimoire and food
-  // armour (the design sheet's "Páncélok": defence = the sheet's Védelem bónusz)
-  steel_helmet: { name: "Steel helmet", category: "valuables", value: 40, stack: 1, gear: "head", defense: 2 },
-  leather_boots: { name: "Leather boots", category: "valuables", value: 15, stack: 1, gear: "feet", defense: 1 },
-  chain_shirt: { name: "Chain shirt", category: "valuables", value: 120, stack: 1, gear: "body", defense: 5 },
+  // armour and shields of the design sheet (see fantasyArmor.ts), then the other worn things
+  ...FANTASY_ARMOR_TYPES,
   star_shield: { name: "Star shield", category: "valuables", value: 70, stack: 1, defense: 2 },
   bone_amulet: { name: "Bone amulet", category: "valuables", value: 25, stack: 1, gear: "neck", defense: 1 },
   signet_ring: { name: "Signet ring", category: "valuables", value: 60, stack: 1, gear: "ring", defense: 1 },

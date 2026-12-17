@@ -1,4 +1,3 @@
-import { floorSprite } from "../game/itemArt";
 import { createPropModels } from "../render/viewport/propModels";
 import { createFloorOpenings } from "../render/viewport/floorOperableGeometry";
 import { createOperableFloorSurface } from "../render/viewport/operableFloorSurface";
@@ -1078,7 +1077,7 @@ export function GameViewport({
     };
     // the loot items' sprites (all of them: a crate may spill any)
     for (const id of Object.keys(ITEM_TYPES)) {
-      if (!doorPreview && !isSharedPickupId(id)) sharedPropKitFor(floorSprite(id));
+      if (!doorPreview && !isSharedPickupId(id)) sharedPropKitFor(`item_${id}`);
     }
     // door panel kits by door kind, created on demand
     // a deck's own door panels and label paint, else the defaults
