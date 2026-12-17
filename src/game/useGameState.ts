@@ -67,6 +67,7 @@ import { lockedMessage } from "./keys";
 import { useOperables } from "./useOperables";
 import { emittersOn } from "./emitterStore";
 import { useLocks } from "./useLocks";
+import { keyItemOf } from "./propLocks";
 import { useActorAttachments } from "./useActorAttachments";
 import { useAttachments } from "./useAttachments";
 import { loadGraphics } from "../render/graphics";
@@ -1425,7 +1426,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     (lock: ActiveLock, hack: boolean, done: () => void, cell?: Vec2): boolean => {
       const held = !!cell && !!lock.keyItem && countOf(getInventory(), lock.keyItem) > 0;
       if (held || (lock.key && hasFlag(lock.key))) {
-        pushLog(held ? t("operable.doorKeyUsed") : "You have what it takes: the lock clicks open.", "success");
+        // the item that opened it, by the name the map gives it (a flag key: the item that raises the flag)
+        const item = held ? lock.keyItem! : keyItemOf(lock.key!, mapRef.current);
+        const keyName = item && (mapRef.current.items?.find((i) => i.item === item && i.name)?.name ?? ITEM_TYPES[item]?.name);
+        pushLog(keyName ? t("operable.doorKeyUsed", { key: keyName }) : "You have what it takes: the lock clicks open.", "success");
         done();
         return true;
       }

@@ -57,16 +57,30 @@ export function chanceSlider(value: number, onChange: (chance: number | undefine
   return <Chance value={value} onChange={onChange} />;
 }
 
+// A text field that hands its value over only when it is left (or on Enter): a change to the map rebuilds the
+// scene, which is far too slow to do on every key.
+export function CommitInput({ value, onCommit, ...rest }: { value: string; onCommit: (value: string) => void; list?: string; placeholder?: string; className?: string }) {
+  return (
+    <input
+      {...rest}
+      type="text"
+      key={value}
+      defaultValue={value}
+      onBlur={(e) => { if (e.target.value !== value) onCommit(e.target.value); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+    />
+  );
+}
+
 export function linkFields(links: Linked, ids: string[], onChange: (patch: Linked) => void) {
   const field = (key: keyof Linked, label: string, title: string) => (
     <label className="flex items-center gap-1" title={title}>
       {label}
-      <input
-        type="text"
+      <CommitInput
         list={key === "id" ? undefined : "link-ids"}
         value={links[key] ?? ""}
         placeholder="-"
-        onChange={(e) => onChange({ [key]: e.target.value.trim() || undefined })}
+        onCommit={(value) => onChange({ [key]: value.trim() || undefined })}
         className="min-w-0 flex-1 bg-neutral-800 border border-neutral-700 px-1"
       />
     </label>
@@ -78,7 +92,7 @@ export function linkFields(links: Linked, ids: string[], onChange: (patch: Linke
           <option key={id} value={id} />
         ))}
       </datalist>
-      {field("id", t("editorBar.name"), t("editorBar.itsNameForOtherItemsToLink"))}
+      {field("id", t("editorBar.identifier"), t("editorBar.itsNameForOtherItemsToLink"))}
       {field("with", t("editorBar.with"), t("editorBar.onlyThereWhenTheItemOfThis"))}
       {field("without", t("editorBar.without"), t("editorBar.onlyThereWhenTheItemOfThis14"))}
     </>

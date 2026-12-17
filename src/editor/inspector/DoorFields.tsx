@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import type { EditorBarProps } from "../EditorBar";
-import { KindChoice, Section, slider, chanceSlider, linkFields, BUTTON, idle, doorLock } from "./parts";
+import { KindChoice, Section, slider, chanceSlider, linkFields, CommitInput, BUTTON, idle, doorLock } from "./parts";
 
 import { DOOR_EDGE_OFFSET } from "../../game/map";
 import { doorTextureOptions, useDoorCatalog } from "../sharedDoorTypes";
@@ -8,7 +8,6 @@ import { useTextureVersion } from "../textureLibrary";
 import { TexturePicker, textureOptions } from "../TexturePicker";
 import { DoorSoundFields } from "../DoorSoundFields";
 import { ITEM_TYPES } from "../../game/items";
-import { assetInWorld } from "../../game/worlds";
 
 // a door's own leaf or frame texture: unset (the door type's) or one of the door / wall textures
 function DoorTexture({ field, value, textures, onChange }: {
@@ -26,6 +25,10 @@ useTextureVersion();
 const types = useDoorCatalog().filter(type => type.world === p.doorWorld);
 if (!p.door) return null;
 const textures = doorTextureOptions(p.doorWorld);
+// only items made a key on this map are offered (one key may open several doors); a set one stays listed
+const keyItems = [...new Map((p.keyFlags ?? []).flatMap((k): [string, string | undefined][] => k.item ? [[k.item, k.name]] : []))];
+const current = p.door.lock?.keyItem;
+if (current && !keyItems.some(([id]) => id === current)) keyItems.push([current, undefined]);
 return <>
 <Section kind="door" section="transform">
 {slider(t("editorBar.place"), p.door.offset, -DOOR_EDGE_OFFSET, DOOR_EDGE_OFFSET, 0.02, (v) =>
@@ -60,10 +63,9 @@ return <>
 <DoorSoundFields sounds={p.door.sounds} defaults={types.find(type => type.id === p.door?.type)?.definition.sounds}
   world={p.doorWorld} onChange={sounds => p.onDoorChange({ sounds })}/>
 <label className="flex items-center gap-1">
-              {t("editorBar.label")}<input
-                type="text"
-                value={p.door.label}
-                onChange={(e) => p.onDoorChange({ label: e.target.value || undefined })}
+              {t("editorBar.label")}<CommitInput
+                value={p.door.label ?? ""}
+                onCommit={(value) => p.onDoorChange({ label: value || undefined })}
                 className="w-16 bg-neutral-800 border border-neutral-700 px-1"
               />
             </label>
@@ -78,11 +80,9 @@ return <>
             </label>
 <KindChoice label={t("operable.doorKeyItem")} value={p.door.lock?.keyItem ?? ""} options={[
   { value: "", label: t("editorBar.no") },
-  ...Object.entries(ITEM_TYPES).filter(([id]) => assetInWorld(id, p.doorWorld) || id === p.door?.lock?.keyItem)
-    .map(([value, item]) => ({ value, label: item.name })),
-  ...(p.door.lock?.keyItem && !Object.hasOwn(ITEM_TYPES, p.door.lock.keyItem)
-    ? [{ value: p.door.lock.keyItem, label: p.door.lock.keyItem }] : []),
+  ...keyItems.map(([value, name]) => ({ value, label: name ?? ITEM_TYPES[value]?.name ?? value })),
 ]} onChange={keyItem => p.onDoorChange({ lock: doorLock(p.door!.lock, { keyItem: keyItem || undefined }) })}/>
+{!keyItems.length && <span className="text-neutral-400">{t("operable.doorNoKeyItems")}</span>}
 <KindChoice label={t(p.door.lock?.keyItem && !p.door.lock.code ? "operable.doorPickDifficulty" : "editorBar.hack")}
   value={String(p.door.lock?.hack ?? 0)} options={(["no","easy","hard","veryHard"] as const).map((key,i) => ({value:String(i),label:t(`editorBar.${key}`)}))}
   onChange={v => p.onDoorChange({lock:doorLock(p.door!.lock,{hack:Number(v) || undefined})})}/>

@@ -10,6 +10,8 @@ export interface KeyFlag {
   // what raises it: an item lying on the map (its name, if it has one), or a story action
   from: "item" | "action";
   name?: string;
+  // the item lying on the map that raises it (from: "item")
+  item?: string;
 }
 
 interface KeyMap {
@@ -23,7 +25,7 @@ const setOf = (action: string) => (action.startsWith("set:") ? action.slice(4).t
 // every flag something on the map raises
 export function keyFlags(map: KeyMap): KeyFlag[] {
   const out = new Map<string, KeyFlag>();
-  for (const it of map.items ?? []) if (it.sets) out.set(it.sets, { flag: it.sets, from: "item", name: it.name });
+  for (const it of map.items ?? []) if (it.sets) out.set(it.sets, { flag: it.sets, from: "item", name: it.name, item: it.item });
   const actions = [...(map.triggers ?? []).flatMap((t) => t.do), ...Object.values(map.terminals ?? {}).flatMap((t) => t.do ?? [])];
   for (const a of actions) {
     const flag = setOf(a);

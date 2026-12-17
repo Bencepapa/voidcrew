@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-10",
     items: [
       { title: "Hordozható fényforrások", text: "A hátizsák közös fény helyére fáklya vagy lámpás tehető: a fáklya öt percig, a lámpás gyertyával tíz percig világít, az utolsó ötödben gyengül és akadozik, az L kioltja, a pályabeállításokban pedig kapcsolható, hogy a fényhez fényforrás kelljen." },
+      { title: "Ajtó kulcslistája", text: "Az ajtó „Kulcsként használt tárgy” listája csak a pályán kulcsnak jelölt tárgyakat kínálja fel." },
       { title: "Közzétett ajtótípus szerkesztése", text: "Az Eszközkezelőből helyi piszkozat nyitható az ajtó nyitásmódjának, textúráinak és hangjainak módosításához." },
       { title: "Egysoros NPC-animációk", text: "Az NPC-szerkesztőben az elülső, oldalsó és hátsó nézet animációi külön képkockalistát kaphatnak." },
       { title: "Horizontsáv", text: "Az égbolt elé tájolható panoráma vagy ismétlődő kép tehető, állítható magassággal és átlátszó részletekkel." },
