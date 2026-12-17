@@ -60,6 +60,8 @@ export type Effect =
   | { kind: "partyJoin" | "partyLeave"; who: string; quiet?: true }
   /** a stat check: the host logs the short line (or just success/fail, see storySettings.ts) */
   | { kind: "roll"; who: string; stat: StoryStat; roll: number; modifier: number; target: number; success: boolean }
+  /** `@map`: the host travels when nothing is open any more */
+  | { kind: "map"; map: string }
   /** an `[on]` passage with `@window`: open a dialogue window with its text and choices */
   | { kind: "window"; file: string; passage: string; text: string; choices: { label: string }[]; ended: boolean; scene?: SceneBeat[] }
   | ({ kind: "error"; severity: "error" | "warning"; file?: string; passage?: string } & StoryDiagnostic);
@@ -589,6 +591,7 @@ export class StoryEngine {
       case "end": run.ended = true; eff.push({ kind: "end" }); return true;
       case "shop": eff.push({ kind: "shop", shop: cmd.shop }); break;
       case "lightning": eff.push({ kind: "lightning" }); break;
+      case "map": eff.push({ kind: "map", map: cmd.map }); break;
       case "give": case "take": eff.push({ kind: cmd.kind, item: cmd.item, n: cmd.n }); break;
       case "reward": eff.push({ kind: "reward", what: cmd.what, n: cmd.n }); break;
       case "emit":

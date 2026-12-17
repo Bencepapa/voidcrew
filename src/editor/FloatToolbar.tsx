@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowUpDown, Bug, Download, FilePlus, FolderOpen, HelpCircle, Library, LogOut, MousePointer2, Pickaxe, Redo2, Save, Search, Settings, SlidersHorizontal, Undo2 } from "lucide-react";
+import { RotateCcw, ArrowUpDown, Bug, Download, FilePlus, FolderOpen, HelpCircle, Library, LogOut, MousePointer2, Pickaxe, Redo2, Save, Search, Settings, SlidersHorizontal, Undo2 } from "lucide-react";
 import { t } from "../i18n";
 import { TOOL_HELP } from "./EditorBar";
 import type { EditTool } from "./mapEdits";
@@ -41,6 +41,8 @@ export interface FloatToolbarProps {
   onGameSettings?: () => void;
   // phone layout: a row along the bottom instead of a column on the left
   compact?: boolean;
+  onRestartLevel: () => void;
+  restartLevelDisabled: boolean;
   // a line shown instead of the tool's help (an area being pasted: what its keys do)
   hint?: string;
 }
@@ -91,6 +93,7 @@ export function FloatToolbar(p: FloatToolbarProps) {
       </select>
       <button type="button" className={`${BTN} ${idle}`} title={t("editorShell.shortcutsOpen")} aria-label={t("editorShell.shortcutsOpen")} onClick={(e) => { p.onHelp(); e.currentTarget.blur(); }}><HelpCircle size={16} aria-hidden="true" /></button>
       <button type="button" className={`${BTN} ${p.debugOpen ? active : idle}`} title={t("editorShell.debug")} aria-label={t("editorShell.debug")} aria-expanded={p.debugOpen} onClick={(e) => { p.onDebug(); e.currentTarget.blur(); }}><Bug size={16} aria-hidden="true" /></button>
+      <button type="button" className={`${BTN} ${idle}`} title={t("debug.restartLevel")} aria-label={t("debug.restartLevel")} disabled={p.restartLevelDisabled} onClick={(e) => { p.onRestartLevel(); e.currentTarget.blur(); }}><RotateCcw size={16} aria-hidden="true" /></button>
       <PlayToggle />
     </div>
     <div

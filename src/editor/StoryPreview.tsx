@@ -32,6 +32,7 @@ function effectText(effect: Effect): string {
     case "shop": return effect.shop ? t("dialogue.wouldShop", { shop: effect.shop }) : t("dialogue.wouldShopOwn");
     case "glass": return `@glass ${effect.action} ${effect.cell.x} ${effect.cell.y} ${effect.side}`;
     case "sun": return `@sun ${effect.amount} ${effect.ms / 1000}`;
+    case "map": return `@map ${effect.map}`;
     case "lightning": return t("dialogue.wouldLightning");
     case "emit": return `@emit ${effect.event}${effect.arg ? ` ${effect.arg}` : ""}`;
     case "questChanged": return `@quest ${effect.id} ${effect.state}`;

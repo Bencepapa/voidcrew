@@ -10,3 +10,11 @@ export const ITEM_ART: Record<string, string> = {
   bone_amulet: "item-csontamulett",
   signet_ring: "item-pecsetgyuru",
 };
+// The picture of an item lying on the floor: its own `textures/item_<id>`. These have none yet and would lie
+// there unseen, so they borrow one (an uploaded pickup picture still wins - see render/sharedImages.ts).
+const FLOOR_STAND_IN: Record<string, string> = {
+  ark_ration: "ark_fruit",
+  ...Object.fromEntries(["bat_wing", "goblin_ear", "swamp_petal", "peat_fungus", "charcoal", "honeydew", "eyeball", "death_cap",
+    "steel_helmet", "leather_boots", "chain_shirt", "star_shield", "bone_amulet", "signet_ring", "grimoire"].map(id => [id, "purse"])),
+};
+export const floorSprite = (id: string): string => `item_${Object.hasOwn(FLOOR_STAND_IN, id) ? FLOOR_STAND_IN[id] : id}`;

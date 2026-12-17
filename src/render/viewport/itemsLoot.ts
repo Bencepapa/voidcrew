@@ -1,3 +1,4 @@
+import { floorSprite } from "../../game/itemArt";
 import * as THREE from "three";
 import { gameClock } from "../../game/clock";
 import { itemSpot, isSharedPickupId, type LootSpill } from "../../game/items";
@@ -52,7 +53,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
       made = (async () => {
         const pickup = sharedImage(id)?.pickup;
         if (isSharedPickupId(id) && !pickup) return null;
-        const kit = sharedPropKitFor(`item_${id}`, pickup ? pickupTexture(id) : undefined);
+        const kit = sharedPropKitFor(floorSprite(id), pickup ? pickupTexture(id) : undefined);
         let gridPromise = grids.get(kit.depthUrl);
         if (!gridPromise) {
           gridPromise = loadWithRetry(kit.depthUrl, 4);

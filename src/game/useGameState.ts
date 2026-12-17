@@ -1850,9 +1850,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // (see GameViewport) - the next map is swapped in behind it, the party arrives
   // where the link says (see resolveArrival) and it fades back in once the map
   // has loaded. Like a lift ride, it holds still the party until then.
-  const startTransit = useCallback((link: MapLink) => {
+  const startTransit = useCallback((link: Pick<MapLink, "kind" | "cell" | "to" | "direction" | "style">, given?: { cell: Vec2; facing: Direction }) => {
     const from = mapRef.current;
-    if (!variationRef.current || busy() || openingDoor) return;
+    if ((!given && !variationRef.current) || busy() || openingDoor) return;
     // (a link that can't be taken asks nothing more of the party until it steps off)
     const quiet = () => setQuietLink(`${from.id}:${link.cell.x},${link.cell.y}`);
     const to = MAPS[link.to.map];
@@ -1866,7 +1866,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       quiet();
       return;
     }
-    const arrival = resolveArrival(from, link, to);
+    const arrival = given ?? resolveArrival(from, link as MapLink, to);
     const stairs = link.kind === "stairs";
     const up = link.direction !== "down";
     const started: MapTransit = {
@@ -1902,6 +1902,24 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setQuietLink(`${to.id}:${arrival.cell.x},${arrival.cell.y}`);
     }, started.duration);
   }, [openingDoor, pushLog, loadMap]);
+
+  // the story's `@map`: a gate's fade to that map's start, from wherever the party
+  // is. A travel already under way (or a lift, or a door) is waited out.
+  const startTransitRef = useRef(startTransit);
+  startTransitRef.current = startTransit;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  const storyTravel = useCallback((id: string) => {
+    const world = mapRef.current.world;
+    const go = () => {
+      const to = MAPS[id];
+      if (!to || to.world !== world) { pushLog(t("link.missing", { map: id }), "warn"); return; }
+      if (mapRef.current.world !== world || to.id === mapRef.current.id) return;
+      if (busyRef.current()) { setTimeout(go, 300); return; }
+      startTransitRef.current({ kind: "gate", cell: mapRef.current.start.cell, to: { map: to.id } }, to.start);
+    };
+    go();
+  }, [pushLog]);
 
   // steps one cell in `moveDir` while keeping the current facing
   const step = useCallback((moveDir: Direction) => {
@@ -2812,6 +2830,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setWorldFrozen,
     replaceMap,
     enterMap,
+    storyTravel,
     shiftParty,
     elevation,
     jumpDown: jump,

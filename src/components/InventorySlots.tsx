@@ -485,7 +485,7 @@ export function InfoArea({ slot, empty, extra, onDrop }: {
   empty: string;
   extra?: string;
   // a Drop button beside the name (the inventory panel's: the item onto the floor); not in a shop's
-  onDrop?: (at: { x: number; y: number }) => void;
+  onDrop?: (at: { x: number; y: number }, choose: boolean) => void;
 }) {
   if (!slot) return <div className={INFO_BOX + " text-neutral-500"}>{empty}</div>;
   const info = itemInfo(slot.item, infoTexts, slot.uid, getMeta().weapons);
@@ -503,7 +503,7 @@ export function InfoArea({ slot, empty, extra, onDrop }: {
             className="shrink-0 rounded-sm border border-neutral-600 px-1.5 leading-tight text-neutral-200 hover:border-amber-300 hover:text-amber-200"
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
-              onDrop({ x: r.left + r.width / 2, y: r.top });
+              onDrop({ x: r.left + r.width / 2, y: r.top }, e.shiftKey);
             }}
           >
             {t("inventory.drop")}

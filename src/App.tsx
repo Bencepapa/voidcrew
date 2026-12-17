@@ -65,7 +65,7 @@ import { forgetSharedOrigin } from "./editor/sharedMaps";
 import { autoSharedSceneReady, setAutoSharedWorld } from "./editor/autoShared";
 import { useAutoLoadShared } from "./editor/autoSharedPrefs";
 import { loadOnce } from "./editor/loadGate";
-import { useLinkedSharedMaps } from "./editor/linkedSharedMaps";
+import { ensureSharedMap, useLinkedSharedMaps } from "./editor/linkedSharedMaps";
 import { loadBuiltinPropTexturesForMap, loadSharedForMap } from "./editor/guestShared";
 import { bundledDefinitions } from "./game/sharedBuiltins";
 import { AssetManager, openAssetManager } from "./editor/AssetManager";
@@ -285,6 +285,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     setWorldFrozen,
     replaceMap,
     enterMap,
+    storyTravel,
     shiftParty,
     pushLog,
     crew,
@@ -541,6 +542,15 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     configureStoryUi({ log: (text, kind) => pushLog(text, kind) });
     storyEnabled();
   }, [pushLog]);
+  useEffect(() => {
+    // (a published map the repo does not have is fetched first)
+    const openMap = async (id: string) => {
+      if (!Object.hasOwn(MAPS, id)) await ensureSharedMap(map.world, id);
+      storyTravel(id);
+    };
+    configureStoryUi({ openMap: (id) => void openMap(id) });
+    return () => configureStoryUi({ openMap: undefined });
+  }, [storyTravel, map.world]);
   useLayoutEffect(() => {
     if (!modeActive) return;
     configureStoryUi({ text: (text) => setModeStoryText({ text }) });
@@ -3822,7 +3832,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           {joysticks}
           {overlays}
           <FpsCounter fps={stats?.fps} />
-          {editMode && <FloatToolbar view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap}
+          {editMode && <FloatToolbar onRestartLevel={restartLevel} restartLevelDisabled={inLift || transit !== null} view={settings.geometryView} onView={(v) => setSettings({ ...settings, geometryView: v })} onHelp={() => setShortcutHelp(true)} onSearch={editorSearch.open} debugOpen={editorDebug} onDebug={() => setEditorDebug(!editorDebug)} tool={editTool} onTool={chooseTool} canUndo={canUndo(map.id)} canRedo={canRedo(map.id)} onUndo={editUndo} onRedo={editRedo} unsaved={hasUnsavedEdits(map.id)} onSave={editSave} onDownload={() => downloadMap(map.id)} onExit={() => setEditMode(false)} onNewMap={newMap}
             onGameSettings={map.world === "fantasy" ? () => setFantasyUiState({ settingsOpen: true }) : openScifiSettings}
             fileOpen={fileMenuOpen} onFileOpen={setFileMenuOpen} onMaps={browseMaps} onSaveAs={() => saveMapAs(!import.meta.env.DEV && sharedConfigured)}
             onAssets={() => openAssetManager()} onMapProps={revealMapProperties} compact={compact} hint={areaClip.hint} />}

@@ -18,6 +18,9 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Térképváltás a történetből", text: "A Twine @map pálya-azonosító parancsa a párbeszéd vagy jelenet végén átviszi a csapatot a megadott pálya kezdőpontjára." },
+      { title: "Pályaújraindítás a szerkesztőben", text: "A jobb felső lebegő gombok közül a visszaforduló nyíl újraindítja a pályát, a harc bekapcsolója pedig kardos ikont kapott." },
+      { title: "Eldobás egyesével", text: "Halomból egyszerre egy darab kerül a földre (Shifttel választható a mennyiség), és a saját kép nélküli tárgyak is látszanak, ha eldobod őket." },
       { title: "Hordozható fényforrások", text: "A hátizsák közös fény helyére fáklya vagy lámpás tehető: a fáklya öt percig, a lámpás gyertyával tíz percig világít, az utolsó ötödben gyengül és akadozik, az L kioltja, a pályabeállításokban pedig kapcsolható, hogy a fényhez fényforrás kelljen." },
       { title: "Közzétett ajtótípus szerkesztése", text: "Az Eszközkezelőből helyi piszkozat nyitható az ajtó nyitásmódjának, textúráinak és hangjainak módosításához." },
       { title: "Egysoros NPC-animációk", text: "Az NPC-szerkesztőben az elülső, oldalsó és hátsó nézet animációi külön képkockalistát kaphatnak." },

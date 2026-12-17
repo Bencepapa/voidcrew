@@ -17,6 +17,7 @@ export const sceneSyntax: Readonly<Record<string, string>> = {
   "@party": "@party join|leave character [quiet]",
   "@glass": "@glass break|crack|seal x y N|E|S|W",
   "@lightning": "@lightning",
+  "@map": "@map map-id",
   "@goto": "@goto passage",
   "after": "(after: 1.5s)[…]",
   "$sfx": '($sfx: "sound-id")',

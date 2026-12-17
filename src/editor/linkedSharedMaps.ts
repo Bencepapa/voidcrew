@@ -30,7 +30,8 @@ async function fetchMap(world: WorldId, id: string): Promise<boolean> {
   return true;
 }
 
-function ensureSharedMap(world: WorldId, id: string): Promise<boolean> {
+export function ensureSharedMap(world: WorldId, id: string): Promise<boolean> {
+  if (!sharedConfigured) return Promise.resolve(false);
   let running = pending.get(id);
   if (!running) {
     running = fetchMap(world, id)

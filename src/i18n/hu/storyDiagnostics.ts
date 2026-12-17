@@ -55,6 +55,7 @@ export const storyDiagnosticsHu = {
   "story.diagnostic.emitSyntax": "Hibás @emit. A várt alak `@emit event [arg]`. {line}",
   "story.diagnostic.endChapterSyntax": "Hibás @endchapter. A várt alak `@endchapter [chapter-file]`. {line}",
   "story.diagnostic.blackSyntax": "Hibás @black (helyesen: `@black on|off [másodperc]`)",
+  "story.diagnostic.mapSyntax": "Hibás @map (helyesen: `@map pálya-azonosító`)",
   "story.diagnostic.moveSyntax": "Hibás @move (helyesen: `@move [mezők száma]`)",
   "story.diagnostic.clearSyntax": "Az @clear nem vár argumentumot",
   "story.diagnostic.lightningSyntax": "A @lightning nem vár argumentumot",

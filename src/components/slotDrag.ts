@@ -152,7 +152,7 @@ export function overWorld(x: number, y: number): boolean {
   return !!el?.closest("[data-drop-world]") && !el.closest("[data-slot], [data-drop-pack], [data-drop-crew]");
 }
 
-// Drops what a slot holds (all of it, or `qty`): why not goes to the panel's notice.
+// Drops one of what a slot holds (or `qty`): why not goes to the panel's notice.
 export function dropSlot(key: string, qty?: number) {
   say(dropInventoryItemToWorld(key, qty));
 }
@@ -207,7 +207,7 @@ export function beginDrag(e: ReactPointerEvent, from: string, slot: Slot, onMove
         return;
       }
     }
-    // let go over the 3D view, outside the panel: onto the floor (the whole stack; with Shift, choose how many)
+    // let go over the 3D view, outside the panel: onto the floor (one of a stack; with Shift, choose how many)
     if (!over && ev && canDropToWorld() && parseLoc(from) && overWorld(ev.clientX, ev.clientY)) {
       selected = null;
       if (ev.shiftKey && maxQty > 1 && from.startsWith("pack:")) {
