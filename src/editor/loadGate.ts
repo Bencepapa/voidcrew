@@ -5,7 +5,7 @@
 
 import { beginLoadTask } from "../loadStatus";
 
-export type LoadKind = "builtinAssets" | "textures" | "images" | "props" | "doors" | "actors" | "sounds" | "footsteps" | "shops" | "dialogues" | "stories" | "heads";
+export type LoadKind = "builtinAssets" | "textures" | "images" | "props" | "doors" | "actors" | "sounds" | "footsteps" | "shops" | "dialogues" | "stories" | "lights" | "heads";
 
 const done = new Set<string>();
 const inflight = new Map<string, Promise<void>>();

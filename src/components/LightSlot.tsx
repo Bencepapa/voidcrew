@@ -1,5 +1,6 @@
 import { handsOf, lightCrewId, lightLoc, locKey } from "../game/inventory";
 import { activeLight, lightFraction } from "../game/lightSource";
+import { useLightSourceSettingsVersion } from "../game/lightSourceStore";
 import { itemName } from "../game/itemRules";
 import { useInventory } from "../game/inventoryStore";
 import { t } from "../i18n";
@@ -13,6 +14,7 @@ export function formatFuel(ms: number): string {
 // The party's light slot: one light source at a time, its remaining burn bar under it.
 export function LightSlot({ skin, size = "md", className = "" }: { skin?: string; size?: SlotSize; className?: string }) {
   const inventory = useInventory();
+  useLightSourceSettingsVersion();
   const slot = handsOf(inventory, lightCrewId)[0];
   const active = activeLight(inventory);
   const fraction = lightFraction(active);

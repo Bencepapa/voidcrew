@@ -58,7 +58,7 @@ import { AssetToolbar } from "./AssetToolbar";
 
 const button = "rounded-sm border border-neutral-700 bg-neutral-800 px-2 py-1 text-left text-neutral-200 hover:bg-neutral-700 aria-pressed:border-amber-400 aria-pressed:bg-amber-400/15 aria-pressed:text-amber-100 disabled:cursor-not-allowed disabled:opacity-40";
 const selectClass = "min-w-0 rounded-sm border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-200";
-export type Sample = "material" | "actor" | "prop" | "item" | "still" | "sky" | "door" | "dialogue" | "shop" | "sound";
+export type Sample = "material" | "actor" | "prop" | "item" | "still" | "sky" | "door" | "dialogue" | "shop" | "sound" | "lights";
 type Entry = { key: string; label: string; img: string; groups: string[]; world: WorldId; draft?: ImageDraft; image?: SharedImage; propDraft?: PropDraft; actorDraft?: ActorDraft };
 import { ITEM_TYPES } from "../game/items";
 import { itemName } from "../game/itemRules";
@@ -82,6 +82,8 @@ import { roll } from "../game/variation";
 import { DialoguesPanel } from "./DialoguesPanel";
 import { ShopsPanel } from "./ShopsPanel";
 import { SoundAssetsPanel } from "./SoundAssetsPanel";
+import { LightSourcesPanel } from "./LightSourcesPanel";
+import { loadSharedLightSettings } from "./lightSourceSettings";
 import { searchAnchor } from "../search/searchAnchor";
 import { isPrismField, type AssetManagerSearchRequest } from "../search/assetManagerTargets";
 import { findSearchProp, searchPropExample } from "./assetManagerSearchProps";
@@ -109,6 +111,7 @@ const categories: { value: Sample; label: Key }[] = [
   { value: "dialogue", label: "assetManager.dialogues" },
   { value: "shop", label: "assetManager.shops" },
   { value: "sound", label: "sound.assets.title" },
+  { value: "lights", label: "assetManager.lights" },
 ];
 const subsOf: Record<Sample, string[]> = {
   material: ["All", "wall", "floor", "ceiling", "traverse"],
@@ -121,6 +124,7 @@ const subsOf: Record<Sample, string[]> = {
   dialogue: ["All"],
   shop: ["All"],
   sound: ["All", ...SOUND_CATEGORIES],
+  lights: ["All"],
 };
 const subLabel = (sample: Sample, value: string) => {
   if (value === "All") return t("assetManager.all");
@@ -260,7 +264,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       // Select the category, sub-category and world that make the item visible.
       const propDraft = getPropDrafts().find(draft => draft.id === id);
       const doorDraft = getDoorDrafts().find(draft => draft.id === id);
-      if (sample === "dialogue" || sample === "shop" || sample === "sound") {
+      if (sample === "dialogue" || sample === "shop" || sample === "sound" || sample === "lights") {
         setSample(sample); setSub("All"); setWorld(request.world ?? activeWorld());
       } else if (doorDraft) {
         setSample("door"); setSub("All"); setWorld(doorDraft.world);
@@ -306,7 +310,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const pickupDrafts = imageDrafts.filter(d => d.type === "item");
   const skyDrafts = imageDrafts.filter(d => d.type === "sky");
   // These categories own their list and preview.
-  const ownPanel = sample==="dialogue" || sample==="shop" || sample==="sound";
+  const ownPanel = sample==="dialogue" || sample==="shop" || sample==="sound" || sample==="lights";
   // a draft takes its asset's own place in the list (once); new ones follow
   const withDrafts = (rows: Entry[], edits: Entry[]) => [...rows.map(row => edits.find(edit => edit.key === row.key) ?? row), ...edits.filter(edit => !rows.some(row => row.key === edit.key))];
   const entries: Entry[] = ownPanel ? []
@@ -538,6 +542,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       await refreshAssetRetirements();
       await Promise.all([
         loadOnce("dialogues", "common", () => loadSharedDialogues(), manual),
+        loadOnce("lights", "common", () => loadSharedLightSettings(), manual),
         loadOnce("shops", "common", () => loadSharedShops(), manual),
         ...both("textures", (world) => loadSharedTextures(world)),
         ...both("images", (world) => loadSharedImages(world)),
@@ -1306,7 +1311,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
                 {subsOf[sample].map(k=><option key={k} value={k}>{subLabel(sample,k)}</option>)}
               </select>
             </label>}
-            {sample!=="shop" && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.world")}
+            {sample!=="shop" && sample!=="lights" && <label className="flex items-center gap-1 text-[11px] text-neutral-400">{t("assetManager.world")}
               <select className={selectClass} value={world} onChange={e=>{setWorld(e.target.value as typeof world);setPose(-1);}}>
                 <option value="All">{t("assetManager.all")}</option>
                 <option value="scifi">{t("assetManager.scifi")}</option>
@@ -1337,7 +1342,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
         <UnsavedChanges onError={setError}/>
         {sample==="dialogue" ? <DialoguesPanel key={selected} initialId={selected} world={world==="All" ? activeWorld() : world} onError={setError} onNotice={setNotice}/> : sample==="shop" ? <ShopsPanel key={selected} initialId={selected} onError={setError} onNotice={setNotice}/> : sample==="sound" ?
           <SoundAssetsPanel key={selected} initialId={selected} world={world} targetWorld={world==="All" ? activeWorld() : world}
-            category={sub} searchTargetId={searchRequest?.targetId} onError={setError} onNotice={setNotice}/> : <div className="flex min-h-0 flex-1 gap-2">
+            category={sub} searchTargetId={searchRequest?.targetId} onError={setError} onNotice={setNotice}/> : sample==="lights" ?
+          <LightSourcesPanel key={selected} initialId={selected} onError={setError} onNotice={setNotice}/> : <div className="flex min-h-0 flex-1 gap-2">
           {listOpen ? <aside {...toned(CATEGORY_TONES[sample])} className="tone-boxed flex w-64 shrink-0 flex-col gap-1 overflow-hidden p-2">
             <div className="tone-head flex items-center justify-between gap-2"><strong className="text-sm">{t("assetManager.assets")}</strong><button aria-label={t("assetManager.collapseAssets")} title={t("assetManager.collapse")} className="px-2 text-neutral-400 hover:text-neutral-200" onClick={()=>setListOpen(false)}>◀</button></div>
             <div className="flex items-center gap-1">

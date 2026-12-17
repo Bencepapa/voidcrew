@@ -42,7 +42,7 @@ import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
 import { REST_MS, endRestView, startRestView } from "../render/viewport/restView";
 import { SPELLS, castProblem, spellComponent } from "./spells";
 import { coolSpell, spellReadyAt } from "./spellStore";
-import { LIGHT_SPELL_MS } from "./lightSource";
+import { lightSourceDuration } from "./lightSource";
 import { catchWisp as catchWispRule } from "./wisp";
 import { catchSalamander as catchSalamanderRule } from "./salamander";
 import { clearLightSpell, startLightSpell } from "./lightSourceStore";
@@ -1192,7 +1192,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (spell.action.kind === "strike") {
         strikeFront(index, mate.name, spell.action.weapon, finish, true);
       } else {
-        startLightSpell(spell.id, now, LIGHT_SPELL_MS);
+        startLightSpell(spell.id, now, lightSourceDuration("spell"));
         finish();
       }
       return true;

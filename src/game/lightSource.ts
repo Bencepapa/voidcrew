@@ -6,7 +6,8 @@
 // so it only burns while the light is on and the game clock is not paused.
 
 import { handsOf, lightCrewId, type Inventory, type Slot } from "./inventory";
-import { WISP_BOTTLE, WISP_COLOR } from "./wisp";
+import { WISP_BOTTLE } from "./wisp";
+import { DEFAULT_LIGHT_SETTINGS, getActiveLightSettings } from "./lightSourceConfig";
 
 export type LightKind = "torch" | "lantern" | "wisp" | "spell";
 
@@ -21,17 +22,35 @@ export interface LightSourceDef {
   effect: LightKind;
 }
 
-export const TORCH_BURN_MS = 5 * 60 * 1000;
-export const CANDLE_BURN_MS = 10 * 60 * 1000;
-export const WISP_BOTTLE_BURN_MS = 8 * 60 * 1000;
-export const LIGHT_SPELL_MS = 2 * 60 * 1000;
+const defaults = DEFAULT_LIGHT_SETTINGS;
+
+export const TORCH_BURN_MS = defaults.torch.burnMinutes * 60 * 1000;
+export const CANDLE_BURN_MS = defaults.lantern.burnMinutes * 60 * 1000;
+export const WISP_BOTTLE_BURN_MS = defaults.wisp.burnMinutes * 60 * 1000;
+export const LIGHT_SPELL_MS = defaults.spell.burnMinutes * 60 * 1000;
 
 export const LIGHT_SOURCES: Record<LightKind, LightSourceDef> = {
-  torch: { item: "torch", brightness: 1, range: 8, color: "#ff8a3a", durationMs: TORCH_BURN_MS, effect: "torch" },
-  lantern: { item: "lantern", brightness: 0.6, range: 5, color: "#ffd76a", durationMs: CANDLE_BURN_MS, effect: "lantern" },
-  wisp: { item: WISP_BOTTLE, brightness: 0.2, range: 3, color: WISP_COLOR, durationMs: WISP_BOTTLE_BURN_MS, effect: "wisp" },
-  spell: { brightness: 0.8, range: 7, color: "#b7a8ff", durationMs: LIGHT_SPELL_MS, effect: "spell" },
+  torch: { item: "torch", brightness: defaults.torch.brightness, range: defaults.torch.range, color: defaults.torch.color, durationMs: TORCH_BURN_MS, effect: "torch" },
+  lantern: { item: "lantern", brightness: defaults.lantern.brightness, range: defaults.lantern.range, color: defaults.lantern.color, durationMs: CANDLE_BURN_MS, effect: "lantern" },
+  wisp: { item: WISP_BOTTLE, brightness: defaults.wisp.brightness, range: defaults.wisp.range, color: defaults.wisp.color, durationMs: WISP_BOTTLE_BURN_MS, effect: "wisp" },
+  spell: { brightness: defaults.spell.brightness, range: defaults.spell.range, color: defaults.spell.color, durationMs: LIGHT_SPELL_MS, effect: "spell" },
 };
+
+// The definition the game uses now (defaults overlaid with the active settings).
+function currentDef(kind: LightKind): LightSourceDef {
+  const base = LIGHT_SOURCES[kind];
+  const setting = getActiveLightSettings()[kind];
+  return {
+    ...base,
+    brightness: setting.brightness,
+    range: setting.range,
+    color: setting.color,
+    durationMs: Math.round(setting.burnMinutes * 60_000),
+  };
+}
+
+/** How long a newly lit source of this kind burns (ms of game time). */
+export const lightSourceDuration = (kind: LightKind): number => currentDef(kind).durationMs;
 
 export const CANDLE_ITEM = "candle";
 
@@ -61,27 +80,28 @@ export interface ActiveLight {
 // active light spell overrides the light slot: the torch or candle waits meanwhile.
 export function activeLight(inv: Inventory, spellRemainingMs = 0): ActiveLight | null {
   if (spellRemainingMs > 0) {
-    const def = LIGHT_SOURCES.spell;
+    const def = currentDef("spell");
     return { kind: "spell", def, remainingMs: Math.min(spellRemainingMs, def.durationMs), durationMs: def.durationMs, needsCandle: false };
   }
   const slot = lightSlotOf(inv);
   if (!slot) return null;
   if (slot.item === "torch") {
-    const def = LIGHT_SOURCES.torch;
-    return { kind: "torch", def, remainingMs: Math.max(0, slot.fuel ?? def.durationMs), durationMs: def.durationMs, needsCandle: false };
+    const def = currentDef("torch");
+    // a fuel value from a longer (earlier) duration is clamped to the new one
+    return { kind: "torch", def, remainingMs: Math.max(0, Math.min(slot.fuel ?? def.durationMs, def.durationMs)), durationMs: def.durationMs, needsCandle: false };
   }
   if (slot.item === "lantern") {
-    const def = LIGHT_SOURCES.lantern;
+    const def = currentDef("lantern");
     if (slot.fuel !== undefined && slot.fuel > 0) {
-      return { kind: "lantern", def, remainingMs: slot.fuel, durationMs: def.durationMs, needsCandle: false };
+      return { kind: "lantern", def, remainingMs: Math.max(0, Math.min(slot.fuel, def.durationMs)), durationMs: def.durationMs, needsCandle: false };
     }
     if (findCandle(inv)) {
       return { kind: "lantern", def, remainingMs: def.durationMs, durationMs: def.durationMs, needsCandle: true };
     }
   }
   if (slot.item === WISP_BOTTLE) {
-    const def = LIGHT_SOURCES.wisp;
-    return { kind: "wisp", def, remainingMs: Math.max(0, slot.fuel ?? def.durationMs), durationMs: def.durationMs, needsCandle: false };
+    const def = currentDef("wisp");
+    return { kind: "wisp", def, remainingMs: Math.max(0, Math.min(slot.fuel ?? def.durationMs, def.durationMs)), durationMs: def.durationMs, needsCandle: false };
   }
   return null;
 }
@@ -113,12 +133,14 @@ export function burnLight(inv: Inventory, dtMs: number, spellRemainingMs = 0): {
   if (!slot) return { inv, changed: false };
 
   if (slot.item === "torch") {
-    const remaining = (slot.fuel ?? TORCH_BURN_MS) - ms;
+    const duration = currentDef("torch").durationMs;
+    const remaining = Math.min(slot.fuel ?? duration, duration) - ms;
     if (remaining <= 0) return { inv: setLightSlot(inv, null), changed: true };
     return { inv: setLightSlot(inv, { ...slot, fuel: Math.round(remaining) }), changed: true };
   }
 
   if (slot.item === "lantern") {
+    const duration = currentDef("lantern").durationMs;
     let base = inv;
     let lantern: Slot = slot;
     if (lantern.fuel === undefined || lantern.fuel <= 0) {
@@ -130,15 +152,16 @@ export function burnLight(inv: Inventory, dtMs: number, spellRemainingMs = 0): {
       const pack = base.pack.slice();
       pack[candle.index] = candle.cell.qty > 1 ? { ...candle.cell, qty: candle.cell.qty - 1 } : null;
       base = { ...base, pack };
-      lantern = { item: lantern.item, qty: lantern.qty, fuel: CANDLE_BURN_MS };
+      lantern = { item: lantern.item, qty: lantern.qty, fuel: duration };
     }
-    const remaining = (lantern.fuel ?? CANDLE_BURN_MS) - ms;
+    const remaining = Math.min(lantern.fuel ?? duration, duration) - ms;
     if (remaining <= 0) return { inv: setLightSlot(base, withoutFuel(lantern)), changed: true };
     return { inv: setLightSlot(base, { ...lantern, fuel: Math.round(remaining) }), changed: true };
   }
 
   if (slot.item === WISP_BOTTLE) {
-    const remaining = (slot.fuel ?? WISP_BOTTLE_BURN_MS) - ms;
+    const duration = currentDef("wisp").durationMs;
+    const remaining = Math.min(slot.fuel ?? duration, duration) - ms;
     if (remaining <= 0) return { inv: setLightSlot(inv, { item: "empty_bottle", qty: 1 }), changed: true };
     return { inv: setLightSlot(inv, { ...slot, fuel: Math.round(remaining) }), changed: true };
   }
@@ -170,15 +193,79 @@ export interface LightOutputInput {
   sway?: number;
 }
 
-// the spell's light: a slow, gentle pulse and a calm float, never a flicker
-function spellMotion(now: number): { pulse: number; offset: [number, number, number] } {
+// A source's movement this frame: the brightness multiplier (flicker or pulse
+// and the low-fuel fade) and the offset of the light. `strength` scales the
+// flicker/pulse and the movement (1 is the original motion, 0 holds it still).
+function sourceMotion(kind: LightKind, now: number, fade: number, strength: number, sway: number): { factor: number; offset: [number, number, number]; side?: number } {
+  if (kind === "spell") {
+    // a slow, gentle pulse and a calm float, never a flicker
+    const pulse = 1 + 0.05 * strength * Math.sin(now / 900);
+    return {
+      factor: pulse * fade,
+      offset: [
+        0.03 * strength * Math.sin(now / 1700),
+        0.02 * strength * Math.sin(now / 2300 + 0.8),
+        0.03 * strength * Math.cos(now / 1900),
+      ],
+    };
+  }
+  if (kind === "wisp") {
+    // the bottled wisp: pale blue, barely pulsing (no jitter)
+    const pulse = 1 + 0.04 * strength * Math.sin(now / 1200);
+    return { factor: pulse * fade, offset: [0, 0, 0] };
+  }
+  if (kind === "torch") {
+    // strong flicker, and the light jumps a little
+    const flicker = 1 + strength * (0.18 * Math.sin(now / 47) + 0.12 * Math.sin(now / 23 + 1.7) + 0.06 * Math.sin(now / 11 + 0.4));
+    const offset: [number, number, number] = [
+      strength * (0.035 * Math.sin(now / 53) + 0.018 * Math.sin(now / 19 + 0.7)),
+      strength * (0.022 * Math.sin(now / 41 + 1.1) + 0.012 * Math.sin(now / 17)),
+      strength * (0.035 * Math.cos(now / 61) + 0.018 * Math.cos(now / 23 + 0.3)),
+    ];
+    return { factor: flicker * fade, offset };
+  }
+  // the lantern hangs from a hand: low, its flame trembling, and it swings like a pendulum while the party
+  // walks (`sway`, 0..1, dies away after they stop - see frameLoop.ts)
+  const flicker = 1 + strength * (0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 43 + 0.8));
+  const offset: [number, number, number] = [
+    0.008 * strength * Math.sin(now / 37),
+    -0.25 + sway * 0.07 * Math.abs(Math.cos(now / 260)) * strength + 0.006 * strength * Math.sin(now / 61),
+    0.006 * strength * Math.cos(now / 29),
+  ];
   return {
-    pulse: 1 + 0.05 * Math.sin(now / 900),
-    offset: [
-      0.03 * Math.sin(now / 1700),
-      0.02 * Math.sin(now / 2300 + 0.8),
-      0.03 * Math.cos(now / 1900),
-    ],
+    factor: flicker * fade,
+    offset,
+    // how far the light swings to the party's side (cells)
+    side: 0.3 * sway * strength * Math.sin(now / 260),
+  };
+}
+
+// The source's light for this frame. `useBrightness` is false when the map
+// does not need a source: the old headlamp keeps its own strength and only the
+// source's colour and movement show.
+function sourceLight(input: LightOutputInput, active: ActiveLight, useBrightness: boolean): LightOutput {
+  const strength = getActiveLightSettings()[active.kind].flicker;
+  const now = input.nowMs;
+  const fraction = lightFraction(active);
+  let fade: number;
+  if (active.kind === "spell") {
+    // the last 20%: fades away smoothly
+    fade = fraction < 0.2 ? fraction / 0.2 : 1;
+  } else {
+    // the last 20%: fades and stutters
+    const low = fraction < 0.2 ? fraction / 0.2 : 1;
+    const stutter = 1 - (1 - low) * 0.45 * (0.5 + 0.5 * Math.sin(now / 31));
+    fade = low * stutter;
+  }
+  const sway = input.sway ?? (input.moving ? 1 : 0);
+  const motion = sourceMotion(active.kind, now, fade, strength, sway);
+  const brightness = useBrightness ? active.def.brightness : 1;
+  return {
+    intensity: input.pointLightIntensity * brightness * motion.factor,
+    color: active.def.color,
+    range: active.def.range,
+    offset: motion.offset,
+    ...(motion.side === undefined ? {} : { side: motion.side }),
   };
 }
 
@@ -191,20 +278,11 @@ export function lightOutput(input: LightOutputInput): LightOutput {
   const spell = active?.kind === "spell" && active.remainingMs > 0 ? active : null;
   if (!input.needsSource) {
     if (input.headlamp && spell) {
-      const fraction = lightFraction(spell);
-      const fade = fraction < 0.2 ? fraction / 0.2 : 1;
-      const motion = spellMotion(input.nowMs);
-      return {
-        intensity: input.pointLightIntensity * motion.pulse * fade,
-        color: spell.def.color,
-        range: 8,
-        offset: motion.offset,
-      };
+      return { ...sourceLight(input, spell, false), range: 8 };
     }
     // an equipped source shows its own colour and movement here too, at the headlamp's strength and reach
     if (input.headlamp && active && active.remainingMs > 0) {
-      const own = lightOutput({ ...input, needsSource: true });
-      return { ...own, intensity: own.intensity / active.def.brightness, range: 8 };
+      return { ...sourceLight(input, active, false), range: 8 };
     }
     return {
       intensity: input.headlamp ? input.pointLightIntensity : 0,
@@ -216,68 +294,5 @@ export function lightOutput(input: LightOutputInput): LightOutput {
   if (!input.headlamp || !active || active.remainingMs <= 0) {
     return { intensity: 0, color: active?.def.color ?? input.headlampColor, range: active?.def.range ?? 8, offset: [0, 0, 0] };
   }
-
-  const now = input.nowMs;
-  const fraction = lightFraction(active);
-  if (active.kind === "spell") {
-    // the last 20%: fades away smoothly
-    const fade = fraction < 0.2 ? fraction / 0.2 : 1;
-    const motion = spellMotion(now);
-    return {
-      intensity: input.pointLightIntensity * active.def.brightness * motion.pulse * fade,
-      color: active.def.color,
-      range: active.def.range,
-      offset: motion.offset,
-    };
-  }
-
-  // the last 20%: fades and stutters
-  const low = fraction < 0.2 ? fraction / 0.2 : 1;
-  const stutter = 1 - (1 - low) * 0.45 * (0.5 + 0.5 * Math.sin(now / 31));
-  const fade = low * stutter;
-
-  if (active.kind === "wisp") {
-    // the bottled wisp: pale blue, barely pulsing
-    const pulse = 1 + 0.04 * Math.sin(now / 1200);
-    return {
-      intensity: input.pointLightIntensity * active.def.brightness * pulse * fade,
-      color: active.def.color,
-      range: active.def.range,
-      offset: [0, 0, 0],
-    };
-  }
-
-  if (active.kind === "torch") {
-    // strong flicker, and the light jumps a little
-    const flicker = 1 + 0.18 * Math.sin(now / 47) + 0.12 * Math.sin(now / 23 + 1.7) + 0.06 * Math.sin(now / 11 + 0.4);
-    const offset: [number, number, number] = [
-      0.035 * Math.sin(now / 53) + 0.018 * Math.sin(now / 19 + 0.7),
-      0.022 * Math.sin(now / 41 + 1.1) + 0.012 * Math.sin(now / 17),
-      0.035 * Math.cos(now / 61) + 0.018 * Math.cos(now / 23 + 0.3),
-    ];
-    return {
-      intensity: input.pointLightIntensity * active.def.brightness * flicker * fade,
-      color: active.def.color,
-      range: active.def.range,
-      offset,
-    };
-  }
-
-  // the lantern hangs from a hand: low, its flame trembling, and it swings like a pendulum while the party
-  // walks (`sway`, 0..1, dies away after they stop - see frameLoop.ts)
-  const flicker = 1 + 0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 43 + 0.8);
-  const sway = input.sway ?? (input.moving ? 1 : 0);
-  const offset: [number, number, number] = [
-    0.008 * Math.sin(now / 37),
-    -0.25 + sway * 0.07 * Math.abs(Math.cos(now / 260)) + 0.006 * Math.sin(now / 61),
-    0.006 * Math.cos(now / 29),
-  ];
-  return {
-    intensity: input.pointLightIntensity * active.def.brightness * flicker * fade,
-    color: active.def.color,
-    range: active.def.range,
-    offset,
-    // how far the light swings to the party's side (cells)
-    side: 0.3 * sway * Math.sin(now / 260),
-  };
+  return sourceLight(input, active, true);
 }

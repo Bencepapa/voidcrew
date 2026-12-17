@@ -19,6 +19,10 @@ import { discardPropDraft, getPropDrafts, publishedPropDefinition, publishProp, 
 import { publishDrafts } from "./sharedTextures";
 import { deleteShopDraft, useShopDrafts } from "./shopDrafts";
 import { deleteSoundDraft, publishSoundDraft, useSoundDrafts } from "./soundDrafts";
+import { DEFAULT_LIGHT_SETTINGS, lightSettingsEqual } from "../game/lightSourceConfig";
+import {
+  discardLightSourceSettingsDraft, getLightSettingsDraft, publishLightSourceSettingsDraft, useLightSourceSettingsState,
+} from "./lightSourceSettings";
 import { discardDraft, draftById, draftId, isPropTexture, useDrafts, type TextureDraft } from "./textureDrafts";
 
 export interface PendingChange {
@@ -52,6 +56,7 @@ export function usePendingChanges(): PendingChange[] {
   const actors = useActorDrafts();
   const shops = useShopDrafts();
   const dialogues = useDialogueDrafts();
+  const lightSources = useLightSourceSettingsState();
   useBuiltinDefinitions();
   useSharedPropVersion();
   const named = (name: string | undefined) => name?.trim() || t("assetManager.untitled");
@@ -103,5 +108,12 @@ export function usePendingChanges(): PendingChange[] {
       name: named(d.name || d.id), sample: "dialogue", id: dialogueDraftKey(d.id, d.world), world: d.world, unchanged: dialogueUnchanged(d),
       publish: async () => await publishDialogueDraft(d) !== undefined, discard: () => deleteDialogueDraft(d.id, d.world),
     })),
+    ...(lightSources.draft ? [{
+      key: "lights:" + "sources", kind: "assetManager.pending.light" as const, name: t("assetManager.lights.title"),
+      sample: "lights" as const, id: "torch",
+      unchanged: lightSettingsEqual(lightSources.draft, lightSources.shared ?? DEFAULT_LIGHT_SETTINGS),
+      publish: async () => { await publishLightSourceSettingsDraft(); return !getLightSettingsDraft(); },
+      discard: () => discardLightSourceSettingsDraft(),
+    }] : []),
   ];
 }
