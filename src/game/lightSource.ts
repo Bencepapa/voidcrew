@@ -6,8 +6,9 @@
 // so it only burns while the light is on and the game clock is not paused.
 
 import { handsOf, lightCrewId, type Inventory, type Slot } from "./inventory";
+import { WISP_BOTTLE, WISP_COLOR } from "./wisp";
 
-export type LightKind = "torch" | "lantern" | "spell";
+export type LightKind = "torch" | "lantern" | "wisp" | "spell";
 
 export interface LightSourceDef {
   // the item that gives the light (none for the spell)
@@ -22,18 +23,20 @@ export interface LightSourceDef {
 
 export const TORCH_BURN_MS = 5 * 60 * 1000;
 export const CANDLE_BURN_MS = 10 * 60 * 1000;
+export const WISP_BOTTLE_BURN_MS = 8 * 60 * 1000;
 export const LIGHT_SPELL_MS = 2 * 60 * 1000;
 
 export const LIGHT_SOURCES: Record<LightKind, LightSourceDef> = {
   torch: { item: "torch", brightness: 1, range: 8, color: "#ff8a3a", durationMs: TORCH_BURN_MS, effect: "torch" },
   lantern: { item: "lantern", brightness: 0.6, range: 5, color: "#ffd76a", durationMs: CANDLE_BURN_MS, effect: "lantern" },
+  wisp: { item: WISP_BOTTLE, brightness: 0.2, range: 3, color: WISP_COLOR, durationMs: WISP_BOTTLE_BURN_MS, effect: "wisp" },
   spell: { brightness: 0.8, range: 7, color: "#b7a8ff", durationMs: LIGHT_SPELL_MS, effect: "spell" },
 };
 
 export const CANDLE_ITEM = "candle";
 
 // whether an item is a source that goes in the light slot (the candle is fuel kept in the backpack)
-export const isLightSlotItem = (item: string): boolean => item === "torch" || item === "lantern";
+export const isLightSlotItem = (item: string): boolean => item === "torch" || item === "lantern" || item === WISP_BOTTLE;
 
 export const lightSlotOf = (inv: Inventory): Slot | null => handsOf(inv, lightCrewId)[0];
 
@@ -75,6 +78,10 @@ export function activeLight(inv: Inventory, spellRemainingMs = 0): ActiveLight |
     if (findCandle(inv)) {
       return { kind: "lantern", def, remainingMs: def.durationMs, durationMs: def.durationMs, needsCandle: true };
     }
+  }
+  if (slot.item === WISP_BOTTLE) {
+    const def = LIGHT_SOURCES.wisp;
+    return { kind: "wisp", def, remainingMs: Math.max(0, slot.fuel ?? def.durationMs), durationMs: def.durationMs, needsCandle: false };
   }
   return null;
 }
@@ -128,6 +135,12 @@ export function burnLight(inv: Inventory, dtMs: number, spellRemainingMs = 0): {
     const remaining = (lantern.fuel ?? CANDLE_BURN_MS) - ms;
     if (remaining <= 0) return { inv: setLightSlot(base, withoutFuel(lantern)), changed: true };
     return { inv: setLightSlot(base, { ...lantern, fuel: Math.round(remaining) }), changed: true };
+  }
+
+  if (slot.item === WISP_BOTTLE) {
+    const remaining = (slot.fuel ?? WISP_BOTTLE_BURN_MS) - ms;
+    if (remaining <= 0) return { inv: setLightSlot(inv, { item: "empty_bottle", qty: 1 }), changed: true };
+    return { inv: setLightSlot(inv, { ...slot, fuel: Math.round(remaining) }), changed: true };
   }
 
   return { inv, changed: false };
@@ -213,6 +226,17 @@ export function lightOutput(input: LightOutputInput): LightOutput {
   const low = fraction < 0.2 ? fraction / 0.2 : 1;
   const stutter = 1 - (1 - low) * 0.45 * (0.5 + 0.5 * Math.sin(now / 31));
   const fade = low * stutter;
+
+  if (active.kind === "wisp") {
+    // the bottled wisp: pale blue, barely pulsing
+    const pulse = 1 + 0.04 * Math.sin(now / 1200);
+    return {
+      intensity: input.pointLightIntensity * active.def.brightness * pulse * fade,
+      color: active.def.color,
+      range: active.def.range,
+      offset: [0, 0, 0],
+    };
+  }
 
   if (active.kind === "torch") {
     // strong flicker, and the light jumps a little

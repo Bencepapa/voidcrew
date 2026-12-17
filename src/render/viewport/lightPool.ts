@@ -16,9 +16,11 @@ import { LIGHT_POOL_SIZE, LIGHT_FADE_SPAN, LIGHT_BEHIND_PENALTY, LIGHT_BEHIND_SL
 import { smoothstep } from "./poses";
 import type { ViewportSettings } from "./settings";
 import type { createSmokeFire } from "./smokeFire";
+import { WISP_COLOR, WISP_LIGHT_INTENSITY, WISP_LIGHT_RANGE, wispLightPulse } from "../../game/wisp";
 
 // added to an NPC light's rank (see updateLightPool): more than any distance in sight
 export const ACTOR_EFFECT_LIGHT_RANK = 1000;
+const WISP_LIGHT_COLOR = parseInt(WISP_COLOR.slice(1), 16);
 
 export function createLightPool(deps: {
   map: GameMap;
@@ -182,6 +184,16 @@ export function createLightPool(deps: {
       const p = entry.mesh.position;
       pushSource(`camera ${actor.id}`, p.x, p.y - 0.08, p.z, alarm ? CAMERA_ALARM_LIGHT : CAMERA_WATCH_LIGHT,
         alarm ? 1.6 + 1.3 * Math.sin(now / 160) : 1.5, alarm ? 3 : 2.2, cellKey(actor.cell.x, actor.cell.y));
+    }
+    // the wisps' little blue glow (a moving source: it shares the fixed pool and ranks after the map's lights)
+    for (const actor of actorsRef.current) {
+      const type = ACTOR_TYPES[actor.type];
+      const entry = type?.wisp ? getActorMeshes().get(actor.id) : undefined;
+      if (!entry?.mesh.visible || actor.diedAt !== null) continue;
+      const p = entry.mesh.position;
+      pushSource(`wisp ${actor.id}`, p.x, p.y, p.z, WISP_LIGHT_COLOR,
+        WISP_LIGHT_INTENSITY * wispLightPulse(now, actor.id * 0.7), WISP_LIGHT_RANGE,
+        cellKey(actor.cell.x, actor.cell.y)).moving = true;
     }
     // the fires' flickering glow
     let fireIndex = 0;

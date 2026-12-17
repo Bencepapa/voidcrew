@@ -21,6 +21,7 @@ export const INGREDIENTS: Readonly<Record<string, Ingredient>> = {
   eyeball: { rarity: 2, per: 1, max: 20, icon: "item-szemgolyo" },
   death_cap: { rarity: 2, per: 1, max: 20, icon: "item-galoca" },
   bracket_fungus: { rarity: 3, per: 1, max: 20, icon: "item-taplogomba" },
+  wisp_spark: { rarity: 2, per: 1, max: 20, icon: "item-wispspark" },
 };
 
 export const isIngredient = (item: string): boolean => item in INGREDIENTS;

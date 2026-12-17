@@ -16,6 +16,7 @@
     { "item": "signet_ring", "qty": 2 },
     { "item": "torch", "qty": 4 },
     { "item": "lantern", "qty": 2 },
-    { "item": "candle", "qty": -1 }
+    { "item": "candle", "qty": -1 },
+    { "item": "empty_bottle", "qty": -1 }
   ]
 }

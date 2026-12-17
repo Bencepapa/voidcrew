@@ -27,9 +27,11 @@ export interface CreatureSpawnOptions {
 // The creatures of a level as it loads (rolled here only: never again while it is played) and its perches.
 export function spawnCreatures(map: GameMap, options: CreatureSpawnOptions): { actors: ActorState[]; perches: ResolvedPerch[] } {
   if (!map.creatures?.length) return { actors: [], perches: [] };
+  const rows = map.creatures.filter((row) => !ACTOR_TYPES[row.actor]?.wisp);
+  if (!rows.length) return { actors: [], perches: [] };
   const { scope, seed, flags, now, texturePerches } = options;
   const { perches } = resolvePerches(map, { seed, propTypes: PROP_TYPES, texturePerches });
-  const plan = planCreatureSpawns(map.creatures, perches, {
+  const plan = planCreatureSpawns(rows, perches, {
     scope,
     ctx: attachmentContext(map, flags),
     poses: (actor) => creaturePoses(ACTOR_TYPES[actor]),

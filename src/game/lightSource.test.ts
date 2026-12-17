@@ -7,9 +7,10 @@ import {
 import { itemRules } from "./itemRules";
 import { itemInfo } from "./itemInfo";
 import {
-  CANDLE_BURN_MS, LIGHT_SOURCES, LIGHT_SPELL_MS, TORCH_BURN_MS, activeLight, burnLight, isLightSlotItem, lightFraction,
-  lightOutput, lightSlotOf,
+  CANDLE_BURN_MS, LIGHT_SOURCES, LIGHT_SPELL_MS, TORCH_BURN_MS, WISP_BOTTLE_BURN_MS, activeLight, burnLight,
+  isLightSlotItem, lightFraction, lightOutput, lightSlotOf,
 } from "./lightSource";
+import { WISP_COLOR } from "./wisp";
 
 const rules = itemRules;
 const withLight = (item: string, extra: Partial<Slot> = {}): Inventory => {
@@ -30,6 +31,13 @@ assert.equal(LIGHT_SOURCES.lantern.durationMs, 10 * 60 * 1000);
 assert.equal(TORCH_BURN_MS, 300000);
 assert.equal(CANDLE_BURN_MS, 600000);
 assert.equal(LIGHT_SPELL_MS, 120000);
+// the bottled wisp: 20% brightness, reach 3, pale blue, eight minutes
+assert.equal(WISP_BOTTLE_BURN_MS, 8 * 60 * 1000);
+assert.equal(LIGHT_SOURCES.wisp.brightness, 0.2);
+assert.equal(LIGHT_SOURCES.wisp.range, 3);
+assert.equal(LIGHT_SOURCES.wisp.color, WISP_COLOR);
+assert.equal(LIGHT_SOURCES.wisp.durationMs, WISP_BOTTLE_BURN_MS);
+assert.equal(LIGHT_SOURCES.wisp.effect, "wisp");
 // the light spell: 80% brightness, reach 7, pale blue-violet, two minutes
 assert.equal(LIGHT_SOURCES.spell.brightness, 0.8);
 assert.equal(LIGHT_SOURCES.spell.range, 7);
@@ -37,8 +45,11 @@ assert.equal(LIGHT_SOURCES.spell.color, "#b7a8ff");
 assert.equal(LIGHT_SOURCES.spell.durationMs, LIGHT_SPELL_MS);
 assert.equal(LIGHT_SOURCES.spell.effect, "spell");
 assert.ok(isLightSlotItem("torch") && isLightSlotItem("lantern") && !isLightSlotItem("candle"));
+assert.ok(isLightSlotItem("wisp_bottle") && !isLightSlotItem("empty_bottle"));
 assert.equal(itemRules.lightOk?.("torch"), true);
 assert.equal(itemRules.lightOk?.("lantern"), true);
+assert.equal(itemRules.lightOk?.("wisp_bottle"), true);
+assert.equal(itemRules.lightOk?.("empty_bottle"), false);
 assert.equal(itemRules.lightOk?.("candle"), false);
 assert.equal(itemRules.lightOk?.("medkit"), false);
 assert.equal(itemRules.lightOk?.("weapon:pistol"), false);
@@ -124,6 +135,13 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   assert.equal(overriding?.remainingMs, 30000);
   // once it is over the slot's own source is back
   assert.equal(activeLight(withLight("torch", { fuel: 100000 }), 0)?.kind, "torch");
+  // the bottled wisp: full 8 minutes, half-used keeps its remaining time
+  const wisp = activeLight(withLight("wisp_bottle"));
+  assert.equal(wisp?.kind, "wisp");
+  assert.equal(wisp?.remainingMs, WISP_BOTTLE_BURN_MS);
+  assert.equal(activeLight(withLight("wisp_bottle", { fuel: 120000 }))?.remainingMs, 120000);
+  assert.equal(lightFraction(activeLight(withLight("wisp_bottle", { fuel: WISP_BOTTLE_BURN_MS / 2 }))), 0.5);
+  assert.equal(activeLight(withLight("empty_bottle")), null);
 }
 
 // --- burning on game time ---
@@ -172,6 +190,21 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   const heldCandle = burnLight(lanternCandle, 60000, 1000);
   assert.equal(heldCandle.changed, false);
   assert.equal(slotAt(heldCandle.inv, packLoc(0))?.qty, 1);
+
+  // bottled wisp: burns its fuel, then the slot holds an empty bottle again
+  let bottle = withLight("wisp_bottle", { fuel: 100000 });
+  const w1 = burnLight(bottle, 40000);
+  assert.equal(w1.changed, true);
+  assert.equal(lightSlotOf(w1.inv)?.item, "wisp_bottle");
+  assert.equal(lightSlotOf(w1.inv)?.fuel, 60000);
+  const w2 = burnLight(w1.inv, 60000);
+  assert.equal(w2.changed, true);
+  assert.deepEqual(lightSlotOf(w2.inv), { item: "empty_bottle", qty: 1 });
+  // a fresh bottle starts at 8 minutes, and a spell holds it meanwhile
+  assert.equal(lightSlotOf(burnLight(withLight("wisp_bottle"), 1000).inv)?.fuel, WISP_BOTTLE_BURN_MS - 1000);
+  const heldBottle = burnLight(bottle, 60000, 60000);
+  assert.equal(heldBottle.changed, false);
+  assert.equal(lightSlotOf(heldBottle.inv)?.fuel, 100000);
 }
 
 // --- the point light: off switch means light uses a source; on switch is the old headlamp ---
@@ -221,6 +254,20 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   assert.ok(low.intensity < full.intensity * 0.7, `${low.intensity} vs ${full.intensity}`);
   const lowLater = lightOutput({ ...base, nowMs: base.nowMs + 50, needsSource: true, headlamp: true, active: lowActive });
   assert.notEqual(low.intensity, lowLater.intensity, "the fading light stutters");
+
+  // bottled wisp: 20%, reach 3, pale blue, barely pulsing (no jitter)
+  const wispActive = activeLight(withLight("wisp_bottle"))!;
+  const wisp = lightOutput({ ...base, needsSource: true, headlamp: true, active: wispActive });
+  assert.equal(wisp.color, WISP_COLOR);
+  assert.equal(wisp.range, 3);
+  assert.deepEqual(wisp.offset, [0, 0, 0]);
+  assert.ok(Math.abs(wisp.intensity / 2.7 - 0.2) < 0.02, "about 20% of the map's intensity");
+  for (const ms of [0, 500, 1000, 1500, 3000]) {
+    const v = lightOutput({ ...base, nowMs: ms, needsSource: true, headlamp: true, active: wispActive }).intensity / 2.7;
+    assert.ok(Math.abs(v - 0.2) < 0.02, `barely pulses at ${ms}: ${v}`);
+  }
+  const wispDim = lightOutput({ ...base, needsSource: true, headlamp: true, active: { ...wispActive, remainingMs: WISP_BOTTLE_BURN_MS * 0.1 } });
+  assert.ok(wispDim.intensity < wisp.intensity * 0.7, "the last 20% fades");
 }
 
 // --- the light spell: 80%, reach 7, pale blue-violet, slow pulse and calm float ---
@@ -262,7 +309,7 @@ assert.equal(itemRules.stackMax("lantern"), 1);
 // --- item info says what the light items do ---
 {
   const texts = { t: (key: string) => key, has: () => false };
-  for (const item of ["torch", "lantern", "candle"]) {
+  for (const item of ["torch", "lantern", "candle", "wisp_bottle"]) {
     const info = itemInfo(item, texts);
     assert.ok(info.lines.some((l) => l.startsWith("itemInfo.light") || l.startsWith("itemInfo.desc.")), `${item}: ${info.lines.join(" | ")}`);
   }

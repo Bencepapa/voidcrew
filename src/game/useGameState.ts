@@ -43,6 +43,7 @@ import { REST_MS, endRestView, startRestView } from "../render/viewport/restView
 import { SPELLS, castProblem, spellComponent } from "./spells";
 import { coolSpell, spellReadyAt } from "./spellStore";
 import { LIGHT_SPELL_MS } from "./lightSource";
+import { catchWisp as catchWispRule } from "./wisp";
 import { clearLightSpell, startLightSpell } from "./lightSourceStore";
 import { componentsNow, spendComponent } from "./workshopStore";
 import { isWeaponItem, itemName, itemRules } from "./itemRules";
@@ -675,6 +676,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // the actors destroyed on this run (by variation, deck and index in the
   // deck's full map): they stay wrecks when the deck is come back to
   const killedRef = useRef(new Set<string>());
+  // the wisps caught on this run: they stay caught when the deck is come back to
+  const caughtWispsRef = useRef(new Set<string>());
   const [kills, setKills] = useState(0);
   const actorKey = useCallback(
     (m: GameMap, id: number) =>
@@ -700,7 +703,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const updateActors = useCallback(
     (next: ActorState[]) => {
       for (const a of next) {
-        if (a.diedAt === null) continue;
+        if (a.diedAt === null || ACTOR_TYPES[a.type]?.ambient) continue;
         const key = actorKey(mapRef.current, a.id);
         if (!killedRef.current.has(key)) {
           killedRef.current.add(key);
@@ -738,7 +741,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     return [
       ...createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots),
       ...levelCreatures(current, now),
-    ].map(a =>
+    ].filter(a => !(variation !== null && ACTOR_TYPES[a.type]?.wisp && caughtWispsRef.current.has(actorKey(current, a.id)))).map(a =>
       killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : applyFixtureModeRef.current(a),
     );
   }, [actorKey, levelCreatures]);
@@ -887,7 +890,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const inactive = !playActive() || enemiesOff();
       const stepped = inactive ? holdEnemies(actorsRef.current, stepResult.actors, (actor) => {
         const type = ACTOR_TYPES[actor.type];
-        return isEnemy(actor) && !(actor.rest && (type.ambient || type.passive || neutralCalm(type, actor, now)));
+        return isEnemy(actor) && !type.ambient && !(actor.rest && (type.passive || neutralCalm(type, actor, now)));
       }) : stepResult.actors;
       const attacks = inactive ? [] : stepResult.attacks;
       const alarms = inactive ? [] : stepResult.alarms;
@@ -1061,6 +1064,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       (a) =>
         a.diedAt === null &&
         !a.friendly &&
+        !ACTOR_TYPES[a.type]?.ambient &&
         !a.inVentUntil &&
         sight.has(cellKey(a.cell.x, a.cell.y)) &&
         Math.hypot(a.cell.x - here.x, a.cell.y - here.y) <= range,
@@ -2077,6 +2081,35 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [map, pos, dir, elevation],
   );
+  // A will-o'-the-wisp caught (by a click or Use, within reach): with an empty bottle in the backpack it
+  // becomes a bottled wisp, else it leaves a wisp spark in the pouch (see wisp.ts). It stays caught for
+  // the run and returns on a level restart or a new run.
+  const catchWispActor = useCallback(
+    (id: number, click: boolean) => {
+      const actor = actorsRef.current.find((a) => a.id === id && ACTOR_TYPES[a.type]?.wisp && a.diedAt === null);
+      if (!actor) return false;
+      const m = mapRef.current;
+      const reach = click
+        ? inPickupReach(posRef.current, elevationRef.current, actor.cell, floorHeight(m, actor.cell.x, actor.cell.y))
+        : inReach(actor.cell, true);
+      if (!reach) {
+        pushLog(t("wisp.tooFar"), "warn");
+        return false;
+      }
+      if (busy()) return false;
+      const caught = catchWispRule(getInventory());
+      if (!caught.ok) {
+        pushLog(t("wisp.pouchFull"), "warn");
+        return false;
+      }
+      if (!changeInventory(() => caught.inv)) return false;
+      caughtWispsRef.current.add(actorKey(m, actor.id));
+      updateActors(actorsRef.current.filter((a) => a.id !== actor.id));
+      pushLog(t(caught.got === "bottle" ? "wisp.caughtBottle" : "wisp.caughtSpark"), "success");
+      return true;
+    },
+    [actorKey, inReach, pushLog, updateActors],
+  );
   // takes the loose items within reach (not yet taken): the haul gets them,
   // the view draws them in; false if there were none. `auto`: by stepping (not Use): what the party dropped
   // where it stands stays until it has left the cell once (see dropItem.ts)
@@ -2376,6 +2409,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         setRunEnd({ exit: exit.name ?? "the airlock", at: gameClock.now() });
         return;
       }
+      const wisp = actorsRef.current.find((a) => ACTOR_TYPES[a.type]?.wisp && a.diedAt === null && inReach(a.cell, true));
+      if (wisp) {
+        catchWispActor(wisp.id, false);
+        return;
+      }
       if (!picked) pushLog("There's nothing to use here.", "warn");
       return;
     }
@@ -2408,7 +2446,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setSpills((prev) => [...prev.slice(-8), ...newSpills.map(spill => ({ ...spill, scope: dropScope }))]);
     }
     setLooted((prev) => new Set([...prev, ...keys]));
-  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, canOpenDoorByHand, doorLock, useDoorLock, raiseFlag, lockGate]);
+  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, canOpenDoorByHand, doorLock, useDoorLock, raiseFlag, lockGate, catchWispActor]);
 
   // The breaker: the ship's power back on (if it's down)
   const throwBreaker = () => {
@@ -2535,6 +2573,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setDrops([]);
     setSpills([]);
     killedRef.current = new Set();
+    caughtWispsRef.current = new Set();
     setKills(0);
     flagsRef.current = new Set();
     setFlags(flagsRef.current);
@@ -2579,6 +2618,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setFlags(flagsRef.current);
 
     killedRef.current = clearLevelKeys(killedRef.current, scope);
+    caughtWispsRef.current = clearLevelKeys(caughtWispsRef.current, scope);
     setKills(killedRef.current.size);
     setLooted(previous => clearLevelKeys(previous, scope));
     clearAttachments(scope);
@@ -2673,10 +2713,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (action === "use") use();
       // (a loose item clicked)
       if (action.startsWith("pickup:")) pickUpClicked(Number(action.slice("pickup:".length)));
+      if (action.startsWith("wisp:")) catchWispActor(Number(action.slice("wisp:".length)), true);
       if (action.startsWith("terminal:")) showTerminal(action.slice("terminal:".length), false);
       if (action === "power") throwBreakerRef.current();
     },
-    [map, pos, startLift, use, showTerminal, pickUpClicked],
+    [map, pos, startLift, use, showTerminal, pickUpClicked, catchWispActor],
   );
 
   // off a bridge, down onto the floor below it (null: not on one)

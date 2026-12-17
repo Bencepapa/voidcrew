@@ -133,6 +133,8 @@ export interface ActorType extends ActorSheetLayout {
   // a decor creature (a butterfly, see perchedCreatures.ts): nobody aims at it, it blocks nobody and never fights
   // (it behaves as a harmless one: set with passive)
   ambient?: boolean;
+  // a will-o'-the-wisp (see wisp.ts): harmless and never targeted; drawn and lit procedurally in the viewport
+  wisp?: true;
   restCall?: string;
 }
 

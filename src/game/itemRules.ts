@@ -25,7 +25,7 @@ export const itemRules: ItemRules = {
   // (the candle is the lantern's fuel kept in the backpack, not a light in its own slot)
   lightOk: (item) => {
     const light = ITEM_TYPES[item]?.light;
-    return !isWeaponItem(item) && (light === "torch" || light === "lantern");
+    return !isWeaponItem(item) && (light === "torch" || light === "lantern" || light === "wisp");
   },
   stackMax: (item) => (isWeaponItem(item) ? 1 : (ITEM_TYPES[item]?.stack ?? DEFAULT_STACK)),
   twoHanded(item) {

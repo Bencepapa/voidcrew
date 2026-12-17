@@ -95,6 +95,10 @@
     "hash": "42178b5a6881d608f1414b4eb301211929d38375568590a634f3f74f49dd92dd",
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
+  "actor:wisp": {
+    "hash": "65d50d8244d438089bfbe40e0fcf35e3bbf5ab6911e9258a8dc3fb1519b7b3c5",
+    "changedAt": "2026-12-17T09:03:48.170Z"
+  },
   "actor:wolf1": {
     "hash": "da791e8cff1b163158dd93f4e38dc576e8a8a1a8d13c12081dfde1214a33b638",
     "changedAt": "2026-12-03T13:35:34.458Z"
@@ -144,8 +148,8 @@
     "storeOnly": false
   },
   "common:src/shops/wizard-shop.json": {
-    "hash": "26b3d8a5663fab2092ed9442bf59ba8e2cfb2dfc098f8a2a7d3995d8cc3e2de0",
-    "changedAt": "2026-12-16T23:34:00.151Z",
+    "hash": "50e1ea474abdd4b67a52813aa9a4cfcf02cff7a1a38fac70ccff24dfe643aceb",
+    "changedAt": "2026-12-17T09:03:48.170Z",
     "storeOnly": false
   },
   "common:src/story/tesztsztori-campaign.twee": {
@@ -370,6 +374,10 @@
   "image:ejszaka": {
     "hash": "ce9d45af7a43f7ddbe1b829161d7d4fb461679a7c4b126f88c826e42a6950ff0",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:empty_bottle": {
+    "hash": "c43083eafec138125b315b9e865a5be8c31ae5d84bc636d9b7f9d2ec9c3d13b3",
+    "changedAt": "2026-12-17T09:03:48.170Z"
   },
   "image:fern_big": {
     "hash": "5f79ead479a4fe0c089d6c941d177d8582a50722c266b4506c1eb98d6dd32264",
@@ -646,6 +654,14 @@
   "image:wiring": {
     "hash": "2d9977219eb1561fa83e2d376193a5c09ddd1bbb1642370e695da96fb7902276",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:wisp_bottle": {
+    "hash": "8ed2f746cc0ea6a7c03a32b3cf6f5d9a8e32b74facc27e5f7e9f65dc4e92f7a3",
+    "changedAt": "2026-12-17T09:03:48.170Z"
+  },
+  "image:wisp_spark": {
+    "hash": "a53e048de69ea62f2014ce409dbc79b58bc1182cab5dc809df5a40dfd9dc6a28",
+    "changedAt": "2026-12-17T09:03:48.170Z"
   },
   "lift1": {
     "hash": "449fda3d4e1f6a7fec231bc18f81cc2705e7d241dd2f179967f37ea4ce35d3dc",
