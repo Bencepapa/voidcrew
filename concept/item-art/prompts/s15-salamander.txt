@@ -1,0 +1,5 @@
+﻿Create ONE image, 1536x1024: a Doom-style creature sprite sheet of an ALBINO SALAMANDER (axolotl-like: milky white smooth skin with a faint pink belly and pink spots, feathery pink external gills on both sides of the head, small ruby-red eyes, four short sturdy legs, a long thick tail). Hand-painted fantasy game style matching the other attached creature sprite sheet: soft shading, volume, clear dark outline, lit from the top. Use the first attached image ONLY as the layout and pose guide (its crude drawing must be replaced by a richly painted one).
+Exact grid: 5 columns x 3 rows, 15 sprites, evenly spaced, same scale everywhere, feet on the same baseline within a row, sprites never touching.
+Columns, left to right: facing the viewer (front); front three-quarter turned to the left; side view facing left; back three-quarter; straight from behind.
+Rows: row 1 standing still; row 2 walking, one pair of legs forward; row 3 walking, the other pair of legs forward.
+Seen from slightly above. No text, no labels, no shadow, no ground. Background: solid flat pure magenta #FF00FF everywhere outside the creatures.
