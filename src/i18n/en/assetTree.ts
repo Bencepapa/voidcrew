@@ -35,6 +35,8 @@ export const assetTreeEn = {"assetTree.group.texture": "Textures", "assetTree.gr
 "assetTree.name.Bottled wisp": "Bottled wisp",
 "assetTree.name.Wisp spark": "Wisp spark",
 "assetTree.name.A will-o'-the-wisp": "A will-o'-the-wisp",
+"assetTree.name.An albino salamander": "An albino salamander",
+"assetTree.name.Albino salamander tail": "Albino salamander tail",
 "assetTree.name.Ark fruit": "Ark fruit",
 "assetTree.name.Bat wing": "Bat wing",
 "assetTree.name.Goblin ear": "Goblin ear",

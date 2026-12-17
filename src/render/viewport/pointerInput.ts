@@ -490,6 +490,7 @@ export function createPointerInput(ctx: PointerInputContext) {
       if (o.userData.actorId !== undefined) {
         const actor = actorsRef.current.find((a) => a.id === o.userData.actorId);
         if (actor && actor.diedAt === null && ACTOR_TYPES[actor.type]?.wisp) onTouchRef.current?.(`wisp:${actor.id}`);
+        else if (actor && actor.diedAt === null && ACTOR_TYPES[actor.type]?.salamander) onTouchRef.current?.(`salamander:${actor.id}`);
         else if (actor && actor.diedAt !== null) onTouchRef.current?.("use");
         return;
       }

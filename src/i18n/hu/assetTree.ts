@@ -37,6 +37,8 @@ export const assetTreeHu = {"assetTree.group.texture": "Textúra", "assetTree.gr
 "assetTree.name.Bottled wisp": "Lidércfényes üveg",
 "assetTree.name.Wisp spark": "Lidércszikra",
 "assetTree.name.A will-o'-the-wisp": "Lidércfény",
+"assetTree.name.An albino salamander": "Albínó szalamandra",
+"assetTree.name.Albino salamander tail": "Albínó szalamandra farka",
 "assetTree.name.Ark fruit": "Ark gyümölcs",
 "assetTree.name.Bat wing": "Denevérszárny",
 "assetTree.name.Goblin ear": "Goblinfül",
