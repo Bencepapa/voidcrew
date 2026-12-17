@@ -83,7 +83,7 @@ interface FrameLoopDeps {
   doorPreview: DoorType | undefined;
   downAtRef: RefObject<number | null>;
   editModeRef: RefObject<boolean>;
-  editorMarkers: Pick<ReturnType<typeof import("./editorMarkers").createEditorMarkers>, "updateSoundMarkers" | "updateLinkPlates">;
+  editorMarkers: Pick<ReturnType<typeof import("./editorMarkers").createEditorMarkers>, "updateSoundMarkers" | "updateLinkPlates" | "updateWaypoints">;
   facingSurfaces: THREE.Object3D[];
   fadeLevelRef: RefObject<number>;
   fadeRef: RefObject<HTMLDivElement | null>;
@@ -650,6 +650,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("particlesSmoke");
     profBegin("actorsAndEditor");
     editorMarkers.updateSoundMarkers();
+    editorMarkers.updateWaypoints();
     fences.syncFenceMarkers();
     editorMarkers.updateLinkPlates(gameNow);
     updateTracers();
