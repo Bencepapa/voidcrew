@@ -47,6 +47,10 @@
     "hash": "b420f22f1a578e1a5878d92f50ff0e84c3e8b6693bdfe11ac636094953068e31",
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
+  "actor:salamander": {
+    "hash": "3a1cab4863c56b762c07ff04b2be8480d69e5b115c04546ba4abde08a1e748fa",
+    "changedAt": "2026-12-17T10:11:50.591Z"
+  },
   "actor:skeleton1": {
     "hash": "f51c1ed49a3839dfd88ac078d77441fc3e18214e5401a416a59cf3c0775f666d",
     "changedAt": "2026-12-03T13:35:34.458Z"
@@ -562,6 +566,10 @@
   "image:reese": {
     "hash": "a30c1dc0f6e6771a2bf1e4b754292e378dafeb14adf2b34bd94bcd0fcd45cf5d",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:salamander_tail": {
+    "hash": "3d5bf6035e1adcb118a643e642308eb2f2aa4e9a3a82b598dfaa0dce9150163c",
+    "changedAt": "2026-12-17T10:11:50.591Z"
   },
   "image:scorch": {
     "hash": "5991a0aa959e58731e424640c20faa95b8dc6200011ab0a2b0ad6ded28e95aed",

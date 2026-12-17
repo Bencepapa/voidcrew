@@ -9,6 +9,7 @@ export const ITEM_ART: Record<string, string> = {
   star_shield: "item-csillagpajzs",
   bone_amulet: "item-csontamulett",
   signet_ring: "item-pecsetgyuru",
+  salamander_tail: "item-salamandertail",
 };
 // The picture of an item lying on the floor: its own `textures/item_<id>`. These have none yet and would lie
 // there unseen, so they borrow one (an uploaded pickup picture still wins - see render/sharedImages.ts).

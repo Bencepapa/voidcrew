@@ -49,4 +49,23 @@ export const BUILTIN_CREATURES = {
     },
     crits: [],
   },
+  salamander: {
+    name: "An albino salamander", sheet: "salamander",
+    cols: 5, rows: 3, cellAspect: 64 / 48, idleRow: 0, walkRows: [1, 2],
+    height: 0.18, body: { headroom: 0.12, step: 0.08 }, eyeHeight: 0.07,
+    // short dashes (a fast step or two) between long rests on the ground
+    moveMs: 140, waitMs: 4200,
+    ambient: true, passive: { fleeMs: 7000, fleeSpeed: 2.2 }, salamander: true,
+    hp: 1, damage: [0, 0], attackRange: 0, attackCooldownMs: 1e9, accuracy: 0, falloff: 0,
+    sight: 0, fieldOfView: 0, huntSight: 0, hearing: 0, alertMs: 0,
+    tactics: { shotPauseMs: 0, retreat: [0, 0], seeksCover: false, advance: false, minRange: 0 },
+    parts: {
+      head: { label: "HEAD", zone: [0.1, 0.55, 0.9, 0.95] },
+      torso: { label: "BODY", zone: [0.15, 0.3, 0.85, 0.75] },
+      armL: { label: "LEG", zone: [0, 0.55, 0.35, 1] },
+      armR: { label: "LEG", zone: [0.65, 0.55, 1, 1] },
+      legs: { label: "TAIL", zone: [0.1, 0, 0.9, 0.45] },
+    },
+    crits: [],
+  },
 } satisfies Record<string, ActorType>;

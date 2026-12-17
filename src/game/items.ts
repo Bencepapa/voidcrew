@@ -99,6 +99,8 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   empty_bottle: { name: "Empty bottle", category: "supplies", value: 4, stack: 1, pickup: { height: 0.24 } },
   wisp_bottle: { name: "Bottled wisp", category: "supplies", value: 25, stack: 1, light: "wisp", pickup: { height: 0.24 } },
   wisp_spark: { name: "Wisp spark", category: "supplies", value: 12, pickup: { height: 0.16 } },
+  // the albino salamander's dropped tail (see salamander.ts): a valuable alchemical ingredient to sell
+  salamander_tail: { name: "Albino salamander tail", category: "valuables", value: 90, stack: 1, pickup: { height: 0.16 } },
   // the other ingredients (the pouch, see ingredients.ts)
   bat_wing: { name: "Bat wing", category: "supplies", value: 4 },
   goblin_ear: { name: "Goblin ear", category: "supplies", value: 4 },
