@@ -206,6 +206,8 @@ export const fantasyUiHu = {
   "fantasyUi.alchemistMortars": "Az alkimista mozsarait használod (mindhárom).",
   "fantasyUi.spell.magic_missile": "Mágikus lövedék",
   "fantasyUi.spell.magic_missile.desc": "Tiszta energia: az előtted álló ellenfelet találja.",
+  "fantasyUi.spell.magic_light": "Varázsfény",
+  "fantasyUi.spell.magic_light.desc": "Halvány kékeslila fény lebeg a csapat körül két percig; fáklya és lámpás nélkül is világít.",
   "fantasyUi.cast": "{who} varázsol: {spell} (−{mana} mana).",
   "fantasyUi.castFail.noCaster": "{spell}: nincs a csapatban, aki tudná.",
   "fantasyUi.castFail.down": "{who} eszméletlen, nem tud varázsolni.",

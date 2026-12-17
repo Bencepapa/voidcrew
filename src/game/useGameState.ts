@@ -42,6 +42,8 @@ import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
 import { REST_MS, endRestView, startRestView } from "../render/viewport/restView";
 import { SPELLS, castProblem, spellComponent } from "./spells";
 import { coolSpell, spellReadyAt } from "./spellStore";
+import { LIGHT_SPELL_MS } from "./lightSource";
+import { clearLightSpell, startLightSpell } from "./lightSourceStore";
 import { componentsNow, spendComponent } from "./workshopStore";
 import { isWeaponItem, itemName, itemRules } from "./itemRules";
 import { itemInfo } from "./itemInfo";
@@ -1150,7 +1152,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     [pushLog, targetsInReach, strikeFront],
   );
   // A spell cast from the spell book (Void Fantasy, see spells.ts): its caster's mana and (unless it is energy
-  // magic) a component go, it strikes the cell in front like a weapon, then cools down. False: not now (the log says why).
+  // magic) a component go, it strikes the cell in front like a weapon or starts the light spell, then cools down.
+  // False: not now (the log says why).
   const castSpell = useCallback(
     (id: string): boolean => {
       const spell = SPELLS[id];
@@ -1158,23 +1161,30 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       const index = crewRef.current.findIndex((c) => c.id === spell.caster);
       const mate = crewRef.current[index];
       const name = t(`fantasyUi.spell.${id}` as Key);
-      if (mate && hasEffect(mate.id, "stun", gameClock.now())) {
+      const now = gameClock.now();
+      if (mate && hasEffect(mate.id, "stun", now)) {
         pushLog(t("fantasyUi.effect.stun.blocked", { name: mate.name }), "warn");
         return false;
       }
-      const problem = castProblem(spell, { caster: mate, components: componentsNow(), readyAt: spellReadyAt(id), now: gameClock.now() });
+      const problem = castProblem(spell, { caster: mate, components: componentsNow(), readyAt: spellReadyAt(id), now });
       if (problem) {
         pushLog(t(`fantasyUi.castFail.${problem}` as Key, { who: mate?.name ?? "", spell: name, mana: spell.mana }), "warn");
         return false;
       }
-      strikeFront(index, mate.name, spell.weapon, () => {
+      const finish = () => {
         crewRef.current = crewRef.current.map((c) => (c.id === mate.id ? { ...c, en: Math.max(0, c.en - spell.mana) } : c));
         setCrew(crewRef.current);
         const component = spellComponent(spell);
         if (component !== null) spendComponent(component);
         coolSpell(id, gameClock.now(), spell.cooldownMs);
         pushLog(t("fantasyUi.cast", { who: mate.name, spell: name, mana: spell.mana }));
-      }, true);
+      };
+      if (spell.action.kind === "strike") {
+        strikeFront(index, mate.name, spell.action.weapon, finish, true);
+      } else {
+        startLightSpell(spell.id, now, LIGHT_SPELL_MS);
+        finish();
+      }
       return true;
     },
     [pushLog, strikeFront],
@@ -2516,6 +2526,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setAlertShown(0);
     // (a clean backpack, the loadout in hand again)
     startRun();
+    clearLightSpell();
     setLooted(new Set());
     clearAttachments();
     clearActorAttachments();

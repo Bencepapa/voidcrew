@@ -206,6 +206,8 @@ export const fantasyUiEn = {
   "fantasyUi.alchemistMortars": "You are using the alchemist's mortars (all three).",
   "fantasyUi.spell.magic_missile": "Magic missile",
   "fantasyUi.spell.magic_missile.desc": "Pure energy: it hits whoever stands in front of you.",
+  "fantasyUi.spell.magic_light": "Magic light",
+  "fantasyUi.spell.magic_light.desc": "A pale blue-violet light floats around the party for two minutes; it lights the way without a torch or lantern.",
   "fantasyUi.cast": "{who} casts {spell} (-{mana} mana).",
   "fantasyUi.castFail.noCaster": "{spell}: nobody in the party knows it.",
   "fantasyUi.castFail.down": "{who} is down and cannot cast.",

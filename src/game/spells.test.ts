@@ -1,6 +1,6 @@
 ﻿// Run: npx tsx src/game/spells.test.ts
 import assert from "node:assert/strict";
-import { SPELLS, castProblem, castsLeft, pageRarity, spellComponent } from "./spells";
+import { KNOWN_SPELLS, SPELLS, castProblem, castsLeft, pageRarity, spellComponent } from "./spells";
 
 const missile = SPELLS.magic_missile;
 const none = { 1: 0, 2: 0, 3: 0 } as const;
@@ -30,4 +30,24 @@ assert.deepEqual([1, 2, 3, 4, 5, 6].map(pageRarity), [1, 1, 2, 2, 3, 3]);
 assert.equal(castsLeft(missile, 52, none), 5);
 assert.equal(castsLeft(fire, 52, { ...none, 2: 2 }), 2);
 assert.equal(castsLeft(fire, 25, { ...none, 2: 9 }), 2);
+
+// a strike spell carries a weapon; the light spell is the other kind
+assert.equal(missile.action.kind, "strike");
+assert.ok(missile.action.kind === "strike" && missile.action.weapon.range === 7);
+
+// the light spell: Balzaali knows it from the start, level 1 energy magic (mana only)
+const light = SPELLS.magic_light;
+assert.ok(light, "the light spell exists");
+assert.equal(light.id, "magic_light");
+assert.equal(light.level, 1);
+assert.equal(light.school, "energy");
+assert.equal(light.caster, "balzaali");
+assert.equal(light.action.kind, "light");
+assert.equal(light.icon, "s9-13");
+assert.equal(spellComponent(light), null);
+assert.ok(KNOWN_SPELLS.includes("magic_missile") && KNOWN_SPELLS.includes("magic_light"));
+assert.equal(castProblem(light, ok), null);
+assert.equal(castProblem(light, { ...ok, caster: { hp: 20, en: light.mana - 1 } }), "mana");
+assert.equal(castProblem(light, { ...ok, readyAt: 200 }), "cooldown");
+assert.equal(castsLeft(light, 50, none), Math.floor(50 / light.mana));
 console.log("spells ok");

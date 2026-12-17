@@ -7,10 +7,11 @@
 
 import { handsOf, lightCrewId, type Inventory, type Slot } from "./inventory";
 
-export type LightKind = "torch" | "lantern";
+export type LightKind = "torch" | "lantern" | "spell";
 
 export interface LightSourceDef {
-  item: string;
+  // the item that gives the light (none for the spell)
+  item?: string;
   // fraction of the map's point light intensity
   brightness: number;
   range: number;
@@ -21,10 +22,12 @@ export interface LightSourceDef {
 
 export const TORCH_BURN_MS = 5 * 60 * 1000;
 export const CANDLE_BURN_MS = 10 * 60 * 1000;
+export const LIGHT_SPELL_MS = 2 * 60 * 1000;
 
 export const LIGHT_SOURCES: Record<LightKind, LightSourceDef> = {
   torch: { item: "torch", brightness: 1, range: 8, color: "#ff8a3a", durationMs: TORCH_BURN_MS, effect: "torch" },
   lantern: { item: "lantern", brightness: 0.6, range: 5, color: "#ffd76a", durationMs: CANDLE_BURN_MS, effect: "lantern" },
+  spell: { brightness: 0.8, range: 7, color: "#b7a8ff", durationMs: LIGHT_SPELL_MS, effect: "spell" },
 };
 
 export const CANDLE_ITEM = "candle";
@@ -51,8 +54,13 @@ export interface ActiveLight {
   needsCandle: boolean;
 }
 
-// the light the party's light slot gives now (null: none, or a lantern without a candle)
-export function activeLight(inv: Inventory): ActiveLight | null {
+// the light the party has now (null: none, or a lantern without a candle). An
+// active light spell overrides the light slot: the torch or candle waits meanwhile.
+export function activeLight(inv: Inventory, spellRemainingMs = 0): ActiveLight | null {
+  if (spellRemainingMs > 0) {
+    const def = LIGHT_SOURCES.spell;
+    return { kind: "spell", def, remainingMs: Math.min(spellRemainingMs, def.durationMs), durationMs: def.durationMs, needsCandle: false };
+  }
   const slot = lightSlotOf(inv);
   if (!slot) return null;
   if (slot.item === "torch") {
@@ -89,10 +97,11 @@ const withoutFuel = (slot: Slot): Slot => {
 
 // Burns the light source for `dtMs` of game time. A burnt-out torch is removed
 // from the light slot (never replaced); a lantern stays and loses its candle,
-// then takes the next candle from the backpack when there is one.
-export function burnLight(inv: Inventory, dtMs: number): { inv: Inventory; changed: boolean } {
+// then takes the next candle from the backpack when there is one. While a light
+// spell is active it overrides the slot: nothing burns.
+export function burnLight(inv: Inventory, dtMs: number, spellRemainingMs = 0): { inv: Inventory; changed: boolean } {
   const ms = Math.max(0, dtMs);
-  if (ms <= 0) return { inv, changed: false };
+  if (ms <= 0 || spellRemainingMs > 0) return { inv, changed: false };
   const slot = lightSlotOf(inv);
   if (!slot) return { inv, changed: false };
 
@@ -144,11 +153,37 @@ export interface LightOutputInput {
   moving?: boolean;
 }
 
+// the spell's light: a slow, gentle pulse and a calm float, never a flicker
+function spellMotion(now: number): { pulse: number; offset: [number, number, number] } {
+  return {
+    pulse: 1 + 0.05 * Math.sin(now / 900),
+    offset: [
+      0.03 * Math.sin(now / 1700),
+      0.02 * Math.sin(now / 2300 + 0.8),
+      0.03 * Math.cos(now / 1900),
+    ],
+  };
+}
+
 // What the party's point light should be this frame. With the map switch off
-// this is the old headlamp exactly; with it on the source picks the colour,
-// reach, brightness and movement (headlampColor is ignored).
+// this is the old headlamp exactly (an active spell only changes its colour and
+// glow); with it on the source picks the colour, reach, brightness and movement
+// (headlampColor is ignored).
 export function lightOutput(input: LightOutputInput): LightOutput {
+  const active = input.active;
+  const spell = active?.kind === "spell" && active.remainingMs > 0 ? active : null;
   if (!input.needsSource) {
+    if (input.headlamp && spell) {
+      const fraction = lightFraction(spell);
+      const fade = fraction < 0.2 ? fraction / 0.2 : 1;
+      const motion = spellMotion(input.nowMs);
+      return {
+        intensity: input.pointLightIntensity * motion.pulse * fade,
+        color: spell.def.color,
+        range: 8,
+        offset: motion.offset,
+      };
+    }
     return {
       intensity: input.headlamp ? input.pointLightIntensity : 0,
       color: input.headlampColor,
@@ -156,13 +191,24 @@ export function lightOutput(input: LightOutputInput): LightOutput {
       offset: [0, 0, 0],
     };
   }
-  const active = input.active;
   if (!input.headlamp || !active || active.remainingMs <= 0) {
     return { intensity: 0, color: active?.def.color ?? input.headlampColor, range: active?.def.range ?? 8, offset: [0, 0, 0] };
   }
 
   const now = input.nowMs;
   const fraction = lightFraction(active);
+  if (active.kind === "spell") {
+    // the last 20%: fades away smoothly
+    const fade = fraction < 0.2 ? fraction / 0.2 : 1;
+    const motion = spellMotion(now);
+    return {
+      intensity: input.pointLightIntensity * active.def.brightness * motion.pulse * fade,
+      color: active.def.color,
+      range: active.def.range,
+      offset: motion.offset,
+    };
+  }
+
   // the last 20%: fades and stutters
   const low = fraction < 0.2 ? fraction / 0.2 : 1;
   const stutter = 1 - (1 - low) * 0.45 * (0.5 + 0.5 * Math.sin(now / 31));
