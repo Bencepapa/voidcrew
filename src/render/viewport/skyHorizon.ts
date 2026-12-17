@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { skyColorGLSL, skyFlash, skySun, skyTint } from "./sky";
+import { skyColorGLSL, skyFlash, skyTint } from "./sky";
 import { horizonBandGLSL } from "./horizonBand";
 
 let activeSky: THREE.ShaderMaterial | undefined;
@@ -27,16 +27,6 @@ export const horizonFogUniforms = {
     get y() { return activeSky?.uniforms.gradientMode.value ?? 0; },
     get z() { return skyFlash.value; },
   } },
-  horizonSunDir: { value: {
-    get x() { return skySun.direction.value.x; },
-    get y() { return skySun.direction.value.y; },
-    get z() { return skySun.direction.value.z; },
-  } },
-  horizonSunColor: { value: {
-    get r() { return skySun.color.value.r; },
-    get g() { return skySun.color.value.g; },
-    get b() { return skySun.color.value.b; },
-  } },
   horizonTint: { value: {
     get r() { return skyTint.value.r; },
     get g() { return skyTint.value.g; },
@@ -47,7 +37,7 @@ export const horizonFogUniforms = {
 export const horizonFogGLSL = `
   varying vec3 vHorizonView;
   uniform sampler2D horizonMap[1];
-  uniform vec3 horizonMode, horizonSunDir, horizonSunColor, horizonTint;
+  uniform vec3 horizonMode, horizonTint;
   ${skyColorGLSL}
   ${horizonBandGLSL}
 `;

@@ -52,7 +52,8 @@ if (!THREE.ShaderChunk.fog_fragment.includes("fogLit")) THREE.ShaderChunk.fog_fr
   `vec3 targetFog = fogColor;
   if (horizonMode.x > 0.5) {
     vec3 dir = normalize(transpose(mat3(viewMatrix)) * vHorizonView);
-    vec3 sky = paintedSky(horizonMap[0], horizonMode.y, horizonSunDir, horizonSunColor, horizonTint, horizonMode.z, dir);
+    // (without the sun's disc: a fogged wall in front of the sun hides it, it does not take on its glare)
+    vec3 sky = paintedSky(horizonMap[0], horizonMode.y, vec3(0.0, 1.0, 0.0), vec3(0.0), horizonTint, horizonMode.z, dir);
     sky = compositeHorizonBand(sky, dir, horizonTint, horizonMode.z);
     targetFog = linearToOutputTexel(vec4(sky, 1.0)).rgb;
   }
