@@ -41,7 +41,7 @@ export const RELEASES: Release[] = [
       { title: "Kalandmód batyu és beállítások", text: "A kalandmód sarkaiból megnyithatod a játék közben használható batyut és a kalandnézethez igazított beállításokat." },
       { title: "Rugalmasabb NPC-szerkesztő", text: "Az egyenetlen sheet sorai és oszlopai fogókkal igazíthatók, minden animáció a sorszámok listája (pl. járás: 2,1,3,1), a körbefordulás animálva látszik, a próbafülkében tárgyak próbálhatók a figurára festett takaró maszkkal, és a beépített NPC-knek is generálható AI-normáltérkép." },
       { title: "Kapu közzétett pályára", text: "A kapu és a lépcső célpályájának a még meg nem nyitott közzétett pályák is választhatók, és a játék is eljut oda." },
-      { title: "Kalandmód helyben", text: "Tabbal újratöltés nélkül válthatsz játék és szerkesztés között, a mentetlen pályamódosítások pedig azonnal kipróbálhatók a kalandmódban." },
+      { title: "Kalandmód helyben", text: "Tabbal újratöltés nélkül, azonnal válthatsz játék és szerkesztés között (a fantasy pályák sem építik újra a 3D nézetet), a mentetlen pályamódosítások pedig azonnal kipróbálhatók a kalandmódban." },
       { title: "Gyorsabb propok", text: "Az azonos, álló propokat a játék most egyszerre rajzolja ki, ezért a sűrű pályák gyorsabban futnak." },
       { title: "Égbolt a horizonton", text: "Nyitott ég alatt a távoli terep alapból az égboltba olvad, a pályaszerkesztőben pedig külön választható az égbolt vagy a ködszín." },
       { title: "Naplemente a történetből", text: "A Twine-történet az @sun paranccsal állíthatja a naplemente mértékét és az átmenet idejét a játékban és a kalandmódban." },

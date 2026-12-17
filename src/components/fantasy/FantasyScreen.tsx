@@ -92,6 +92,15 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const native = typeof window !== "undefined" && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
   const view = toPx(l.view, l.scale);
   const mobile = resolveMobileGui(prefs.mobileGui, { coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, width: win.w, height: win.h });
+  // a press on the view closes the sliding panels: a DOM listener, as the 3D view is a portal (see ViewportSlot)
+  // whose React events never pass through this box
+  const [viewBox, setViewBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!viewBox || !l.sliding) return;
+    const close = () => closePanels();
+    viewBox.addEventListener("pointerdown", close, true);
+    return () => viewBox.removeEventListener("pointerdown", close, true);
+  }, [viewBox, l.sliding]);
   useEffect(() => setViewShift(l.shift * l.scale), [l.shift, l.scale]);
   useEffect(() => () => setViewShift(0), []);
   // (a world item grabbed in the 3D view opens the backpack until it is let go)
@@ -124,8 +133,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
   const sheetShown = sheet !== null && l.rightOpen;
   return (
     <div className="fui-root fixed inset-0 overflow-hidden" style={{ backgroundSize: `${420 * l.scale}px` }}>
-      <div className="fui-view" style={{ left: view.x, top: view.y, width: view.w, height: view.h }} {...p.viewInput}
-        onPointerDownCapture={l.sliding ? () => closePanels() : undefined}>
+      <div ref={setViewBox} className="fui-view" style={{ left: view.x, top: view.y, width: view.w, height: view.h }} {...p.viewInput}>
         {p.viewport}
         {p.viewLayer}
       </div>
