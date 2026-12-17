@@ -151,6 +151,8 @@ export interface LightOutput {
   color: string;
   range: number;
   offset: [number, number, number];
+  // sideways from the way the party faces
+  side?: number;
 }
 
 export interface LightOutputInput {
@@ -164,6 +166,8 @@ export interface LightOutputInput {
   // real time in ms for the flicker
   nowMs: number;
   moving?: boolean;
+  // how much a hanging light still swings (0..1)
+  sway?: number;
 }
 
 // the spell's light: a slow, gentle pulse and a calm float, never a flicker
@@ -196,6 +200,11 @@ export function lightOutput(input: LightOutputInput): LightOutput {
         range: 8,
         offset: motion.offset,
       };
+    }
+    // an equipped source shows its own colour and movement here too, at the headlamp's strength and reach
+    if (input.headlamp && active && active.remainingMs > 0) {
+      const own = lightOutput({ ...input, needsSource: true });
+      return { ...own, intensity: own.intensity / active.def.brightness, range: 8 };
     }
     return {
       intensity: input.headlamp ? input.pointLightIntensity : 0,
@@ -254,18 +263,21 @@ export function lightOutput(input: LightOutputInput): LightOutput {
     };
   }
 
-  // the lantern: a gentle flame tremble, and a sway while walking
-  const flicker = 1 + 0.035 * Math.sin(now / 90) + 0.02 * Math.sin(now / 43 + 0.8);
-  const walk = input.moving ? 1 : 0;
+  // the lantern hangs from a hand: low, its flame trembling, and it swings like a pendulum while the party
+  // walks (`sway`, 0..1, dies away after they stop - see frameLoop.ts)
+  const flicker = 1 + 0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 43 + 0.8);
+  const sway = input.sway ?? (input.moving ? 1 : 0);
   const offset: [number, number, number] = [
-    0.008 * Math.sin(now / 37) + walk * 0.045 * Math.sin(now / 210),
-    0.006 * Math.sin(now / 61),
-    0.006 * Math.cos(now / 29) + walk * 0.04 * Math.sin(now / 160 + 0.9),
+    0.008 * Math.sin(now / 37),
+    -0.25 + sway * 0.07 * Math.abs(Math.cos(now / 260)) + 0.006 * Math.sin(now / 61),
+    0.006 * Math.cos(now / 29),
   ];
   return {
     intensity: input.pointLightIntensity * active.def.brightness * flicker * fade,
     color: active.def.color,
     range: active.def.range,
     offset,
+    // how far the light swings to the party's side (cells)
+    side: 0.3 * sway * Math.sin(now / 260),
   };
 }

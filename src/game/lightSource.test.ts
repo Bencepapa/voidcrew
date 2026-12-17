@@ -243,7 +243,7 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   assert.equal(lantern.range, 5);
   const lanternWalk = lightOutput({ ...base, moving: true, needsSource: true, headlamp: true, active: lanternActive });
   assert.notDeepEqual(lantern.offset, lanternWalk.offset);
-  assert.ok(Math.abs(lanternWalk.offset[0]) > Math.abs(lantern.offset[0]));
+  assert.ok(Math.abs(lanternWalk.side ?? 0) > Math.abs(lantern.side ?? 0));
   assert.ok(lantern.intensity > 0 && lantern.intensity < torch.intensity + 1);
   assert.ok(Math.abs(lantern.intensity / 2.7 - 0.6) < 0.05, "about 60% of the map's intensity");
 
