@@ -118,37 +118,16 @@ export function createActorRendering(deps: {
   const glowMaps = new Map<string, THREE.Texture | null>();
   const glowMissing = new Set<string>();
   const glowLoader = warmupLoader ?? new THREE.TextureLoader();
-  // A will-o'-the-wisp's picture: a bright core and soft halo, additive and
-  // shared by all of them (no sheet art; one texture, one material program).
+  // A will-o'-the-wisp's picture: a painted ghost flame, additive and shared by
+  // all of them (not a sheet of poses; one texture, one material program).
   let wispTexture: THREE.Texture | null = null;
   function wispMap(): THREE.Texture {
     if (wispTexture) return wispTexture;
-    const size = 128;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d")!;
-    const halo = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    halo.addColorStop(0, "rgba(190,230,255,0.95)");
-    halo.addColorStop(0.28, "rgba(130,195,255,0.55)");
-    halo.addColorStop(0.62, "rgba(70,140,255,0.16)");
-    halo.addColorStop(1, "rgba(40,90,255,0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(0, 0, size, size);
-    const core = ctx.createRadialGradient(size / 2, size * 0.47, 0, size / 2, size * 0.47, size * 0.2);
-    core.addColorStop(0, "rgba(255,255,255,1)");
-    core.addColorStop(0.45, "rgba(200,235,255,0.9)");
-    core.addColorStop(1, "rgba(130,195,255,0)");
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.ellipse(size / 2, size * 0.47, size * 0.15, size * 0.22, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    wispTexture = tex;
-    return tex;
+    wispTexture = glowLoader.load(busted(`${import.meta.env.BASE_URL}actors/wisp/diffuse.png`));
+    wispTexture.colorSpace = THREE.SRGBColorSpace;
+    return wispTexture;
   }
+
   const glowMapOf = (typeName: string): THREE.Texture | null => {
     if (glowMaps.has(typeName)) return glowMaps.get(typeName)!;
     const type = ACTOR_TYPES[typeName];

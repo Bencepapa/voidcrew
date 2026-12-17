@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Páncélok és pajzsok", text: "A tervtáblázat 51 páncélja, sisakja, kesztyűje, csizmája és pajzsa elhelyezhető és viselhető, saját képpel; a fáklya, lámpás, gyertya, az üvegek, az oxigénpalack és a lidércfény is új, rajzolt képet kapott." },
       { title: "Térképváltás a történetből", text: "A Twine @map pálya-azonosító parancsa a párbeszéd vagy jelenet végén átviszi a csapatot a megadott pálya kezdőpontjára." },
       { title: "Pályaújraindítás a szerkesztőben", text: "A jobb felső lebegő gombok közül a visszaforduló nyíl újraindítja a pályát, a harc bekapcsolója pedig kardos ikont kapott." },
       { title: "Eldobás egyesével", text: "Halomból egyszerre egy darab kerül a földre (Shifttel választható a mennyiség), és a saját kép nélküli tárgyak is látszanak, ha eldobod őket." },
