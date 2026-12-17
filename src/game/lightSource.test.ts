@@ -7,8 +7,8 @@ import {
 import { itemRules } from "./itemRules";
 import { itemInfo } from "./itemInfo";
 import {
-  CANDLE_BURN_MS, LIGHT_SOURCES, TORCH_BURN_MS, activeLight, burnLight, isLightSlotItem, lightFraction, lightOutput,
-  lightSlotOf,
+  CANDLE_BURN_MS, LIGHT_SOURCES, LIGHT_SPELL_MS, TORCH_BURN_MS, activeLight, burnLight, isLightSlotItem, lightFraction,
+  lightOutput, lightSlotOf,
 } from "./lightSource";
 
 const rules = itemRules;
@@ -29,6 +29,13 @@ assert.equal(LIGHT_SOURCES.lantern.color, "#ffd76a");
 assert.equal(LIGHT_SOURCES.lantern.durationMs, 10 * 60 * 1000);
 assert.equal(TORCH_BURN_MS, 300000);
 assert.equal(CANDLE_BURN_MS, 600000);
+assert.equal(LIGHT_SPELL_MS, 120000);
+// the light spell: 80% brightness, reach 7, pale blue-violet, two minutes
+assert.equal(LIGHT_SOURCES.spell.brightness, 0.8);
+assert.equal(LIGHT_SOURCES.spell.range, 7);
+assert.equal(LIGHT_SOURCES.spell.color, "#b7a8ff");
+assert.equal(LIGHT_SOURCES.spell.durationMs, LIGHT_SPELL_MS);
+assert.equal(LIGHT_SOURCES.spell.effect, "spell");
 assert.ok(isLightSlotItem("torch") && isLightSlotItem("lantern") && !isLightSlotItem("candle"));
 assert.equal(itemRules.lightOk?.("torch"), true);
 assert.equal(itemRules.lightOk?.("lantern"), true);
@@ -106,6 +113,17 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   const loaded = activeLight(withLight("lantern", { fuel: 300000 }));
   assert.equal(loaded?.remainingMs, 300000);
   assert.equal(loaded?.needsCandle, false);
+  // the light spell works with an empty slot and overrides a torch or lantern
+  const spell = activeLight(emptyInventory(), 60000);
+  assert.equal(spell?.kind, "spell");
+  assert.equal(spell?.remainingMs, 60000);
+  assert.equal(spell?.durationMs, LIGHT_SPELL_MS);
+  assert.equal(lightFraction(spell), 0.5);
+  const overriding = activeLight(withLight("torch", { fuel: 100000 }), 30000);
+  assert.equal(overriding?.kind, "spell");
+  assert.equal(overriding?.remainingMs, 30000);
+  // once it is over the slot's own source is back
+  assert.equal(activeLight(withLight("torch", { fuel: 100000 }), 0)?.kind, "torch");
 }
 
 // --- burning on game time ---
@@ -145,6 +163,15 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   const l4 = burnLight(l3.inv, CANDLE_BURN_MS);
   assert.equal(lightSlotOf(l4.inv)?.fuel, undefined);
   assert.equal(burnLight(l4.inv, 1000).changed, false);
+  // a light spell overrides the slot: neither a torch nor a candle burns meanwhile
+  const torchSlot = withLight("torch", { fuel: 100000 });
+  const heldTorch = burnLight(torchSlot, 60000, 60000);
+  assert.equal(heldTorch.changed, false);
+  assert.equal(lightSlotOf(heldTorch.inv)?.fuel, 100000);
+  const lanternCandle = withPack(withLight("lantern"), [{ item: "candle", qty: 1 }, null, null, null]);
+  const heldCandle = burnLight(lanternCandle, 60000, 1000);
+  assert.equal(heldCandle.changed, false);
+  assert.equal(slotAt(heldCandle.inv, packLoc(0))?.qty, 1);
 }
 
 // --- the point light: off switch means light uses a source; on switch is the old headlamp ---
@@ -194,6 +221,42 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   assert.ok(low.intensity < full.intensity * 0.7, `${low.intensity} vs ${full.intensity}`);
   const lowLater = lightOutput({ ...base, nowMs: base.nowMs + 50, needsSource: true, headlamp: true, active: lowActive });
   assert.notEqual(low.intensity, lowLater.intensity, "the fading light stutters");
+}
+
+// --- the light spell: 80%, reach 7, pale blue-violet, slow pulse and calm float ---
+{
+  const base = { pointLightIntensity: 2.7, headlampColor: "#ff0000", nowMs: 12000, moving: false };
+  const spellActive = activeLight(emptyInventory(), LIGHT_SPELL_MS)!;
+  assert.equal(spellActive.kind, "spell");
+  const lit = lightOutput({ ...base, needsSource: true, headlamp: true, active: spellActive });
+  assert.equal(lit.color, "#b7a8ff");
+  assert.equal(lit.range, 7);
+  assert.ok(Math.abs(lit.intensity / base.pointLightIntensity - 0.8) < 0.05, "about 80% of the map's intensity");
+  assert.ok(Math.hypot(...lit.offset) > 0, "the spell light floats");
+  const later = lightOutput({ ...base, nowMs: 12100, needsSource: true, headlamp: true, active: spellActive });
+  assert.notDeepEqual(lit.offset, later.offset);
+  assert.ok(Math.abs(lit.intensity - later.intensity) < 0.05, "the pulse is slow and gentle");
+  for (const ms of [0, 500, 1000, 1500, 2000, 2500]) {
+    const v = lightOutput({ ...base, nowMs: ms, needsSource: true, headlamp: true, active: spellActive }).intensity / base.pointLightIntensity;
+    assert.ok(Math.abs(v - 0.8) < 0.05, `pulse at ${ms}: ${v}`);
+  }
+  // L puts it out (the spell's own clock keeps running in the store)
+  assert.equal(lightOutput({ ...base, needsSource: true, headlamp: false, active: spellActive }).intensity, 0);
+  // the last 20% fades smoothly, without a stutter
+  const fading = { ...spellActive, remainingMs: LIGHT_SPELL_MS * 0.1 };
+  const dim = lightOutput({ ...base, needsSource: true, headlamp: true, active: fading });
+  assert.ok(dim.intensity < lit.intensity * 0.7, `${dim.intensity} vs ${lit.intensity}`);
+  const dimLater = lightOutput({ ...base, nowMs: base.nowMs + 50, needsSource: true, headlamp: true, active: fading });
+  assert.ok(Math.abs(dim.intensity - dimLater.intensity) / dim.intensity < 0.05, "the spell fades without stuttering");
+
+  // switch off: only the headlamp's colour and glow change, its strength and reach stay
+  const lamp = lightOutput({ ...base, needsSource: false, headlamp: true, active: spellActive });
+  assert.equal(lamp.color, "#b7a8ff");
+  assert.equal(lamp.range, 8);
+  assert.ok(Math.abs(lamp.intensity / base.pointLightIntensity - 1) < 0.05, "headlamp strength stays");
+  assert.ok(Math.hypot(...lamp.offset) > 0);
+  assert.equal(lightOutput({ ...base, needsSource: false, headlamp: false, active: spellActive }).intensity, 0);
+  assert.equal(lightOutput({ ...base, needsSource: false, headlamp: true, active: null }).color, "#ff0000");
 }
 
 // --- item info says what the light items do ---
