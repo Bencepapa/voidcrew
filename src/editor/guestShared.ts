@@ -33,6 +33,7 @@ import { loadSharedSounds } from "./sharedSounds";
 import { loadOnce } from "./loadGate";
 import { beginLoadTask } from "../loadStatus";
 import { loadSharedStories } from "./sharedCommon";
+import { loadSharedLightSettings } from "./lightSourceSettings";
 import { creatureSpawnActorRefs } from "./mapStore";
 
 const MAX_ROUNDS = 3;
@@ -133,6 +134,8 @@ export async function loadSharedForMap(map: GameMap, extraImages: readonly strin
 
 async function loadReferenced(map: GameMap, extraImages: readonly string[]): Promise<void> {
   void loadOnce("stories", map.world, () => loadSharedStories(map.world)).catch(error => console.warn("[story] Shared load failed", error));
+  // just the one known light-settings folder: no store listing for a guest
+  void loadOnce("lights", "common", () => loadSharedLightSettings()).catch(error => console.warn("[lights] Shared load failed", error));
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const need = missing(map, extraImages);
     const all = [...need.textures, ...need.images, ...need.props, ...need.doors, ...need.actors, ...need.sounds];

@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import { gameClock } from "./clock";
 import { changeInventory, getInventory } from "./inventoryStore";
 import { activeLight, burnLight, type ActiveLight } from "./lightSource";
+import { lightSettingsVersion, subscribeLightSettings } from "./lightSourceConfig";
 
 interface SpellLightState {
   spellId: string;
@@ -72,6 +73,10 @@ export function useLightSpell(): ActiveSpellLight | null {
   useSyncExternalStore(subscribeSpell, () => spellVersion, () => spellVersion);
   return activeSpellLightAt(gameClock.now());
 }
+
+// re-renders a HUD component when the light source settings arrive or change
+export const useLightSourceSettingsVersion = (): number =>
+  useSyncExternalStore(subscribeLightSettings, lightSettingsVersion, lightSettingsVersion);
 
 function tickSpellClock(now: number): void {
   if (!spell) return;

@@ -9,6 +9,7 @@ import { resolveStartupMap, updateMapUrl } from "./editor/mapUrl";
 import { t } from "./i18n";
 import { ActorEditor } from "./editor/ActorEditor";
 import { installBundledDefinitions } from "./editor/bundledDefinitions";
+import { initLightSourceSettings } from "./editor/lightSourceSettings";
 import { initSharedServiceWorker } from "./editor/sharedServiceWorker";
 import { editorPerformanceEnabled, recordEditorReactRender } from "./editor/editPerformance";
 import { registerBundledMap } from "./editor/mapStore";
@@ -17,6 +18,7 @@ import { resolveMapPlayMode } from "./game/mapPlayMode";
 import "./index.css";
 
 installBundledDefinitions();
+initLightSourceSettings();
 // keeps the shared store's immutable files in the browser (only with the store configured; see sharedServiceWorker.ts)
 initSharedServiceWorker();
 

@@ -1,6 +1,6 @@
 import { handsOf, lightCrewId } from "../game/inventory";
 import { activeLight, lightFraction } from "../game/lightSource";
-import { useLightSpell } from "../game/lightSourceStore";
+import { useLightSpell, useLightSourceSettingsVersion } from "../game/lightSourceStore";
 import { itemName } from "../game/itemRules";
 import { useInventory } from "../game/inventoryStore";
 import { SPELLS } from "../game/spells";
@@ -12,6 +12,7 @@ import { fantasyArt } from "./fantasy/fantasyArt";
 // A compact HUD pill: the light source in the light slot (or the active light spell) and its remaining burn.
 export function LightStatus({ needsSource = false, lit = true }: { needsSource?: boolean; lit?: boolean }) {
   const inventory = useInventory();
+  useLightSourceSettingsVersion();
   const spellLight = useLightSpell();
   const slot = handsOf(inventory, lightCrewId)[0];
   const active = activeLight(inventory, spellLight?.remainingMs ?? 0);
