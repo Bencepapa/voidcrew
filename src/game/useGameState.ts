@@ -44,6 +44,7 @@ import { SPELLS, castProblem, spellComponent } from "./spells";
 import { coolSpell, spellReadyAt } from "./spellStore";
 import { LIGHT_SPELL_MS } from "./lightSource";
 import { catchWisp as catchWispRule } from "./wisp";
+import { catchSalamander as catchSalamanderRule } from "./salamander";
 import { clearLightSpell, startLightSpell } from "./lightSourceStore";
 import { componentsNow, spendComponent } from "./workshopStore";
 import { isWeaponItem, itemName, itemRules } from "./itemRules";
@@ -678,6 +679,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const killedRef = useRef(new Set<string>());
   // the wisps caught on this run: they stay caught when the deck is come back to
   const caughtWispsRef = useRef(new Set<string>());
+  // the salamanders caught on this run: they stay caught when the deck is come back to
+  const caughtSalamandersRef = useRef(new Set<string>());
   const [kills, setKills] = useState(0);
   const actorKey = useCallback(
     (m: GameMap, id: number) =>
@@ -741,7 +744,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     return [
       ...createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots),
       ...levelCreatures(current, now),
-    ].filter(a => !(variation !== null && ACTOR_TYPES[a.type]?.wisp && caughtWispsRef.current.has(actorKey(current, a.id)))).map(a =>
+    ].filter(a => !(variation !== null && (
+      (ACTOR_TYPES[a.type]?.wisp && caughtWispsRef.current.has(actorKey(current, a.id))) ||
+      (ACTOR_TYPES[a.type]?.salamander && caughtSalamandersRef.current.has(actorKey(current, a.id)))
+    ))).map(a =>
       killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : applyFixtureModeRef.current(a),
     );
   }, [actorKey, levelCreatures]);
@@ -2128,6 +2134,34 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
     [actorKey, inReach, pushLog, updateActors],
   );
+  // An albino salamander caught (by a click or Use, within reach): it drops its tail into the backpack
+  // and is gone (see salamander.ts). It stays caught for the run and returns on a level restart or a new run.
+  const catchSalamanderActor = useCallback(
+    (id: number, click: boolean) => {
+      const actor = actorsRef.current.find((a) => a.id === id && ACTOR_TYPES[a.type]?.salamander && a.diedAt === null);
+      if (!actor) return false;
+      const m = mapRef.current;
+      const reach = click
+        ? inPickupReach(posRef.current, elevationRef.current, actor.cell, floorHeight(m, actor.cell.x, actor.cell.y))
+        : inReach(actor.cell, true);
+      if (!reach) {
+        pushLog(t("salamander.tooFar"), "warn");
+        return false;
+      }
+      if (busy()) return false;
+      const caught = catchSalamanderRule(getInventory());
+      if (!caught.ok) {
+        pushLog(t("salamander.packFull"), "warn");
+        return false;
+      }
+      if (!changeInventory(() => caught.inv)) return false;
+      caughtSalamandersRef.current.add(actorKey(m, actor.id));
+      updateActors(actorsRef.current.filter((a) => a.id !== actor.id));
+      pushLog(t("salamander.caught"), "success");
+      return true;
+    },
+    [actorKey, inReach, pushLog, updateActors],
+  );
   // takes the loose items within reach (not yet taken): the haul gets them,
   // the view draws them in; false if there were none. `auto`: by stepping (not Use): what the party dropped
   // where it stands stays until it has left the cell once (see dropItem.ts)
@@ -2432,6 +2466,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         catchWispActor(wisp.id, false);
         return;
       }
+      const salamander = actorsRef.current.find((a) => ACTOR_TYPES[a.type]?.salamander && a.diedAt === null && inReach(a.cell, true));
+      if (salamander) {
+        catchSalamanderActor(salamander.id, false);
+        return;
+      }
       if (!picked) pushLog("There's nothing to use here.", "warn");
       return;
     }
@@ -2464,7 +2503,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       setSpills((prev) => [...prev.slice(-8), ...newSpills.map(spill => ({ ...spill, scope: dropScope }))]);
     }
     setLooted((prev) => new Set([...prev, ...keys]));
-  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, canOpenDoorByHand, doorLock, useDoorLock, raiseFlag, lockGate, catchWispActor]);
+  }, [map, pos, dir, dropScope, startLift, startTransit, pushLog, inReach, pickUpItems, lootOf, looted, addToHaul, actorKey, showTerminal, openDoors, canOpenDoorByHand, doorLock, useDoorLock, raiseFlag, lockGate, catchWispActor, catchSalamanderActor]);
 
   // The breaker: the ship's power back on (if it's down)
   const throwBreaker = () => {
@@ -2592,6 +2631,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     setSpills([]);
     killedRef.current = new Set();
     caughtWispsRef.current = new Set();
+    caughtSalamandersRef.current = new Set();
     setKills(0);
     flagsRef.current = new Set();
     setFlags(flagsRef.current);
@@ -2637,6 +2677,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
 
     killedRef.current = clearLevelKeys(killedRef.current, scope);
     caughtWispsRef.current = clearLevelKeys(caughtWispsRef.current, scope);
+    caughtSalamandersRef.current = clearLevelKeys(caughtSalamandersRef.current, scope);
     setKills(killedRef.current.size);
     setLooted(previous => clearLevelKeys(previous, scope));
     clearAttachments(scope);
@@ -2732,10 +2773,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       // (a loose item clicked)
       if (action.startsWith("pickup:")) pickUpClicked(Number(action.slice("pickup:".length)));
       if (action.startsWith("wisp:")) catchWispActor(Number(action.slice("wisp:".length)), true);
+      if (action.startsWith("salamander:")) catchSalamanderActor(Number(action.slice("salamander:".length)), true);
       if (action.startsWith("terminal:")) showTerminal(action.slice("terminal:".length), false);
       if (action === "power") throwBreakerRef.current();
     },
-    [map, pos, startLift, use, showTerminal, pickUpClicked, catchWispActor],
+    [map, pos, startLift, use, showTerminal, pickUpClicked, catchWispActor, catchSalamanderActor],
   );
 
   // off a bridge, down onto the floor below it (null: not on one)

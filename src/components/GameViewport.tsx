@@ -1426,6 +1426,7 @@ export function GameViewport({
 
     const editorMarkers = createEditorMarkers({
       group, camera, map, geometries, floorY, wallHeight, reliefDepth, editModeRef, hiddenLayersRef, selectedSoundRef,
+      selectedActorRef, getLatestMap: () => latestMapRef.current, waypointFloorLift: (isRelief ? floorDepth : 0) + 0.006,
     });
     const { soundMarkers, linkPlates, buildSoundMarkers } = editorMarkers;
 
@@ -1752,6 +1753,7 @@ export function GameViewport({
     }
     smokeFire.dispose();
     editorMarkers.disposeSoundMarkers();
+    editorMarkers.disposeWaypoints();
     smokeFire.disposeMarkerDetails();
       backingMat.dispose();
       sky.dispose();

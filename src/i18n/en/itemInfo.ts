@@ -104,6 +104,7 @@ export const itemInfoEn = {
   "itemInfo.desc.empty_bottle": "An empty bottle: catch a will-o'-the-wisp in it to make a small pale blue light.",
   "itemInfo.desc.wisp_bottle": "A will-o'-the-wisp caught in a bottle: a faint pale blue light for eight minutes, then the bottle is empty again.",
   "itemInfo.desc.wisp_spark": "A spark left by a will-o'-the-wisp: an ingredient for the pouch.",
+  "itemInfo.desc.salamander_tail": "The dropped tail of an albino salamander: a valuable alchemical ingredient, and worth good gold to a buyer.",
   "itemInfo.lightTorch": "Put it in the light slot: 100% brightness, reach 8, burns 5 minutes. L puts it out to save fuel.",
   "itemInfo.lightLantern": "Put it in the light slot: burns a candle from the backpack (60% brightness, reach 5, 10 minutes). Without a candle it gives no light.",
   "itemInfo.lightWisp": "Put it in the light slot: 20% brightness, reach 3, barely pulsing pale blue, burns 8 minutes; then the slot holds an empty bottle again.",

@@ -24,6 +24,9 @@ import { nudgePropElevation, PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } fro
 import { EDITOR_ROTATION_SHIFT_STEP } from "./editor/rotationStep";
 import { ShortcutHelp } from "./editor/ShortcutHelp";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
+import { ViewportSlot, useViewportHost } from "./components/ViewportSlot";
 import { InteractionPopup } from "./components/InteractionPopup";
 import { DialoguePopup } from "./components/DialoguePopup";
 import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
@@ -3147,7 +3150,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     />
   );
   // (the wrapper is always there with a mode: adding it later would rebuild the view)
-  const viewport = modeActive ? null : !gameMode ? renderViewport() : (
+  const viewElement = modeActive ? null : !gameMode ? renderViewport() : (
     <div className="contents" ref={bindModeEditor}>
       {renderViewport()}
       {editMode && modeEditor && (
@@ -3161,6 +3164,15 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     </div>
   );
   const viewInput = view.handlers;
+  // The view lives in a host of its own, kept across the layouts (see ViewportSlot): a layout only places the slot,
+  // so Tab into the editor and back swaps the panels around it instead of building the scene again. Its input
+  // handlers come along (React events bubble to the portal's place, not to the layout's).
+  const viewHost = useViewportHost();
+  const viewShown = !modeActive && (phase === "run" || editMode);
+  const viewPortal = viewShown && viewElement
+    ? createPortal(<div className="absolute inset-0" {...viewInput}>{viewElement}</div>, viewHost)
+    : null;
+  const viewport = viewShown && viewElement ? <ViewportSlot host={viewHost} /> : null;
   // over the view: the aiming overlay, and a red flash when the crew is hit
   // the crew brought back for the next run: the downed as clones (a medkit
   // each - the haul's own count, if it comes home - else credits)
@@ -3585,10 +3597,12 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       )}
     </Mode>
   );
-  if (modeActive) return <>{modeHost}</>;
+  // (every layout below: the portal first, at the same place, so the view stays mounted when the layout changes)
+  const withView = (tree: ReactNode) => <>{viewPortal}{tree}</>;
+  if (modeActive) return withView(<>{modeHost}</>);
 
   if (fantasyUi) {
-    return (
+    return withView(
       <>
         <FantasyScreen
           title={map.name}
@@ -3651,7 +3665,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     // The game fills the screen; panels float on top with translucent
     // backgrounds. The left column and party strip ignore pointer events so
     // swipes on them still reach the viewport.
-    return (
+    return withView(
       <div className="relative h-[100dvh] w-screen overflow-hidden font-sans">
         <div className="absolute inset-0" {...viewInput}>
           {(phase === "run" || editMode) && viewport}
@@ -3895,6 +3909,6 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       )}
     </div>
   );
-  return <>{modeHost}{desktop}</>;
+  return withView(<>{modeHost}{desktop}</>);
 }
 

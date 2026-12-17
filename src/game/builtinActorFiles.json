@@ -11,6 +11,10 @@
     "diffuse": "actors/wisp/diffuse.png",
     "normal": "actors/wisp/normal.png"
   },
+  "salamander": {
+    "diffuse": "actors/salamander/diffuse.png",
+    "normal": "actors/salamander/normal.png"
+  },
   "robot1": {
     "diffuse": "actors/robot1/diffuse.png",
     "normal": "actors/robot1/normal.png",

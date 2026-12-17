@@ -47,6 +47,10 @@
     "hash": "b420f22f1a578e1a5878d92f50ff0e84c3e8b6693bdfe11ac636094953068e31",
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
+  "actor:salamander": {
+    "hash": "3a1cab4863c56b762c07ff04b2be8480d69e5b115c04546ba4abde08a1e748fa",
+    "changedAt": "2026-12-17T10:11:50.591Z"
+  },
   "actor:skeleton1": {
     "hash": "f51c1ed49a3839dfd88ac078d77441fc3e18214e5401a416a59cf3c0775f666d",
     "changedAt": "2026-12-03T13:35:34.458Z"
@@ -97,7 +101,7 @@
   },
   "actor:wisp": {
     "hash": "6b2caffc4bedf4c76a7a1c393144056e170830945af6a23c0e8143ed535869a9",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "actor:wolf1": {
     "hash": "da791e8cff1b163158dd93f4e38dc576e8a8a1a8d13c12081dfde1214a33b638",
@@ -301,7 +305,7 @@
   },
   "image:ark_ration": {
     "hash": "d05215b514562168906b777be7245d2fee95e2f98552b0879d738d6eade95f5f",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:arrow": {
     "hash": "efd0ab2ed59a4486277910bc39eb97cf9d8971a31e42ae30ee7bf03d5ef8135f",
@@ -321,11 +325,11 @@
   },
   "image:bat_wing": {
     "hash": "1aa43cbc4a0e684e7c9c48a19247ad2042edb9797775283d00736709b5b8436a",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bone_amulet": {
     "hash": "d187436fb1652f5a044b3a578b17faee4e72daf3651452ebc37b176d2d50295a",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bracket_fungus": {
     "hash": "947d508957022beae46ab63120029b9b5567bc329f36bb84e7833b92b9586093",
@@ -333,23 +337,23 @@
   },
   "image:breastplate": {
     "hash": "c66d563d330c75a2ceb4820f08229e1812fac6f0f217bdcc9984dc1c4eb080c0",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bronze_bracers": {
     "hash": "bab7f92ee84cba59a7248883a94ed3c36400a45728e03e8dd0e146db085d5972",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bronze_cuirass": {
     "hash": "5200d25b11cca5bc433a9b9bdae492f5bf1074728b9d281d95adb1e454159963",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bronze_greaves": {
     "hash": "666436fe3cff4bd28b7afc21aa501904ff23bd68ab8b840a2a8c923a0d9f2718",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bronze_helmet": {
     "hash": "86ccb07b08aac92237dff8e109104afa9a4547aa7d8c96b6c00c8b41e2caf8ea",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:bullet_hole": {
     "hash": "73c420af2ab7999221feab83af573497b0117a08bb0cc3bbee656b1204c717b3",
@@ -365,7 +369,7 @@
   },
   "image:candle": {
     "hash": "2c243f62359b7919527cd5040de61b2d5eb6befd1b2d89ca6577a06637ef812d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:cart_ruts": {
     "hash": "87f4516448eb9dbf319769eeb1394c16b332dc9b3e59c30d0798d53cfed93379",
@@ -377,15 +381,15 @@
   },
   "image:chain_gloves": {
     "hash": "777c02f5d8dbcb4016a8e4ae98c44c71279cfdb7b2251fd15c3284a914f912e2",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:chain_shirt": {
     "hash": "adf7c550f5a79fde59309a2690e9a5aaeee564b36576efcf686bb7e07d00fe5c",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:charcoal": {
     "hash": "aa58f3be85e2a6aa4adfd4a8276271b38629ef3f6d2ed3d68add8d4793a98620",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:circuit": {
     "hash": "7bea2b556c9f34f1ca5b0b5c3b0b3f290610fbce31521fa632b3342a96b3b010",
@@ -417,19 +421,19 @@
   },
   "image:death_cap": {
     "hash": "274f044a717eec25004c3b35a1d2ead3f79d68e9c5aa80c3685a5f42735e3c9d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:deerskin_gloves": {
     "hash": "f99ddf7efd291177f1c33b9362a3eecb010702b6589ebabb79ed1648498e7053",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:earflap_cap": {
     "hash": "7cc8d1eea1e809dc1ea065a38816b3e6feb02a506ebc7badda27ce7779ac3acc",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:earflap_leather_helmet": {
     "hash": "58c161c1f79ba260af149c6eba1c7973d3a3450b0fa9e6c30fcd5b2041804715",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:ejszaka": {
     "hash": "ce9d45af7a43f7ddbe1b829161d7d4fb461679a7c4b126f88c826e42a6950ff0",
@@ -437,11 +441,11 @@
   },
   "image:empty_bottle": {
     "hash": "8b7b0f1a2e5a1d2bd0bfe23a1965e37fe96d86e5c9f283d24f4aebd7cfdb0dc3",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:eyeball": {
     "hash": "d53ed9d16e48d8558946216f8247db85b7a86e7266a877197483846735569f53",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:fern_big": {
     "hash": "5f79ead479a4fe0c089d6c941d177d8582a50722c266b4506c1eb98d6dd32264",
@@ -449,7 +453,7 @@
   },
   "image:fingerless_gloves": {
     "hash": "402cb7d35b2ed3c82d5eabf1586eec10e3c13863862fff9181894080a818fd3b",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:flanged_mace": {
     "hash": "04a9c269eec0376ee3a9cfbfe042513bd14d6573a695a51d50dde22aacf778ef",
@@ -465,7 +469,7 @@
   },
   "image:gauntlets": {
     "hash": "168ce47304355eb386704f0621074e3cd39ac003bc33885e5f2afb37e1418307",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:gem": {
     "hash": "6c16a0975f463a0b687f033e21756d358c7093be7e3acd3dd802c580393ad83d",
@@ -477,7 +481,7 @@
   },
   "image:goblin_ear": {
     "hash": "63d27ab3dfbd6a4facb7c4a7f551b79cc0e6ac4e8f76c78e7d1be42e5ec2aa53",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:grass_blades": {
     "hash": "4cf02e290179e71ad6e2cad81450f464266675d5565cdae1c31b8ae998e80900",
@@ -509,19 +513,19 @@
   },
   "image:grimoire": {
     "hash": "4be58322e139b5694b931b717a92b10e7a2a457001d4685e6670a8eb487315f2",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:hardened_bracers": {
     "hash": "92224bf05b4faecdba085caaf8f898a6e159d5274865484ebdd805ab3297e8d9",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:hardened_greaves": {
     "hash": "a24aa0981ddab69e8303bd67f92bf072c64c71edaa3dfb2e38cf396305053c35",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:hardened_leather_armor": {
     "hash": "5ad7318fd6e4dae893ee0ced629d7a6fe10caacd22d05ff5901f96fed5f13bf0",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:hazard_stripes": {
     "hash": "59b5aee74894fa2b6e3f3faacf22b16864071769a9ef5a28fc13087cf7cd4b84",
@@ -529,7 +533,7 @@
   },
   "image:honeydew": {
     "hash": "a97f3697fca80ca74f00807278dd34382778d24f33349c13ef44f3c56a386c03",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:iron_shortsword": {
     "hash": "258e16cc94b8efcb1b0373daa1f61433a943ff72dcf14e570d113d51d1ebfe76",
@@ -537,7 +541,7 @@
   },
   "image:ironshod_boots": {
     "hash": "7a2ad8f2f73a18fd907050589e96130ef2c3b36e2ba6c764a1898570ac6ef304",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:kell": {
     "hash": "36c364952142c84c27f0ece89d3c076eb7b6d07bd63cd4441aeff202b0942299",
@@ -549,47 +553,47 @@
   },
   "image:knight_armor": {
     "hash": "cb87d4c7c513e4a446f89e0602e2bef62dbc2513e101e2143d832b185961b121",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:knight_helmet": {
     "hash": "3576f3a528655a38daa45594bb3e9b401f0602f3afd0b44235c86b14fcde6176",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:lantern": {
     "hash": "4ae9d446b563de3ca48417690a5dc11fa802d2250e080b6b87c861da5123e28a",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:large_metal_shield": {
     "hash": "8cc8e65b6266edd26eb8ef186c66532ce814670ce2f3016ef064fa7974997738",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:large_wooden_shield": {
     "hash": "3cf46a31728dfb6590baf49401e4dd8edb6a6f3643a7cf7af57189b74e2c22da",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leather_armor": {
     "hash": "4906d878e802758e80414c563aa109b61eef8c0885eea8d517e28e0c8de5acca",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leather_boots": {
     "hash": "a06bcee565cbd5c1b65d1177cd6c2d300d4ea18f729fb30abc3d694e9308d57f",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leather_bracers": {
     "hash": "2d20203b0da37689a232e1c5a734b90be4f8b4f6adbbeda6af26576515eeb247",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leather_gloves": {
     "hash": "80686467a5848a43e02b9b6d274406e143ff58004b3cc0bf9b8b2f4129760ad8",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leather_greaves": {
     "hash": "a6b49d7c3342d63f7e8abc46e3403318a633dbe50125b496a244c7a07ec37409",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leather_helmet": {
     "hash": "67cb3c413b77c17790ebb931e9b7338fc7aafda7bf92cecdf3462b8b3dcae52d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:leaves_pile": {
     "hash": "146cf625c90f1d0dd75b71ee6a0cf6b98afa0c0cbe97c244a46d90c9a484414a",
@@ -613,11 +617,11 @@
   },
   "image:lined_boots": {
     "hash": "bf84b71a86772102be05f37d2b8d568cf795590704219a2a4688ff57012c4795",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:lined_gloves": {
     "hash": "3efc2bf48f0a7396099efdb183a7dff7ed3860b3ec333d06339aa0e0c475bd5f",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:lyn": {
     "hash": "9fcda1e6666131a5c619bf1aa4f3a1f4af7dd7a5e2b663fc1afe19994db71a85",
@@ -625,7 +629,7 @@
   },
   "image:mail_shirt": {
     "hash": "3cf8875db5a217101155a435971d18f4d1d64428b253f8bd2ae1678257402f79",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:medkit": {
     "hash": "e0795630d288e2a75b8f922b726799a30390330c947e632a0b3315611387ad6f",
@@ -633,15 +637,15 @@
   },
   "image:metal_greaves": {
     "hash": "3bd863dee85256e8450dac9236cb529a4b0217643e19588bec18ef5c264b5526",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:metal_headband": {
     "hash": "9e0845f78dc32f314fde95c8fa1f3f0ee0c43037964bba27f9e52e53437f371a",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:metal_shield": {
     "hash": "b50a4f1e72bad1aa816dadfa1dccba45e0ef822a6bd1822aa2864cf5e8279638",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:mushrooms": {
     "hash": "bea5ccd6d6f3f7e2dd77b208b77f4b1d5fefbd9908424da83a1be58333ca2c64",
@@ -653,7 +657,7 @@
   },
   "image:nasal_helmet": {
     "hash": "3e0503160f031fffd8983eea4aff5d906fb055f9198e46242529849f18bed93d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:notice_board": {
     "hash": "7b2b201894fdc371a55a1b5d5d782ab067b41ae955ac26cf166c930a32779502",
@@ -673,7 +677,7 @@
   },
   "image:oxygen_canister": {
     "hash": "f973b7709650a90677d2465fe0bc1a95465774108fe9191b89405eec84c4958c",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:patch_plate": {
     "hash": "390cca758538b16bda162100e62ca36f2b4311c797c78ae21f35092e4d2ca1c7",
@@ -681,7 +685,7 @@
   },
   "image:peat_fungus": {
     "hash": "1e6cc1eabfd37459349ad78df6f91af6f44c181cffc53bc90f22b220957918a0",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:photo_frame": {
     "hash": "7ea15e15f03df4606b5f63bca34ea432c14d386f1bb2d58e2504785bb7a2b3d7",
@@ -689,11 +693,11 @@
   },
   "image:plate_gloves": {
     "hash": "2dc8a45d58cbf87a8cff26cc2c7be1533ea0d0770c935a373492b9a1269fa889",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:plated_boots": {
     "hash": "ff5bc696b1e1a225fb556d80e6e3f7024778650f528e4ec851dc3de8cab7123d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:polaroids": {
     "hash": "a7e0fa1bb494c3c9606eabbc3f67e4fb35f5a0381322bd28a4bf00a6168978ca",
@@ -745,15 +749,19 @@
   },
   "image:round_metal_shield": {
     "hash": "931acd2351613e8ed77a4db7cbe49ec33791bcc10d4f02f8eaec0b5c4f862c11",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:round_wooden_shield": {
     "hash": "b508bdff53453e9ba81c7e3c4dcfda4a45f5156c807946b90b570384156bcd8d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
+  },
+  "image:salamander_tail": {
+    "hash": "3d5bf6035e1adcb118a643e642308eb2f2aa4e9a3a82b598dfaa0dce9150163c",
+    "changedAt": "2026-12-17T10:11:50.591Z"
   },
   "image:scale_armor": {
     "hash": "1966b4828fd8a75b4b179cbf998baceab57de43f520279c83423a0b60e58eedf",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:scorch": {
     "hash": "5991a0aa959e58731e424640c20faa95b8dc6200011ab0a2b0ad6ded28e95aed",
@@ -773,15 +781,15 @@
   },
   "image:signet_ring": {
     "hash": "06e0269d9e5146c361755816420247f5f3d863ec3473c045699068901403b769",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:silver_bracers": {
     "hash": "aa36debbeeb443544799eaeb3a8e0c7de2368bd2817335a238b94b07cb0731ec",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:silver_mail_shirt": {
     "hash": "c419182027a76018d0810041254b4af06ad0d02e1a938f2f1496c9bfa6f2131f",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:skeleton": {
     "hash": "75cf9ab7758a356b65ffb1e459b6d00f58764a04c7f30a32f8eab7b11efa48aa",
@@ -793,51 +801,51 @@
   },
   "image:small_metal_shield": {
     "hash": "0a8a3158f63e03bd7837aad7cc590e75623ebdb1a92752a1942537b7193e1562",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:small_wooden_shield": {
     "hash": "77a06fc0623e899e4323eb2dbe4055292b9017346892a6a452dc5712d3f6dc70",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:spaulders": {
     "hash": "9feaab5d1ca46350d3f4c28e2625edab8a8e8d8278ccbb6a4b8d2c7595468972",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:spiked_metal_shield": {
     "hash": "63af6877be9aebcee3674d72a74f8644df6757aae94cc5da23c0471ccd5dd17a",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:star_shield": {
     "hash": "fbe79a49db4b08612de72f1270cccc270359f6fb52e8804ee97281c68845e907",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:steel_helmet": {
     "hash": "09aa127b9c8bc03123a7dd6a43a12c2f0d22b6e55749d0bf1632d3aec57fb87c",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:studded_bracers": {
     "hash": "78dc2a0dc5b29f9628a5008ede75094d0573c58be250543994c6fd001facf5fb",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:studded_gloves": {
     "hash": "2f3778d961c5946cf1002714d5a428739df8589b8363c29c7abb72f3735c2d2a",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:studded_greaves": {
     "hash": "5b5212794ce0f9d9d826e79953cc96924de20f717b850771392c38f61e6af35d",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:studded_leather_armor": {
     "hash": "e711b799cb00fa5979319fa20d9e8c4b7ec0c461045790a649056f06f78000f9",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:studded_wooden_shield": {
     "hash": "589b20d7bac7aaee7d2f5b860544ddbaefe34c41b5f0215fbab16b356423b9fa",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:swamp_petal": {
     "hash": "3f8a7e424941bdc811c78c0b39182189ef0b6c5c7a297cf2b4c78cc722e2aac4",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:sword": {
     "hash": "e07b69e40d625c66b12b5ebaf78dce8946364d304201e49f4abd1d673a1d1e06",
@@ -873,7 +881,7 @@
   },
   "image:torch": {
     "hash": "7512d7c3ce7d637cc37100673d96b2fd8424264941a31715af742a492105c5ab",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:travel_hat": {
     "hash": "b7427b5f36cc0eda341f700c373498e0f5ee53a644ccc4945f83ed6812e2e52e",
@@ -909,15 +917,15 @@
   },
   "image:wisp_bottle": {
     "hash": "e294029508e4a983f2dab8011f6df6e5b742748eff8d2cd31c94c5e418b8a932",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:wisp_spark": {
     "hash": "383784cc0e28d185fbf2778e1df969dd1e72f82a8b728ed2f8148bbc0059e756",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "image:wooden_shield": {
     "hash": "b73918ee7017a9b841bdbc4b7e34391b96e951fc51f9453f6c846188d396f5dc",
-    "changedAt": "2026-12-17T10:54:56.482Z"
+    "changedAt": "2026-12-17T11:17:56.349Z"
   },
   "lift1": {
     "hash": "449fda3d4e1f6a7fec231bc18f81cc2705e7d241dd2f179967f37ea4ce35d3dc",

@@ -135,6 +135,8 @@ export interface ActorType extends ActorSheetLayout {
   ambient?: boolean;
   // a will-o'-the-wisp (see wisp.ts): harmless and never targeted; drawn and lit procedurally in the viewport
   wisp?: true;
+  // an albino salamander (see salamander.ts): a harmless ground creature placed as an NPC, caught for its tail
+  salamander?: true;
   restCall?: string;
 }
 

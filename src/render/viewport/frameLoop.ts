@@ -83,7 +83,7 @@ interface FrameLoopDeps {
   doorPreview: DoorType | undefined;
   downAtRef: RefObject<number | null>;
   editModeRef: RefObject<boolean>;
-  editorMarkers: Pick<ReturnType<typeof import("./editorMarkers").createEditorMarkers>, "updateSoundMarkers" | "updateLinkPlates">;
+  editorMarkers: Pick<ReturnType<typeof import("./editorMarkers").createEditorMarkers>, "updateSoundMarkers" | "updateLinkPlates" | "updateWaypoints">;
   facingSurfaces: THREE.Object3D[];
   fadeLevelRef: RefObject<number>;
   fadeRef: RefObject<HTMLDivElement | null>;
@@ -161,6 +161,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
   let fogColorNow = settings.fogColor;
   let pointLightColorNow = settings.headlampColor;
   let pointLightRangeNow = 8;
+  let lanternSway = 0;
   let lastCamX: number | null = null;
   let lastCamZ: number | null = null;
   const inspectMaterialDefaults = new WeakMap<THREE.Material, { transparent: boolean; opacity: number; depthWrite: boolean }>();
@@ -236,7 +237,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // goes by this; the party's own moves and looking round by real time
     const gameNow = gameClock.now();
     const gameDt = dt * gameClock.rate();
-    if (!warmup && !doorPreview) tickLightSource(!editModeRef.current && s.lightNeedsSource && s.headlamp);
+    if (!warmup && !doorPreview) tickLightSource(!editModeRef.current && s.headlamp);
 
     const anim = animRef.current;
     const freeTick = warmup ? undefined : freeTickRef.current;
@@ -364,6 +365,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const moving = lastCamX !== null && lastCamZ !== null && Math.hypot(cam.x - lastCamX, cam.z - lastCamZ) > 0.0005;
     lastCamX = cam.x;
     lastCamZ = cam.z;
+    // (the swing builds up quickly on the way and dies away slowly once the party stands)
+    lanternSway += ((moving ? 1 : 0) - lanternSway) * Math.min(1, dt * (moving ? 4 : 0.9));
 
     // the normal field of view (the aiming camera narrows it, below)
     const fov = verticalFov(s.fov, camera.aspect);
@@ -522,6 +525,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       active: activeLightNow(),
       nowMs: now,
       moving,
+      sway: lanternSway,
     });
     pointLight.intensity = light.intensity * rideDip * bright;
     if (light.color !== pointLightColorNow) {
@@ -628,10 +632,10 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const camCell = { x: Math.round(camX), y: Math.round(camZ) };
     const ceilingHere = cellAt(map, camCell.x, camCell.y) === "wall" ? eyeY + 0.5 : ceilingY(camCell.x, camCell.y);
     pointLight.position.set(
-      camX + light.offset[0],
+      camX + light.offset[0] - (fwdZ / fwdLen) * (light.side ?? 0),
       // above the eyes, but never through the ceiling
       Math.min(eyeY - bobY + 0.3, ceilingHere - 0.08) + light.offset[1],
-      camZ + light.offset[2],
+      camZ + light.offset[2] + (fwdX / fwdLen) * (light.side ?? 0),
     );
     profBegin("actorsAndEditor");
     // (sprites turn to whoever looks: the outside camera, if there is one)
@@ -650,6 +654,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("particlesSmoke");
     profBegin("actorsAndEditor");
     editorMarkers.updateSoundMarkers();
+    editorMarkers.updateWaypoints();
     fences.syncFenceMarkers();
     editorMarkers.updateLinkPlates(gameNow);
     updateTracers();

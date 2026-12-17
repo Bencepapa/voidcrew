@@ -88,6 +88,8 @@ export const editorBarEn = {
   "editorBar.max": "Max",
   "editorBar.stands": "stands",
   "editorBar.clearRoute": "Clear route",
+  "editorBar.waypointMarker": "W{n}",
+  "editorBar.waypointHint": "With the NPC tool, Shift+click a floor cell to add a waypoint. Undo (Z) reverses the last edit. Clear route removes all waypoints.",
   "editorBar.remove": "Remove",
   "editorBar.done": "Done",
   "editorBar.doorFront": "{v1} door, front {v2}",

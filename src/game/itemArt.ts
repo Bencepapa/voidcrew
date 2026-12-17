@@ -9,4 +9,5 @@ export const ITEM_ART: Record<string, string> = {
   star_shield: "item-csillagpajzs",
   bone_amulet: "item-csontamulett",
   signet_ring: "item-pecsetgyuru",
+  salamander_tail: "item-salamandertail",
 };
