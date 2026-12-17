@@ -88,6 +88,8 @@ export const editorBarHu = {
   "editorBar.max": "Maximum",
   "editorBar.stands": "egy helyben áll",
   "editorBar.clearRoute": "Útvonal törlése",
+  "editorBar.waypointMarker": "W{n}",
+  "editorBar.waypointHint": "Az NPC eszközzel Shift+kattintással adhatsz útvonalpontot egy padlómezőhöz. A visszavonás (Z) az utolsó szerkesztést vonja vissza. Az Útvonal törlése minden pontot eltávolít.",
   "editorBar.remove": "Eltávolítás",
   "editorBar.done": "Kész",
   "editorBar.doorFront": "{v1} ajtó, eleje: {v2}",

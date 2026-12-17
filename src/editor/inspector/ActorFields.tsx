@@ -119,6 +119,7 @@ return <>
 {p.actor.route > 0 && (
                   <button type="button" className={`${BUTTON} ${idle}`} onClick={p.onActorClearRoute}>{t("editorBar.clearRoute")}</button>
                 )}
+<p className="basis-full text-xs text-neutral-400">{t("editorBar.waypointHint")}</p>
 </Section>
 <Section kind="actor" section="look">
 <KindChoice label={t("editorBar.npc")} value={p.actor.type} options={Object.entries(ACTOR_TYPES).filter(([id]) => assetInWorld(id)).map(([value, type]) => ({value,label:type.name}))} onChange={actor => p.onActorChange({actor})}/>

@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { floorHeight } from "../../game/map";
 import type { GameMap } from "../../game/types";
+import { t } from "../../i18n";
 import { makeSoundIcon } from "../soundIcon";
 import { makeExitMarker, makeStairsMarker } from "./markers";
+import { createWaypointMarkers } from "./waypointMarkers";
 
 
 // The sound sign grows past this distance so it stays readable from above.
@@ -17,15 +19,25 @@ interface EditorMarkersContext {
   floorY(x: number, z: number): number;
   wallHeight: number;
   reliefDepth: number;
+  waypointFloorLift: number;
+  getLatestMap(): GameMap;
   editModeRef: { readonly current: boolean };
   hiddenLayersRef: { readonly current: ReadonlySet<string> };
   selectedSoundRef: { readonly current: number | null };
+  selectedActorRef: { readonly current: number | null };
 }
 
 export function createEditorMarkers(ctx: EditorMarkersContext) {
   const {
     group, camera, map, geometries, floorY, wallHeight, reliefDepth, editModeRef, hiddenLayersRef, selectedSoundRef,
   } = ctx;
+  const waypoints = createWaypointMarkers(group, camera, wallHeight, ctx.waypointFloorLift);
+
+  function updateWaypoints() {
+    const latestMap = ctx.getLatestMap();
+    waypoints.update(latestMap, ctx.selectedActorRef.current, editModeRef.current && latestMap.id === map.id,
+      (n) => t("editorBar.waypointMarker", { n }));
+  }
 
   // ---- sound emitters (see sounds.ts): a marker at each for the editor to pick it by, shown only while editing
   // (nothing of them is built into the deck: they are heard, see audio/soundSystem.ts) ----
@@ -149,5 +161,8 @@ export function createEditorMarkers(ctx: EditorMarkersContext) {
     soundRingMat.dispose();
   }
 
-  return { soundMarkers, linkPlates, buildSoundMarkers, updateSoundMarkers, updateLinkPlates, disposeLinkPlates, disposeSoundMarkers };
+  return {
+    soundMarkers, linkPlates, buildSoundMarkers, updateSoundMarkers, updateLinkPlates, disposeLinkPlates, disposeSoundMarkers,
+    updateWaypoints, disposeWaypoints: waypoints.dispose,
+  };
 }
