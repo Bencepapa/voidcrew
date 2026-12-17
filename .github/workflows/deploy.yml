@@ -23,7 +23,11 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      # onnxruntime-node (a dependency of the speech library) would download CUDA binaries from nuget.org on Linux;
+      # the site runs it in the browser only
       - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npm run build
         env:
           VITE_ADDONS: adventure
