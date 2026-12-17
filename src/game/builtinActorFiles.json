@@ -7,6 +7,10 @@
     "diffuse": "actors/butterfly/diffuse.png",
     "normal": "actors/butterfly/normal.png"
   },
+  "wisp": {
+    "diffuse": "actors/wisp/diffuse.png",
+    "normal": "actors/wisp/normal.png"
+  },
   "robot1": {
     "diffuse": "actors/robot1/diffuse.png",
     "normal": "actors/robot1/normal.png",

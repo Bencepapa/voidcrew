@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { beginWorldDrag, justDragged } from "../../components/slotDrag";
-import type { ActorState } from "../../game/actors";
+import { ACTOR_TYPES, type ActorState } from "../../game/actors";
 import { itemName } from "../../game/itemRules";
 import type { EditTool } from "../../editor/mapEdits";
 import { PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } from "../../editor/propElevation";
@@ -489,7 +489,8 @@ export function createPointerInput(ctx: PointerInputContext) {
       }
       if (o.userData.actorId !== undefined) {
         const actor = actorsRef.current.find((a) => a.id === o.userData.actorId);
-        if (actor && actor.diedAt !== null) onTouchRef.current?.("use");
+        if (actor && actor.diedAt === null && ACTOR_TYPES[actor.type]?.wisp) onTouchRef.current?.(`wisp:${actor.id}`);
+        else if (actor && actor.diedAt !== null) onTouchRef.current?.("use");
         return;
       }
     }

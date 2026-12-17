@@ -10,8 +10,8 @@ const map = {
   terminals: { t1: { do: ["set:code_read", "set:key.rusty"] }, t2: {} },
 };
 assert.deepEqual(keyFlags(map), [
-  { flag: "key.keycard", from: "item", name: "Red keycard" },
-  { flag: "key.rusty", from: "item", name: undefined },
+  { flag: "key.keycard", from: "item", name: "Red keycard", item: "keycard" },
+  { flag: "key.rusty", from: "item", name: undefined, item: "key" },
   { flag: "alarm", from: "action" },
   { flag: "story.gate", from: "action" },
   { flag: "code_read", from: "action" },

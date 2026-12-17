@@ -17,7 +17,7 @@ export const SLOT_OFFSET = 0.22;
 
 export type SlotOccupant = Pick<ActorState,
   "id" | "type" | "cell" | "from" | "y" | "fromY" | "moveStart" | "moveMs" | "facing" | "diedAt" | "friendly" | "playingDead" | "inVentUntil" | "rest">;
-export type SlotType = Pick<ActorType, "elevation" | "wide" | "passive" | "ceiling" | "crawler" | "stationary">;
+export type SlotType = Pick<ActorType, "elevation" | "wide" | "passive" | "ambient" | "ceiling" | "crawler" | "stationary">;
 export type TypeOf = (name: string) => SlotType | undefined;
 
 // the layer an NPC of a type takes a slot in, or null: it takes none

@@ -13,6 +13,7 @@ import { slotOffsets } from "../../game/cellSlots";
 import { activeRestCall } from "../../game/creatureCalls";
 import { airborne, flightRow, hoverOffset } from "../../game/hover";
 import { perchBlend, spotView } from "../../game/perchedCreatures";
+import { wispLightPulse } from "../../game/wisp";
 import type { GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
 import { actorTypeOffsets } from "../actorOffsets";
@@ -117,6 +118,37 @@ export function createActorRendering(deps: {
   const glowMaps = new Map<string, THREE.Texture | null>();
   const glowMissing = new Set<string>();
   const glowLoader = warmupLoader ?? new THREE.TextureLoader();
+  // A will-o'-the-wisp's picture: a bright core and soft halo, additive and
+  // shared by all of them (no sheet art; one texture, one material program).
+  let wispTexture: THREE.Texture | null = null;
+  function wispMap(): THREE.Texture {
+    if (wispTexture) return wispTexture;
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+    const halo = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    halo.addColorStop(0, "rgba(190,230,255,0.95)");
+    halo.addColorStop(0.28, "rgba(130,195,255,0.55)");
+    halo.addColorStop(0.62, "rgba(70,140,255,0.16)");
+    halo.addColorStop(1, "rgba(40,90,255,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, size, size);
+    const core = ctx.createRadialGradient(size / 2, size * 0.47, 0, size / 2, size * 0.47, size * 0.2);
+    core.addColorStop(0, "rgba(255,255,255,1)");
+    core.addColorStop(0.45, "rgba(200,235,255,0.9)");
+    core.addColorStop(1, "rgba(130,195,255,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.ellipse(size / 2, size * 0.47, size * 0.15, size * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    wispTexture = tex;
+    return tex;
+  }
   const glowMapOf = (typeName: string): THREE.Texture | null => {
     if (glowMaps.has(typeName)) return glowMaps.get(typeName)!;
     const type = ACTOR_TYPES[typeName];
@@ -206,6 +238,17 @@ export function createActorRendering(deps: {
     let mat = actorMaterials.get(typeName);
     if (!mat) {
       const type = ACTOR_TYPES[typeName];
+      if (type.wisp) {
+        const tex = wispMap();
+        mat = new THREE.MeshStandardMaterial({
+          map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.35,
+          color: 0x000000, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          roughness: 1, metalness: 0, fog: false, side: THREE.DoubleSide,
+        });
+        markSprite(mat, 0);
+        actorMaterials.set(typeName, mat);
+        return mat;
+      }
       const files = actorSheetFiles(type);
       const diffuse = kitTexture(busted(files.diffuse));
       const normalUrl = files.normal && busted(files.normal);
@@ -368,7 +411,7 @@ export function createActorRendering(deps: {
       // up there it never hangs still: it drifts round in its cell (see hover.ts) - fading out as it lands on its
       // perch, stopping where it was as it dies
       const hover = type.elevation && fall > 0 && !actor.inVentUntil
-        ? hoverOffset(actor.id, actor.diedAt ?? now) : null;
+        ? hoverOffset(actor.id, actor.diedAt ?? now, type.wisp ? 0.16 : undefined) : null;
       const drift = hover ? fall * (1 - settle) : 0;
       const x = lerp(lerp(actor.from.x, actor.cell.x, t) + entry.slot.x + (hover?.x ?? 0) * drift, spot?.x ?? 0, settle);
       const z = lerp(lerp(actor.from.y, actor.cell.y, t) + entry.slot.y + (hover?.z ?? 0) * drift, spot?.z ?? 0, settle);
@@ -402,9 +445,17 @@ export function createActorRendering(deps: {
         !!type.crawler && actor.diedAt === null && !(actor.hostile && actor.cell.x === partyCell.x && actor.cell.y === partyCell.y);
       // hit: a red flash; dead: it fades out
       const flash = Math.max(0, 1 - (now - actor.hitAt) / ACTOR_FLASH_MS);
-      entry.material.emissive.setRGB(flash * 0.9, flash * 0.12, flash * 0.05);
-      // (a dormant NPC - one that appears when triggered - is shown faded while editing)
-      entry.material.transparent = dead > 0 || !!actor.ghost;
+      if (type.wisp) {
+        entry.material.emissive.setRGB(0.82, 0.94, 1);
+        entry.material.emissiveIntensity = 1.35 * wispLightPulse(now, actor.id * 0.7) * (1 - flash * 0.3);
+        entry.material.transparent = true;
+        const wobble = 1 + 0.06 * Math.sin(now / 430 + actor.id * 1.9);
+        mesh.scale.set(wobble, wobble * (1 + 0.04 * Math.sin(now / 310 + actor.id)), 1);
+      } else {
+        entry.material.emissive.setRGB(flash * 0.9, flash * 0.12, flash * 0.05);
+        // (a dormant NPC - one that appears when triggered - is shown faded while editing)
+        entry.material.transparent = dead > 0 || !!actor.ghost;
+      }
       entry.material.opacity = (1 - Math.min(1, dead)) * (actor.ghost ? 0.4 : 1);
       const yaw = spot && settle > 0.5 ? spot.yaw : Math.atan2(camX - x, camZ - z);
       mesh.rotation.y = yaw;
@@ -572,6 +623,7 @@ export function createActorRendering(deps: {
   // pixels
   const sheetAlpha = new Map<string, { data: Uint8ClampedArray; width: number; height: number } | null>();
   function alphaAt(typeName: string, u: number, v: number): number {
+    if (ACTOR_TYPES[typeName]?.wisp) return 255;
     if (!sheetAlpha.has(typeName)) {
       const image = actorMaterial(typeName).map?.image as HTMLImageElement | undefined;
       if (!image?.width) return 255;
@@ -595,6 +647,8 @@ export function createActorRendering(deps: {
     maskMaps.clear();
     for (const mat of actorMaterials.values()) mat.dispose();
     for (const tex of glowMaps.values()) tex?.dispose();
+    wispTexture?.dispose();
+    wispTexture = null;
   }
 
   return { actorMeshes, updateActors, alphaAt, dispose };

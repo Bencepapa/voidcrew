@@ -101,7 +101,7 @@ const FANTASY_ASSETS = new Set([
   "bracket_fungus", "ark_fruit", "grimoire", "ark_ration", "steel_helmet", "leather_boots", "chain_shirt", "star_shield", "bone_amulet", "signet_ring",
   "bat_wing", "goblin_ear", "swamp_petal", "peat_fungus", "charcoal", "honeydew", "eyeball", "death_cap",
   "ash_staff", "iron_shortsword", "flanged_mace", "travel_hat", "cloth_hood", "gilded_crown",
-  "torch", "lantern", "candle",
+  "torch", "lantern", "candle", "empty_bottle", "wisp_bottle", "wisp_spark", "wisp",
   "torch1", "pedestal1", "tree1", "tree2", "pine1", "bush1", "bush2", "fern1", "barrel1", "deadtree1",
   "fence1", "arch1",
   "roof_slope", "roof_slope_flat", "roof_flat", "roof_corner", "roof_corner_flat", "roof_inner", "roof_inner_flat",

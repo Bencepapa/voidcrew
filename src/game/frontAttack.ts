@@ -60,7 +60,8 @@ export function pickInCell(
   member: number,
 ): number | null {
   const here = actors.filter(
-    (a) => a.diedAt === null && !a.friendly && !a.inVentUntil && same(a.cell, cell) && Math.abs(a.y - level) <= LEVEL_REACH,
+    (a) => a.diedAt === null && !a.friendly && !a.inVentUntil && !typeOf(a.type)?.ambient &&
+      same(a.cell, cell) && Math.abs(a.y - level) <= LEVEL_REACH,
   );
   if (!here.length) return null;
   const layerOf = (a: FrontOccupant) => (a.playingDead ? null : slotLayer(typeOf(a.type)));

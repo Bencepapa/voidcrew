@@ -53,7 +53,11 @@ export const itemInfoHu = {
   "itemInfo.desc.torch": "Égő fáklya: öt percig erős fény, aztán elég.",
   "itemInfo.desc.lantern": "Újrahasználható lámpás: tedd a fény helyre, egy gyertyát éget a hátizsákból tíz percig (60% fényerő).",
   "itemInfo.desc.candle": "Gyertya: a lámpás üzemanyaga, darabja tíz percig ég.",
+  "itemInfo.desc.empty_bottle": "Üres üveg: fogj bele lidércfényt, és kis halványkék fényforrás lesz belőle.",
+  "itemInfo.desc.wisp_bottle": "Üvegbe fogott lidércfény: halványkék fény nyolc percig, aztán az üveg újra üres.",
+  "itemInfo.desc.wisp_spark": "Lidércfénytől maradt szikra: hozzávaló a zsákba.",
   "itemInfo.lightTorch": "Tedd a fény helyre: 100% fényerő, 8 mező hatótáv, 5 perc égés. Az L kioltja, hogy spórolj az üzemanyaggal.",
   "itemInfo.lightLantern": "Tedd a fény helyre: gyertyát éget a hátizsákból (60% fényerő, 5 mező hatótáv, 10 perc). Gyertya nélkül nem világít.",
+  "itemInfo.lightWisp": "Tedd a fény helyre: 20% fényerő, 3 mező hatótáv, alig lüktető halványkék fény, 8 perc égés; utána a helyen újra üres üveg marad.",
   "itemInfo.lightCandle": "Lámpás üzemanyaga: tarts gyertyát a hátizsákban, a lámpás meggyújtáskor elvesz egyet.",
 } as const satisfies Record<string, string>;

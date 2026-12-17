@@ -115,7 +115,7 @@ export function CreatureSpawnFields({ rows = [], world, onChange }: {
   const commit = useContext(CommitContext);
   const propVersion = useSharedPropVersion();
   const textureVersion = useTextureVersion();
-  const actors = Object.keys(ACTOR_TYPES).filter(id => assetInWorld(id, world))
+  const actors = Object.keys(ACTOR_TYPES).filter(id => assetInWorld(id, world) && !ACTOR_TYPES[id].wisp)
     .sort((a, b) => actorName(a).localeCompare(actorName(b), getLang()));
   const suggestions = useMemo(() => tagSuggestions(world), [world, propVersion, textureVersion]);
   const [selection, setSelection] = useState(0);

@@ -1,11 +1,18 @@
 // Void Fantasy's spells (pure rules; the design: "A Balzaali DC VARÁZSLATRENDSZERE", concept/fantasy-ui-plan.md §4).
 // A spell costs mana and, unless it is energy magic, one finished component of the rarity its level asks for
 // (levels 1-2 common, 3-4 uncommon, 5-6 rare; see workshop.ts). It is cast from the spell book (not put into a
-// hand for now) and then cools down; the stronger, the slower. Balzaali starts knowing only the magic missile.
+// hand for now) and then cools down; the stronger, the slower. Balzaali starts knowing the magic missile and
+// the light spell.
 import type { Weapon } from "./combat";
 import type { Rarity } from "./workshop";
 
 export type SpellSchool = "energy" | "fire" | "illusion";
+
+// what a spell does when cast: a fantasy front strike with a weapon (see frontAttack.ts), or a light
+// that lights the party's portable light while it lasts (see lightSource.ts)
+export type SpellAction =
+  | { kind: "strike"; weapon: Weapon }
+  | { kind: "light" };
 
 export interface SpellDef {
   id: string;
@@ -16,8 +23,7 @@ export interface SpellDef {
   cooldownMs: number;
   // who knows it (a crewmate's id)
   caster: string;
-  // what it does when cast: a fantasy front strike with this weapon (see frontAttack.ts)
-  weapon: Weapon;
+  action: SpellAction;
   // its picture: a fantasy-ui art name (see fantasyArt.ts)
   icon: string;
 }
@@ -30,13 +36,23 @@ export const SPELLS: Record<string, SpellDef> = {
     mana: 10,
     cooldownMs: 3000,
     caster: "balzaali",
-    weapon: { name: "Magic missile", kind: "shot", amount: [5, 9], cooldownMs: 3000, range: 7, accuracy: 0.97, falloff: 0.03, sway: 0.03, aimZoom: 1 },
+    action: { kind: "strike", weapon: { name: "Magic missile", kind: "shot", amount: [5, 9], cooldownMs: 3000, range: 7, accuracy: 0.97, falloff: 0.03, sway: 0.03, aimZoom: 1 } },
     icon: "s9-00",
+  },
+  magic_light: {
+    id: "magic_light",
+    level: 1,
+    school: "energy",
+    mana: 6,
+    cooldownMs: 5000,
+    caster: "balzaali",
+    action: { kind: "light" },
+    icon: "s9-13",
   },
 };
 
-// the spells the party knows (only the magic missile so far: Balzaali must learn the rest again)
-export const KNOWN_SPELLS: readonly string[] = ["magic_missile"];
+// the spells the party knows (the magic missile and the light spell: Balzaali must learn the rest again)
+export const KNOWN_SPELLS: readonly string[] = ["magic_missile", "magic_light"];
 
 export const BOOK_PAGES = 6;
 // the component a page's spells use: I-II common, III-IV uncommon, V-VI rare

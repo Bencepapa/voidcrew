@@ -6,6 +6,7 @@ import type { Direction, GameMap } from "./types";
 
 const types: Record<string, SlotType> = {
   wolf: {}, ogre: { wide: true }, bat: { elevation: 0.6 }, crawler: { crawler: true },
+  wisp: { passive: { fleeMs: 0, fleeSpeed: 2 }, ambient: true, elevation: 0.6 },
 };
 const typeOf = (name: string) => types[name];
 let nextId = 0;
@@ -82,6 +83,7 @@ assert.equal(isMelee({ range: 2 }), true);
 // ---- friendly, in a vent, on another level: not targets
 {
   assert.equal(pickInCell([npc("wolf", 5, 4, "S", { friendly: true })], typeOf, now, { x: 5, y: 4 }, 0, "N", 0), null);
+  assert.equal(pickInCell([npc("wisp", 5, 4)], typeOf, now, { x: 5, y: 4 }, 0, "N", 0), null, "a decor creature is never a target");
   assert.equal(pickInCell([npc("wolf", 5, 4, "S", { inVentUntil: 99 })], typeOf, now, { x: 5, y: 4 }, 0, "N", 0), null);
   assert.equal(pickInCell([npc("wolf", 5, 4, "S", { y: 1 })], typeOf, now, { x: 5, y: 4 }, 0, "N", 0), null, "on a ledge a wall height up");
   assert.notEqual(pickInCell([npc("wolf", 5, 4, "S", { y: 0.25 })], typeOf, now, { x: 5, y: 4 }, 0, "N", 0), null, "a step up is in reach");

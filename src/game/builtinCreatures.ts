@@ -31,4 +31,22 @@ export const BUILTIN_CREATURES = {
     hp: 1, damage: [0, 0], attackRange: 0, accuracy: 0,
     sight: 0, fieldOfView: 0, huntSight: 0, hearing: 0,
   },
+  wisp: {
+    name: "A will-o'-the-wisp", sheet: "wisp",
+    cols: 1, rows: 1, cellAspect: 1, idleRow: 0, walkRows: [0],
+    height: 0.3, body: { headroom: 0.2, step: 0.2 }, eyeHeight: 0.15, elevation: 0.6,
+    moveMs: 420, waitMs: 2600,
+    ambient: true, passive: { fleeMs: 7000, fleeSpeed: 2.2 }, wisp: true,
+    hp: 1, damage: [0, 0], attackRange: 0, attackCooldownMs: 1e9, accuracy: 0, falloff: 0,
+    sight: 0, fieldOfView: 0, huntSight: 0, hearing: 0, alertMs: 0,
+    tactics: { shotPauseMs: 0, retreat: [0, 0], seeksCover: false, advance: false, minRange: 0 },
+    parts: {
+      head: { label: "GLOW", zone: [0.3, 0.3, 0.7, 0.7] },
+      torso: { label: "GLOW", zone: [0.3, 0.3, 0.7, 0.7] },
+      armL: { label: "GLOW", zone: [0.3, 0.3, 0.7, 0.7] },
+      armR: { label: "GLOW", zone: [0.3, 0.3, 0.7, 0.7] },
+      legs: { label: "GLOW", zone: [0.3, 0.3, 0.7, 0.7] },
+    },
+    crits: [],
+  },
 } satisfies Record<string, ActorType>;

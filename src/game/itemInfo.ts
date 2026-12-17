@@ -56,7 +56,9 @@ export function itemInfo(item: string, texts: Texts, uid?: number, owned: readon
     if (type.use.en) lines.push(t("itemInfo.useEn", { n: range(type.use.en) }));
     lines.push(t(type.use.target === "self" ? "itemInfo.useSelf" : "itemInfo.useHurt"));
   } else if (type.light) {
-    lines.push(t(type.light === "torch" ? "itemInfo.lightTorch" : type.light === "lantern" ? "itemInfo.lightLantern" : "itemInfo.lightCandle"));
+    lines.push(t(type.light === "torch" ? "itemInfo.lightTorch"
+      : type.light === "lantern" ? "itemInfo.lightLantern"
+        : type.light === "wisp" ? "itemInfo.lightWisp" : "itemInfo.lightCandle"));
   } else {
     lines.push(t("itemInfo.noUse"));
   }
