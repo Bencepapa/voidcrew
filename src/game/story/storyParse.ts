@@ -36,6 +36,8 @@ export type StoryCommand =
   | { kind: "image"; src?: string; ms: number }
   /** `@move [cells]`: the party steps that many cells forward (default 1) */
   | { kind: "move"; cells: number }
+  /** `@map id`: the party goes to that map's start, once the talk or scene is over */
+  | { kind: "map"; map: string }
   /** `@clear`: the line on screen goes away */
   | { kind: "clear" }
   /** `@lightning`: one lightning strike on the map (see render/lightning.ts) */
@@ -226,6 +228,7 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
       return ok ? { kind: "image", ...(parts[0] !== "off" && { src: parts[0] }), ms } : bad(diagnostic("imageSyntax")`Malformed @image (want \`@image name|off [seconds]\`)`);
     }
     case "move": return parts.length <= 1 && /^[1-9]\d?$/.test(parts[0] ?? "1") ? { kind: "move", cells: Number(parts[0] ?? 1) } : bad(diagnostic("moveSyntax")`Malformed @move (want \`@move [cells]\`)`);
+    case "map": return parts.length === 1 && /^[\w-]+$/.test(parts[0]) ? { kind: "map", map: parts[0] } : bad(diagnostic("mapSyntax")`Malformed @map (want \`@map map-id\`)`);
     case "clear": return parts.length === 0 ? { kind: "clear" } : bad(diagnostic("clearSyntax")`@clear takes no arguments`);
     case "glass": {
       const [action, rawX, rawY, rawSide] = parts;

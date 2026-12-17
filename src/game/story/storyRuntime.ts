@@ -31,6 +31,8 @@ export interface StoryUiHandlers {
   log?: (text: string, kind?: "success" | "warn") => void;
   /** Show a story line over a view that has no game log. */
   text?: (text: string) => void;
+  /** a story `@map`: take the party there */
+  openMap?: (map: string) => void;
 }
 
 const LOG_SIZE = 50;
@@ -43,6 +45,7 @@ let view: DialogueView | null = null;
 let windowView: DialogueView | null = null;
 let ownShop: string | undefined;
 let pendingShop: string | undefined;
+let pendingTravel: string | undefined;
 let pendingMapEntry: { world: WorldId; id?: string } | undefined;
 // an old dialogue library (not the engine's) is open: saving waits for it too
 let externalDialogue = false;
@@ -78,6 +81,7 @@ export function configureStoryUi(handlers: StoryUiHandlers) {
     pendingShop = undefined;
     handlers.openShop(id);
   }
+  if (handlers.openMap) gate.request();
 }
 
 /** The host's canSave: the engine's own dialogue/shop/cutscene, plus an old dialogue library's window. */
@@ -85,7 +89,16 @@ export function canSave(): boolean {
   return !!engine && hostCanSave(engine.canSave(), externalDialogue || storyDialogue);
 }
 
-const gate = createSaveGate(canSave, () => { if (engine && engineWorld) saveStoryState(engineWorld, engine.snapshot()); });
+// a `@map` travels at the same calm moment a save is allowed: no dialogue, shop or scene is on
+function travel() {
+  const map = pendingTravel, open = ui.openMap;
+  if (!map || !open) return;
+  pendingTravel = undefined;
+  // (not inside the story call that asked: arriving raises events of its own)
+  setTimeout(() => open(map), 0);
+}
+
+const gate = createSaveGate(canSave, () => { if (engine && engineWorld) saveStoryState(engineWorld, engine.snapshot()); travel(); });
 
 /** The name the story gave a character (`@name`). Safe to call while rendering. */
 export const storyName = (id: string): string | undefined => engine?.state.names?.[id];
@@ -137,6 +150,7 @@ function effectTarget(): StoryEffectTarget {
     emit: () => { /* the engine queued it itself; nothing for the game to do */ },
     glass: (action, cell, side) => getStoryGameBridge()?.glass(action, cell, side),
     lightning: () => requestLightningStrike(),
+    map: (map) => { pendingTravel = map; },
     sun: (amount, ms) => stageMoves([{ k: "sun", amount, ms }], performance.now()),
     stat: (who, stat, delta, durationMs) => {
       getStoryGameBridge()?.changeStat(who, stat, delta, durationMs);
@@ -414,6 +428,7 @@ export function storyReset() {
   const e = ensure();
   if (!e) return;
   effects = [];
+  pendingTravel = undefined;
   view = null;
   windowView = null;
   apply(e.startCampaign());

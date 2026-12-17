@@ -55,6 +55,7 @@ export const storyDiagnosticsEn = {
   "story.diagnostic.emitSyntax": "Malformed @emit (want `@emit event [arg]`): {line}",
   "story.diagnostic.endChapterSyntax": "Malformed @endchapter (want `@endchapter [chapter-file]`): {line}",
   "story.diagnostic.blackSyntax": "Malformed @black (want `@black on|off [seconds]`)",
+  "story.diagnostic.mapSyntax": "Malformed @map (want `@map map-id`)",
   "story.diagnostic.moveSyntax": "Malformed @move (want `@move [cells]`)",
   "story.diagnostic.clearSyntax": "@clear takes no arguments",
   "story.diagnostic.lightningSyntax": "@lightning takes no arguments",

@@ -44,6 +44,7 @@ import type { Effect } from "./storyEngine";
     sun: () => {},
     glass: () => seen.push("glass"),
     lightning: () => seen.push("lightning"),
+    map: (m) => seen.push(`map ${m}`),
     stat: (w, st, d, ms) => seen.push(`stat ${w} ${st} ${d}${ms ? ` ${ms}` : ""}`),
     partyJoin: (w) => seen.push(`join ${w}`),
     partyLeave: (w) => seen.push(`leave ${w}`),

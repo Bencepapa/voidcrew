@@ -111,7 +111,7 @@ export function InventoryPanel({ partyDock, onClose, embedded = false }: {
         swallow();
         if (!e.repeat) latest.current();
       } else if (e.key === "d" || e.key === "D") {
-        // drop the focused slot's item (else the pinned one) on the floor: all of it, with Shift choose how many
+        // drop the focused slot's item (else the pinned one) on the floor: one, with Shift choose how many
         swallow();
         if (e.repeat) return;
         const el = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>("[data-slot]") : null;
@@ -185,7 +185,7 @@ export function InventoryPanel({ partyDock, onClose, embedded = false }: {
             <span>{t("inventory.worthValue", { n: worth })}</span>
           </div>
         )}
-        <InfoArea slot={shown} empty={t("inventory.infoEmpty")} onDrop={canDrop ? (at) => dropSlotAsking(infoKey!, shown!.qty, at) : undefined} />
+        <InfoArea slot={shown} empty={t("inventory.infoEmpty")} onDrop={canDrop ? (at, choose) => choose ? dropSlotAsking(infoKey!, shown!.qty, at) : dropSlot(infoKey!) : undefined} />
         <p className="h-[1.4em] truncate text-neutral-500" aria-live="polite">
           {notice ? <span className="text-red-300">{t(`inventory.fail.${notice}` as "inventory.fail.full")}</span> : picked ? <span className="text-amber-200">{t("inventory.selected", { item: itemName(picked.item) })}</span> : null}
         </p>

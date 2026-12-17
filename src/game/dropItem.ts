@@ -1,7 +1,7 @@
 // Dropping an item from the inventory onto the ground (the pure rules; the pointer and the keys are in
 // components/slotDrag.ts and InventoryPanel.tsx, the game's side is useGameState's dropInventoryItem).
 //
-// What leaves the inventory: a backpack cell's stack or a hand box's item - all of it, or `qty` of it (a
+// What leaves the inventory: one from a backpack cell's stack or a hand box, or `qty` of it (a
 // quantity chooser, Shift on the release, Shift+D) - except an owned weapon (it carries its own uid and
 // the loadout, not the floor, is where it belongs) and anything the world has no picture for.
 //
@@ -38,10 +38,10 @@ export interface DropCheck {
 
 export type InventoryDrop = { ok: true; inv: Inventory; item: string; count: number; fuel?: number } | { ok: false; reason: DropRefusal };
 
-// `qty` (default: all) of the stack at `from` ("pack:3", "hand:reese:1") out of the inventory
+// `qty` (default: one) of the stack at `from` ("pack:3", "hand:reese:1") out of the inventory
 export function planInventoryDrop(inv: Inventory, from: string, qty: number | undefined, rules: ItemRules, check: DropCheck): InventoryDrop {
   const loc = parseLoc(from);
-  const taken = loc ? takeSlot(inv, loc, rules, qty) : null;
+  const taken = loc ? takeSlot(inv, loc, rules, qty ?? 1) : null;
   if (!taken) return { ok: false, reason: "empty" };
   const { slot } = taken;
   if (slot.uid !== undefined) return { ok: false, reason: "unique" };

@@ -40,9 +40,9 @@ const withPack = (cells: ({ item: string; qty: number; uid?: number } | null)[])
   assert.ok(all.ok);
   if (all.ok) {
     assert.equal(all.item, "scrap");
-    assert.equal(all.count, 4, "the whole stack");
-    assert.equal(all.inv.pack[1], null, "the cell is empty");
-    assert.equal(usedCells(all.inv), 1);
+    assert.equal(all.count, 1, "one of the stack");
+    assert.equal(all.inv.pack[1]?.qty, 3, "the rest stays");
+    assert.equal(usedCells(all.inv), 2);
   }
   const some = planInventoryDrop(inv, "pack:1", 1, rules, check);
   assert.ok(some.ok);

@@ -24,6 +24,8 @@ export interface StoryEffectTarget {
   chapterBlocked(chapter: string): void;
   questChanged(id: string, state: QuestState): void;
   emit(event: string, arg?: string): void;
+  /** `@map`: travel there as soon as the talk, shop or scene is over */
+  map(map: string): void;
   /** `@lightning`: one strike on the map */
   lightning(): void;
   glass: StoryGameBridge["glass"];
@@ -56,6 +58,7 @@ export function applyStoryEffects(effects: readonly Effect[], target: StoryEffec
       case "sun": target.sun(e.amount, e.ms); break;
       case "glass": target.glass(e.action, e.cell, e.side); break;
       case "lightning": target.lightning(); break;
+      case "map": target.map(e.map); break;
       case "stat": target.stat(e.who, e.stat, e.delta, e.durationMs); break;
       case "partyJoin": target.partyJoin(e.who, e.quiet); break;
       case "partyLeave": target.partyLeave(e.who, e.quiet); break;

@@ -8,6 +8,7 @@ import { bundledImages } from "../game/sharedBuiltins";
 import { bundledImageOf } from "../game/bundledImages";
 import { ITEM_TYPES, isSharedPickupId, type PickupAppearance } from "../game/items";
 import { pickupValue } from "../game/pickupValue";
+import { floorSprite } from "../game/itemArt";
 import { textureFolder, type TextureSetFiles } from "./textureSets";
 import type { AttachmentGrip } from "../game/actorAttachments";
 
@@ -85,7 +86,7 @@ export function preloadSharedImages(ids: readonly string[]) {
 }
 export function pickupTexture(id: string): TextureSetFiles {
   const image = sharedImage(id);
-  const fallback = textureFolder(`item_${id}`);
+  const fallback = textureFolder(floorSprite(id));
   return image?.pickup
     ? { diffuse: image.url, depth: image.pickup.depthUrl || fallback.depth, normal: image.pickup.normalUrl || fallback.normal, pixelArt: true }
     : fallback;

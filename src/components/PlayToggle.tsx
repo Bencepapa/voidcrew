@@ -1,8 +1,8 @@
-import { Play, Square } from "lucide-react";
+import { Square, Swords } from "lucide-react";
 import { setPlayActive, useEditorAvailable, usePlayActive } from "../game/playMode";
 import { t } from "../i18n";
 
-// The Play button (see game/playMode.ts): it turns the enemies and the traps on, and back off
+// The fight switch (see game/playMode.ts): it turns the enemies and the traps on, and back off
 // (wander mode: they stand still and do no harm). It sits beside the Debug button, in the map
 // editor's top-right cluster and in the Debug panel's header; a build without an editor (the
 // packaged release, a guest) is always playing and shows nothing.
@@ -28,7 +28,7 @@ export function PlayToggle({ badge = true }: { badge?: boolean }) {
           e.currentTarget.blur();
         }}
       >
-        {playing ? <Square size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+        {playing ? <Square size={16} aria-hidden="true" /> : <Swords size={16} aria-hidden="true" />}
       </button>
       {badge && !playing && (
         <span className="pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap rounded-sm bg-black/60 px-2 py-0.5 text-center font-mono text-[10px] text-amber-200" role="status">
