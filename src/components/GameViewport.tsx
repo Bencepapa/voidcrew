@@ -212,6 +212,7 @@ export function GameViewport({
   selectedLink,
   selectedActor,
   onReady,
+  awaitingSceneAssets,
   freeTick,
   externalView,
   peekRef,
@@ -427,7 +428,8 @@ export function GameViewport({
   }, [loading, authoring, revealedMap, map.id]);
   // shared content arriving: one rebuild once it has all come in
   const [sharedRebuild] = useState(() => createSettledTrigger(profTask("sharedRefresh", () => setTextureVersion((v) => v + 1))));
-  useEffect(() => () => sharedRebuild.cancel(), [sharedRebuild]);
+  useEffect(() => () => { sharedRebuild.cancel(); }, [sharedRebuild]);
+  const waitedForSceneAssets = useRef(false);
   // (only a changed local file needs a new address; see `bust`)
   const localVersionRef = useRef(0);
   // a new map (a lift ride's arrival) places the camera outright
@@ -610,8 +612,17 @@ export function GameViewport({
   );
 
   useEffect(() => {
+    if (awaitingSceneAssets) {
+      if (!waitedForSceneAssets.current) setLoading({ title: map.name, progress: 0 });
+      waitedForSceneAssets.current = true;
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
+    const waited = waitedForSceneAssets.current;
+    waitedForSceneAssets.current = false;
+    // The new scene already includes registry changes made during the wait.
+    const absorbedSharedRebuild = waited && sharedRebuild.cancel();
     const textureKits = new Set<string>();
     activeTextureKits.current = textureKits;
 
@@ -680,7 +691,7 @@ export function GameViewport({
       wantSharedUrl(url);
       return /^(blob|data):/.test(url) || (/^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) ? url : url + bust;
     };
-    if (cache.version !== String(textureVersion)) {
+    if (absorbedSharedRebuild || cache.version !== String(textureVersion)) {
       clearSceneCache(cache);
       cache.version = String(textureVersion);
     }
@@ -712,7 +723,7 @@ export function GameViewport({
     let stopRaycastPrep: (() => void) | null = null;
     // loads that start only once the scene is shown (so they do not take the loading's connections)
     const afterReady: (() => void)[] = [];
-    const newMap = shownMapRef.current !== map.id;
+    const newMap = waited || shownMapRef.current !== map.id;
     const warmup = newMap && !doorPreview && sceneWarmupEnabled();
     if (newMap && !doorPreview) delete window.__voidcrewWarmup;
     if (newMap) setLoading({ title: map.name, progress: 0 });
@@ -1762,6 +1773,7 @@ export function GameViewport({
     };
   }, [
     sceneMap,
+    awaitingSceneAssets,
     doorPreview,
     settings.textureSet,
     settings.accentTextureSet,
@@ -1821,8 +1833,8 @@ export function GameViewport({
         </button>
       )}
       <div ref={fadeRef} className="pointer-events-none absolute inset-0 bg-black opacity-0" />
-      {authoring && !loading && <LoadStatusList floating />}
-      <LoadingScreen loading={loading ?? (held ? { title: map.name, progress: 1 } : null)} detail={authoring} image={transit?.image ?? map.loadingImage} inLift={!!ride} title={WORLDS[map.world].loop === "ship" ? "USV HORIZON" : WORLDS[map.world].name.toUpperCase()} />
+      {authoring && !loading && !awaitingSceneAssets && <LoadStatusList floating />}
+      <LoadingScreen loading={awaitingSceneAssets ? { title: map.name, progress: 0 } : loading ?? (held ? { title: map.name, progress: 1 } : null)} detail={authoring} image={transit?.image ?? map.loadingImage} inLift={!!ride} title={WORLDS[map.world].loop === "ship" ? "USV HORIZON" : WORLDS[map.world].name.toUpperCase()} />
     </div>
   );
 }

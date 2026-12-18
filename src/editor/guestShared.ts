@@ -39,6 +39,7 @@ import { creatureSpawnActorRefs } from "./mapStore";
 const MAX_ROUNDS = 3;
 // ids asked for in this page load, found or not: a missing one is not asked again
 const asked = new Set<string>();
+const inFlight = new Map<string, Promise<unknown>>();
 
 const byWorld = (ids: Iterable<string>) => {
   const groups = new Map<WorldId, Set<string>>();
@@ -67,32 +68,6 @@ function addActorAttachmentAssets(map: GameMap, textures: Set<string>, images: S
   }
 }
 
-// Full-store loading still needs references introduced by the built-in index.
-export async function loadBuiltinPropTexturesForMap(map: GameMap) {
-  const ids = new Set((map.props ?? []).flatMap(spec => isSharedDefinitionId(spec.prop) ? [] : propTextureIds(spec.prop, spec.texture)));
-  const images = new Set<string>();
-  for (const spec of map.props ?? []) {
-    for (const id of switchSpriteImagesOf(spec)) if (isSharedImageId(id)) images.add(id);
-    const tile = floorOperableTexture(spec);
-    if (tile && isSharedTextureId(tile)) ids.add(tile);
-    if (tile && isSharedImageId(tile) && !sharedImage(tile) && !asked.has(tile)) images.add(tile);
-  }
-  addActorAttachmentAssets(map, ids, images);
-  const missing = [...ids].filter(id => isSharedTextureId(id) && !isTextureSetId(id) && !asked.has(id));
-  const missingImages = [...images].filter(id => !sharedImage(id) && !asked.has(id));
-  for (const id of [...missing, ...missingImages]) asked.add(id);
-  if (!missing.length && !missingImages.length) return;
-  const task = beginLoadTask("shared", "load.refs");
-  try {
-    await Promise.all([
-      missing.length ? loadSharedTexturesById(missing) : undefined,
-      missingImages.length ? loadSharedImagesById(missingImages) : undefined,
-    ]);
-  } finally {
-    task.end();
-  }
-}
-
 /** What the map references that is not registered yet and was not asked for before. */
 function missing(map: GameMap, extraImages: readonly string[]) {
   const refs = mapSharedRefs(map, {
@@ -106,8 +81,14 @@ function missing(map: GameMap, extraImages: readonly string[]) {
   for (const actor of creatureSpawnActorRefs(map.id)) refs.actors.add(actor);
   addActorAttachmentAssets(map, refs.textures, refs.images);
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);
-  const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => !asked.has(id) && !known(id));
+  const pending = new Set<Promise<unknown>>();
+  const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => {
+    const request = inFlight.get(id);
+    if (request) pending.add(request);
+    return !asked.has(id) && !known(id);
+  });
   return {
+    pending,
     textures: fresh(refs.textures, id => !isSharedTextureId(id) ||
       (bundledTextures[id] ? !!sharedInfo(id) : isTextureSetId(id))),
     images: fresh(refs.images, id => bundledImages[id] ? (sharedImage(id)?.rev ?? 0) > bundledImages[id].rev : !!sharedImage(id)),
@@ -139,12 +120,12 @@ async function loadReferenced(map: GameMap, extraImages: readonly string[]): Pro
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const need = missing(map, extraImages);
     const all = [...need.textures, ...need.images, ...need.props, ...need.doors, ...need.actors, ...need.sounds];
-    if (!all.length) return;
+    if (!all.length && !need.pending.size) return;
     for (const id of all) asked.add(id);
     const settle = (work: Promise<unknown>) => work.catch((error) => console.warn("[shared] could not load what the map references:", error));
     const definitions = (ids: string[], load: (world: WorldId, set: ReadonlySet<string>) => Promise<void>) =>
       [...byWorld(ids)].map(([world, set]) => settle(load(world, set)));
-    await Promise.all([
+    const work = Promise.all([
       settle(loadSharedTexturesById(need.textures)),
       settle(loadSharedImagesById(need.images)),
       ...definitions(need.props.filter(isSharedDefinitionId), loadSharedPropsById),
@@ -152,5 +133,11 @@ async function loadReferenced(map: GameMap, extraImages: readonly string[]): Pro
       ...definitions(need.actors.filter(isSharedDefinitionId), loadSharedActorsById),
       ...definitions(need.sounds, (world, ids) => loadSharedSounds(world, undefined, ids)),
     ]);
+    for (const id of all) inFlight.set(id, work);
+    try {
+      await Promise.all([work, ...need.pending]);
+    } finally {
+      for (const id of all) inFlight.delete(id);
+    }
   }
 }

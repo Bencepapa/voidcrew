@@ -69,7 +69,8 @@ import { autoSharedSceneReady, setAutoSharedWorld } from "./editor/autoShared";
 import { useAutoLoadShared } from "./editor/autoSharedPrefs";
 import { loadOnce } from "./editor/loadGate";
 import { ensureSharedMap, useLinkedSharedMaps } from "./editor/linkedSharedMaps";
-import { loadBuiltinPropTexturesForMap, loadSharedForMap } from "./editor/guestShared";
+import { loadSharedForMap } from "./editor/guestShared";
+import { useInitialSceneAssets } from "./editor/useInitialSceneAssets";
 import { bundledDefinitions } from "./game/sharedBuiltins";
 import { AssetManager, openAssetManager } from "./editor/AssetManager";
 import { loadSharedImages } from "./editor/sharedImages";
@@ -680,33 +681,13 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   // Each list of the store is fetched in full once per page load (loadGate), and only when the whole store is
   // loaded at all (editors, ?shared=on). A guest gets exactly what this map references, by id, below.
   const sharedFull = useAutoLoadShared();
-  useEffect(() => { void loadBuiltinAssets(); }, []);
-  useEffect(() => {
-    if (needsSharedImages && sharedFull) void loadOnce("images", map.world, () => loadSharedImages(map.world)).catch(console.warn);
-  }, [map.world, needsSharedImages, sharedFull]);
   const needsSharedProps = !!map.props?.some(({ prop }) => isSharedPropId(prop) && (!PROP_TYPES[prop] || !!bundledDefinitions.prop[prop]));
-  useEffect(() => {
-    if (needsSharedProps && sharedFull) {
-      void loadOnce("props", map.world, () => loadSharedProps(map.world)).catch(console.warn);
-      void loadOnce("textures", map.world, () => loadSharedTextures(map.world)).catch(console.warn);
-    }
-  }, [map.world, needsSharedProps, sharedFull]);
   const needsSharedDoors = !!map.doors?.some(spec => spec.type && (!doorType(spec.type) || !!bundledDefinitions.door[spec.type]));
   // a door's own leaf / frame textures that no loaded texture set answers to (shared ones not loaded yet)
   const needsDoorTextures = doorTextureIds(map.doors).some(id => !isTextureSetId(id));
-  useEffect(() => {
-    if (!sharedFull) return;
-    if (needsSharedDoors) void loadOnce("doors", map.world, () => loadSharedDoors(map.world)).catch(console.warn);
-    if (needsSharedDoors || needsDoorTextures) void loadOnce("textures", map.world, () => loadSharedTextures(map.world)).catch(console.warn);
-  }, [map.world, needsSharedDoors, needsDoorTextures, sharedFull]);
   const needsSharedActors = !!map.actors?.some(spec => isSharedActorId(spec.actor) && (!ACTOR_TYPES[spec.actor] || !!bundledDefinitions.actor[spec.actor]));
   const creatureActorRefs = useMemo(() => creatureSpawnActorRefs(map.id), [map]);
   const needsSharedCreatureActors = creatureActorRefs.some(actor => !ACTOR_TYPES[actor] || !!bundledDefinitions.actor[actor]);
-  useEffect(() => {
-    if ((needsSharedActors || needsSharedCreatureActors) && sharedFull) {
-      void loadOnce("actors", map.world, () => loadSharedActors(map.world)).catch(console.warn);
-    }
-  }, [map.world, needsSharedActors, needsSharedCreatureActors, sharedFull]);
   useEffect(() => {
     const refresh = () => {
       const next = refreshMapCreatures(map.id);
@@ -729,18 +710,30 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     else void loadOnce("footsteps", map.world, () => loadSharedFootstepSounds(map.world)).catch(console.warn);
   }, [map.world, needsFootsteps, sharedFull]);
   const interactionImage = activeInteraction?.kind === "image" ? activeInteraction.image : undefined;
-  useEffect(() => {
-    if (!sharedConfigured) return;
-    let active = true;
-    const load = () => sharedFull ? loadBuiltinPropTexturesForMap(map)
-      : loadSharedForMap(map, interactionImage ? [...loadingImageIds, interactionImage] : loadingImageIds);
+  const loadSceneAssets = useCallback(async () => {
+    const world = map.world;
+    const images = loadingImagesAhead(map, (id) => MAPS[id]);
+    const load = () => loadSharedForMap(map, interactionImage ? [...images, interactionImage] : images);
     const before = currentBuiltinIndex();
     const index = loadBuiltinAssets();
-    void Promise.all([load(), index]).then(async () => {
-      if (active && currentBuiltinIndex() !== before) await load();
-    }).catch(console.warn);
-    return () => { active = false; };
-  }, [map, sharedFull, interactionImage]);
+    if (sharedFull) {
+      await Promise.all([
+        index,
+        needsSharedImages && loadOnce("images", world, () => loadSharedImages(world)).catch(console.warn),
+        needsSharedProps && loadOnce("props", world, () => loadSharedProps(world)).catch(console.warn),
+        needsSharedDoors && loadOnce("doors", world, () => loadSharedDoors(world)).catch(console.warn),
+        (needsSharedProps || needsSharedDoors || needsDoorTextures) &&
+          loadOnce("textures", world, () => loadSharedTextures(world)).catch(console.warn),
+        (needsSharedActors || needsSharedCreatureActors) &&
+          loadOnce("actors", world, () => loadSharedActors(world)).catch(console.warn),
+      ]);
+      await load();
+    } else {
+      await Promise.all([load(), index]);
+      if (currentBuiltinIndex() !== before) await load();
+    }
+  }, [map, sharedFull, interactionImage, needsSharedImages, needsSharedProps, needsSharedDoors, needsDoorTextures, needsSharedActors, needsSharedCreatureActors]);
+  const awaitingSceneAssets = useInitialSceneAssets(sharedConfigured ? `${loadRevision}:${map.world}:${map.id}` : null, loadSceneAssets);
   const compact = useMediaQuery(COMPACT_QUERY);
   const grid = !modeActive && settings.gridMovement;
   const finePointer = useMediaQuery("(pointer: fine)");
@@ -3095,6 +3088,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       atmosphere={map.world === "scifi" ? air : undefined}
       onTopdownExit={placePartyAt}
       map={map}
+      awaitingSceneAssets={awaitingSceneAssets}
       pos={pos}
       dir={dir}
       elevation={elevation}

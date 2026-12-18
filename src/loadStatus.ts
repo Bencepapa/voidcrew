@@ -68,10 +68,12 @@ export function createSettledTrigger(run: () => void, quietMs = 2500, maxMs = 90
   let first = 0;
   let last = 0;
   const cancel = () => {
+    const wasPending = timer !== undefined;
     clearInterval(timer);
     timer = undefined;
     task?.end();
     task = undefined;
+    return wasPending;
   };
   const trigger = () => {
     last = performance.now();
