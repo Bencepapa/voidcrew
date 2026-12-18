@@ -33,6 +33,7 @@ export const RELEASES: Release[] = [
       { title: "Fényforrások beállítása", text: "Az Eszközkezelőben a fáklya, a lámpás, a varázsfény és a lidércfény fényereje, hatótávja, színe, égési ideje és pislákolása állítható, forrásonként visszaállítható az alapértékre, és közzétéve más játékosokhoz is eljut." },
       { title: "Albínó szalamandra", text: "A fantasy pályákon az NPC eszközzel lerakható albínó szalamandra rövid futásokkal és hosszú szünetekkel mászik a földön; kattintva vagy Használattal elkapható, ilyenkor leveti a farkát, amely értékes tárgyként a hátizsákba kerül és a varázsló boltjában eladható." },
       { title: "Ajtó kulcslistája", text: "Az ajtó „Kulcsként használt tárgy” listája csak a pályán kulcsnak jelölt tárgyakat kínálja fel." },
+      { title: "Megosztott pályaelemek betöltése", text: "A pálya első felépítése rövid ideig megvárja a megosztott elemeket, így azok időben megérkezve már az első nézetben látszanak." },
       { title: "Közzétett ajtótípus szerkesztése", text: "Az Eszközkezelőből helyi piszkozat nyitható az ajtó nyitásmódjának, textúráinak és hangjainak módosításához." },
       { title: "Egysoros NPC-animációk", text: "Az NPC-szerkesztőben az elülső, oldalsó és hátsó nézet animációi külön képkockalistát kaphatnak." },
       { title: "Horizontsáv", text: "Az égbolt elé tájolható panoráma vagy ismétlődő kép tehető, állítható magassággal és átlátszó részletekkel." },

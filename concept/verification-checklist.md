@@ -1,5 +1,7 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [ ] **Megosztott pályaelemek betöltése.** Nyiss meg egy megosztott textúrát, tárgyat és szereplőt használó pályát. A betöltőképernyő után egyszerre jelenjenek meg, és a jelenet ne épüljön újra. Késleltesd a megosztott kéréseket öt másodpercnél tovább. A pálya kezdjen el felépülni az elérhető elemekből, majd a későn érkező vagy újonnan közzétett elemek jelenjenek meg.
+
 - [x] **NPC közzétételi feltételei.** Hozz létre egy új NPC-t. A Közzététel gomb mellett látszódjon, hogy név és sprite-lap kell. Adj meg nevet, majd tölts fel egy 101 × 70 képpontos képet az alap 5 × 7-es rácshoz. A gomb mellett jelenjen meg a kép és a rács mérete. Állítsd az oszlopok számát 1-re. A figyelmeztetés tűnjön el, és beállított megosztott tárnál a gomb legyen elérhető. Ellenőrizve helyi Edge-próbán.
 
 - [x] **Kétállapotú kapcsolósprite.** Edge-ben, helyi tesztképekkel válts az örökölt sprite és a 3D modell között a megjelenés mezőiben. A próbatérképen kattints az egyik gombra, majd próbáld a Használat parancsot. A működtetett gomb képe váltson, a másik maradjon kikapcsolva, a bekötött jutalom járjon.

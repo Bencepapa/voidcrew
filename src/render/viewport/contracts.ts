@@ -138,6 +138,7 @@ export interface ViewportStats {
 export interface GameViewportProps {
   atmosphere?: import("../../game/useAtmosphere").Atmosphere;
   map: GameMap;
+  awaitingSceneAssets?: boolean;
   doorPreview?: DoorType;
   pos: Vec2;
   dir: Direction;
