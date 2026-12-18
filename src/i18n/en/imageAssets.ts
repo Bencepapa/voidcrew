@@ -125,6 +125,8 @@ export const imageAssetsEn = {
   "assetManager.pickup.mapSize": "The map must match the base color image ({width} × {height} pixels).",
   "assetManager.pickup.glow": "Glow intensity",
   "assetManager.pickup.value": "Value",
+  "assetManager.pickup.ownIcon": "Backpack picture",
+  "assetManager.pickup.ownIconHint": "Optional: shown in the backpack and in hands' boxes instead of the picture used in the world. Scaled to 96 px.",
   "assetManager.pickup.valueAuto": "Default for the category ({n} cr)",
   "assetManager.pickup.valueHint": "What one is worth at the base and in shops (credits). Left on the default, it follows the category.",
   "assetManager.pickup.salvage": "Salvage",

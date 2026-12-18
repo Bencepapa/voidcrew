@@ -1405,7 +1405,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
             {floorProp && floorAppearance ? <FloorOperablePreview key={id} {...floorProp} appearance={floorAppearance}
               world={world === "All" ? activeWorld() : world}/> : sample==="door" ? doorAsset && <DoorAssemblyPreview key={id} door={doorAsset.definition} world={doorAsset.world}
               reliefMode={reliefMode} reliefDepth={reliefDepth} wallDetail={wallDetail}/> : preview2D
-              ? <StillPreview url={previewUrl} alt={entry?.label ?? ""}/>
+              ? <StillPreview url={(sample === "item" && pickup?.icon) || previewUrl} alt={entry?.label ?? ""}/>
               : <div className="min-h-0 max-h-[65vh] flex-1 overflow-hidden rounded-sm border border-neutral-800 [&>canvas]:block" ref={host}/>}
           </main>
           {!panelOpen && <button aria-label={t("assetManager.showProperties")} title={t("assetManager.properties")} className={strip} onClick={()=>setPanelOpen(true)}>◀</button>}

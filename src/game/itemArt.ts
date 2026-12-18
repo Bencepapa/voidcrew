@@ -4,6 +4,8 @@ import { FANTASY_ARMOR_ART } from "./fantasyArmor";
 export const ITEM_ART: Record<string, string> = {
   ...FANTASY_ARMOR_ART,
   ...Object.fromEntries(["torch", "lantern", "candle", "empty_bottle", "wisp_bottle", "oxygen_canister"].map(id => [id, `item-${id}`])),
+  rusty_bracket: "item-rusty_bracket",
+  shovel: "item-shovel",
   grimoire: "item-grimoar",
   ark_ration: "item-arkgyumolcs",
   star_shield: "item-csillagpajzs",

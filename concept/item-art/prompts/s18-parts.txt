@@ -1,0 +1,14 @@
+﻿Create ONE image, 1536x1024: a clean grid of 4 columns and 3 rows (read left to right, top to bottom), 12 separate objects, evenly spaced, never touching each other or the edges. Hand-painted fantasy game style matching the attached reference item sheet: soft shading, volume, clear dark outline, lit from the top. No frames, no text, no labels, no cast shadow, no ground plane. Background: solid flat pure magenta #FF00FF. Do not add extra objects.
+These are ingredients as they look in an inventory:
+1. Grave soil: a small heap of dark earth
+2. Ashes of the dead: a small clay dish of pale grey ash
+3. Bones of the dead: a few old yellowed bones
+4. Bone dust: a small open pouch of white bone powder
+5. Mountain crystal: a cluster of clear quartz crystals
+6. A rat tail: a severed pink-grey tail, not gory
+7. Wolf fangs: two large curved canine teeth
+8. Snake skin: a coiled shed snake skin
+9. Raven feather: one glossy black feather
+10. Scorpion stinger: the curved tail tip with its stinger
+11. Lizard tail: a green-brown scaly tail, not gory
+12. Orc tusk: one thick yellowed tusk

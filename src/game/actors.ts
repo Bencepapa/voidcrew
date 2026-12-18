@@ -1188,6 +1188,8 @@ export interface ActorState {
   volleyLeft: number;
   lastAttack: number;
   stunnedUntil: number;
+  // flees from `fleeFrom` until then (the Fear spell)
+  fearedUntil?: number;
   disarmedUntil: number;
   slowedUntil: number;
   // when it was last hit (a flash) and when it died (game time)
@@ -1555,7 +1557,7 @@ export function stepActors(
 
     // Broken (see scared): it flees from the crew - a crawler into a vent
     // if it's at one - unless it's cornered: then it fights on
-    if (a.panicked) {
+    if (a.panicked || (a.fearedUntil ?? 0) > now) {
       if (type.crawler && ventCells.has(`${a.cell.x},${a.cell.y}`)) {
         update({ inVentUntil: now + VENT_MS[0] + Math.random() * (VENT_MS[1] - VENT_MS[0]), hostile: false });
         return a;

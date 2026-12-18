@@ -12,7 +12,7 @@ import { WEAPON_TYPES } from "../game/weapons";
 import { moveItem, splitItem, useInventory } from "../game/inventoryStore";
 import { getMeta } from "../game/meta";
 import { hasKey, t, type Key } from "../i18n";
-import { pickupTexture, useSharedImages } from "../render/sharedImages";
+import { pickupTexture, sharedImage, useSharedImages } from "../render/sharedImages";
 import { activateSlot, askQty, beginDrag, cancelQty, confirmQty, hoverSlot, inspectSlot, justDragged, pinSlot, useDrag, useDragging, useQtyAsk, useSlotStatus, type MoveFn } from "./slotDrag";
 
 // The building blocks of the inventory screens (a shop's later): a slot that
@@ -61,11 +61,14 @@ const shortName = (name: string) =>
 // An item's picture: its pickup image, or (a weapon, or no image) a short name.
 export function ItemIcon({ item, uid, className = "" }: { item: string; uid?: number; className?: string }) {
   useSharedImages();
+  // (a picture of its own for the backpack, set in the Asset Manager)
+  const own = sharedImage(item)?.pickup?.icon;
   // (the item whose picture failed to load)
   const [broken, setBroken] = useState<string | null>(null);
   const weapon = weaponTypeOfItem(item);
   const level = weapon !== null ? (getMeta().weapons.find((w) => w.id === uid)?.level ?? 0) : 0;
   const weaponIcon = weapon !== null ? WEAPON_TYPES[weapon]?.icon : (INGREDIENTS[item] ? `fantasy-ui/${INGREDIENTS[item].icon}.webp` : ITEM_ART[item] ? `fantasy-ui/${ITEM_ART[item]}.webp` : undefined);
+  if (own) return <img src={own} alt="" draggable={false} className={`h-full w-full object-contain p-0.5 ${className}`} />;
   if (weaponIcon && broken !== item) {
     return (
       <span className={`relative flex h-full w-full items-center justify-center ${className}`}>

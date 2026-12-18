@@ -2,6 +2,8 @@
 // (concept/fantasy-ui-plan.md, the workshop). Rarity 1 common, 2 uncommon, 3 rare; `per`: how many pieces make
 // one unit in a mortar; `max`: the most of it the pouch keeps. The items themselves are in items.ts.
 
+import { SHEET_INGREDIENTS } from "./sheetIngredients";
+
 export interface Ingredient {
   rarity: 1 | 2 | 3;
   per: number;
@@ -11,6 +13,7 @@ export interface Ingredient {
 }
 
 export const INGREDIENTS: Readonly<Record<string, Ingredient>> = {
+  ...SHEET_INGREDIENTS,
   bat_wing: { rarity: 1, per: 1, max: 10, icon: "item-denevszarny" },
   goblin_ear: { rarity: 1, per: 1, max: 10, icon: "item-goblinful" },
   swamp_petal: { rarity: 1, per: 3, max: 20, icon: "item-mocsarszirom" },

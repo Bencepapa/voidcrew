@@ -6,6 +6,7 @@ import {
   effectiveHand,
   emptyInventory,
   equipLoadout,
+  gearCrew,
   handsOf,
   lightCrewId,
   moveSlot,
@@ -34,8 +35,10 @@ import { commitLoadout, getMeta, saveInventory, type CarriedWeapon } from "./met
 
 // A run begins with each crewmate's loadout in hand: the weapon in use in the
 // right hand, the other in the left (see equipLoadout).
-// the fantasy party's start kit: a few potions, food and a grimoire
-const START_KIT: [string, number][] = [["potion_red", 2], ["potion_blue", 1], ["ark_ration", 3], ["grimoire", 1]];
+// the fantasy party's start kit, as in the story's main document, and the grimoire
+const START_KIT: [string, number][] = [["potion_red", 1], ["potion_blue", 2], ["coins", 13], ["scroll", 1], ["shovel", 1], ["grimoire", 1]];
+// ...and what Balzaali has on already (the gear box, the item)
+const START_WORN: [string, string][] = [["head", "metal_headband"], ["ring", "signet_ring"]];
 
 function seedRun(): Inventory {
   const meta = getMeta();
@@ -47,6 +50,7 @@ function seedRun(): Inventory {
   let inv = emptyInventory();
   // (Void Fantasy's party also starts with a few things in the backpack)
   if (startWorld() === "fantasy") for (const [item, qty] of START_KIT) inv = addLoot(inv, item, qty, itemRules).inv;
+  if (startWorld() === "fantasy") for (const [slot, item] of START_WORN) inv = { ...inv, hands: { ...inv.hands, [gearCrew(slot, "balzaali")]: [{ item, qty: 1 }, null] } };
   for (const [crew, slots] of Object.entries(meta.loadout)) {
     inv = equipLoadout(inv, crew, slots, meta.active[crew] ?? 0, typeOf, weaponItemId, itemRules);
   }

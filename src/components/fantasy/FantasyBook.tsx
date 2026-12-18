@@ -3,9 +3,9 @@
 // the book box's own (the mockup's minus the map above it, concept/ui-review/mockup/mockup.js).
 import { useEffect, useState } from "react";
 import { t, type Key } from "../../i18n";
-import { PACK_COLS, locKey, packLoc, pouchOf, sortPack, sortPouch, usedCells, type Slot } from "../../game/inventory";
+import { PACK_COLS, locKey, packLoc, pouchOf, sortPack, sortPouch, usedCells, type Slot, countOf } from "../../game/inventory";
 import { INGREDIENTS } from "../../game/ingredients";
-import { changeInventory, useInventory } from "../../game/inventoryStore";
+import { changeInventory, useInventory, getInventory } from "../../game/inventoryStore";
 import { itemName } from "../../game/itemRules";
 import { stacksText } from "../../game/items";
 import { QtyPopover, SlotGrid, moveInInventory, splitInInventory } from "../InventorySlots";
@@ -146,14 +146,15 @@ function SpellBook({ height, crew, onCast }: { height: number; crew: Crewmate[];
       <div className="fui-heading fui-ink" style={{ left: 70, top: 44, width: 290 }}>{t("fantasyUi.spellPage", { n: ROMAN[page] })}</div>
       {spells.map((s, i) => {
         const caster = crew.find((c) => c.id === s.caster);
-        const problem = castProblem(s, { caster, components: ws.components, readyAt: spellReadyAt(s.id), now });
+        const ingredients = s.ingredient ? countOf(getInventory(), s.ingredient) : undefined;
+        const problem = castProblem(s, { caster, components: ws.components, readyAt: spellReadyAt(s.id), now, ingredients });
         const cd = spellCooldown(s.id);
         const left = cd && cd.at > now ? Math.min(1, (cd.at - now) / cd.ms) : 0;
         const component = spellComponent(s);
         const need = component === null ? t("fantasyUi.spellOnlyMana") : t("fantasyUi.spellComponent", { rarity: t(`fantasyUi.rarity.${component}`).toLowerCase() });
         const why = left > 0 ? t("fantasyUi.spellCooling")
           : component === null ? t("fantasyUi.spellUnlimited")
-          : t("fantasyUi.spellLeft", { n: caster ? castsLeft(s, caster.en, ws.components) : 0 });
+          : t("fantasyUi.spellLeft", { n: caster ? castsLeft(s, caster.en, ws.components, ingredients) : 0 });
         const name = t(`fantasyUi.spell.${s.id}` as Key);
         const tip = `${name}: ${t("fantasyUi.spellMana", { n: s.mana })} · ${need}. ${t(`fantasyUi.spell.${s.id}.desc` as Key)} ${why}`;
         return (

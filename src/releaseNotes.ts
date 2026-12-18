@@ -18,6 +18,11 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "Tulajdonságok a karakterlapon", text: "A fantasy karakterek lapján látszik a hat tulajdonság (Erő, Ügyesség, Intelligencia, Bölcsesség, Egészség, Karizma); az értékre mutatva a tervtáblázat bónuszai is." },
+      { title: "Három új varázslat", text: "A varázskönyvben ott a Páncélvarázs, a Tüzes érintés és a Félelem varázs." },
+      { title: "Kezdőfelszerelés", text: "A fantasy futam a történet szerinti holmival indul: egy gyógyital, két mana ital, 13 arany, pergamen, ásó és grimoár, Balzaalin pedig homlokpánt és védőgyűrű van." },
+      { title: "Külön hátizsák-kép", text: "Az Eszközkezelőben a felvehető tárgynak a 3D-s képétől eltérő hátizsák-kép adható." },
+      { title: "Új hozzávalók", text: "A tervtáblázat 24 új növénye, gombája, ásványa és állati része lerakható a pályákra; a növényeknek a pályán más a képük, mint a hátizsákban." },
       { title: "Nap a falon át", text: "A napkorong és a holdkorong már nem üt át a ködös falakon." },
       { title: "Páncélok és pajzsok", text: "A tervtáblázat 51 páncélja, sisakja, kesztyűje, csizmája és pajzsa elhelyezhető és viselhető, saját képpel; a fáklya, lámpás, gyertya, az üvegek, az oxigénpalack és a lidércfény is új, rajzolt képet kapott." },
       { title: "Térképváltás a történetből", text: "A Twine @map pálya-azonosító parancsa a párbeszéd vagy jelenet végén átviszi a csapatot a megadott pálya kezdőpontjára." },

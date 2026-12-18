@@ -1,0 +1,14 @@
+﻿Create ONE image, 1536x1024: a clean grid of 4 columns and 3 rows (read left to right, top to bottom), 12 separate objects, evenly spaced, never touching each other or the edges. Hand-painted fantasy game style matching the attached reference item sheet: soft shading, volume, clear dark outline, lit from the top. No frames, no text, no labels, no cast shadow, no ground plane. Background: solid flat pure magenta #FF00FF. Do not add extra objects.
+These are the same plants as they GROW in the wild, seen slightly from above, each a small living clump rooted at its bottom edge (a little bit of soil or stone at the base only):
+1. White sleep flowers on leafy stems
+2. A tall tuft of brownish grass with fluffy tips
+3. Rusty brown shelf mushrooms with dark red spots on a piece of rotten wood
+4. The same rusty brown shelf mushrooms on rotten wood, NO spots
+5. A low plant with small bright blue flowers
+6. Purple witch's-hat mushrooms with tall pointed caps and flared brims
+7. A thorny dragon-thorn bush with red-tipped thorns
+8. A tall mauve mallow plant with spotted blossoms
+9. Ash-grey bell mushrooms on a mound of dark earth
+10. Dark violet-black cup mushrooms
+11. A mossy grey-green cushion on a broken gravestone fragment
+12. Pale glowing translucent whitish-teal ghost mushrooms

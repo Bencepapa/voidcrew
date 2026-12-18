@@ -1,0 +1,2 @@
+Create ONE image, 1024x1024: a single object, centred, not touching the edges. Hand-painted fantasy game item style matching the attached reference item sheet: soft shading, volume, clear dark outline, lit from the top. No frame, no text, no cast shadow, no ground plane. Background: solid flat pure magenta #FF00FF.
+The object: an old gravedigger's shovel with a worn wooden handle with a D-grip and a dark iron blade, lying diagonally (grip top right, blade bottom left).
