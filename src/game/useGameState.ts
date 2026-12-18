@@ -36,7 +36,7 @@ import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./stor
 import { setStoryGameBridge, type StoryGameBridge } from "./story/storyGameBridge";
 import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
-import { LEFT, countOf, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
+import { LEFT, removeItem, countOf, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
 // how long a rest takes (ms; the world runs on meanwhile)
 import { REST_MS, endRestView, startRestView } from "../render/viewport/restView";
@@ -89,6 +89,8 @@ const NO_FIRE: ReadonlySet<string> = new Set();
 // default), the map editor's own lines, errors (an edit refused, a save that
 // failed), success (a save that worked), and - for the game's events, tagged as they are got to - healing,
 // damage taken or dealt, danger and warnings.
+const actorName = (a: ActorState) => ACTOR_TYPES[a.type].name.toLowerCase().replace(/^an? /, "");
+
 export type LogKind = "info" | "editor" | "error" | "warn" | "success" | "heal" | "damage" | "danger";
 
 export interface LogEntry {
@@ -1080,7 +1082,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // viewport draws partyStrikesRef's trails
   const partyStrikesRef = useRef<PartyStrike[]>([]);
   const strikeFront = useCallback(
-    (index: number, mateName: string, weapon: Weapon, cool: () => void, spell = false) => {
+    (index: number, mateName: string, weapon: Weapon, cool: () => void, spell = false): number | null => {
       const map = mapRef.current;
       const level = elevationRef.current;
       const facing = dirRef.current;
@@ -1096,13 +1098,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       });
       if (attack.kind === "unreachable") {
         pushLog(t("combat.backRow", { who: mateName }), "warn");
-        return;
+        return null;
       }
       const to = strikeEnd(attack, facing, melee, level);
       if (to) partyStrikesRef.current.push({ at: now, melee, spell, to });
       const result = resolveFrontStrike({
         attack, actors: actorsRef.current, weapon, melee, mateName, now,
-        nameOf: (a) => ACTOR_TYPES[a.type].name.toLowerCase().replace(/^an? /, ""),
+        nameOf: actorName,
         afterHit: (a, damage) => scared(a, damage, now, posRef.current),
         cover: attack.kind === "actor" ? (partyCoverRef.current.get(attack.actor) ?? 1) : 1,
         say: (key, values) => t(key, values),
@@ -1111,8 +1113,24 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       for (const line of result.logs) pushLog(line.text, line.tone);
       raiseAlert(ALERT_NOISE.shot + (result.killed ? ALERT_NOISE.kill : 0));
       cool();
+      return attack.kind === "actor" && result.hits && !result.killed ? attack.actor : null;
     },
     [pushLog, updateActors, raiseAlert],
+  );
+  const burnActor = useCallback(
+    (id: number, ticks: number) => {
+      const target = actorsRef.current.find((a) => a.id === id);
+      if (!target || target.diedAt !== null) return;
+      pushLog(t("fantasyUi.burn.caught", { target: actorName(target) }));
+      for (let i = 1; i <= ticks; i++) {
+        afterLevelDelay(() => {
+          const now = gameClock.now();
+          updateActors(actorsRef.current.map((a) =>
+            a.id === id && a.diedAt === null ? applyHit(a, "torso", { name: "Fire", kind: "shot", amount: [1, 1], cooldownMs: 0, range: 1, accuracy: 1, falloff: 0, sway: 0, aimZoom: 1 }, now).actor : a));
+        }, i * 1000);
+      }
+    },
+    [pushLog, updateActors, afterLevelDelay],
   );
   const fireWeapon = useCallback(
     (index: number, handShown: HandIndex) => {
@@ -1176,7 +1194,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         pushLog(t("fantasyUi.effect.stun.blocked", { name: mate.name }), "warn");
         return false;
       }
-      const problem = castProblem(spell, { caster: mate, components: componentsNow(), readyAt: spellReadyAt(id), now });
+      const problem = castProblem(spell, { caster: mate, components: componentsNow(), readyAt: spellReadyAt(id), now, ingredients: spell.ingredient ? countOf(getInventory(), spell.ingredient) : 0 });
       if (problem) {
         pushLog(t(`fantasyUi.castFail.${problem}` as Key, { who: mate?.name ?? "", spell: name, mana: spell.mana }), "warn");
         return false;
@@ -1186,18 +1204,47 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         setCrew(crewRef.current);
         const component = spellComponent(spell);
         if (component !== null) spendComponent(component);
+        if (spell.ingredient) changeInventory((inv) => removeItem(inv, spell.ingredient!, 1).inv);
         coolSpell(id, gameClock.now(), spell.cooldownMs);
         pushLog(t("fantasyUi.cast", { who: mate.name, spell: name, mana: spell.mana }));
       };
       if (spell.action.kind === "strike") {
-        strikeFront(index, mate.name, spell.action.weapon, finish, true);
+        const { burn } = spell.action;
+        const struck = strikeFront(index, mate.name, spell.action.weapon, finish, true);
+        if (burn && struck !== null && Math.random() < burn.chance) burnActor(struck, burn.ticks);
+      } else if (spell.action.kind === "ward") {
+        const hurt = crewRef.current.filter((c) => c.hp > 0).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? mate;
+        addEffect(hurt.id, "shield", gameClock.now(), spell.action.ms, spell.action.defense);
+        pushLog(t("fantasyUi.ward.cast", { target: hurt.name, n: spell.action.defense }), "heal");
+        finish();
+      } else if (spell.action.kind === "fear") {
+        const { ms, range, resist } = spell.action;
+        const attack = frontAttack({
+          actors: actorsRef.current, typeOf: (type) => ACTOR_TYPES[type], now, here: posRef.current, level: elevationRef.current, facing: dirRef.current, member: index, weapon: { range },
+          stop: (from, to) => missileStop(mapRef.current, from, to, elevationRef.current + MISSILE_HEIGHT, (a, b) => {
+            const door = doorCrossed(mapRef.current, a, b);
+            return !!door && !openDoorsRef.current.has(doorCellKey(door));
+          }, (cell) => propBlocksAirborne(mapRef.current, cell)),
+        });
+        const target = attack.kind === "actor" ? actorsRef.current.find((a) => a.id === attack.actor) : undefined;
+        if (!target) {
+          pushLog(t("fantasyUi.castFail.target", { spell: name }), "warn");
+          return false;
+        }
+        finish();
+        const who = actorName(target);
+        if (Math.random() < resist) pushLog(t("fantasyUi.fear.resisted", { target: who }), "warn");
+        else {
+          updateActors(actorsRef.current.map((a) => (a.id === target.id ? { ...a, fearedUntil: now + ms, fleeFrom: { ...posRef.current }, hostile: true, waitUntil: 0 } : a)));
+          pushLog(t("fantasyUi.fear.fled", { target: who }));
+        }
       } else {
         startLightSpell(spell.id, now, lightSourceDuration("spell"));
         finish();
       }
       return true;
     },
-    [pushLog, strikeFront],
+    [pushLog, strikeFront, burnActor, updateActors],
   );
   // Rest (Void Fantasy, the Rest button): the party sits down for a few seconds - the world runs on, nobody acts -
   // and the mana comes back. Not with an enemy in sight; not twice at once.

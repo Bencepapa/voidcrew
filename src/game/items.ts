@@ -3,6 +3,7 @@
 // the haul, how many of each); the base turns them into upgrades and credits.
 
 import { FANTASY_ARMOR_TYPES } from "./fantasyArmor";
+import { SHEET_INGREDIENT_TYPES } from "./sheetIngredients";
 import type { AttachmentGrip } from "./actorAttachments";
 
 export type ItemCategory = "salvage" | "tech" | "supplies" | "valuables" | "data";
@@ -15,6 +16,8 @@ export interface PickupAppearance {
   height: number;
   glow: number;
   grip?: AttachmentGrip;
+  // the backpack's own picture (a small data: URL), when it should differ from how the thing looks in the world
+  icon?: string;
   // what it is worth (credits each); missing: the category's default (see pickupValue.ts)
   value?: number;
 }
@@ -103,6 +106,7 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   // the albino salamander's dropped tail (see salamander.ts): a valuable alchemical ingredient to sell
   salamander_tail: { name: "Albino salamander tail", category: "valuables", value: 90, stack: 1, pickup: { height: 0.16 } },
   // the other ingredients (the pouch, see ingredients.ts)
+  ...SHEET_INGREDIENT_TYPES,
   bat_wing: { name: "Bat wing", category: "supplies", value: 4 },
   goblin_ear: { name: "Goblin ear", category: "supplies", value: 4 },
   swamp_petal: { name: "Swamp petal", category: "supplies", value: 2 },
@@ -118,6 +122,7 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   bone_amulet: { name: "Bone amulet", category: "valuables", value: 25, stack: 1, gear: "neck", defense: 1 },
   signet_ring: { name: "Signet ring", category: "valuables", value: 60, stack: 1, gear: "ring", defense: 1 },
   grimoire: { name: "Grimoire", category: "data", value: 120, stack: 1 },
+  shovel: { name: "Shovel", category: "salvage", value: 8, stack: 1, pickup: { height: 0.5 } },
   ark_ration: { name: "Fresh ark fruit", category: "supplies", value: 5, use: { hp: [3, 6], en: [1, 3], target: "self" } },
   // tesztsztori: remove together (+ public/textures/item_tesztsztori_*, the copied sprites; see src/story/TESZTSZTORI-REMOVE.md)
   tesztsztori_fagyerc: { name: "Frost ore", category: "salvage", value: 30 },

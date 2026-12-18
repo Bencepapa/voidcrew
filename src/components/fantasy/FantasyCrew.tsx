@@ -12,6 +12,7 @@ import { armorOf } from "../../game/armor";
 import { shieldOf } from "../../game/statusEffects";
 import { getInventory, handWeapon, useInventory } from "../../game/inventoryStore";
 import { KNOWN_SPELLS, SPELLS } from "../../game/spells";
+import { ATTRIBUTES, CREW_ATTRIBUTES, bonusesOf } from "../../game/attributes";
 import type { Weapon } from "../../game/combat";
 import type { Key } from "../../i18n";
 import { itemRules } from "../../game/itemRules";
@@ -207,6 +208,22 @@ export function CharacterSheet(p: CrewProps & { index: number; height: number; o
         <HandBoxes crew={c.id} name={c.name} skin="fui-slot" merged={merge} tabbable={false} tipOf={infoLine} onUse={(hand) => p.onUseHand(p.index, hand)} className="fui-hands sheet" />
         <div className="fui-tiny" style={{ left: 372, top: 560, width: 198 }}>{t("fantasyUi.hands")}</div>
         <QuickBoxes crew={c.id} name={c.name} skin="fui-slot" className="fui-quick sheet" onUse={(q) => p.onUseQuick?.(p.index, q) ?? false} />
+        {CREW_ATTRIBUTES[c.id] && (
+          <div className="fui-text" style={{ left: 34, top: 940, width: 340 }}>
+            <div className="font-bold">{t("fantasyUi.attr.title")}</div>
+            <div className="grid grid-cols-2 gap-x-4">
+              {ATTRIBUTES.map((a) => {
+                const value = CREW_ATTRIBUTES[c.id][a];
+                const tip = bonusesOf(a, value).map(([key, n]) => `${t(`fantasyUi.attr.${key}` as Key)} ${n > 0 ? "+" : ""}${n}`).join(", ");
+                return (
+                  <div key={a} className="flex justify-between" title={tip}>
+                    <span>{t(`fantasyUi.attr.${a}` as Key)}</span><b>{value}</b>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div className="fui-label" style={{ left: 20, top: 652, width: 560 }}>{t("fantasyUi.statusEffects")}</div>
         <div className="fui-text" style={{ left: 34, top: 684, width: 530 }}><StatusLines id={c.id} /></div>
         <div className="fui-label" style={{ left: 20, top: 740, width: 560 }}>{t("fantasyUi.sheet.combat")}</div>

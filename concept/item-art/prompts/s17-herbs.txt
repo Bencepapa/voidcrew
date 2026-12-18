@@ -1,0 +1,14 @@
+﻿Create ONE image, 1536x1024: a clean grid of 4 columns and 3 rows (read left to right, top to bottom), 12 separate objects, evenly spaced, never touching each other or the edges. Hand-painted fantasy game style matching the attached reference item sheet: soft shading, volume, clear dark outline, lit from the top. No frames, no text, no labels, no cast shadow, no ground plane. Background: solid flat pure magenta #FF00FF. Do not add extra objects.
+These are harvested ingredients as they look in an inventory:
+1. Dream petal: a small bunch of white-petalled sleep flowers
+2. Whisper grass: a tied tuft of long brownish grass with fluffy tips
+3. Blood-spotted bracket fungus: a shelf mushroom, rusty brown with dark red spots
+4. Rusty bracket fungus: the same shelf mushroom, plain rusty brown, NO spots
+5. Blue flame flower: a few tiny bright blue flowers on stems
+6. Witch's hat mushroom: tall pointed purple cap with a flared brim
+7. Dragon thorn: a cut woody stem with long vicious red-tipped thorns
+8. Spotted mallow: a few mauve mallow blossoms with darker spots
+9. Grave bell: tiny ash-grey bell-shaped mushrooms
+10. Mourning chalice: a dark violet-black cup-shaped mushroom
+11. Grave moss: a clump of dull grey-green moss
+12. Ghost mushroom: pale translucent whitish-teal mushrooms with a faint glow

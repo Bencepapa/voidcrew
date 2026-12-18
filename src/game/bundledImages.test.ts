@@ -51,6 +51,8 @@ assert.equal(readPickupAppearance({ value: -3 }).value, undefined);
 assert.equal(readPickupAppearance({ value: 99999 }).value, 10000);
 const grip = { u: .25, v: .1, angle: -30 };
 assert.deepEqual(readPickupAppearance({ grip }).grip, grip);
+assert.equal(readPickupAppearance({ icon: "data:image/webp;base64,AAAA" }).icon, "data:image/webp;base64,AAAA");
+assert.equal(readPickupAppearance({ icon: "https://example.test/a.png" }).icon, undefined);
 assert.equal(readPickupAppearance({ grip: { ...grip, v: NaN } }).grip, undefined);
 const grippedImage = bundledImageOf("test", {
   world: "fantasy", type: "item", name: "Sword", width: 32, height: 32, rev: 1,

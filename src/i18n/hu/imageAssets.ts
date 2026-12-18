@@ -125,6 +125,8 @@ export const imageAssetsHu = {
   "assetManager.pickup.mapSize": "A térkép mérete egyezzen az alapszín képével ({width} × {height} képpont).",
   "assetManager.pickup.glow": "Derengés erőssége",
   "assetManager.pickup.value": "Érték",
+  "assetManager.pickup.ownIcon": "Hátizsák-kép",
+  "assetManager.pickup.ownIconHint": "Nem kötelező: a hátizsákban és a kézben ez látszik a pályán használt kép helyett. 96 képpontra kicsinyítve.",
   "assetManager.pickup.valueAuto": "A kategória alapértéke ({n} cr)",
   "assetManager.pickup.valueHint": "Mennyit ér egy darab a bázison és a boltokban (kredit). Az alapértéken hagyva követi a kategóriát.",
   "assetManager.pickup.salvage": "Zsákmány",

@@ -30,6 +30,11 @@ export type BundledImageEntry = Omit<SharedImage, "id" | "url" | "normalUrl" | "
   pickup?: PickupAppearance;
 };
 
+// an inventory icon travels inside the pickup's own data: a small picture only
+export const MAX_ICON_URL = 60_000;
+const isIconUrl = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= MAX_ICON_URL && /^data:image\/(webp|png);base64,/.test(value);
+
 /** A pickup's appearance from a meta.json / catalog value: the same limits the editor publishes with. */
 export function readPickupAppearance(value?: Partial<PickupAppearance> | null): PickupAppearance {
   const own = cleanPickupValue(value?.value);
@@ -40,6 +45,7 @@ export function readPickupAppearance(value?: Partial<PickupAppearance> | null): 
     glow: typeof value?.glow === "number" && Number.isFinite(value.glow) ? Math.max(0, Math.min(2, value.glow)) : DEFAULT_PICKUP.glow,
     ...(own !== undefined ? { value: own } : {}),
     ...(grip && { grip }),
+    ...(isIconUrl(value?.icon) ? { icon: value.icon } : {}),
   };
 }
 

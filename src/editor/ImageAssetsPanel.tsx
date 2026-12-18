@@ -235,6 +235,7 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
     {image.pickup && <>
       <AttachmentGripPicker url={image.url} value={image.pickup.grip ?? image.grip}/>
       {!builtin && <p>{t("assetManager.pickup.category")}: {t(`assetManager.pickup.${image.pickup.category}`)}</p>}
+      {image.pickup.icon && <p>{t("assetManager.pickup.ownIcon")}: <img className="inline h-10 w-10 object-contain" src={image.pickup.icon} alt=""/></p>}
       <p>{t("assetManager.pickup.height")}: {image.pickup.height}</p>
       <p>{t("assetManager.pickup.glow")}: {image.pickup.glow}</p>
       {!builtin && <p>{t("assetManager.pickup.value")}: {pickupValue(image.pickup.value, image.pickup.category)} cr</p>}
@@ -303,6 +304,20 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
   function autosavePickup(patch: Partial<PickupAppearance>) {
     const base = latest();
     if (base) autosave({ pickup: { ...(base.pickup ?? DEFAULT_PICKUP), ...patch } });
+  }
+
+  // the backpack's own picture: scaled down to icon size and kept inside the pickup's data
+  function chooseIcon(file: File) {
+    return run(async () => {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 96 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      autosavePickup({ icon: canvas.toDataURL("image/webp", 0.9) });
+    });
   }
 
   async function chooseFile(file: File) {
@@ -441,6 +456,19 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     </details>
     <fieldset className="flex min-w-0 flex-col gap-2" disabled={locked}>
     {current.type === "item" && <>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span>{t("assetManager.pickup.ownIcon")}</span>
+        {pickup.icon && <img className="h-16 w-16 self-start object-contain" src={pickup.icon} alt={t("assetManager.pickup.ownIcon")}/>}
+        <input type="file" accept="image/png,image/webp,image/jpeg" className="block w-full min-w-0" aria-label={t("assetManager.pickup.ownIcon")}
+          onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void chooseIcon(file);
+          }}/>
+        {pickup.icon && <button type="button" className={`${BUTTON} ${idle} self-start`}
+          onClick={() => autosavePickup({ icon: undefined })}>{t("assetManager.remove")}</button>}
+        <p className="text-xs text-neutral-400">{t("assetManager.pickup.ownIconHint")}</p>
+      </div>
       <NumberField label={t("assetManager.pickup.height")} min={0.03} max={2} step={0.01}
         value={pickup.height} defaultValue={DEFAULT_PICKUP.height} onChange={height => autosavePickup({ height })}/>
       <AttachmentGripPicker url={preview} value={pickup.grip ?? current.grip} disabled={locked}
