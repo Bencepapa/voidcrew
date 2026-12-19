@@ -1351,7 +1351,7 @@ export function GameViewport({
       settings,
       doorPanelsRef, openDoorsRef, get disposed() { return disposed; }, group, track, wallHeight,
       reliefDepth, frameKits, panelKits, splitPanelKits, doorCells, floorY, buildRelief, lodScale, labeledPanelMaterial,
-      get doorGroups() { return doorGroups; },
+      get doorGroups() { return doorGroups; }, lightGrid, ownMaterials, geometries,
     });
 
     const { cabinGlass, buildPillar, buildChamfer } = createStructuralProps({

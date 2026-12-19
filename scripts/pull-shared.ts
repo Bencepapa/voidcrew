@@ -406,7 +406,7 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
       await moveFolder(staging, target);
     } else {
       if (dryRun) { console.log(`Would bundle ${kind} ${id} (r${found.rev}).`); continue; }
-      if (kind === "prop" && definition.kind === "model") {
+      if ((kind === "prop" && definition.kind === "model") || (kind === "door" && definition.model)) {
         const bytes = await file(found.folder + MODEL_FILE);
         if ("problem" in inspectGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)) {
           throw new Error(`Invalid model: ${found.folder}${MODEL_FILE}`);

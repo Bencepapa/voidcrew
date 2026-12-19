@@ -1,7 +1,8 @@
 import { PublishSlot } from "./publishSlot";
 import { useMemo, useState } from "react";
 import { DEFAULT_SETTINGS, GameViewport } from "../components/GameViewport";
-import { DOOR_MOTIONS, type DoorType } from "../game/doorTypes";
+import { DOOR_MOTIONS, DOOR_OPENING, type DoorType } from "../game/doorTypes";
+import { DoorModelFields } from "./DoorModelFields";
 import { parseMap } from "../game/mapFormat";
 import type { ReliefMode } from "../game/renderLook";
 import type { WorldId } from "../game/worlds";
@@ -32,8 +33,9 @@ export function DoorAssemblyPreview({ door, world, reliefMode, reliefDepth, wall
       doors: [{ x: 2, y: 2, kind: "standard", facing: "S" }],
     }), world,
   }), [world]);
-  const { leaf, frame, motion, hinge, swingTo, angle } = door;
-  const preview = useMemo(() => ({ name: "", leaf, frame, motion, hinge, swingTo, angle }), [leaf, frame, motion, hinge, swingTo, angle]);
+  const { leaf, frame, motion, hinge, swingTo, angle, model, openingWidth, openingHeight } = door;
+  const preview = useMemo(() => ({ name: "", leaf, frame, motion, hinge, swingTo, angle, model, openingWidth, openingHeight }),
+    [leaf, frame, motion, hinge, swingTo, angle, model, openingWidth, openingHeight]);
   const settings = useMemo(() => ({
     ...DEFAULT_SETTINGS, wallProfile: "flat" as const, reliefMode, reliefDepth, wallDetail,
     normalMaps: 1 as const, particleQuality: 0, fisheye: 0, pixelRatioCap: 1, decalsEnabled: false, headlamp: true,
@@ -99,6 +101,13 @@ export function DoorAssetFields({ asset, editable, onError }: {
           {textures.map(([id, texture]) => <option key={id} value={id}>{texture.label}</option>)}
         </select>
       </label>)}
+      <DoorModelFields door={definition} edit={edit} readOnly={!editable || busy} onError={onError}/>
+      {definition.model && <>
+        <NumberField label={t("assetManager.doorType.openingWidth")} value={definition.openingWidth ?? DOOR_OPENING.width}
+          min={DOOR_OPENING.min} max={DOOR_OPENING.max} step={0.05} defaultValue={DOOR_OPENING.width} onChange={openingWidth => edit({ openingWidth })}/>
+        <NumberField label={t("assetManager.doorType.openingHeight")} value={definition.openingHeight ?? DOOR_OPENING.height}
+          min={DOOR_OPENING.min} max={DOOR_OPENING.max} step={0.05} defaultValue={DOOR_OPENING.height} onChange={openingHeight => edit({ openingHeight })}/>
+      </>}
       <label>{t("assetManager.doorType.motion")}
         <select className={field} value={definition.motion} onChange={e => edit({ motion: DOOR_MOTIONS[e.target.selectedIndex] })}>
           {DOOR_MOTIONS.map(motion => <option key={motion} value={motion}>{t(`assetManager.doorType.${motion}`)}</option>)}

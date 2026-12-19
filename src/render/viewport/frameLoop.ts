@@ -829,8 +829,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       if (isDisposed()) return;
       // The loading screen covers a new map completely. Let its assets
       // and worker results reach the main thread before drawing the scene.
-      // (under a full-screen panel only a story scene preview, or a scene still getting ready, needs frames)
-      const hidden = renderingHeld() && isReady() && !isScenePreviewStaged();
+      // (under a full-screen panel only its own door preview, a story scene preview, or a scene still getting
+      // ready, needs frames)
+      const hidden = renderingHeld() && !doorPreview && isReady() && !isScenePreviewStaged();
       if (!hidden && (!newMap || isReady())) renderFrame();
       raf = requestAnimationFrame(animate);
     } finally {

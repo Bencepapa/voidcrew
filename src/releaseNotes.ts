@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 44,
+    date: "2026-12-19",
+    items: [
+      { title: "3D ajtókeret", text: "Az ajtótípushoz saját GLB keretmodell tölthető fel az Eszközkezelőben, a nyílás méretét két mezőben lehet megadni; az ajtó előnézete újra látszik." },
+    ],
+  },
+  {
     version: 43,
     date: "2026-12-19",
     items: [

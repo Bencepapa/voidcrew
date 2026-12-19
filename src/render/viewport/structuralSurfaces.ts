@@ -460,7 +460,9 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
         const leafOwn = isTextureSetId(spec.leafTexture) ? spec.leafTexture : type?.leaf;
         const leafKit = doorKitFor(panelKits, isTextureSetId(leafOwn) ? leafOwn : panelSetFor(spec.kind));
         const motion = type ?? { motion: spec.kind === "lift" ? "slide" : "rise", hinge: "left", swingTo: "front", angle: 90 };
-        doorCells.push({ x, z: y, spec, key: doorCellKey({ x, y }), frameKit, leafKit, motion });
+        // (a placed door's own frame texture wins over its type's model)
+        const model = type?.model && !isTextureSetId(spec.frameTexture) ? type : undefined;
+        doorCells.push({ x, z: y, spec, key: doorCellKey({ x, y }), frameKit, leafKit, motion, model });
       }
     }
   }

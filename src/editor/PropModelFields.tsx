@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { inspectGlb, MODEL_MAX_TEXTURE, type ModelProblem } from "../game/propModel";
+import { checkModelFile } from "./checkModelFile";
 import { t } from "../i18n";
 import type { EditableProp } from "../game/props";
 import { searchAnchor } from "../search/searchAnchor";
-import { materialTextures, parseModel, readModelBytes } from "../render/viewport/propModelAsset";
+import { readModelBytes } from "../render/viewport/propModelAsset";
 import { dropDraftModel, saveDraftModel } from "./propModelStore";
 import { NumberField } from "./NumberField";
 import { errorText } from "./TexturePanel";
@@ -21,28 +21,16 @@ export function PropModelFields({ definition, edit, readOnly, onError }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState("");
-  const fail = (problem: ModelProblem) => onError(t(`assetManager.propModel.${problem}`));
 
   async function choose(file: File) {
     setBusy(true);
     onError("");
     try {
       const data = await file.arrayBuffer();
-      const checked = inspectGlb(data);
-      if ("problem" in checked) return fail(checked.problem);
-      const scene = await parseModel(data);
+      const checked = await checkModelFile(data);
+      if (checked.problem !== undefined) return onError(t(`assetManager.propModel.${checked.problem}`));
+      const { scene } = checked;
       const three = await import("three");
-      let tooLarge = false;
-      scene.traverse((object) => {
-        const material = (object as InstanceType<typeof three.Mesh>).material;
-        for (const entry of Array.isArray(material) ? material : material ? [material] : []) {
-          for (const texture of materialTextures(entry)) {
-            const image = texture.image as { width?: number; height?: number } | undefined;
-            if (Math.max(image?.width ?? 0, image?.height ?? 0) > MODEL_MAX_TEXTURE) tooLarge = true;
-          }
-        }
-      });
-      if (tooLarge) return fail("textureSize");
       // (the box takes the model's proportions at the height already set)
       const bounds = new three.Box3().setFromObject(scene).getSize(new three.Vector3());
       const height = definition.size[1];
