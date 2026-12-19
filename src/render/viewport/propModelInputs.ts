@@ -21,7 +21,7 @@ export const propSets = (type: PropType, primarySet: string): string[] =>
         ? [type.door, type.inside, `${type.views}_side`, `${type.views}_top`]
         : type.kind === "pillar"
           ? [type.texture ?? primarySet]
-          : type.kind === "chamfer" || type.kind === "roof" || type.kind === "fence" || type.kind === "puddle" || type.kind === "blocker"
+          : type.kind === "chamfer" || type.kind === "roof" || type.kind === "fence" || type.kind === "puddle" || type.kind === "blocker" || type.kind === "model"
             ? []
             : [type.texture];
 

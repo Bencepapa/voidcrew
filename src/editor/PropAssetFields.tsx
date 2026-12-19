@@ -11,6 +11,7 @@ import type { EditableProp } from "../game/props";
 import { searchAnchor } from "../search/searchAnchor";
 import { NumberField } from "./NumberField";
 import { PrismPropFields } from "./PrismPropFields";
+import { PropModelFields } from "./PropModelFields";
 import { PropAttachmentFields } from "./PropAttachmentFields";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
 import { attachPropTexture, getPropDrafts, PROP_SHAPES, propTextureId, propTextures, publishProp, savePropDraft, type PropDraft } from "./sharedProps";
@@ -88,12 +89,14 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
           const [width, height] = definition.size;
           const perches = (kind === "billboard") === (definition.kind === "billboard") ? definition.perches
             : reshapePropPerches(definition.perches, kind === "billboard" ? "billboard" : "model", width, height);
-          edit({ kind, perches, ...(kind === "prism" ? { size: [width, height, width] } : {}) });
+          edit({ kind, perches, ...(kind === "prism" ? { size: [width, height, width] } : {}),
+            ...(kind === "model" || definition.kind === "model" ? { texture: "" } : {}) });
         }}>
           {PROP_SHAPES.map(kind => <option key={kind} value={kind}>{t(`assetManager.propDraft.${kind}`)}</option>)}
         </select>
       </label>
-      <label>{t("assetManager.propDraft.texture")}
+      {definition.kind === "model" && <PropModelFields definition={definition} edit={edit} readOnly={readOnly} onError={onError}/>}
+      {definition.kind !== "model" && <label>{t("assetManager.propDraft.texture")}
         <select {...searchAnchor("assetManager.prop.texture")} className={field} value={definition.texture} onChange={event => {
           if (event.target.value === own) void useOwnTexture();
           else edit({ texture: event.target.value });
@@ -103,7 +106,7 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
           {definition.texture && !usesOwnTexture && !textures.has(definition.texture) && <option value={definition.texture}>{definition.texture}</option>}
           {[...textures].map(([id, texture]) => <option key={id} value={id}>{texture.label}</option>)}
         </select>
-      </label>
+      </label>}
       {definition.kind === "prism" && <PrismPropFields definition={definition} textures={textures} edit={edit} field={field} readOnly={readOnly}/>}
       {(["width", "height", "depth"] as const).map((axis, index) =>
         <NumberField key={axis} disabled={readOnly} anchor={sizeAnchors[axis]} value={definition.size[index]} min={axis === "depth" ? .01 : .05} max={8} step={.01}
@@ -117,13 +120,13 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
         defaultValue={0} onChange={elevation => edit({ elevation })}/>
       <NumberField disabled={readOnly} anchor={searchAnchor("assetManager.prop.shadow")} label={t("assetManager.propDraft.shadow")} value={definition.shadow ?? DEFAULT_PROP_SHADOW} min={0} max={1} step={.05}
         defaultValue={DEFAULT_PROP_SHADOW} onChange={shadow => edit({ shadow })}/>
-      {definition.kind !== "billboard" && definition.kind !== "prism" && <NumberField disabled={readOnly} anchor={searchAnchor("assetManager.prop.relief")} label={t("assetManager.reliefDepth")} value={definition.relief ?? 1}
+      {definition.kind !== "billboard" && definition.kind !== "prism" && definition.kind !== "model" && <NumberField disabled={readOnly} anchor={searchAnchor("assetManager.prop.relief")} label={t("assetManager.reliefDepth")} value={definition.relief ?? 1}
         min={0} max={3} step={.05} defaultValue={1} onChange={relief => edit({ relief })}/>}
       <label><input {...searchAnchor("assetManager.prop.noShadow")} type="checkbox" checked={definition.noShadow ?? false} onChange={event => edit({ noShadow: event.target.checked || undefined })}/> {t("assetManager.propDraft.noShadow")}</label>
       <label><input {...searchAnchor("assetManager.prop.wall")} type="checkbox" checked={definition.wall ?? false} onChange={event => edit({ wall: event.target.checked })}/> {t("assetManager.propDraft.wall")}</label>
       <label><input {...searchAnchor("assetManager.prop.blocks")} type="checkbox" checked={definition.blocks ?? false} onChange={event => edit({ blocks: event.target.checked })}/> {t("assetManager.propDraft.blocks")}</label>
       {!readOnly && <div className="flex flex-wrap gap-1">
-        <PublishSlot><button type="button" className={`${BUTTON} ${idle}`} disabled={busy || mapsBusy || !definition.name?.trim() || !(usesOwnTexture ? ownedReady : textures.has(definition.texture))}
+        <PublishSlot><button type="button" className={`${BUTTON} ${idle}`} disabled={busy || mapsBusy || !definition.name?.trim() || !(definition.kind === "model" ? definition.model : usesOwnTexture ? ownedReady : textures.has(definition.texture))}
           onClick={startPublish}>{t("assetManager.image.publish")}</button></PublishSlot>
 
       </div>}

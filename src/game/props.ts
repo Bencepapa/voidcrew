@@ -74,6 +74,9 @@ export type PropType = {
   flame?: { up: number };
 } & (
   | { kind: "puddle" }
+  // an uploaded GLB, fitted into `size` and standing on the floor (see game/propModel.ts). `model`: the file -
+  // "draft:<key>", a published revision's address, or a bundled path; `texture` is unused (it brings its own)
+  | { kind: "model"; texture: string; model?: string; yaw?: number }
   // an invisible wall: draws nothing in the game (a marker in the map editor), but closes its cell to everyone
   | { kind: "blocker" }
   | {
@@ -484,7 +487,7 @@ export function propReliefCells(type: PropType): number {
 export const isSharedPropId = (id: string) =>
   /^(scifi|fantasy)_prop_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
-export type EditableProp = Extract<PropType, { kind: "panel" | "billboard" | "cross" | "prism" }>;
+export type EditableProp = Extract<PropType, { kind: "panel" | "billboard" | "cross" | "prism" | "model" }>;
 
 export function propHeight(map: Pick<GameMap, "floorHeights" | "ceilingHeights">, spec: PropSpec, type = PROP_TYPES[spec.prop]): number {
   if (!type) return 0;
@@ -512,7 +515,7 @@ export function flamePosition(spec: PropSpec): [number, number, number] | null {
 }
 
 // a flat picture (billboard, cutout, panel: a cobweb, a bush, an arch) not marked "blocks" is walked through
-const passable = (type: PropType) => (type.kind === "billboard" || type.kind === "panel" || type.kind === "cross") && !type.blocks;
+const passable = (type: PropType) => (type.kind === "billboard" || type.kind === "panel" || type.kind === "cross" || type.kind === "model") && !type.blocks;
 
 // footprints of the props in a cell (axis-aligned around their turn), with
 // their heights above the cell's floor

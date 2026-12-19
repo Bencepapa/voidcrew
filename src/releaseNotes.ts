@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 40,
     date: "2026-12-10",
     items: [
+      { title: "3D modell mint prop", text: "Az Eszközkezelőben a prop formájának 3D modell is választható: textúrázott GLB fájl tölthető fel (legfeljebb 2 MB, 10 000 háromszög), mérethez igazítva és elforgatva." },
       { title: "Tulajdonságok a karakterlapon", text: "A fantasy karakterek lapján látszik a hat tulajdonság (Erő, Ügyesség, Intelligencia, Bölcsesség, Egészség, Karizma); az értékre mutatva a tervtáblázat bónuszai is." },
       { title: "Három új varázslat", text: "A varázskönyvben ott a Páncélvarázs, a Tüzes érintés és a Félelem varázs." },
       { title: "Kezdőfelszerelés", text: "A fantasy futam a történet szerinti holmival indul: egy gyógyital, két mana ital, 13 arany, pergamen, ásó és grimoár, Balzaalin pedig homlokpánt és védőgyűrű van." },

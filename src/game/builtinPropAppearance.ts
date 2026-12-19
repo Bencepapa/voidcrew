@@ -44,10 +44,10 @@ const appearanceKeys = (prop: PropType) => {
     ...(propAppearanceSized(kind) ? look : []),
     ...(kind === "views" ? ["parts", "px"] as const : []),
     ...(kind === "billboard" ? ["attachments"] as const : []),
-    ...("model" in type && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
+    ...("model" in type && type.model && isFloorOperableModel(type.model) ? ["floorAppearance"] as const : []),
     ...("model" in type && type.model === "lever" ? ["leverSkin"] as const : []),
     ...(supportsSwitchSprite(prop) ? ["switchSprite"] as const : []),
-    ...("model" in type && isSwitchModel(type.model) ? ["sounds"] as const : []),
+    ...("model" in type && type.model && isSwitchModel(type.model) ? ["sounds"] as const : []),
   ];
 };
 

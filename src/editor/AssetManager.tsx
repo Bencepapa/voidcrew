@@ -73,6 +73,7 @@ import { ImageAssetInspector, useImageDraftPreview, useImageDraftMaps } from "./
 import { propEdit } from "./propEditState";
 import { attachPropTexture, discardPropDraft, createPropDraft, getPropDrafts, loadSharedProps, propTextures, reviseSharedProp, usePropDrafts, useSharedPropVersion, type PropDraft } from "./sharedProps";
 import { PropAssetFields } from "./PropAssetFields";
+import { buildModelObject } from "../render/viewport/propModelAsset";
 import { attachmentPreviewArt, PropAttachmentFields } from "./PropAttachmentFields";
 import { PerchFields } from "./PerchFields";
 import { attachModelPerchPreview, type ModelPerchPreview } from "./modelPerchPreview";
@@ -204,6 +205,7 @@ function propTexture(id: string) {
 }
 function propImage(id: string) {
   if (id === PUDDLE_PROP) return sharedImage("puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`;
+  if (PROP_TYPES[id].kind === "model") return "";
   const tex = propTexture(id);
   return (catalog[tex] ?? textureFolder(tex)).diffuse;
 }
@@ -688,7 +690,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const [saveNote, setSaveNote] = useState("");
   const [copyNote, setCopyNote] = useState("");
   // the texture whose look the sliders tune (an NPC's normal strength is set in the NPC editor, a decal's with its picture: ImageAssetInspector)
-  const tuneId = !entry || sample==="actor" || sample==="still" || sample==="sky" || sample==="door" || isDecal || isPuddle || pickup || (propDraft && !ownedTexture) || id.startsWith("decal:") ? "" : sample==="material" ? id : sample==="item" ? "item_"+id : ownedTexture || propTexture(id);
+  const tuneId = !entry || sample==="actor" || sample==="still" || sample==="sky" || sample==="door" || isDecal || isPuddle || prop?.kind==="model" || pickup || (propDraft && !ownedTexture) || id.startsWith("decal:") ? "" : sample==="material" ? id : sample==="item" ? "item_"+id : ownedTexture || propTexture(id);
   // a prop that uses a shared wall / floor / ceiling texture: that texture's maps are edited in Textures (a link says so)
   const propSurfaceTexture = sample==="prop" && !ownedTexture && prop && "texture" in prop && prop.texture ? prop.texture : "";
   const elsewhereTexture = propSurfaceTexture && isEditable(propSurfaceTexture) && !isPropTexture([catalog[propSurfaceTexture]?.kind ?? []].flat()) ? propSurfaceTexture : "";
@@ -1030,6 +1032,17 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       }
       apply = () => { stamp.normalScale.setScalar(decalNormalRef.current); };
       void projectSamples().then(()=>roomReflection.invalidate()).catch(()=>{if(!disposed)setError(t("assetManager.decalError"));});
+    } else if (prop?.kind==="model") {
+      // (the preview room's wall is one unit high and a cell one unit wide, as the box's sizes are)
+      if(placement==="Wall" || (placement==="Auto" && prop.wall))object.position.z=-half+prop.size[2]/2+.01;
+      object.position.y=prop.elevation ?? 0;
+      if(prop.model) void buildModelObject(prop.model,prop.size,prop.yaw).then(built=>{
+        if(disposed)return;
+        for(const material of built.materials)keep(material);
+        for(const geometry of built.geometries)keep(geometry);
+        object.add(built.object);
+        roomReflection.invalidate();
+      }).catch(()=>{if(!disposed)setError(t("assetManager.loadError",{url:prop.name ?? ""}));});
     } else if (!propDraft || groups[primary]?.diffuse) {
       const onWall=!!prop && (placement==="Wall" || (placement==="Auto" && prop.wall));
       if(onWall)object.position.z=-half+(prop?.size[2] ?? .02)/2+.01;
