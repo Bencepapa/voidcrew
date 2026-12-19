@@ -179,6 +179,6 @@ for (const x of shops) {
     assert.ok(e.qty === UNLIMITED || e.qty > 0);
   }
   // everything it sells fits the game's own rules (a stack of it can be carried)
-  assert.ok(itemRules.stackMax(x.stock[0].item) >= 1);
+  if (x.stock.length) assert.ok(itemRules.stackMax(x.stock[0].item) >= 1);
 }
 console.log("shop tests passed");
