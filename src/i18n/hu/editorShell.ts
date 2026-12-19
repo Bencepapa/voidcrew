@@ -8,6 +8,8 @@ export const editorShellHu: Record<keyof typeof editorShellEn, string> = {
   "editorShell.ready": "Kész",
   "editorShell.unsaved": "Mentetlen változtatások",
   "editorShell.saved": "Mentve",
+  "editorShell.maintenance.notice": "Karbantartás: a megosztott tartalom közzététele le van tiltva. A módosításaid ebben a böngészőben maradnak meg; a karbantartás után tedd közzé őket.",
+  "editorShell.maintenance.blocked": "Karbantartás: most nem lehet közzétenni vagy törölni. A módosításaid ebben a böngészőben maradnak meg.",
   "editorShell.draft.restored": "Mentetlen módosítások visszaállítva ({time})",
   "editorShell.draft.baseChanged": "(a mentett pálya azóta megváltozott - ellenőrizd az eredményt)",
   "editorShell.draft.discard": "Elvetés",

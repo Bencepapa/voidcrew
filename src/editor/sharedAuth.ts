@@ -2,6 +2,7 @@ import { createElement, useCallback, useState, useSyncExternalStore, type Change
 import { t } from "../i18n";
 import { isExpiredTokenReply } from "./sharedAuthExpiry";
 import { uploadCacheControl } from "./sharedUploadPolicy";
+import { blockedByMaintenance } from "./maintenance";
 
 const project = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -210,6 +211,7 @@ function refreshSession(): Promise<string> {
 }
 
 async function authorizedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (await blockedByMaintenance(path, init.method)) throw new SharedHttpError(t("editorShell.maintenance.blocked"), 503);
   const send = (authToken: string) => fetch(project + path, { ...init, headers: {
     apikey: key, ...(authToken ? { Authorization: "Bearer " + authToken } : {}),
     "Content-Type": "application/json", ...init.headers,

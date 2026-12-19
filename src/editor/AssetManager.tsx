@@ -11,6 +11,7 @@ import { t, type Key } from "../i18n";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { holdRendering } from "../render/renderPause";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PROP_TYPES, PROP_RELIEF_SCALE, isSharedPropId, propReliefAmount, propReliefCells } from "../game/props";
@@ -230,6 +231,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
 }) {
   const [publishSlot, setPublishSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
+  // the manager covers the screen: the game behind it need not be drawn
+  useEffect(() => open ? holdRendering() : undefined, [open]);
   const [error, setError] = useState("");
   const imageCatalog = useSharedImages();
   const actorDrafts = useActorDrafts();

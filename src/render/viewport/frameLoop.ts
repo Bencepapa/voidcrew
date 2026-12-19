@@ -2,6 +2,7 @@ import { applyViewShift } from "./viewShift";
 import { restView } from "./restView";
 import { isScenePreviewStaged, stageSun } from "../../game/story/sceneStage";
 import { copyScenePreviewFrame } from "./scenePreviewFrame";
+import { renderingHeld } from "../renderPause";
 import { ACCENT_UNIFORMS } from "../accent";
 import { editorFrameRendered, editorFrameStarted, isMeasuringEditorFrame, timeEditorDraw } from "../../editor/editPerformance";
 import { timeRoomCapturePresentation } from "./roomCaptureTiming";
@@ -828,7 +829,9 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       if (isDisposed()) return;
       // The loading screen covers a new map completely. Let its assets
       // and worker results reach the main thread before drawing the scene.
-      if (!newMap || isReady()) renderFrame();
+      // (under a full-screen panel only a story scene preview, or a scene still getting ready, needs frames)
+      const hidden = renderingHeld() && isReady() && !isScenePreviewStaged();
+      if (!hidden && (!newMap || isReady())) renderFrame();
       raf = requestAnimationFrame(animate);
     } finally {
       profFrameEnd();

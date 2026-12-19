@@ -5,9 +5,9 @@ import type { GameMap } from "../game/types";
 import { useSharedSounds } from "../editor/sharedSounds";
 import { setMapMusic } from "./mapMusic";
 
-export function useMapMusic(map: GameMap) {
+export function useMapMusic(map: GameMap, silent = false) {
   const sharedSounds = useSharedSounds();
   useEffect(() => {
-    setMapMusic(map.music, map.audio?.musicVolume);
-  }, [map.music, map.audio?.musicVolume, sharedSounds]);
+    setMapMusic(silent ? undefined : map.music, map.audio?.musicVolume);
+  }, [silent, map.music, map.audio?.musicVolume, sharedSounds]);
 }

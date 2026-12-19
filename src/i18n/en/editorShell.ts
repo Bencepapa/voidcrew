@@ -7,6 +7,8 @@ export const editorShellEn = {
   "editorShell.ready": "Ready",
   "editorShell.unsaved": "Unsaved changes",
   "editorShell.saved": "Saved",
+  "editorShell.maintenance.notice": "Maintenance: publishing to the shared store is turned off. Your changes stay in this browser; publish them after the maintenance.",
+  "editorShell.maintenance.blocked": "Maintenance: nothing can be published or deleted right now. Your changes stay in this browser.",
   "editorShell.draft.restored": "Restored unsaved changes from {time}",
   "editorShell.draft.baseChanged": "(the saved map has changed since - check the result)",
   "editorShell.draft.discard": "Discard",

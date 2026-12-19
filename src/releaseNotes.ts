@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 42,
+    date: "2026-12-19",
+    items: [
+      { title: "Karbantartás mód", text: "Karbantartás idején a szerkesztő sárga sávban jelzi, hogy a közzététel le van tiltva; a módosítások a böngészőben megmaradnak." },
+      { title: "Csendes szerkesztő", text: "A pálya zenéje szerkesztés közben nem szól, a játékba visszalépve indul újra." },
+      { title: "Gyorsabb Eszközkezelő", text: "Amíg az Eszközkezelő nyitva van, a mögötte lévő játék nem rajzolódik, így nem akadoztatja." },
+    ],
+  },
+  {
     version: 41,
     date: "2026-12-19",
     items: [
