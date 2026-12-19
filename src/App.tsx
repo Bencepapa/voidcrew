@@ -16,6 +16,7 @@ import { AreaClipButtons } from "./editor/AreaClipButtons";
 import { useAreaClipboard } from "./editor/useAreaClipboard";
 import { useMultiSelection } from "./editor/useMultiSelection";
 import { useMapDrafts } from "./editor/DraftNotice";
+import { MaintenanceNotice } from "./editor/MaintenanceNotice";
 import { editorPerformanceEnabled, markEditorPerformance, startEditorPerformance } from "./editor/editPerformance";
 import { FloatToolbar } from "./editor/FloatToolbar";
 import { useEditorSearch } from "./search/useEditorSearch";
@@ -1794,8 +1795,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   useSharedImages();
   // (the sound zones and the rooms' echo of the map being played or edited)
   useGameAcoustics(map);
-  // (the map's own background music, crossfading on a map change)
-  useMapMusic(map);
+  // (the map's own background music, crossfading on a map change; the editor stays silent)
+  useMapMusic(map, editMode);
   // (a step into another cell: the cell's floor texture, snow or water; the editor and the free camera stay silent)
   useFootsteps(map, pos, !editMode && !modeActive, levelRevision);
   const skyLoaded = isSharedSkyId(map.textures?.sky) && !!sharedImage(map.textures.sky);
@@ -3879,6 +3880,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       </div>
 
       {draftNotice}
+      <MaintenanceNotice editor={editMode} />
       {editMode && <EditorStatusBar log={log} mapName={map.name} unsaved={hasUnsavedEdits(map.id)} tool={editorToolLabel(editTool)}/>}
       {!editMode && (
         <div data-hud className="flex gap-2 items-end">
