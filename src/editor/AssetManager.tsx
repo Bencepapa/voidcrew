@@ -1447,7 +1447,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
             {prop && !propDraft && !searchProp && !isBuiltinProp(id) && <PerchFields key={"perches:" + id}
               source={billboard ? "billboard" : "model"} perches={prop.perches} image={groups[primary]?.diffuse}
               modelPreview={modelPerchPreview}/>}
-            {ownedTexture && <details open key={ownedTexture} {...toned("navy")} className="tone-boxed p-2">
+            {ownedTexture && prop?.kind!=="model" && <details open key={ownedTexture} {...toned("navy")} className="tone-boxed p-2">
               <summary className="cursor-pointer font-semibold">{t("assetManager.propDraft.ownTexture")}</summary>
               <fieldset className="mt-1" disabled={publishingProp === id}>
                 <TextureFields editor={editor} embedded/>
