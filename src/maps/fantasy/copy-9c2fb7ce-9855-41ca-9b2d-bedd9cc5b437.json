@@ -45522,7 +45522,7 @@
     "fogEnd": 30,
     "fisheye": 0.3,
     "godRays": 0.1,
-    "horizon": "fog",
+    "horizon": "sky",
     "fogColor": "#76b1e4",
     "fogStart": 3.5,
     "metalness": 0,
