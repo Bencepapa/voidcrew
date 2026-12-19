@@ -19,6 +19,7 @@ import { FENCE_FLAT_NEAR_LOD, FENCE_MIN_JAMB_DEPTH } from "./fenceLodPolicy";
 import type { createFenceMarkers } from "./fenceMarkers";
 import { buildFoliage } from "./foliageMesh";
 import { addDirectLightOcclusion } from "./materials";
+import { buildModelObject } from "./propModelAsset";
 import { createPropAttachmentMeshes } from "./propAttachmentMeshes";
 import { createPropBillboardView, PropBillboard } from "./propBillboard";
 import { propSets } from "./propModelInputs";
@@ -256,6 +257,20 @@ export function createPropModels(deps: {
       shadows.add(template, type);
       return template;
     };
+
+    if (type.kind === "model") {
+      if (!type.model) return null;
+      const lift = (type.elevation ?? 0) * wallHeight;
+      const built = await buildModelObject(type.model, [length, height * wallHeight, depth], type.yaw);
+      ownMaterials.push(...built.materials);
+      geometries.push(...built.geometries);
+      const holder = new THREE.Group();
+      holder.position.y = lift;
+      holder.add(built.object);
+      template.add(holder);
+      shadows.add(template, type);
+      return template;
+    }
 
     if (type.kind === "box" && type.heap) {
       const paths = isTextureSetId(type.top) ? TEXTURE_SETS[type.top] : textureFolder(type.top);

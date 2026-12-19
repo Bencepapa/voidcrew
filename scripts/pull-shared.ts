@@ -6,6 +6,7 @@ import { readPerches } from "../src/game/perches";
 import { isSharedPickupId } from "../src/game/items";
 import { isSharedTextureId } from "../src/game/mapSharedRefs";
 import { readPropAttachments } from "../src/game/propAttachments";
+import { inspectGlb, MODEL_FILE } from "../src/game/propModel";
 import { retiredFile } from "../src/editor/assetDeletionLogic";
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -405,6 +406,16 @@ async function pullDefinitions(world: WorldId, kind: DefinitionKind) {
       await moveFolder(staging, target);
     } else {
       if (dryRun) { console.log(`Would bundle ${kind} ${id} (r${found.rev}).`); continue; }
+      if (kind === "prop" && definition.kind === "model") {
+        const bytes = await file(found.folder + MODEL_FILE);
+        if ("problem" in inspectGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)) {
+          throw new Error(`Invalid model: ${found.folder}${MODEL_FILE}`);
+        }
+        const path = `shared-models/${id}/r${found.rev}/${MODEL_FILE}`;
+        await mkdir(dirname(join(root, "public", path)), { recursive: true });
+        await writeFile(join(root, "public", path), bytes);
+        definition.model = path;
+      }
       // textures a prop or door uses that are not bundled (they come with their own pull) are worth a warning
       const attachments = kind === "prop" && definition.kind === "billboard"
         ? propAttachmentAssetRefs(readPropAttachments(definition.attachments)) : [];

@@ -8,6 +8,9 @@ import { readPropAttachments } from "../game/propAttachments";
 import { readPerches } from "../game/perches";
 import { prismInset, prismSides, prismWrap } from "../game/propPrism";
 import { propShadowStrength } from "../game/propShadow";
+import { MODEL_FILE, MODEL_MIME, modelYaw } from "../game/propModel";
+import { readModelBytes } from "../render/viewport/propModelAsset";
+import { dropDraftModel } from "./propModelStore";
 import { bundledDefinitions } from "../game/sharedBuiltins";
 import { definitionIdOk } from "../game/sharedContent";
 import { assetInWorld, assetWorld, type WorldId } from "../game/worlds";
@@ -21,7 +24,7 @@ import { textureStatus } from "./textureLibrary";
 import { loadSharedTexturesById, patchSharedTexture, publishTextureRevision } from "./sharedTextures";
 import { discardDraft, draftById, draftsReady, isPropTexture, newDraft } from "./textureDrafts";
 
-export const PROP_SHAPES = ["panel", "billboard", "cross", "prism"] as const;
+export const PROP_SHAPES = ["panel", "billboard", "cross", "prism", "model"] as const;
 
 export interface PropDraft {
   id: string;
@@ -52,6 +55,11 @@ function readDefinition(raw: Partial<EditableProp> | null | undefined): Editable
     blocks: raw.blocks === true,
     ...(raw.noShadow === true ? { noShadow: true } : {}),
     wall: raw.wall === true,
+    ...(raw.kind === "model" ? {
+      texture: "",
+      model: typeof raw.model === "string" ? raw.model : "",
+      yaw: modelYaw(raw.yaw),
+    } : {}),
     ...(raw.kind === "prism" ? {
       sides: prismSides(raw.sides),
       inset: prismInset(raw.inset),
@@ -104,7 +112,7 @@ export function createPropDraft(world: WorldId, kind: EditableProp["kind"], text
   const draft: PropDraft = {
     id: `${world}_prop_${crypto.randomUUID()}`,
     world,
-    definition: { name: "", kind, texture, size: [.6, .6, kind === "prism" ? .6 : .15], elevation: 0, relief: 1, wall: false, blocks: false },
+    definition: { name: "", kind, texture: kind === "model" ? "" : texture, size: [.6, .6, kind === "prism" ? .6 : .15], elevation: 0, relief: 1, wall: false, blocks: false },
   };
   savePropDraft(draft);
   return draft;
@@ -139,6 +147,8 @@ export async function discardPropDraft(id: string) {
   await draftsReady;
   const texture = draftById(propTextureId(id));
   if (texture) await discardDraft(texture.uuid, true);
+  const model = drafts.find(row => row.id === id)?.definition;
+  if (model?.kind === "model" && model.model) await dropDraftModel(model.model);
   const next = drafts.filter(row => row.id !== id);
   localStorage.setItem(storageKey, JSON.stringify(next));
   drafts = next;
@@ -189,11 +199,16 @@ export function notifyPropsChanged(changed: ReadonlySet<string>, quiet = false) 
 
 const usable = (raw: unknown) => {
   const definition = readDefinition(raw as Partial<EditableProp>);
-  return definition?.name?.trim() && definition.texture ? definition : undefined;
+  return definition?.name?.trim() && (definition.kind === "model" ? definition.model : definition.texture) ? definition : undefined;
 };
 
 // The props `npm run pull:shared` put into the release; the store's newer ones replace them by id.
-const readSharedProp = withDefinitionHead(usable);
+// (a model is named by its file in the revision's folder: the installed definition holds the whole address)
+const readSharedProp = (raw: unknown, base: string) => {
+  const head = withDefinitionHead(usable)(raw, base);
+  if (head?.definition.kind === "model") head.definition = { ...head.definition, model: base + MODEL_FILE };
+  return head;
+};
 
 function bundledProps(world: WorldId) {
   const rows = Object.entries(bundledDefinitions.prop).flatMap(([id, { definition, rev }]) => {
@@ -250,7 +265,9 @@ export async function publishProp(draft: PropDraft) {
       if (!available) throw new Error(t("assetManager.attachments.missingRef", { id }));
     }
   }
-  if (definition.texture === propTextureId(draft.id)) {
+  if (definition.kind === "model") {
+    if (!definition.model) throw new Error(t("assetManager.propDraft.needModel"));
+  } else if (definition.texture === propTextureId(draft.id)) {
     await draftsReady;
     const texture = draftById(definition.texture);
     if (texture) {
@@ -267,9 +284,15 @@ export async function publishProp(draft: PropDraft) {
   } else if (!propTextures(draft.world).has(definition.texture)) {
     throw new Error(t("assetManager.propDraft.needTexture"));
   }
-  const base = await publishDefinition(draft.world, "prop", draft.id, definition);
+  // (each revision carries its own copy of the model, also when only the definition changed)
+  const files = definition.kind === "model"
+    ? [{ name: MODEL_FILE, blob: new Blob([await readModelBytes(definition.model!)], { type: MODEL_MIME }) }] : [];
+  const base = await publishDefinition(draft.world, "prop", draft.id,
+    definition.kind === "model" ? { ...definition, model: MODEL_FILE } : definition, files);
   loads.set(draft.world, (loads.get(draft.world) ?? 0) + 1);
-  install(draft.world, mergeDefinitionHeads(installed.get(draft.world),
-    new Map([[draft.id, { definition, rev: definitionRevisionOf(base) }]])));
+  install(draft.world, mergeDefinitionHeads(installed.get(draft.world), new Map([[draft.id, {
+    definition: definition.kind === "model" ? { ...definition, model: base + MODEL_FILE } : definition,
+    rev: definitionRevisionOf(base),
+  }]])));
   await discardPropDraft(draft.id);
 }
