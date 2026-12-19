@@ -1523,7 +1523,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
                 {!dev && tuneRepoButtons && <p className="mt-1 text-xs text-neutral-400">{t("assetManager.downloadHint")}</p>}
               </> : <p className="my-1 text-xs text-neutral-400">{sample==="actor" ? t("assetManager.actorTuning") : t("assetManager.noTuningHint")}</p>}
             </details>
-            {!ownedTexture && !restoringTexture && <details open {...toned("teal")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t(mapsEditable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
+            {!ownedTexture && !restoringTexture && prop?.kind!=="model" && <details open {...toned("teal")} className="tone-boxed p-2"><summary className="cursor-pointer font-semibold">{t(mapsEditable ? "assetManager.mapsEditable" : "assetManager.maps")}</summary>
               {mapsEditable && editor.builtin && <label className="mt-1 inline-block cursor-pointer rounded border border-neutral-700 px-2 py-1 text-xs">
                 {t("assetManager.builtin.chooseSurface")}
                 <input type="file" accept="image/png" className="sr-only" onChange={e => {
