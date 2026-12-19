@@ -13,7 +13,17 @@ export interface DoorType {
   angle: number;
   // the samples its doors play (see doorSounds.ts); a placed door's own `sounds` override them
   sounds?: DoorSounds;
+  // a GLB standing in for the relief frame (`frame` stays the fallback): a draft ref, the file's name in the
+  // revision's folder, or its address
+  model?: string;
+  // the model frame's opening the leaf is sized to: width in cells, height as a share of the wall's height
+  openingWidth?: number;
+  openingHeight?: number;
 }
+
+export const DOOR_OPENING = { width: 0.7, height: 0.8, min: 0.2, max: 0.95 };
+const opening = (value: unknown, fallback: number) => typeof value === "number" && Number.isFinite(value)
+  ? Math.max(DOOR_OPENING.min, Math.min(DOOR_OPENING.max, value)) : fallback;
 
 export const isDoorTypeId = (id: string) =>
   /^(scifi|fantasy)_door_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
@@ -34,6 +44,11 @@ export function readDoorType(raw: unknown): DoorType | undefined {
     swingTo: value.swingTo === "back" ? "back" : "front",
     angle: Number.isFinite(value.angle) ? Math.max(45, Math.min(140, value.angle ?? 90)) : 90,
     ...(sounds ? { sounds } : {}),
+    ...(typeof value.model === "string" && value.model && value.model.length <= 500 ? {
+      model: value.model,
+      openingWidth: opening(value.openingWidth, DOOR_OPENING.width),
+      openingHeight: opening(value.openingHeight, DOOR_OPENING.height),
+    } : {}),
   };
 }
 

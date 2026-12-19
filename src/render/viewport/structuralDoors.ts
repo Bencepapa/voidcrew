@@ -1,7 +1,9 @@
 import type { ViewportSettings } from "./settings";
 import * as THREE from "three";
 import type { DoorSpec } from "../../game/types";
-import { doorLeafMotion, type DoorType } from "../../game/doorTypes";
+import { DOOR_OPENING, doorLeafMotion, type DoorType } from "../../game/doorTypes";
+import { useLightGrid, type LightGridUniforms } from "../lightGrid";
+import { buildModelObject } from "./propModelAsset";
 import type { TextureSetId } from "../textureSets";
 import { type WallKit, LOD_DISTANCE, LOD_FACTOR } from "./walls";
 import { FACING_ROTATION, DOOR_FRAME_HALF_DEPTH, DOOR_PANEL_HALF_DEPTH, DOOR_PANEL_OVERLAP } from "./constants";
@@ -15,6 +17,8 @@ export interface DoorCell {
   key: string;
   frameKit: WallKit;
   leafKit: WallKit;
+  // a GLB frame instead of the relief one, with the opening it leaves
+  model?: Pick<DoorType, "model" | "openingWidth" | "openingHeight">;
   motion: Pick<DoorType, "motion" | "hinge" | "swingTo" | "angle">;
 }
 
@@ -36,13 +40,16 @@ interface StructuralDoorsContext {
   lodScale: number;
   labeledPanelMaterial: (spec: DoorSpec, kit: WallKit, split: boolean) => Promise<THREE.MeshStandardMaterial>;
   doorGroups: Map<string, THREE.Object3D<THREE.Object3DEventMap>>;
+  lightGrid: LightGridUniforms;
+  ownMaterials: THREE.MeshStandardMaterial[];
+  geometries: THREE.BufferGeometry[];
 }
 
 export function createStructuralDoors(context: StructuralDoorsContext) {
   const {
     settings,
     doorPanelsRef, openDoorsRef, group, track, wallHeight, reliefDepth, frameKits, panelKits, doorCells,
-    floorY, buildRelief, lodScale, labeledPanelMaterial, splitPanelKits,
+    floorY, buildRelief, lodScale, labeledPanelMaterial, splitPanelKits, lightGrid, ownMaterials, geometries,
   } = context;
 
   // Doors are always relief (a frame needs its cut-out opening), whatever
@@ -105,10 +112,8 @@ export function createStructuralDoors(context: StructuralDoorsContext) {
         holeBackZ: -DOOR_FRAME_HALF_DEPTH,
       };
       const withFar = lodScale && !(hybrid && hybridFarLod <= 1);
-      const frames = new Map<WallKit, {
-        near: THREE.BufferGeometry; far: THREE.BufferGeometry | null;
-        width: number; height: number; centerX: number;
-      }>();
+      interface Frame { near: THREE.BufferGeometry; far: THREE.BufferGeometry | null; width: number; height: number; centerX: number }
+      const frames = new Map<WallKit, Frame>();
       for (const kit of frameKits.values()) {
         const frame = await buildRelief(kit, doorShape(frameShape, false));
         if (!frame || context.disposed) continue;
@@ -123,15 +128,32 @@ export function createStructuralDoors(context: StructuralDoorsContext) {
       }
       // Keep the leaf clear of the floor relief when shut.
       const panelLift = reliefDepth / 2 + 0.005;
-      const panelGeos = new Map<WallKit, Map<WallKit, { near: THREE.BufferGeometry; far: THREE.BufferGeometry | null }>>();
+      // (leaves are shared by the frames that leave the same opening)
+      const panelGeos = new Map<string, Map<WallKit, { near: THREE.BufferGeometry; far: THREE.BufferGeometry | null }>>();
 
       for (const cell of doorCells) {
         if (context.disposed) return;
         const { spec, frameKit, leafKit } = cell;
-        const frame = frames.get(frameKit);
+        // (a model that doesn't load leaves the relief frame in its place)
+        const model = cell.model?.model ? await buildModelObject(cell.model.model, [1, wallHeight, 1])
+          .catch(error => { console.warn("Door frame model failed:", error); return null; }) : null;
+        if (context.disposed) return;
+        if (model) {
+          for (const material of model.materials) {
+            useLightGrid(material, lightGrid);
+            ownMaterials.push(material);
+          }
+          geometries.push(...model.geometries);
+        }
+        const frame = model ? {
+          width: (cell.model!.openingWidth ?? DOOR_OPENING.width) + 2 * DOOR_PANEL_OVERLAP,
+          height: (cell.model!.openingHeight ?? DOOR_OPENING.height) * wallHeight + DOOR_PANEL_OVERLAP,
+          centerX: 0,
+        } : frames.get(frameKit);
         if (!frame) continue;
-        let leaves = panelGeos.get(frameKit);
-        if (!leaves) panelGeos.set(frameKit, leaves = new Map());
+        const opening = `${frame.width}x${frame.height}`;
+        let leaves = panelGeos.get(opening);
+        if (!leaves) panelGeos.set(opening, leaves = new Map());
         const halves = cell.motion.motion === "split" ? DOOR_HALVES : [undefined];
         const splitKits = splitPanelKits.get(leafKit);
         const faces = new Map<DoorHalf | undefined, { near: THREE.BufferGeometry; far: THREE.BufferGeometry | null; materials: THREE.Material[] }>();
@@ -167,11 +189,15 @@ export function createStructuralDoors(context: StructuralDoorsContext) {
         context.doorGroups.set(cell.key, door);
 
         // two halves back to back, each facing out of one side
-        for (const side of [1, -1]) {
-          const frameHalf = doorPart(frame.near, frame.far, [frameKit.wallMat, frameKit.sideMat]);
-          frameHalf.position.set(0, wallHeight / 2, side * DOOR_FRAME_HALF_DEPTH);
-          frameHalf.rotation.y = side === 1 ? 0 : Math.PI;
-          door.add(frameHalf);
+        if (model) door.add(model.object);
+        else {
+          const relief = frame as Frame;
+          for (const side of [1, -1]) {
+            const frameHalf = doorPart(relief.near, relief.far, [frameKit.wallMat, frameKit.sideMat]);
+            frameHalf.position.set(0, wallHeight / 2, side * DOOR_FRAME_HALF_DEPTH);
+            frameHalf.rotation.y = side === 1 ? 0 : Math.PI;
+            door.add(frameHalf);
+          }
         }
 
         const open = openDoorsRef.current.has(cell.key);

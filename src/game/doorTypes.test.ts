@@ -10,3 +10,9 @@ for (const motion of DOOR_MOTIONS) {
 assert.equal(readDoorType({ ...type, motion: "invalid" }), undefined);
 assert.deepEqual(doorLeafMotion({ motion: "slide", hinge: "left", swingTo: "front", angle: 90 }, 0.8, 1, 0.1),
   { closedX: 0, openX: 0.8, openY: 0, openYaw: 0 });
+
+// a model frame: the file is kept, the opening is defaulted and held within its limits; without one there is neither
+const modelled = { ...type, motion: "rise", model: "model.glb" };
+assert.deepEqual(readDoorType(modelled), { ...modelled, openingWidth: 0.7, openingHeight: 0.8 });
+assert.deepEqual(readDoorType({ ...modelled, openingWidth: 5, openingHeight: 0 }), { ...modelled, openingWidth: 0.95, openingHeight: 0.2 });
+assert.deepEqual(readDoorType({ ...type, motion: "rise", model: "", openingWidth: 0.5 }), { ...type, motion: "rise" });

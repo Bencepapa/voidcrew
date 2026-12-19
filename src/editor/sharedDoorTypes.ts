@@ -1,6 +1,9 @@
 import { assetIsRetired, subscribeAssetRetirements } from "./assetRetirements";
 import { useSyncExternalStore } from "react";
 import { isDoorTypeId, readDoorType, type DoorType } from "../game/doorTypes";
+import { MODEL_FILE, MODEL_MIME } from "../game/propModel";
+import { readModelBytes } from "../render/viewport/propModelAsset";
+import { dropDraftModel } from "./propModelStore";
 import { bundledDefinitions } from "../game/sharedBuiltins";
 import { definitionIdOk } from "../game/sharedContent";
 import { assetInWorld, type WorldId } from "../game/worlds";
@@ -59,6 +62,8 @@ export function saveDoorDraft(draft: DoorDraft) {
   saveDrafts(drafts.some(row => row.id === draft.id) ? drafts.map(row => row.id === draft.id ? draft : row) : [...drafts, draft]);
 }
 export function discardDoorDraft(id: string) {
+  const model = drafts.find(row => row.id === id)?.definition.model;
+  if (model) void dropDraftModel(model);
   saveDrafts(drafts.filter(row => row.id !== id));
 }
 export function createDoorDraft(world: WorldId) {
@@ -99,7 +104,12 @@ const usableDoor = (raw: unknown) => {
 };
 
 // The door types `npm run pull:shared` put into the release; the store's newer ones replace them by id.
-const readSharedDoor = withDefinitionHead(usableDoor);
+// (a model is named by its file in the revision's folder: the installed definition holds the whole address)
+const readSharedDoor = (raw: unknown, base: string) => {
+  const head = withDefinitionHead(usableDoor)(raw, base);
+  if (head?.definition.model) head.definition = { ...head.definition, model: base + MODEL_FILE };
+  return head;
+};
 
 function bundledDoors(world: WorldId) {
   return new Map(Object.entries(bundledDefinitions.door).flatMap(([id, { definition, rev }]) => {
@@ -142,11 +152,17 @@ export async function publishDoor(draft: DoorDraft) {
   if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
   const frame = textures.get(definition.frame)!;
   const maps = await Promise.all([loadHeightGrid(frame.depth), loadHeightGrid(frame.diffuse)]);
-  if (maps.some(map => map.solid?.[Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2)] !== 0)) {
+  // (the relief frame is only the fallback of a model one)
+  if (!definition.model && maps.some(map => map.solid?.[Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2)] !== 0)) {
     throw new Error(t("assetManager.doorType.needOpening"));
   }
   definition.name = definition.name.trim();
-  const base = await publishDefinition(draft.world, "door", draft.id, definition);
+  // (each revision carries its own copy of the model, also when only the definition changed)
+  const files = definition.model
+    ? [{ name: MODEL_FILE, blob: new Blob([await readModelBytes(definition.model)], { type: MODEL_MIME }) }] : [];
+  const base = await publishDefinition(draft.world, "door", draft.id,
+    definition.model ? { ...definition, model: MODEL_FILE } : definition, files);
+  if (definition.model) definition.model = base + MODEL_FILE;
   loads.set(draft.world, (loads.get(draft.world) ?? 0) + 1);
   install(draft.world, mergeDefinitionHeads(installed.get(draft.world),
     new Map([[draft.id, { definition, rev: definitionRevisionOf(base) }]])));
