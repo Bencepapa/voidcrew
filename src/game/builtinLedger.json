@@ -1378,5 +1378,10 @@
   "window1_right": {
     "hash": "7b2201fb176caaa736a2dc02aad04b293b95c92b09ee28335a3200008401245a",
     "changedAt": "2026-12-11T17:01:53.827Z"
+  },
+  "common:src/shops/new-shop.json": {
+    "hash": "3d4eaf3ea2e91d5578a884345bf3a0f58d29f90935eceb6b0a81c9a4b56d717b",
+    "changedAt": "2026-12-11T09:02:47.970Z",
+    "storeOnly": true
   }
 }

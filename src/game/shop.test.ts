@@ -170,7 +170,8 @@ const ids = new Set(shops.map((x) => x.id));
 for (const id of ["wizard-shop", "smith-shop"]) assert.ok(ids.has(id), id);
 assert.equal(ids.size, shops.length, "shop ids are unique");
 for (const x of shops) {
-  assert.ok(x.stock.length > 0, x.id);
+  // (a shop published from the editor may be empty: it only buys)
+  if (x.id === "wizard-shop" || x.id === "smith-shop") assert.ok(x.stock.length > 0, x.id);
   for (const e of x.stock) {
     const weapon = weaponTypeOfItem(e.item);
     assert.ok(weapon !== null ? !!WEAPON_TYPES[weapon] : !!ITEM_TYPES[e.item], `${x.id}: unknown item ${e.item}`);

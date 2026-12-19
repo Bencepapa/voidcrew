@@ -35,7 +35,7 @@ export const WORLDS: Record<WorldId, WorldDef> = {
     id: "fantasy",
     name: "Void Fantasy",
     tagline: "Torchlit dungeons, forests and the things in them.",
-    startMap: "fantasy",
+    startMap: "copy-9c2fb7ce-9855-41ca-9b2d-bedd9cc5b437", // Ingame Temető
     loop: "open",
   },
 };

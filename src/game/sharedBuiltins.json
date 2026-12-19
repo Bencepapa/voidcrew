@@ -20,7 +20,7 @@
       }
     },
     "fantasy_shared_0859a867-5230-43ff-8beb-0a1d8ac96486": {
-      "rev": 3,
+      "rev": 5,
       "label": "Stone ceil",
       "kinds": [
         "wall",
@@ -30,15 +30,18 @@
       "pixelArt": true,
       "smooth": false,
       "files": {
+        "depth": "depth.webp",
         "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "normal": "normal.webp"
       },
       "tuning": {
-        "normal": 0.05,
-        "relief": 1.4,
-        "rough": 2,
-        "metal": 0
+        "normal": 0.25,
+        "relief": 0.85,
+        "rough": 0.95,
+        "metal": 0,
+        "reliefZero": 0.3621962772742838,
+        "reliefSeamDepth": "average",
+        "reliefSeamWidth": 0.04
       }
     },
     "fantasy_shared_0ef6ecd5-4f5d-4b69-817f-8588f168d258": {
@@ -62,7 +65,7 @@
       }
     },
     "fantasy_shared_0f6b714b-c605-4f75-872c-9e356d2e6a73": {
-      "rev": 1,
+      "rev": 2,
       "label": "Tombstone-Weathered-Moss-Covered-06",
       "kinds": [
         "propFace"
@@ -102,7 +105,7 @@
       }
     },
     "fantasy_shared_22ae75c6-6d0e-4f3d-af26-77399d1380ae": {
-      "rev": 1,
+      "rev": 2,
       "label": "Forest Tree Green 03",
       "kinds": [
         "propFace"
@@ -110,8 +113,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -142,7 +143,7 @@
       }
     },
     "fantasy_shared_237e14e1-3cf0-4e0c-8452-2efdb5a22d96": {
-      "rev": 1,
+      "rev": 2,
       "label": "Forest Tree Green 02",
       "kinds": [
         "propFace"
@@ -150,8 +151,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -162,7 +161,7 @@
       }
     },
     "fantasy_shared_2638ab56-96dc-47f4-85a9-c972f8cfc493": {
-      "rev": 1,
+      "rev": 2,
       "label": "grass-patch-fall-05",
       "kinds": [
         "propFace"
@@ -170,12 +169,11 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
         "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_2aa439e9-28e6-4ecc-a3fa-d04c0d333573": {
-      "rev": 1,
+      "rev": 2,
       "label": "grass_patch_fall_01",
       "kinds": [
         "propFace"
@@ -183,9 +181,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_329f38c3-7873-4dab-96fe-fadeeb145b8c": {
@@ -229,7 +225,7 @@
       }
     },
     "fantasy_shared_37e6eef5-9880-4186-b6b0-1ae3c29cfcee": {
-      "rev": 1,
+      "rev": 3,
       "label": "grass-patch-fall-04",
       "kinds": [
         "propFace"
@@ -237,12 +233,11 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
         "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_392a5d90-b4c2-4d6c-b7c3-51761032fb29": {
-      "rev": 1,
+      "rev": 3,
       "label": "grass-patch-fall-03",
       "kinds": [
         "propFace"
@@ -250,7 +245,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
         "diffuse": "diffuse.webp"
       }
     },
@@ -275,17 +269,15 @@
       }
     },
     "fantasy_shared_39fb63d3-42b9-4fb6-a383-7a0754e0f756": {
-      "rev": 1,
-      "label": "tree oak fall 05",
+      "rev": 2,
+      "label": "tree oak fall 06",
       "kinds": [
         "propFace"
       ],
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_3a536330-3620-4d2d-8d90-5289fa6af596": {
@@ -349,7 +341,7 @@
       }
     },
     "fantasy_shared_599064d7-917d-43c3-8a2d-9646f40f2d3f": {
-      "rev": 1,
+      "rev": 2,
       "label": "Forest Tree Green 01",
       "kinds": [
         "propFace"
@@ -357,8 +349,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -444,7 +434,7 @@
       }
     },
     "fantasy_shared_826487ab-4e86-4c99-9690-2f91953ba129": {
-      "rev": 1,
+      "rev": 4,
       "label": "forest ground 02",
       "kinds": [
         "floor"
@@ -457,14 +447,15 @@
         "depth": "depth.webp"
       },
       "tuning": {
-        "normal": 0.1,
-        "relief": 0.1,
+        "normal": 0.05,
+        "relief": 0,
         "rough": 2,
-        "metal": 0
+        "metal": 0,
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
       }
     },
     "fantasy_shared_85ea2d78-acfa-463d-a04e-64030d6883ca": {
-      "rev": 1,
+      "rev": 2,
       "label": "tree oak fall 02",
       "kinds": [
         "propFace"
@@ -472,8 +463,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       }
     },
@@ -578,7 +567,7 @@
       }
     },
     "fantasy_shared_a3dc9042-a690-4ac3-85f9-16b5d285d6e3": {
-      "rev": 1,
+      "rev": 2,
       "label": "tree oak dryed 01",
       "kinds": [
         "propFace"
@@ -586,13 +575,11 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_ad09b77e-46e3-4037-b6cf-033795cc9dae": {
-      "rev": 2,
+      "rev": 3,
       "label": "tree oak fall 05",
       "kinds": [
         "propFace"
@@ -600,9 +587,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_aedce4df-b47c-407e-ae58-e4290e7e0cc4": {
@@ -646,7 +631,7 @@
       }
     },
     "fantasy_shared_b4eff72a-e37a-4db3-a195-86f273a81321": {
-      "rev": 1,
+      "rev": 2,
       "label": "tree oak fall 01",
       "kinds": [
         "propFace"
@@ -654,8 +639,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       }
     },
@@ -680,7 +663,7 @@
       }
     },
     "fantasy_shared_b77087fc-8a4f-4ed5-b4f8-769fafc08320": {
-      "rev": 1,
+      "rev": 2,
       "label": "bush fall 03",
       "kinds": [
         "propFace"
@@ -688,13 +671,11 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_b7b474ab-f80c-4f2c-b5af-40d149af56d7": {
-      "rev": 3,
+      "rev": 4,
       "label": "grass-patch-fall-02",
       "kinds": [
         "propFace"
@@ -702,7 +683,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -772,7 +752,7 @@
       }
     },
     "fantasy_shared_ccd5083d-3e7e-4fe6-b7d0-f174b8ff277b": {
-      "rev": 1,
+      "rev": 2,
       "label": "bush fall 02",
       "kinds": [
         "propFace"
@@ -780,9 +760,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_d950f716-afba-4b87-994d-b274aaa95ad0": {
@@ -806,7 +784,7 @@
       }
     },
     "fantasy_shared_d961b0de-d355-4fc3-9695-c98041bc7329": {
-      "rev": 1,
+      "rev": 2,
       "label": "tree oak fall 04",
       "kinds": [
         "propFace"
@@ -814,9 +792,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_dadc7fa8-37f4-41ab-bcfe-190ee99035ab": {
@@ -932,7 +908,7 @@
       }
     },
     "fantasy_shared_f30bbffe-6079-4f7b-a029-65f9596045a9": {
-      "rev": 3,
+      "rev": 4,
       "label": "Avar",
       "kinds": [
         "floor"
@@ -946,11 +922,12 @@
       },
       "tuning": {
         "relief": 0.2,
-        "rough": 1.35
+        "rough": 1.35,
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
       }
     },
     "fantasy_shared_f3c8c9af-f59e-46b7-ae4e-b303924e0d68": {
-      "rev": 3,
+      "rev": 5,
       "label": "forest ground 03",
       "kinds": [
         "floor"
@@ -958,15 +935,14 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.15,
         "relief": 0.15,
         "rough": 2,
-        "metal": 0
+        "metal": 0,
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
       }
     },
     "fantasy_shared_f6afaae0-51c1-48a7-bc22-fdee78565d57": {
@@ -1030,7 +1006,7 @@
       }
     },
     "fantasy_shared_ff7b7182-98f5-4422-a940-3fe9b7b21268": {
-      "rev": 1,
+      "rev": 2,
       "label": "Pixel Art Ember Stone Fire Pit",
       "kinds": [
         "propFace"
@@ -1038,9 +1014,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       }
     },
     "fantasy_shared_0235d0e0-f992-4a35-a884-7fc769edb8fc": {
@@ -1136,7 +1110,7 @@
       }
     },
     "fantasy_shared_07fd5499-2341-4c94-bcb7-6e0cecd20ba6": {
-      "rev": 1,
+      "rev": 2,
       "label": "Forest Tree Green 02",
       "kinds": [
         "propFace"
@@ -1144,9 +1118,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.05,
@@ -1156,7 +1128,7 @@
       }
     },
     "fantasy_shared_10eeaf87-828b-4275-b86f-d1af7d39165f": {
-      "rev": 1,
+      "rev": 2,
       "label": "Forest Tree Green 03",
       "kinds": [
         "propFace"
@@ -1164,9 +1136,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.05,
@@ -1216,7 +1186,7 @@
       }
     },
     "fantasy_shared_191d6c3c-7ae8-4022-b1e7-512d10142b74": {
-      "rev": 2,
+      "rev": 3,
       "label": "Tall tree",
       "kinds": [
         "propFace"
@@ -1224,9 +1194,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.5,
@@ -1373,7 +1341,7 @@
       }
     },
     "fantasy_shared_331b04ce-2a32-44c1-a27b-882f2e0423f7": {
-      "rev": 1,
+      "rev": 2,
       "label": "Bush Dead 06",
       "kinds": [
         "propFace"
@@ -1381,8 +1349,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -1413,7 +1379,7 @@
       }
     },
     "fantasy_shared_37c03fd7-c6ac-4002-82bc-ae4d7fad15c6": {
-      "rev": 1,
+      "rev": 3,
       "label": "Wispy-Hanging-Cobweb-Sheet 03",
       "kinds": [
         "propFace"
@@ -1422,8 +1388,8 @@
       "smooth": true,
       "files": {
         "normal": "normal.webp",
-        "depth": "depth.webp",
-        "diffuse": "diffuse.webp"
+        "diffuse": "diffuse.webp",
+        "depth": "depth.webp"
       },
       "tuning": {
         "normal": 0,
@@ -1433,7 +1399,7 @@
       }
     },
     "fantasy_shared_37cb1246-ab54-4475-bf68-ac2cdfa14383": {
-      "rev": 1,
+      "rev": 2,
       "label": "vase-01",
       "kinds": [
         "propFace"
@@ -1441,8 +1407,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -1475,7 +1439,7 @@
       }
     },
     "fantasy_shared_42638b94-226e-4cd3-b305-b9537ba9274c": {
-      "rev": 1,
+      "rev": 2,
       "label": "statue-01",
       "kinds": [
         "propFace"
@@ -1483,8 +1447,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -1631,7 +1593,7 @@
       }
     },
     "fantasy_shared_523d475f-4304-40cd-a079-caa2eaf70198": {
-      "rev": 1,
+      "rev": 2,
       "label": "Bush Dead 04",
       "kinds": [
         "propFace"
@@ -1639,8 +1601,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -1651,7 +1611,7 @@
       }
     },
     "fantasy_shared_54165747-8c95-4e6f-b5ba-a36e141f3c2a": {
-      "rev": 1,
+      "rev": 2,
       "label": "Bush Dead 03",
       "kinds": [
         "propFace"
@@ -1659,8 +1619,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -1671,7 +1629,7 @@
       }
     },
     "fantasy_shared_553edb36-43e8-4ad9-a0c2-5b0215e569ac": {
-      "rev": 1,
+      "rev": 2,
       "label": "Pine Tree 01",
       "kinds": [
         "propFace"
@@ -1679,8 +1637,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -1691,7 +1647,7 @@
       }
     },
     "fantasy_shared_57a2fa53-f1ef-406a-a89c-498707bc7fa2": {
-      "rev": 1,
+      "rev": 2,
       "label": "Forest Tree Green 01",
       "kinds": [
         "propFace"
@@ -1699,9 +1655,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.2,
@@ -1731,7 +1685,7 @@
       }
     },
     "fantasy_shared_59505dfb-fe7c-45bb-90c2-11770e477faa": {
-      "rev": 4,
+      "rev": 5,
       "label": "forest_vegetation_1",
       "kinds": [
         "propFace"
@@ -1739,9 +1693,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.png",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.png"
       },
       "tuning": {
         "normal": 0.05,
@@ -1750,7 +1702,7 @@
       }
     },
     "fantasy_shared_62f33f81-7b87-411f-89f7-6c0c8e7ec1b8": {
-      "rev": 1,
+      "rev": 2,
       "label": "Bush Dead 05",
       "kinds": [
         "propFace"
@@ -1758,8 +1710,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -2050,7 +2000,7 @@
       }
     },
     "fantasy_shared_88901d8b-6187-46da-ae27-5f42fad7997b": {
-      "rev": 1,
+      "rev": 2,
       "label": "Mound-with-Grass-Leaves",
       "kinds": [
         "propFace"
@@ -2058,8 +2008,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -2130,7 +2078,7 @@
       }
     },
     "fantasy_shared_a32ff5b9-d130-4d3a-a339-f8756d6f1b0a": {
-      "rev": 2,
+      "rev": 3,
       "label": "Tree Big Green leaves 01",
       "kinds": [
         "propFace"
@@ -2138,9 +2086,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.05,
@@ -2150,7 +2096,7 @@
       }
     },
     "fantasy_shared_a773a578-a626-40f0-96fb-515eb49503bd": {
-      "rev": 1,
+      "rev": 2,
       "label": "Pine Tree 03",
       "kinds": [
         "propFace"
@@ -2158,8 +2104,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -2170,7 +2114,7 @@
       }
     },
     "fantasy_shared_a7f4673c-58bc-4fc4-9f4d-3cacff6bc9db": {
-      "rev": 1,
+      "rev": 3,
       "label": "Ivy Decal 01",
       "kinds": [
         "propFace"
@@ -2178,9 +2122,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0,
@@ -2230,7 +2172,7 @@
       }
     },
     "fantasy_shared_ae830d39-4988-4a7a-a624-e5380b6b707f": {
-      "rev": 1,
+      "rev": 3,
       "label": "Bush Dead 07",
       "kinds": [
         "propFace"
@@ -2238,8 +2180,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -2250,7 +2190,7 @@
       }
     },
     "fantasy_shared_b2be2113-a110-41a9-b882-39e33fbaba7e": {
-      "rev": 1,
+      "rev": 3,
       "label": "Bush Dead 02",
       "kinds": [
         "propFace"
@@ -2258,8 +2198,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -2288,7 +2226,7 @@
       }
     },
     "fantasy_shared_b6ba124b-9c55-4bc1-8e4d-e477dd3488d0": {
-      "rev": 1,
+      "rev": 2,
       "label": "Pine Tree 02",
       "kinds": [
         "propFace"
@@ -2296,8 +2234,6 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "normal": "normal.webp",
-        "depth": "depth.webp",
         "diffuse": "diffuse.webp"
       },
       "tuning": {
@@ -2308,7 +2244,7 @@
       }
     },
     "fantasy_shared_b811662b-df69-4499-8683-5cb146b59728": {
-      "rev": 4,
+      "rev": 5,
       "label": "Iron Fence 02",
       "kinds": [
         "wall"
@@ -2317,7 +2253,6 @@
       "smooth": true,
       "files": {
         "diffuse": "diffuse.webp",
-        "normal": "normal.png",
         "depth": "depth.webp"
       },
       "tuning": {
@@ -2379,7 +2314,7 @@
       }
     },
     "fantasy_shared_bdaeb8b8-7e76-489b-9217-843efdf258c2": {
-      "rev": 1,
+      "rev": 2,
       "label": "bush fall 01",
       "kinds": [
         "propFace"
@@ -2388,7 +2323,6 @@
       "smooth": true,
       "files": {
         "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
         "depth": "depth.webp"
       },
       "tuning": {
@@ -2559,7 +2493,7 @@
       }
     },
     "fantasy_shared_df5a412a-b14a-41d2-8062-c4609d25ccd4": {
-      "rev": 1,
+      "rev": 2,
       "label": "bush fall 04",
       "kinds": [
         "propFace"
@@ -2567,9 +2501,7 @@
       "pixelArt": true,
       "smooth": true,
       "files": {
-        "diffuse": "diffuse.webp",
-        "normal": "normal.png",
-        "depth": "depth.webp"
+        "diffuse": "diffuse.webp"
       },
       "tuning": {
         "normal": 0.05,
@@ -2698,7 +2630,7 @@
       }
     },
     "fantasy_shared_efa95b73-98a5-4dbe-8dbb-321b1fd24851": {
-      "rev": 1,
+      "rev": 2,
       "label": "Dungeon-Wall-Type-01-Door-Frame-01",
       "kinds": [
         "wall",
@@ -2714,7 +2646,8 @@
       },
       "tuning": {
         "normal": 0.05,
-        "metal": 0
+        "metal": 0,
+        "skyBehind": true
       }
     },
     "fantasy_shared_f6f4d9ea-877d-46ec-b7ff-e087ee6e5b51": {
@@ -2800,25 +2733,1273 @@
         "rough": 2,
         "metal": 0
       }
+    },
+    "fantasy_shared_06a7b18f-1202-4a32-8319-5d5ff6d69ae0": {
+      "rev": 1,
+      "label": "Lavender-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_0904b6af-866b-41fc-84da-a728b42d921b": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_0bd15579-d24c-4349-87cf-28577666493d": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "relief": 1.5,
+        "normal": 0.05,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_1336e99d-d180-41b6-b63e-df1e22af6d7f": {
+      "rev": 1,
+      "label": "Mixed-Flowers-03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_16075fdc-fe1e-4cbb-a880-3cc8a6b07301": {
+      "rev": 1,
+      "label": "Kripta-Wall-Type-02-Ceiling",
+      "kinds": [
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "rough": 1.35,
+        "relief": 0.2
+      }
+    },
+    "fantasy_shared_19b26b2e-647e-45e4-a207-fb02af811f50": {
+      "rev": 1,
+      "label": "White-Flower-Grass-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_1bc97634-f55d-4963-b609-ceb10dd36793": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Stairs-Down",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5
+      }
+    },
+    "fantasy_shared_1eb8496e-85fe-4f88-9b58-20444b971f7a": {
+      "rev": 1,
+      "label": "Grasss-03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_1eca3b57-7e91-451f-afcd-f646661c37c6": {
+      "rev": 1,
+      "label": "Flower-Pink-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_225a34bf-dc4a-45d1-aaec-169c2572ea41": {
+      "rev": 1,
+      "label": "White-Flower-Grass-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_27edd0bf-0aad-4272-b801-db020f0cffa3": {
+      "rev": 2,
+      "label": "forest-ground-04",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
+      }
+    },
+    "fantasy_shared_2c21e4a5-25a7-4e2d-90a4-61a119279210": {
+      "rev": 1,
+      "label": "forest-ground-02-03",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "rough": 2,
+        "metal": 0,
+        "relief": 0,
+        "normal": 0,
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
+      }
+    },
+    "fantasy_shared_32129b30-7ac2-4896-9352-25824e6dd7ea": {
+      "rev": 1,
+      "label": "Kripta-Wall-Type-02-10",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "metal": 0,
+        "relief": 1.5
+      }
+    },
+    "fantasy_shared_366bf83d-838d-46d8-9959-ff9df02d5318": {
+      "rev": 1,
+      "label": "Bush Green Type 01 04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_375b125d-dcf9-4d03-8dd3-a812d87c02f6": {
+      "rev": 1,
+      "label": "Small bush 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_37ea9107-0b00-4987-a57f-ce4fc63943fd": {
+      "rev": 1,
+      "label": "Kripta-Wall-Type-02-Floor-D",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 0.15,
+        "rough": 0.95,
+        "metal": 0.95
+      }
+    },
+    "fantasy_shared_42c043d1-211f-4b90-9a49-db7644e75e40": {
+      "rev": 1,
+      "label": "Kripta-Wall-Type-02-Stairs-Dn",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_44455ece-3f06-4ca7-9be7-695e6572a6f0": {
+      "rev": 1,
+      "label": "Grasss-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_4b723fd9-2b84-47fb-9d08-05b77e9fd7ef": {
+      "rev": 1,
+      "label": "Small-Tree-05",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_4c0584bb-1a80-482b-9890-9e2de958b0d3": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-05",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_4e8f1caf-6b2e-43c4-93dd-9e9fe9fb119b": {
+      "rev": 1,
+      "label": "White-Flower-Grass-03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_511761d4-8a37-405f-b4be-35650d008fcb": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_55a625a8-06ec-44f2-b126-8090e61ba56c": {
+      "rev": 1,
+      "label": "Poppy-Flower-05",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_5a76cabd-b2d6-41c6-b480-defaa515102d": {
+      "rev": 1,
+      "label": "Mixed-Flowers-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_5f48bc57-1462-4c66-b3f7-745ed2dc2815": {
+      "rev": 2,
+      "label": "Dungeon-Wall-Type-01-Hole-07",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0,
+        "reliefSeamWidth": 0.24
+      }
+    },
+    "fantasy_shared_63686fb6-3c9d-4d59-835e-3278ff0ba224": {
+      "rev": 2,
+      "label": "Dungeon-Wall-Type-01-Stairs-Up",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_666f59d6-240a-4920-aea8-25628ede3ea3": {
+      "rev": 1,
+      "label": "Sunflower-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_6c120f39-7352-40f0-86ff-d0a3d0f56888": {
+      "rev": 1,
+      "label": "Bush Green Type 01 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_6c237fa3-eec1-4d89-836c-2008a0b1312a": {
+      "rev": 1,
+      "label": "Forest Tree Green 04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_6ddd7f10-0038-498f-b139-aca94a886df6": {
+      "rev": 1,
+      "label": "Grass Rocky 03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_72caeba8-846b-4c98-b3be-42e73fc12e6f": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-08",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_7389ece7-fc90-4ef6-bac1-0d47c2c467fe": {
+      "rev": 1,
+      "label": "Poppy-Flower-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_7653d42e-be1d-44cb-b798-c317b3592fc7": {
+      "rev": 2,
+      "label": "White-Flower-Grass-04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_7c94ab4b-bc67-4ab1-bdb5-c64fbf9bb9af": {
+      "rev": 2,
+      "label": "Stone ceil -smooth",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "depth": "depth.webp",
+        "normal": "normal.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "metal": 0,
+        "rough": 0.9,
+        "reliefZero": 0.55,
+        "relief": 0.6,
+        "reliefSeamDepth": "average",
+        "footstepSound": "fantasy_sound_5a37ce0d-94e4-4882-8867-a1e77ab486c0"
+      }
+    },
+    "fantasy_shared_816149db-ef9c-40ff-a6c9-9ecacbf6b7b0": {
+      "rev": 1,
+      "label": "Kripta-Wall-Type-02-Stairs-Up",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_835b8d66-0057-41b8-8f4b-745a87a96cde": {
+      "rev": 1,
+      "label": "forest-ground-02-02",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "relief": 0,
+        "normal": 0,
+        "rough": 2,
+        "metal": 0,
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
+      }
+    },
+    "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-06",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_8468c769-41f2-4dce-9082-ec0202fee57b": {
+      "rev": 1,
+      "label": "Small-Tree-06",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_8e88fdc6-607d-400f-9282-d36fc317c5d5": {
+      "rev": 1,
+      "label": "Small bush 05",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_8e9037c5-d3a1-4d99-8771-55d960588023": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-04",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_91da4b8b-bb59-453b-91c4-2117c99050ae": {
+      "rev": 1,
+      "label": "Grass Rocky 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_949a9113-d9af-4cb3-a360-46003528e82b": {
+      "rev": 1,
+      "label": "Poppy-Flower-01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_9d9072d3-75e8-491a-b513-3ad1f5d39fa5": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-07",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_9f6d96fc-1885-49c1-b13c-02e303c49bcc": {
+      "rev": 1,
+      "label": "Small-Tree-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-07",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-Frame",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_a1b03814-2476-4d0d-aa37-6f1572bef862": {
+      "rev": 1,
+      "label": "Small Bush 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_a45f10e1-49c1-4209-b493-10946dc0e287": {
+      "rev": 5,
+      "label": "Dungeon-Wall-Type-01-Window-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "reliefSeamWidth": 0.2,
+        "normal": 0.05,
+        "relief": 0.95,
+        "metal": 0,
+        "skyBehind": true
+      }
+    },
+    "fantasy_shared_a81d9183-5ad9-4f26-8e1f-77469c2888e0": {
+      "rev": 1,
+      "label": "Small bush 04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_a8a8c9f7-794c-4ca1-a81a-e75893d2ea03": {
+      "rev": 1,
+      "label": "Bush Green Type 01 02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-05",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_a91f688f-e432-467e-bccf-3f688a40a53c": {
+      "rev": 1,
+      "label": "Small-Tree-03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_aa858cc1-7caf-48e1-92b6-5d2a0b202e2c": {
+      "rev": 1,
+      "label": "Grass Rocky 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-02",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.45,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_afef2183-86de-4eee-80eb-162cbd22c2da": {
+      "rev": 3,
+      "label": "Kripta-Wall-Type-02-Door-01",
+      "kinds": [
+        "wall",
+        "floor",
+        "ceiling"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0,
+        "rough": 0.5
+      }
+    },
+    "fantasy_shared_b759ee92-96af-43f1-bedf-57e97e0c20a8": {
+      "rev": 1,
+      "label": "Barrell Wooden 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_c20bee23-f15f-455d-9ecc-9ecce21f8dc4": {
+      "rev": 1,
+      "label": "Bush Green Type 01 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_c5d8d77b-4e8f-45d3-895e-c2dd4f92e74a": {
+      "rev": 1,
+      "label": "Grasss-04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_c8bc58af-1b8f-4975-bd19-0ebb5375480f": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-04",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_ce66d344-7974-43b2-9f5e-546e6d8c2b95": {
+      "rev": 1,
+      "label": "Kripta-Wall-Type-02-09",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_d3f8c3e0-afad-4731-b039-2e943273b2df": {
+      "rev": 1,
+      "label": "Poppy-Flower-04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_d675f9a7-51ab-462b-9c3d-2812696c48fa": {
+      "rev": 1,
+      "label": "road sign right",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "relief": 0.05,
+        "rough": 2,
+        "metal": 0,
+        "normal": 0
+      }
+    },
+    "fantasy_shared_dc80279c-5e23-45fb-856b-1169e1c6cbe8": {
+      "rev": 1,
+      "label": "Rock 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_ddfea80b-d8bd-4a8b-87e0-c9eadcb2abf2": {
+      "rev": 5,
+      "label": "Kripta-Wall-Type-02-Floor",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "footstepSound": "fantasy_sound_5a37ce0d-94e4-4882-8867-a1e77ab486c0",
+        "normal": 0.1,
+        "relief": 0.1,
+        "rough": 0.95,
+        "metal": 0.95
+      }
+    },
+    "fantasy_shared_df014970-5019-45b2-a679-422e9eaaf042": {
+      "rev": 1,
+      "label": "Mixed-Flowers-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_df2ba212-9868-4936-b4ef-1a89b199b40f": {
+      "rev": 1,
+      "label": "road-sign-left",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "normal": 0,
+        "relief": 0,
+        "rough": 2,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_e1840fc0-9519-4144-9bc1-9e27382a06dc": {
+      "rev": 1,
+      "label": "Lavender-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_e22aa37b-1812-4a07-9ff6-c782db3d6265": {
+      "rev": 3,
+      "label": "Kripta-Wall-Type-02-Floor-B",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.1,
+        "relief": 0.15,
+        "rough": 0.95,
+        "metal": 0.95,
+        "footstepSound": "fantasy_sound_5a37ce0d-94e4-4882-8867-a1e77ab486c0"
+      }
+    },
+    "fantasy_shared_e901625f-0dd8-4825-ac54-4acb21d552e7": {
+      "rev": 1,
+      "label": "Small Tree 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_eac61810-91a7-4752-9c73-11d28ad65274": {
+      "rev": 1,
+      "label": "Mixed-Flowers-04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_ee950711-26ed-43ae-a35f-49c7420bc720": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-03",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_f0414d8e-4bf0-4fd7-a61e-6e1ef5d29971": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-06",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_f06804a9-6324-4735-92cf-a3b3cc1b7067": {
+      "rev": 1,
+      "label": "Sunflower 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_f0d951ca-cf63-48a2-85e5-8ac01a55f768": {
+      "rev": 1,
+      "label": "Grasss-02",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_f38fa543-edc3-4282-bbd4-974cf359a1f7": {
+      "rev": 2,
+      "label": "Kripta-Wall-Type-02-Floor-C",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "footstepSound": "fantasy_sound_5a37ce0d-94e4-4882-8867-a1e77ab486c0",
+        "normal": 0.1,
+        "relief": 0.15,
+        "rough": 0.95,
+        "metal": 0.95
+      }
+    },
+    "fantasy_shared_f39dadc4-42cc-47ab-a814-b7cd29be0e90": {
+      "rev": 3,
+      "label": "forest-ground-05",
+      "kinds": [
+        "floor"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      },
+      "tuning": {
+        "footstepSound": "fantasy_sound_eeebe02a-6a4d-469b-9b01-b7546f58e9a7"
+      }
+    },
+    "fantasy_shared_f3a10562-91cd-4c88-bca0-d5e2bc373d1d": {
+      "rev": 1,
+      "label": "Small Bush 01",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_f4fb0570-d144-4bf4-84a0-6707ec7d88cf": {
+      "rev": 1,
+      "label": "Dungeon-Wall-Type-01-Crypt-08",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_f984de7b-c584-4a55-92bc-184b40d18dde": {
+      "rev": 1,
+      "label": "Poppy-Flower-03",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
+    },
+    "fantasy_shared_fdc643d1-9a76-4d7f-b2b5-5fa96f6b192a": {
+      "rev": 2,
+      "label": "Dungeon-Wall-Type-01-Crypt-01",
+      "kinds": [
+        "wall"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "tuning": {
+        "normal": 0.05,
+        "relief": 1.5,
+        "metal": 0
+      }
+    },
+    "fantasy_shared_ff9bfabb-2a68-4c9d-9623-5059a77e4e76": {
+      "rev": 1,
+      "label": "Small-Tree-04",
+      "kinds": [
+        "propFace"
+      ],
+      "pixelArt": true,
+      "smooth": true,
+      "files": {
+        "diffuse": "diffuse.webp"
+      }
     }
   },
   "maps": {
     "fantasy": {
-      "fantasy": 7,
-      "copy-dbb48c52-d893-44d4-b292-6e0918871efd": 36,
-      "copy-995ecb69-1fa4-4a95-a4be-374273843ee9": 3,
-      "copy-aac11bf5-3ac3-44d6-bed5-f656913ec037": 5,
-      "copy-d3379587-aa50-40a2-8e2e-5a4d47ee83d5": 37,
-      "elso-falu-falu-01": 3,
-      "megosztott-bence-erdo": 7,
-      "megosztott-falu-2": 7,
-      "megosztott-first-fores": 3,
-      "megosztott-temeto-es-erdo": 44,
-      "Forest": 116,
-      "megosztott-dungeon-of-robi": 61
+      "copy-33133162-7b23-4509-b7dc-781fa1be6042": 12,
+      "copy-6c2de95e-cc63-419f-8dcd-6ffa19d5fa52": 43,
+      "copy-9c2fb7ce-9855-41ca-9b2d-bedd9cc5b437": 40,
+      "copy-b8bfcc85-b318-49bb-ba31-99a879c2c5fd": 22,
+      "copy-d73b6f67-7d3b-4c22-9067-aea88c611192": 73,
+      "kripta-ingame-kripta-level-3": 110,
+      "tesztsztori-pointandclick": 11
     },
     "scifi": {
-      "copy-6585033b-81ec-4e64-bee4-2c2deb946823": 2
+      "copy-6585033b-81ec-4e64-bee4-2c2deb946823": 2,
+      "reflectiontest-room1": 1
     }
   },
   "images": {
@@ -2920,17 +4101,15 @@
       "name": "Dungeon-Wall-Type-01-Ruins-02",
       "width": 512,
       "height": 512,
-      "rev": 4,
+      "rev": 5,
       "files": {
         "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "normal": "normal.webp"
       },
-      "normalAuto": true,
-      "aiDepth": true,
+      "normalNone": true,
+      "depthNone": true,
       "surface": "floor",
-      "hasNormal": true,
-      "hasDepth": true
+      "hasNormal": true
     },
     "fantasy_decal_49e478f3-a461-442b-b861-9b1d4e1c0c45": {
       "world": "fantasy",
@@ -3000,17 +4179,15 @@
       "name": "Metal Plate 01",
       "width": 256,
       "height": 85,
-      "rev": 3,
+      "rev": 4,
       "files": {
         "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "normal": "normal.webp"
       },
-      "normalAuto": true,
-      "depthAuto": true,
+      "normalNone": true,
+      "depthNone": true,
       "surface": "wall",
-      "hasNormal": true,
-      "hasDepth": true
+      "hasNormal": true
     },
     "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688": {
       "world": "fantasy",
@@ -3018,17 +4195,15 @@
       "name": "Dungeon-Wall-Type-01-Ruins-01",
       "width": 512,
       "height": 512,
-      "rev": 3,
+      "rev": 4,
       "files": {
         "diffuse": "diffuse.webp",
-        "normal": "normal.webp",
-        "depth": "depth.webp"
+        "normal": "normal.webp"
       },
-      "normalAuto": true,
-      "depthAuto": true,
+      "normalNone": true,
+      "depthNone": true,
       "surface": "floor",
-      "hasNormal": true,
-      "hasDepth": true
+      "hasNormal": true
     },
     "fantasy_decal_d835de69-ebba-4410-bfd3-ec858cb23ddc": {
       "world": "fantasy",
@@ -3054,12 +4229,300 @@
       "files": {
         "diffuse": "diffuse.webp"
       }
+    },
+    "fantasy_portrait_096cb66f-092d-4dd5-9db5-73a8d4c0ae1e": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "ALDRA",
+      "width": 256,
+      "height": 256,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "purpose": "loading",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_portrait_15b86b0d-07d6-4384-84f1-fc09a2a7e2d0": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "First Forest",
+      "width": 1672,
+      "height": 941,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "purpose": "loading",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_portrait_48b8ca0f-e1c1-4995-bc3f-c697d8ca9a31": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "Balzaali Home",
+      "width": 1672,
+      "height": 941,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "purpose": "portrait",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_portrait_4a27b9fc-23cf-4309-ad92-ace0e6b8186c": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "first forest",
+      "width": 1672,
+      "height": 941,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "purpose": "loading",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_portrait_4d0c472c-2728-4b19-a319-09a4c08d1a16": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "Kripta",
+      "width": 1671,
+      "height": 941,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "purpose": "loading",
+      "hasNormal": true,
+      "hasDepth": true
+    },
+    "fantasy_portrait_a6b54033-081c-48f9-9a4a-991bc3c30fdc": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "Kripta Level 3",
+      "width": 1671,
+      "height": 941,
+      "rev": 3,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "purpose": "loading",
+      "hasNormal": true
+    },
+    "fantasy_portrait_d0eb0b7e-5791-4e98-87b2-2c3bec17c206": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "Main Character Profile",
+      "width": 1254,
+      "height": 1254,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalAuto": true,
+      "depthNone": true,
+      "purpose": "portrait",
+      "hasNormal": true
+    },
+    "fantasy_portrait_ff44115e-8546-43bd-a935-3aadf7c1aa6c": {
+      "world": "fantasy",
+      "type": "portrait",
+      "name": "first forest",
+      "width": 1672,
+      "height": 941,
+      "rev": 2,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "purpose": "loading",
+      "hasNormal": true
+    },
+    "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "leak_decal_01",
+      "width": 512,
+      "height": 512,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "surface": "wall",
+      "hasNormal": true
+    },
+    "fantasy_decal_27673514-7852-4fac-8970-b0c123b852e3": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Dungeon-Type-01-Floor-Button-01",
+      "width": 512,
+      "height": 512,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "surface": "floor",
+      "hasNormal": true
+    },
+    "fantasy_decal_5234c25d-8449-459f-b945-b8377195e3b8": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Ivy 01",
+      "width": 512,
+      "height": 512,
+      "rev": 2,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "surface": "wall",
+      "hasNormal": true,
+      "normalStrength": 0
+    },
+    "fantasy_decal_5c6511ef-20bd-4b49-a76d-6e30a7c4d16b": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "leak_decal_02",
+      "width": 512,
+      "height": 512,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "surface": "wall",
+      "hasNormal": true
+    },
+    "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "dirt_01",
+      "width": 512,
+      "height": 512,
+      "rev": 4,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "normalAuto": true,
+      "depthAuto": true,
+      "surface": "wall",
+      "hasNormal": true,
+      "hasDepth": true,
+      "normalStrength": 0
+    },
+    "fantasy_decal_f48c437d-6935-4dea-b7b5-2036531a1e07": {
+      "world": "fantasy",
+      "type": "decal",
+      "name": "Dungeon-Wall-Type-01-Rubble-01",
+      "width": 512,
+      "height": 512,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "surface": "floor",
+      "hasNormal": true,
+      "normalStrength": 0
+    },
+    "fantasy_item_a0a8a39b-c937-4c1a-9253-e354acf67063": {
+      "world": "fantasy",
+      "type": "item",
+      "name": "Key Golden",
+      "width": 128,
+      "height": 128,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.png",
+        "normal": "normal.webp",
+        "depth": "depth.webp"
+      },
+      "aiDepth": true,
+      "pickup": {
+        "category": "salvage",
+        "height": 0.2,
+        "glow": 0
+      }
+    },
+    "fantasy_sky_6658bb48-61a8-40d9-a88a-d5fd785ad12d": {
+      "world": "fantasy",
+      "type": "sky",
+      "name": "First Forest C v03",
+      "width": 1408,
+      "height": 704,
+      "rev": 1,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "hasNormal": true
+    },
+    "fantasy_sky_79b0d166-46ec-405f-9fed-32881b0b5132": {
+      "world": "fantasy",
+      "type": "sky",
+      "name": "Mountains B",
+      "width": 2172,
+      "height": 1086,
+      "rev": 3,
+      "files": {
+        "diffuse": "diffuse.webp",
+        "normal": "normal.webp"
+      },
+      "normalNone": true,
+      "depthNone": true,
+      "hasNormal": true
     }
   },
   "definitions": {
     "prop": {
       "fantasy_prop_0f6b714b-c605-4f75-872c-9e356d2e6a73": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Tombstone-Weathered-Moss-Covered-06",
@@ -3072,25 +4535,11 @@
           "elevation": 0,
           "relief": 1,
           "blocks": false,
-          "wall": false,
-          "perches": [
-            {
-              "id": "top",
-              "pose": "sit",
-              "tags": [
-                "grave"
-              ],
-              "capacity": 1,
-              "anchor": {
-                "u": 0.5,
-                "v": 0.95
-              }
-            }
-          ]
+          "wall": false
         }
       },
       "fantasy_prop_22ae75c6-6d0e-4f3d-af26-77399d1380ae": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Forest Tree Green 03",
@@ -3107,7 +4556,7 @@
         }
       },
       "fantasy_prop_237e14e1-3cf0-4e0c-8452-2efdb5a22d96": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Forest Tree Green 02",
@@ -3124,7 +4573,7 @@
         }
       },
       "fantasy_prop_2638ab56-96dc-47f4-85a9-c972f8cfc493": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "grass-patch-fall-05",
@@ -3141,7 +4590,7 @@
         }
       },
       "fantasy_prop_2aa439e9-28e6-4ecc-a3fa-d04c0d333573": {
-        "rev": 2,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "grass_patch_fall_01",
@@ -3158,7 +4607,7 @@
         }
       },
       "fantasy_prop_37e6eef5-9880-4186-b6b0-1ae3c29cfcee": {
-        "rev": 1,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "grass-patch-fall-04",
@@ -3175,7 +4624,7 @@
         }
       },
       "fantasy_prop_392a5d90-b4c2-4d6c-b7c3-51761032fb29": {
-        "rev": 1,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "grass-patch-fall-03",
@@ -3192,7 +4641,7 @@
         }
       },
       "fantasy_prop_39fb63d3-42b9-4fb6-a383-7a0754e0f756": {
-        "rev": 3,
+        "rev": 4,
         "definition": {
           "kind": "billboard",
           "name": "tree oak fall 06",
@@ -3209,7 +4658,7 @@
         }
       },
       "fantasy_prop_599064d7-917d-43c3-8a2d-9646f40f2d3f": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Forest Tree Green 01",
@@ -3243,7 +4692,7 @@
         }
       },
       "fantasy_prop_85ea2d78-acfa-463d-a04e-64030d6883ca": {
-        "rev": 2,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "tree oak fall 02",
@@ -3260,7 +4709,7 @@
         }
       },
       "fantasy_prop_a3dc9042-a690-4ac3-85f9-16b5d285d6e3": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "tree oak dryed 01",
@@ -3277,7 +4726,7 @@
         }
       },
       "fantasy_prop_ad09b77e-46e3-4037-b6cf-033795cc9dae": {
-        "rev": 3,
+        "rev": 4,
         "definition": {
           "kind": "billboard",
           "name": "tree oak fall 05",
@@ -3325,7 +4774,7 @@
         }
       },
       "fantasy_prop_b4eff72a-e37a-4db3-a195-86f273a81321": {
-        "rev": 2,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "tree oak fall 01",
@@ -3342,7 +4791,7 @@
         }
       },
       "fantasy_prop_b77087fc-8a4f-4ed5-b4f8-769fafc08320": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "bush fall 03",
@@ -3359,7 +4808,7 @@
         }
       },
       "fantasy_prop_b7b474ab-f80c-4f2c-b5af-40d149af56d7": {
-        "rev": 3,
+        "rev": 4,
         "definition": {
           "kind": "billboard",
           "name": "grass-patch-fall-02",
@@ -3376,7 +4825,7 @@
         }
       },
       "fantasy_prop_ccd5083d-3e7e-4fe6-b7d0-f174b8ff277b": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "bush fall 02",
@@ -3424,7 +4873,7 @@
         }
       },
       "fantasy_prop_d961b0de-d355-4fc3-9695-c98041bc7329": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "tree oak fall 04",
@@ -3520,7 +4969,7 @@
         }
       },
       "fantasy_prop_ff7b7182-98f5-4422-a940-3fe9b7b21268": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Pixel Art Ember Stone Fire Pit",
@@ -3576,7 +5025,7 @@
         }
       },
       "fantasy_prop_07fd5499-2341-4c94-bcb7-6e0cecd20ba6": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Forest Tree Green 02",
@@ -3593,7 +5042,7 @@
         }
       },
       "fantasy_prop_10eeaf87-828b-4275-b86f-d1af7d39165f": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Forest Tree Green 03",
@@ -3610,7 +5059,7 @@
         }
       },
       "fantasy_prop_191d6c3c-7ae8-4022-b1e7-512d10142b74": {
-        "rev": 2,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "Tall tree",
@@ -3644,7 +5093,7 @@
         }
       },
       "fantasy_prop_331b04ce-2a32-44c1-a27b-882f2e0423f7": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Bush Dead 06",
@@ -3661,7 +5110,7 @@
         }
       },
       "fantasy_prop_37c03fd7-c6ac-4002-82bc-ae4d7fad15c6": {
-        "rev": 1,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "Wispy-Hanging-Cobweb-Sheet 03",
@@ -3678,7 +5127,7 @@
         }
       },
       "fantasy_prop_37cb1246-ab54-4475-bf68-ac2cdfa14383": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "vase-01",
@@ -3695,7 +5144,7 @@
         }
       },
       "fantasy_prop_42638b94-226e-4cd3-b305-b9537ba9274c": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "statue-01",
@@ -3712,7 +5161,7 @@
         }
       },
       "fantasy_prop_523d475f-4304-40cd-a079-caa2eaf70198": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Bush Dead 04",
@@ -3729,7 +5178,7 @@
         }
       },
       "fantasy_prop_54165747-8c95-4e6f-b5ba-a36e141f3c2a": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Bush Dead 03",
@@ -3746,7 +5195,7 @@
         }
       },
       "fantasy_prop_553edb36-43e8-4ad9-a0c2-5b0215e569ac": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Pine Tree 01",
@@ -3763,7 +5212,7 @@
         }
       },
       "fantasy_prop_57a2fa53-f1ef-406a-a89c-498707bc7fa2": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Forest Tree Green 01",
@@ -3780,7 +5229,7 @@
         }
       },
       "fantasy_prop_59505dfb-fe7c-45bb-90c2-11770e477faa": {
-        "rev": 4,
+        "rev": 5,
         "definition": {
           "kind": "billboard",
           "name": "forest_vegetation_1",
@@ -3797,7 +5246,7 @@
         }
       },
       "fantasy_prop_62f33f81-7b87-411f-89f7-6c0c8e7ec1b8": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Bush Dead 05",
@@ -3868,7 +5317,7 @@
         }
       },
       "fantasy_prop_88901d8b-6187-46da-ae27-5f42fad7997b": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Mound-with-Grass-Leaves",
@@ -3902,7 +5351,7 @@
         }
       },
       "fantasy_prop_a32ff5b9-d130-4d3a-a339-f8756d6f1b0a": {
-        "rev": 2,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "Tree Big Green leaves 01",
@@ -3919,7 +5368,7 @@
         }
       },
       "fantasy_prop_a773a578-a626-40f0-96fb-515eb49503bd": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Pine Tree 03",
@@ -3936,7 +5385,7 @@
         }
       },
       "fantasy_prop_a7f4673c-58bc-4fc4-9f4d-3cacff6bc9db": {
-        "rev": 2,
+        "rev": 4,
         "definition": {
           "kind": "billboard",
           "name": "Ivy Decal 01",
@@ -3970,7 +5419,7 @@
         }
       },
       "fantasy_prop_ae830d39-4988-4a7a-a624-e5380b6b707f": {
-        "rev": 1,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "Bush Dead 07",
@@ -3987,7 +5436,7 @@
         }
       },
       "fantasy_prop_b2be2113-a110-41a9-b882-39e33fbaba7e": {
-        "rev": 1,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "Bush Dead 02",
@@ -4004,7 +5453,7 @@
         }
       },
       "fantasy_prop_b6ba124b-9c55-4bc1-8e4d-e477dd3488d0": {
-        "rev": 1,
+        "rev": 2,
         "definition": {
           "kind": "billboard",
           "name": "Pine Tree 02",
@@ -4058,7 +5507,7 @@
         }
       },
       "fantasy_prop_bdaeb8b8-7e76-489b-9217-843efdf258c2": {
-        "rev": 3,
+        "rev": 4,
         "definition": {
           "kind": "billboard",
           "name": "bush fall 01",
@@ -4075,7 +5524,7 @@
         }
       },
       "fantasy_prop_df5a412a-b14a-41d2-8062-c4609d25ccd4": {
-        "rev": 2,
+        "rev": 3,
         "definition": {
           "kind": "billboard",
           "name": "bush fall 04",
@@ -4178,6 +5627,771 @@
           "blocks": false,
           "wall": false
         }
+      },
+      "fantasy_prop_06a7b18f-1202-4a32-8319-5d5ff6d69ae0": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Lavender-01",
+          "texture": "fantasy_shared_06a7b18f-1202-4a32-8319-5d5ff6d69ae0",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_1336e99d-d180-41b6-b63e-df1e22af6d7f": {
+        "rev": 3,
+        "definition": {
+          "kind": "billboard",
+          "name": "Mixed-Flowers-03",
+          "texture": "fantasy_shared_1336e99d-d180-41b6-b63e-df1e22af6d7f",
+          "size": [
+            0.91,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_19b26b2e-647e-45e4-a207-fb02af811f50": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "White-Flower-Grass-01",
+          "texture": "fantasy_shared_19b26b2e-647e-45e4-a207-fb02af811f50",
+          "size": [
+            0.71,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_1eb8496e-85fe-4f88-9b58-20444b971f7a": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grasss-03",
+          "texture": "fantasy_shared_1eb8496e-85fe-4f88-9b58-20444b971f7a",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_1eca3b57-7e91-451f-afcd-f646661c37c6": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Flower-Pink-01",
+          "texture": "fantasy_shared_1eca3b57-7e91-451f-afcd-f646661c37c6",
+          "size": [
+            0.89,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_225a34bf-dc4a-45d1-aaec-169c2572ea41": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "White-Flower-Grass-02",
+          "texture": "fantasy_shared_225a34bf-dc4a-45d1-aaec-169c2572ea41",
+          "size": [
+            0.94,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_366bf83d-838d-46d8-9959-ff9df02d5318": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Green Type 01 04",
+          "texture": "fantasy_shared_366bf83d-838d-46d8-9959-ff9df02d5318",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_375b125d-dcf9-4d03-8dd3-a812d87c02f6": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small bush 03",
+          "texture": "fantasy_shared_375b125d-dcf9-4d03-8dd3-a812d87c02f6",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_44455ece-3f06-4ca7-9be7-695e6572a6f0": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grasss-01",
+          "texture": "fantasy_shared_44455ece-3f06-4ca7-9be7-695e6572a6f0",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_4b723fd9-2b84-47fb-9d08-05b77e9fd7ef": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small-Tree-05",
+          "texture": "fantasy_shared_4b723fd9-2b84-47fb-9d08-05b77e9fd7ef",
+          "size": [
+            0.6,
+            1.23,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_4e8f1caf-6b2e-43c4-93dd-9e9fe9fb119b": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "White-Flower-Grass-03",
+          "texture": "fantasy_shared_4e8f1caf-6b2e-43c4-93dd-9e9fe9fb119b",
+          "size": [
+            0.84,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_55a625a8-06ec-44f2-b126-8090e61ba56c": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Poppy-Flower-05",
+          "texture": "fantasy_shared_55a625a8-06ec-44f2-b126-8090e61ba56c",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_5a76cabd-b2d6-41c6-b480-defaa515102d": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Mixed-Flowers-01",
+          "texture": "fantasy_shared_5a76cabd-b2d6-41c6-b480-defaa515102d",
+          "size": [
+            0.88,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_666f59d6-240a-4920-aea8-25628ede3ea3": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Sunflower-02",
+          "texture": "fantasy_shared_666f59d6-240a-4920-aea8-25628ede3ea3",
+          "size": [
+            0.3,
+            0.49,
+            0.01
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_6c120f39-7352-40f0-86ff-d0a3d0f56888": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Green Type 01 03",
+          "texture": "fantasy_shared_6c120f39-7352-40f0-86ff-d0a3d0f56888",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_6c237fa3-eec1-4d89-836c-2008a0b1312a": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Forest Tree Green 04",
+          "texture": "fantasy_shared_6c237fa3-eec1-4d89-836c-2008a0b1312a",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_6ddd7f10-0038-498f-b139-aca94a886df6": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grass Rocky 03",
+          "texture": "fantasy_shared_6ddd7f10-0038-498f-b139-aca94a886df6",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_7389ece7-fc90-4ef6-bac1-0d47c2c467fe": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Poppy-Flower-02",
+          "texture": "fantasy_shared_7389ece7-fc90-4ef6-bac1-0d47c2c467fe",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_7653d42e-be1d-44cb-b798-c317b3592fc7": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "White-Flower-Grass-04",
+          "texture": "fantasy_shared_7653d42e-be1d-44cb-b798-c317b3592fc7",
+          "size": [
+            0.75,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_8468c769-41f2-4dce-9082-ec0202fee57b": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small-Tree-06",
+          "texture": "fantasy_shared_8468c769-41f2-4dce-9082-ec0202fee57b",
+          "size": [
+            0.66,
+            1,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_8e88fdc6-607d-400f-9282-d36fc317c5d5": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small bush 05",
+          "texture": "fantasy_shared_8e88fdc6-607d-400f-9282-d36fc317c5d5",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_91da4b8b-bb59-453b-91c4-2117c99050ae": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grass Rocky 02",
+          "texture": "fantasy_shared_91da4b8b-bb59-453b-91c4-2117c99050ae",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_949a9113-d9af-4cb3-a360-46003528e82b": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Poppy-Flower-01",
+          "texture": "fantasy_shared_949a9113-d9af-4cb3-a360-46003528e82b",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_9f6d96fc-1885-49c1-b13c-02e303c49bcc": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small-Tree-02",
+          "texture": "fantasy_shared_9f6d96fc-1885-49c1-b13c-02e303c49bcc",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a1b03814-2476-4d0d-aa37-6f1572bef862": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small Bush 02",
+          "texture": "fantasy_shared_a1b03814-2476-4d0d-aa37-6f1572bef862",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a81d9183-5ad9-4f26-8e1f-77469c2888e0": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small bush 04",
+          "texture": "fantasy_shared_a81d9183-5ad9-4f26-8e1f-77469c2888e0",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a8a8c9f7-794c-4ca1-a81a-e75893d2ea03": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Green Type 01 02",
+          "texture": "fantasy_shared_a8a8c9f7-794c-4ca1-a81a-e75893d2ea03",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_a91f688f-e432-467e-bccf-3f688a40a53c": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small-Tree-03",
+          "texture": "fantasy_shared_a91f688f-e432-467e-bccf-3f688a40a53c",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_aa858cc1-7caf-48e1-92b6-5d2a0b202e2c": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grass Rocky 01",
+          "texture": "fantasy_shared_aa858cc1-7caf-48e1-92b6-5d2a0b202e2c",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_b759ee92-96af-43f1-bedf-57e97e0c20a8": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Barrell Wooden 01",
+          "texture": "fantasy_shared_b759ee92-96af-43f1-bedf-57e97e0c20a8",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_c20bee23-f15f-455d-9ecc-9ecce21f8dc4": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Bush Green Type 01 01",
+          "texture": "fantasy_shared_c20bee23-f15f-455d-9ecc-9ecce21f8dc4",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_c5d8d77b-4e8f-45d3-895e-c2dd4f92e74a": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grasss-04",
+          "texture": "fantasy_shared_c5d8d77b-4e8f-45d3-895e-c2dd4f92e74a",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_d3f8c3e0-afad-4731-b039-2e943273b2df": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Poppy-Flower-04",
+          "texture": "fantasy_shared_d3f8c3e0-afad-4731-b039-2e943273b2df",
+          "size": [
+            0.97,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_d675f9a7-51ab-462b-9c3d-2812696c48fa": {
+        "rev": 1,
+        "definition": {
+          "kind": "panel",
+          "name": "road sign right",
+          "texture": "fantasy_shared_d675f9a7-51ab-462b-9c3d-2812696c48fa",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_dc80279c-5e23-45fb-856b-1169e1c6cbe8": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Rock 01",
+          "texture": "fantasy_shared_dc80279c-5e23-45fb-856b-1169e1c6cbe8",
+          "size": [
+            0.66,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_df014970-5019-45b2-a679-422e9eaaf042": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Mixed-Flowers-02",
+          "texture": "fantasy_shared_df014970-5019-45b2-a679-422e9eaaf042",
+          "size": [
+            1.08,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_df2ba212-9868-4936-b4ef-1a89b199b40f": {
+        "rev": 1,
+        "definition": {
+          "kind": "panel",
+          "name": "road-sign-left",
+          "texture": "fantasy_shared_df2ba212-9868-4936-b4ef-1a89b199b40f",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_e1840fc0-9519-4144-9bc1-9e27382a06dc": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Lavender-02",
+          "texture": "fantasy_shared_e1840fc0-9519-4144-9bc1-9e27382a06dc",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_e901625f-0dd8-4825-ac54-4acb21d552e7": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small Tree 01",
+          "texture": "fantasy_shared_e901625f-0dd8-4825-ac54-4acb21d552e7",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_eac61810-91a7-4752-9c73-11d28ad65274": {
+        "rev": 2,
+        "definition": {
+          "kind": "billboard",
+          "name": "Mixed-Flowers-04",
+          "texture": "fantasy_shared_eac61810-91a7-4752-9c73-11d28ad65274",
+          "size": [
+            1.03,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_f06804a9-6324-4735-92cf-a3b3cc1b7067": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Sunflower 01",
+          "texture": "fantasy_shared_f06804a9-6324-4735-92cf-a3b3cc1b7067",
+          "size": [
+            0.17,
+            0.39,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_f0d951ca-cf63-48a2-85e5-8ac01a55f768": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Grasss-02",
+          "texture": "fantasy_shared_f0d951ca-cf63-48a2-85e5-8ac01a55f768",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_f3a10562-91cd-4c88-bca0-d5e2bc373d1d": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small Bush 01",
+          "texture": "fantasy_shared_f3a10562-91cd-4c88-bca0-d5e2bc373d1d",
+          "size": [
+            0.6,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_f984de7b-c584-4a55-92bc-184b40d18dde": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Poppy-Flower-03",
+          "texture": "fantasy_shared_f984de7b-c584-4a55-92bc-184b40d18dde",
+          "size": [
+            0.96,
+            0.6,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
+      },
+      "fantasy_prop_ff9bfabb-2a68-4c9d-9623-5059a77e4e76": {
+        "rev": 1,
+        "definition": {
+          "kind": "billboard",
+          "name": "Small-Tree-04",
+          "texture": "fantasy_shared_ff9bfabb-2a68-4c9d-9623-5059a77e4e76",
+          "size": [
+            0.49,
+            0.95,
+            0.15
+          ],
+          "elevation": 0,
+          "relief": 1,
+          "blocks": false,
+          "wall": false
+        }
       }
     },
     "door": {
@@ -4204,11 +6418,23 @@
           "swingTo": "front",
           "angle": 90
         }
+      },
+      "fantasy_door_08f060d6-8248-48fd-aff9-a1b46886a953": {
+        "rev": 1,
+        "definition": {
+          "name": "Kripta 3 door",
+          "leaf": "fantasy_shared_afef2183-86de-4eee-80eb-162cbd22c2da",
+          "frame": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583",
+          "motion": "swing",
+          "hinge": "left",
+          "swingTo": "front",
+          "angle": 90
+        }
       }
     },
     "actor": {
       "fantasy_actor_15e79d19-b533-4a65-9fa6-586af9340769": {
-        "rev": 9,
+        "rev": 11,
         "definition": {
           "name": "Spider Giant 01",
           "width": 1060,
@@ -4399,8 +6625,9 @@
               46
             ]
           ],
-          "worldHeight": 0.2,
+          "worldHeight": 0.6,
           "hasNormal": true,
+          "neutral": true,
           "diffuseFile": "diffuse.webp"
         }
       },
@@ -4600,23 +6827,1891 @@
           "hasNormal": false,
           "diffuseFile": "diffuse.webp"
         }
+      },
+      "fantasy_actor_238c48a5-b526-4a10-86f8-7051e5511c74": {
+        "rev": 14,
+        "definition": {
+          "name": "Forest Bandit 01 A",
+          "width": 1060,
+          "height": 1736,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.75,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_348b717e-b8e8-438c-805b-3abbfe4dda19": {
+        "rev": 5,
+        "definition": {
+          "name": "Forest Bandit 02",
+          "width": 1110,
+          "height": 1771,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.78,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_3a1eff2e-47ab-4c34-a1e8-56a51de5c7b2": {
+        "rev": 4,
+        "definition": {
+          "name": "Spider Yellow",
+          "width": 1060,
+          "height": 1568,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.6,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_42ce9203-f8b3-4c50-b6c5-bdd2f6af57cd": {
+        "rev": 4,
+        "definition": {
+          "name": "Skeleton 02",
+          "width": 1060,
+          "height": 1911,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.8,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_4dcc6141-fbc2-4e73-8565-8c8d40c5d6a3": {
+        "rev": 7,
+        "definition": {
+          "name": "Wolf Forest Gray",
+          "width": 1060,
+          "height": 1519,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.56,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_64b80c4e-f995-4ae2-b455-b249933e3fce": {
+        "rev": 9,
+        "definition": {
+          "name": "Forest Bandit 01 C",
+          "width": 1060,
+          "height": 1897,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.75,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_7a79ee3d-7183-4f47-a88e-f985c695aced": {
+        "rev": 7,
+        "definition": {
+          "name": "Bat Forest",
+          "width": 1060,
+          "height": 1484,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              -6,
+              -8
+            ],
+            [
+              1,
+              -5
+            ],
+            [
+              5,
+              -9
+            ],
+            [
+              17,
+              -10
+            ],
+            [
+              12,
+              -8
+            ],
+            [
+              -7,
+              -6
+            ],
+            [
+              -2,
+              -2
+            ],
+            [
+              10,
+              -10
+            ],
+            [
+              5,
+              -8
+            ],
+            [
+              10,
+              -7
+            ],
+            [
+              -7,
+              33
+            ],
+            [
+              2,
+              30
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              -5,
+              27
+            ],
+            [
+              12,
+              24
+            ],
+            [
+              -7,
+              40
+            ],
+            [
+              2,
+              43
+            ],
+            [
+              12,
+              39
+            ],
+            [
+              14,
+              35
+            ],
+            [
+              10,
+              34
+            ],
+            [
+              -6,
+              58
+            ],
+            [
+              0,
+              53
+            ],
+            [
+              10,
+              54
+            ],
+            [
+              11,
+              57
+            ],
+            [
+              10,
+              54
+            ],
+            [
+              -5,
+              67
+            ],
+            [
+              3,
+              69
+            ],
+            [
+              12,
+              68
+            ],
+            [
+              12,
+              66
+            ],
+            [
+              10,
+              66
+            ],
+            [
+              -5,
+              96
+            ],
+            [
+              2,
+              99
+            ],
+            [
+              5,
+              98
+            ],
+            [
+              11,
+              98
+            ],
+            [
+              7,
+              93
+            ]
+          ],
+          "worldHeight": 0.35,
+          "hasNormal": false,
+          "elevation": 0.5,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_a18cf8c3-ad7b-4375-8aa8-95186ab3e19c": {
+        "rev": 2,
+        "definition": {
+          "name": "Skeleton 01",
+          "width": 1060,
+          "height": 1911,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.75,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
+      },
+      "fantasy_actor_f1fcc5c3-45de-446f-813d-ea410ceffe1d": {
+        "rev": 7,
+        "definition": {
+          "name": "Wolf Forest",
+          "width": 1060,
+          "height": 1484,
+          "cols": 5,
+          "roles": [
+            "idle",
+            "walk",
+            "walk",
+            "attack",
+            "hit",
+            "die",
+            "wreck"
+          ],
+          "directions": [
+            {
+              "col": 0,
+              "mirror": false
+            },
+            {
+              "col": 1,
+              "mirror": false
+            },
+            {
+              "col": 2,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": false
+            },
+            {
+              "col": 4,
+              "mirror": false
+            },
+            {
+              "col": 3,
+              "mirror": true
+            },
+            {
+              "col": 2,
+              "mirror": true
+            },
+            {
+              "col": 1,
+              "mirror": true
+            }
+          ],
+          "offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "worldHeight": 0.6,
+          "hasNormal": false,
+          "diffuseFile": "diffuse.webp"
+        }
       }
     }
   },
   "dialogues": {
     "voidfantasy": 1
   },
-  "shops": {},
+  "shops": {
+    "new-shop": 1
+  },
   "retiredAssets": [
-    "fantasy--actor--fantasy_actor_c4840919-053a-4973-acc7-9c3b89d46112.json"
+    "fantasy--actor--fantasy_actor_2ac666f0-7d83-4094-a35e-ee8c56e34053.json",
+    "fantasy--actor--fantasy_actor_73232edd-82fc-479a-89c4-2e72486544e4.json",
+    "fantasy--actor--fantasy_actor_8ed0b7f6-ae26-4a9f-850b-d3641a11680a.json",
+    "fantasy--actor--fantasy_actor_998992a4-dbff-49e3-9f7f-e27f7ed8f5b0.json",
+    "fantasy--actor--fantasy_actor_b9404f23-bc52-4af8-b224-cd0ee3eae4c6.json",
+    "fantasy--actor--fantasy_actor_c4840919-053a-4973-acc7-9c3b89d46112.json",
+    "fantasy--actor--fantasy_actor_ec5c256f-42f8-4b66-92f6-87d2d3263d0c.json",
+    "fantasy--actor--fantasy_actor_fa1926dc-2324-405a-a4ec-5a8f8644f3f0.json",
+    "fantasy--prop--fantasy_prop_3c20f469-351f-43e3-b01f-a0d1026070e8.json",
+    "fantasy--sky--fantasy_sky_002a69c0-2149-4ae8-a1d5-80bbd1cca0b8.json",
+    "fantasy--sky--fantasy_sky_2f5e715b-33ba-41d6-a5e8-748d74acfe16.json",
+    "fantasy--sky--fantasy_sky_38512c4a-9567-4b58-93e0-56a90431d9eb.json",
+    "fantasy--sky--fantasy_sky_5650f074-f742-4954-b017-fe65467aafe7.json",
+    "fantasy--sky--fantasy_sky_a222b7fc-cc6e-4bfb-9d7b-8aed0fefc643.json",
+    "fantasy--sky--fantasy_sky_e5da77e3-1349-45ff-971b-73ccfacb4c95.json",
+    "fantasy--texture--fantasy_shared_0ac8b9ed-f9fa-4ea3-bd32-b004a146a281.json"
   ],
   "stories": {
     "fantasy": {},
     "scifi": {}
   },
   "builtinTextures": {
-    "indexRev": 6,
-    "textures": {},
+    "indexRev": 13,
+    "textures": {
+      "fantasywall1": {
+        "rev": 7,
+        "publishedAt": "2026-12-07T12:46:11.869Z",
+        "label": "Mossy stone",
+        "kind": "wall",
+        "pixelArt": true,
+        "smooth": false,
+        "files": {
+          "diffuse": "builtin/texture/fantasywall1/r7/diffuse-9188dade5008ff26fc63c9348245b1165b5f9d5d2aa61847fb7882eb1ef91d8b.png",
+          "normal": "builtin/texture/fantasywall1/r7/normal-71aa5353d2f90994f383abeb647921a7ce22bc64e179b63d8cd23496db618c9b.png",
+          "depth": "builtin/texture/fantasywall1/r7/depth-073c84c11b4d06f47052612e2e31f6955741eb4365936d2a445e714de4212dec.png"
+        },
+        "tuning": {
+          "relief": 1.05,
+          "rough": 1.65,
+          "metal": 0.05
+        },
+        "baseHash": "286031b34a9504e01e87b4a6e8fc639d52801411cc7d64afde42eab034a16215"
+      },
+      "wall4": {
+        "rev": 10,
+        "publishedAt": "2026-12-11T12:23:48.042Z",
+        "label": "Wall 4",
+        "kind": "wall",
+        "pixelArt": true,
+        "smooth": false,
+        "files": {
+          "diffuse": "builtin/texture/wall4/r10/diffuse-7ff6676018d0b25ce715b5cdda99f155e2e841343e5d06fa7d9bca97f6279901.png",
+          "glow": "builtin/texture/wall4/r10/glow-f59f0f5d19c39e7fc7548a035970f45944d4dd10e5e88083e0aa3cae826f47b1.png"
+        },
+        "tuning": {
+          "roomReflection": true,
+          "rough": 0.55
+        },
+        "baseHash": "26a68236a07447cee55d1a8611cbe0ce3ca71da4a64609e1b97d0214af60c351"
+      },
+      "fantasygate1": {
+        "rev": 12,
+        "publishedAt": "2026-12-16T14:35:32.388Z",
+        "label": "Portcullis",
+        "kind": "door",
+        "pixelArt": true,
+        "smooth": false,
+        "files": {
+          "diffuse": "builtin/texture/fantasygate1/r11/diffuse-04c352214874e3390ecad09f2282597939a9353ff7977ffd1f359179ddcc8a24.png",
+          "depth": "builtin/texture/fantasygate1/r11/depth-51838166a799e0d0e717aa8af95b488c1b5585abd659a8752f72a535ca5b8c50.png"
+        },
+        "tuning": {
+          "normal": 0.05,
+          "relief": 0.5,
+          "rough": 2,
+          "metal": 0.95
+        },
+        "baseHash": "527e725806ad6cf5bf80d9512f4e6f1b33bb49bcf431ee9f64473ad045c9075d"
+      }
+    },
+    "images": {
+      "balzaali": {
+        "rev": 13,
+        "publishedAt": "2026-12-18T10:59:04.512Z",
+        "type": "portrait",
+        "world": "fantasy",
+        "name": "BALZAALI",
+        "width": 1254,
+        "height": 1254,
+        "files": {
+          "diffuse": "builtin/image/balzaali/r13/diffuse-faa199d372abe6a8e387218f08ada2b19956d8cc7e448fb806434de80d4558fc.png",
+          "normal": "builtin/image/balzaali/r13/normal-4c472ddc8bdd77c43e801597a4894d80b1310fcd0546309bd1f6a1a31b5e07e3.png",
+          "depth": "builtin/image/balzaali/r13/depth-987d0a304bcdf2fa47f407c54c9024dc62154d3e8b9a2a1e7472e79c3b9cd474.png"
+        },
+        "purpose": "portrait",
+        "normalAuto": true,
+        "depthAuto": true,
+        "aiDepth": false,
+        "baseHash": "5b4b6e0856c978ca693b3d7f025327971b58c209d7c0d87f6c1e713f18e7f73f"
+      }
+    },
     "props": {
       "torch1": {
         "rev": 6,
@@ -4638,11 +8733,11 @@
     },
     "actors": {
       "thief1": {
-        "rev": 1,
-        "publishedAt": "2026-12-04T07:20:47.512Z",
+        "rev": 9,
+        "publishedAt": "2026-12-09T17:08:50.914Z",
         "appearance": {
           "name": "A thief",
-          "height": 1.9,
+          "height": 0.9,
           "cellAspect": 1,
           "layout": {
             "cols": 5,
@@ -4667,6 +8762,37 @@
           "normal": "builtin/actor/thief1/r1/normal-dcee10b5f12975f106b9f43cf2870c2c2baefdc6ff452e9344954c10619d26b1.png"
         },
         "baseHash": "3985af4caa025e32c682b05a8e751d322c8deb01702f0b68a15d8e184be92bb4"
+      },
+      "raven": {
+        "rev": 8,
+        "publishedAt": "2026-12-09T17:05:52.202Z",
+        "appearance": {
+          "name": "A raven",
+          "height": 0.4,
+          "cellAspect": 0.75,
+          "layout": {
+            "cols": 5,
+            "rows": 5,
+            "idleRow": 0,
+            "walkRows": [
+              1,
+              2
+            ],
+            "shootRow": 4,
+            "wreckRow": 3,
+            "callRow": 4,
+            "dieRows": [
+              3
+            ]
+          },
+          "elevation": 0.85,
+          "neutral": true
+        },
+        "files": {
+          "diffuse": "builtin/actor/raven/r8/diffuse-6d2426e30999e026d6e5de1d75c60cddd5071da544c65c41c060e42f984f3480.png",
+          "normal": "builtin/actor/raven/r8/normal-baeec3a65d9af4c6f9753f05682f3812aea71633a41d1bbf984105f6608e3d6a.png"
+        },
+        "baseHash": "e8980bfb31c430b1dfc53314062eda9feec1e0bd0d46499d9568bd7e182d5b99"
       }
     }
   },
@@ -4698,14 +8824,14 @@
       }
     },
     "fantasy_sound_5f43c483-7123-46c4-bb22-eb135d44930a": {
-      "rev": 1,
+      "rev": 2,
       "definition": {
         "name": "Dungeon Robi Test Misic",
         "category": "music",
         "format": "mp3",
         "bytes": 4309770,
         "duration": 179.252167,
-        "volume": 0.6,
+        "volume": 1,
         "rate": 1
       }
     },
@@ -4745,6 +8871,138 @@
         "rate": 1,
         "use": "floor",
         "order": 1796295838185
+      }
+    },
+    "fantasy_sound_03b93a33-5d94-4b7a-9eb6-252037ab38d6": {
+      "rev": 2,
+      "definition": {
+        "name": "open door stone",
+        "category": "effect",
+        "format": "wav",
+        "bytes": 310454,
+        "duration": 1.616542,
+        "volume": 0.95,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_3045b707-d98a-44b6-bc6f-501ef4acfdd1": {
+      "rev": 1,
+      "definition": {
+        "name": "Cemetery",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4544888,
+        "duration": 142.02775,
+        "volume": 0.8,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_3baa568c-e06c-43b0-bcaa-d874a24026b1": {
+      "rev": 1,
+      "definition": {
+        "name": "Dungeon Pixabay 01",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4749312,
+        "duration": 148.416,
+        "volume": 0.6,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_45bfd600-f517-4300-802e-a7fb23818ed0": {
+      "rev": 2,
+      "definition": {
+        "name": "dungeon-ambiance",
+        "category": "effect",
+        "format": "wav",
+        "bytes": 6144276,
+        "duration": 96,
+        "volume": 1,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_4da8f116-7a4b-40cf-a7d1-0b570a1bf9ad": {
+      "rev": 1,
+      "definition": {
+        "name": "Cinematic Ambient",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4921344,
+        "duration": 153.792,
+        "volume": 0.9,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_54bc8831-08ee-492b-b356-8ec1a5b37040": {
+      "rev": 1,
+      "definition": {
+        "name": "Forest Night Owl",
+        "category": "effect",
+        "format": "wav",
+        "bytes": 6008308,
+        "duration": 31.292667,
+        "volume": 1,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_62d784fd-743c-44e4-8b2f-a6cc2b8bcab7": {
+      "rev": 1,
+      "definition": {
+        "name": "music-forest-ambience",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4679287,
+        "duration": 229.478231,
+        "volume": 0.95,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_9decb746-530f-48f8-b2a3-7b129fbe5029": {
+      "rev": 1,
+      "definition": {
+        "name": "Ingame Kripta Level 3",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 4296030,
+        "duration": 178.6775,
+        "volume": 0.6,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_d0829264-0404-41ac-908e-e04febbdc307": {
+      "rev": 1,
+      "definition": {
+        "name": "Forest Day Birds 2",
+        "category": "effect",
+        "format": "wav",
+        "bytes": 6602906,
+        "duration": 34.389729,
+        "volume": 1,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_fdd2baa3-bd17-4f7d-b0b0-63b2dc00171a": {
+      "rev": 1,
+      "definition": {
+        "name": "Whispers in the Dark",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 6048428,
+        "duration": 377.963625,
+        "volume": 0.9,
+        "rate": 1
+      }
+    },
+    "fantasy_sound_fe73c7c7-d849-432d-89e6-ffce288367a4": {
+      "rev": 1,
+      "definition": {
+        "name": "Tales of Darkness",
+        "category": "music",
+        "format": "mp3",
+        "bytes": 3385772,
+        "duration": 211.541604,
+        "volume": 0.8,
+        "rate": 1
       }
     }
   }

@@ -1,0 +1,2053 @@
+{
+  "deck": 2,
+  "name": "Ingame Kripta Level 3.",
+  "doors": [
+    {
+      "x": 3,
+      "y": 11,
+      "id": "kar",
+      "kind": "standard",
+      "with": "KAR",
+      "facing": "S",
+      "sounds": {
+        "open": "fantasy_sound_03b93a33-5d94-4b7a-9eb6-252037ab38d6",
+        "close": "fantasy_sound_03b93a33-5d94-4b7a-9eb6-252037ab38d6",
+        "locked": "fantasy_sound_03b93a33-5d94-4b7a-9eb6-252037ab38d6"
+      },
+      "leafTexture": "fantasygate1",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "id": "Key Golden",
+      "kind": "standard",
+      "lock": {
+        "key": "key.fantasy_item_a0a8a39b-c937-4c1a-9253-e354acf67063"
+      },
+      "with": "Key Golden",
+      "facing": "E",
+      "leafTexture": "fantasygate1",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 18,
+      "y": 3,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 23,
+      "y": 5,
+      "kind": "standard",
+      "facing": "S",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 21,
+      "y": 6,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 21,
+      "y": 8,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 21,
+      "y": 10,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 21,
+      "y": 21,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 17,
+      "y": 20,
+      "kind": "standard",
+      "facing": "S",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 17,
+      "y": 8,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 5,
+      "y": 14,
+      "kind": "standard",
+      "facing": "S",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 10,
+      "y": 14,
+      "kind": "standard",
+      "facing": "S",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 17,
+      "y": 17,
+      "kind": "standard",
+      "facing": "S",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 10,
+      "y": 12,
+      "kind": "standard",
+      "facing": "S",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "kind": "standard",
+      "facing": "E",
+      "frameTexture": "fantasy_shared_a1109ba1-364e-4fe8-822c-6069e37f4583"
+    }
+  ],
+  "exits": [
+    {
+      "x": 3,
+      "y": 0,
+      "to": {
+        "map": "copy-b8bfcc85-b318-49bb-ba31-99a879c2c5fd"
+      }
+    }
+  ],
+  "items": [
+    {
+      "x": 3,
+      "y": 12,
+      "item": "torch",
+      "offset": [
+        -0.18,
+        -0.32
+      ]
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "item": "torch",
+      "offset": [
+        0.1,
+        0.41
+      ]
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "item": "lantern",
+      "offset": [
+        0.06,
+        -0.35
+      ]
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "item": "candle",
+      "offset": [
+        0.27,
+        0.1
+      ]
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "id": "KeyGolden",
+      "item": "fantasy_item_a0a8a39b-c937-4c1a-9253-e354acf67063",
+      "offset": [
+        -0.03,
+        0.14
+      ]
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "item": "fantasy_item_a0a8a39b-c937-4c1a-9253-e354acf67063",
+      "offset": [
+        -0.32,
+        0.06
+      ],
+      "elevation": 0.37
+    }
+  ],
+  "music": {
+    "loop": true,
+    "sound": "fantasy_sound_fdd2baa3-bd17-4f7d-b0b0-63b2dc00171a",
+    "volume": 0.5
+  },
+  "place": "Kripta",
+  "props": [
+    {
+      "x": 3,
+      "y": 9,
+      "at": "W",
+      "id": "KAR",
+      "prop": "lever1",
+      "scale": 0.45,
+      "operable": {
+        "targets": [
+          {
+            "x": 3,
+            "y": 11,
+            "kind": "door"
+          }
+        ]
+      },
+      "elevation": 0.3
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "at": "center",
+      "prop": "fantasy_prop_b759ee92-96af-43f1-bedf-57e97e0c20a8",
+      "scale": 0.65,
+      "offset": [
+        -0.31,
+        0.18
+      ],
+      "interaction": {
+        "kind": "message",
+        "text": "Poshadt valami folyadék, elég büdös is....",
+        "modal": false,
+        "position": "bottom"
+      }
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "at": "center",
+      "prop": "fantasy_prop_b759ee92-96af-43f1-bedf-57e97e0c20a8",
+      "scale": 0.65,
+      "offset": [
+        -0.27,
+        -0.1
+      ]
+    }
+  ],
+  "start": {
+    "x": 3,
+    "y": 3,
+    "facing": "E"
+  },
+  "actors": [
+    {
+      "x": 3,
+      "y": 8,
+      "wake": {
+        "mode": "dormant",
+        "level": 2
+      },
+      "actor": "fantasy_actor_3a1eff2e-47ab-4c34-a1e8-56a51de5c7b2",
+      "facing": "N"
+    }
+  ],
+  "decals": [
+    {
+      "x": 2,
+      "y": 2,
+      "px": 5,
+      "py": 81,
+      "decal": "fantasy_decal_cb375c3f-18c5-4aea-bad3-d390ad9bdfd9",
+      "scale": 0.25,
+      "surface": "W",
+      "interaction": {
+        "kind": "message",
+        "text": "Kripta Level 3.",
+        "modal": false,
+        "position": "center"
+      }
+    },
+    {
+      "x": 15,
+      "y": 8,
+      "px": 1,
+      "py": 166,
+      "decal": "fantasy_decal_cb375c3f-18c5-4aea-bad3-d390ad9bdfd9",
+      "scale": 0.25,
+      "surface": "N"
+    },
+    {
+      "x": 11,
+      "y": 13,
+      "px": -1,
+      "py": 67,
+      "decal": "fantasy_decal_cb375c3f-18c5-4aea-bad3-d390ad9bdfd9",
+      "scale": 0.25,
+      "surface": "S",
+      "interaction": {
+        "kind": "message",
+        "text": "„Álmunk mély, nyugalmunk törékeny. Ne zavarjátok a holtak békéjét.”",
+        "modal": false,
+        "position": "center"
+      }
+    },
+    {
+      "x": 9,
+      "y": 13,
+      "px": -1,
+      "py": 50,
+      "decal": "fantasy_decal_cb375c3f-18c5-4aea-bad3-d390ad9bdfd9",
+      "scale": 0.25,
+      "surface": "N",
+      "interaction": {
+        "kind": "message",
+        "text": "„Testünk porrá lesz, de nevünk a kövek között örökké él.”",
+        "modal": false,
+        "position": "center"
+      }
+    },
+    {
+      "x": 20,
+      "y": 7,
+      "px": -172,
+      "py": -53,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.55,
+      "surface": "floor"
+    },
+    {
+      "x": 18,
+      "y": 10,
+      "px": -151,
+      "py": -145,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.7,
+      "surface": "floor",
+      "rotation": 82
+    },
+    {
+      "x": 18,
+      "y": 7,
+      "px": -164,
+      "py": -142,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.6,
+      "surface": "floor",
+      "rotation": 101
+    },
+    {
+      "x": 19,
+      "y": 6,
+      "px": -158,
+      "py": -161,
+      "decal": "fantasy_decal_f48c437d-6935-4dea-b7b5-2036531a1e07",
+      "scale": 0.5,
+      "surface": "floor",
+      "rotation": 178
+    },
+    {
+      "x": 23,
+      "y": 6,
+      "px": -172,
+      "py": -17,
+      "decal": "fantasy_decal_f48c437d-6935-4dea-b7b5-2036531a1e07",
+      "scale": 0.45,
+      "surface": "floor",
+      "rotation": 209
+    },
+    {
+      "x": 23,
+      "y": 3,
+      "px": -120,
+      "py": -158,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.45,
+      "surface": "floor"
+    },
+    {
+      "x": 22,
+      "y": 3,
+      "px": -120,
+      "py": -212,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.45,
+      "surface": "floor",
+      "rotation": 195
+    },
+    {
+      "x": 21,
+      "y": 3,
+      "px": 24,
+      "py": 118,
+      "decal": "fantasy_decal_483fb115-207c-4a4d-9dcc-10275632bfde",
+      "scale": 0.5,
+      "surface": "floor",
+      "rotation": 90
+    },
+    {
+      "x": 22,
+      "y": 4,
+      "px": -80,
+      "py": -21,
+      "decal": "fantasy_decal_483fb115-207c-4a4d-9dcc-10275632bfde",
+      "scale": 0.6,
+      "surface": "floor"
+    },
+    {
+      "x": 20,
+      "y": 3,
+      "px": -158,
+      "py": -79,
+      "decal": "fantasy_decal_f48c437d-6935-4dea-b7b5-2036531a1e07",
+      "scale": 0.45,
+      "surface": "floor"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "px": -66,
+      "py": -209,
+      "decal": "fantasy_decal_f48c437d-6935-4dea-b7b5-2036531a1e07",
+      "scale": 0.4,
+      "surface": "floor",
+      "rotation": 74
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "px": -184,
+      "py": -118,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.55,
+      "surface": "floor"
+    },
+    {
+      "x": 15,
+      "y": 5,
+      "px": -159,
+      "py": -89,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.45,
+      "surface": "floor",
+      "rotation": 127
+    },
+    {
+      "x": 16,
+      "y": 4,
+      "px": -146,
+      "py": -76,
+      "decal": "fantasy_decal_d1e491f8-9f95-474c-8b90-0f9de469e688",
+      "scale": 0.55,
+      "surface": "floor"
+    },
+    {
+      "x": 16,
+      "y": 3,
+      "px": -41,
+      "py": -237,
+      "decal": "fantasy_decal_483fb115-207c-4a4d-9dcc-10275632bfde",
+      "surface": "floor"
+    },
+    {
+      "x": 17,
+      "y": 4,
+      "px": -22,
+      "py": 3,
+      "decal": "fantasy_decal_483fb115-207c-4a4d-9dcc-10275632bfde",
+      "surface": "floor",
+      "rotation": 90
+    },
+    {
+      "x": 23,
+      "y": 3,
+      "px": -128,
+      "py": -121,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.94,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 23,
+      "y": 4,
+      "px": -134,
+      "py": -112,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.62,
+      "surface": "E",
+      "rotation": 87,
+      "alphaBlend": true
+    },
+    {
+      "x": 23,
+      "y": 5,
+      "px": 138,
+      "py": 45,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.94,
+      "surface": "floor",
+      "rotation": 87,
+      "alphaBlend": true
+    },
+    {
+      "x": 22,
+      "y": 4,
+      "px": -128,
+      "py": -119,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.79,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 22,
+      "y": 4,
+      "px": -128,
+      "py": -129,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.7,
+      "surface": "W",
+      "alphaBlend": true
+    },
+    {
+      "x": 20,
+      "y": 3,
+      "px": -113,
+      "py": -130,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.93,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 19,
+      "y": 3,
+      "px": -131,
+      "py": -127,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.65,
+      "surface": "N",
+      "alphaBlend": true
+    },
+    {
+      "x": 17,
+      "y": 4,
+      "px": -146,
+      "py": -122,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.45,
+      "opacity": 0.76,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 17,
+      "y": 5,
+      "px": -130,
+      "py": -118,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.45,
+      "opacity": 0.85,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 17,
+      "y": 5,
+      "px": -96,
+      "py": -129,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.45,
+      "opacity": 0.58,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 15,
+      "y": 5,
+      "px": 8,
+      "py": 75,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.55,
+      "opacity": 0.6,
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 21,
+      "y": 3,
+      "px": -128,
+      "py": -113,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.87,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 18,
+      "y": 6,
+      "px": -129,
+      "py": -121,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.4,
+      "opacity": 0.93,
+      "surface": "W",
+      "alphaBlend": true
+    },
+    {
+      "x": 18,
+      "y": 6,
+      "px": -57,
+      "py": -37,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.85,
+      "opacity": 0.74,
+      "surface": "N",
+      "alphaBlend": true
+    },
+    {
+      "x": 20,
+      "y": 6,
+      "px": -165,
+      "py": -35,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.85,
+      "opacity": 0.74,
+      "surface": "N",
+      "rotation": 92,
+      "alphaBlend": true
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "px": -123,
+      "py": -82,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.65,
+      "opacity": 0.63,
+      "surface": "W",
+      "alphaBlend": true
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "px": 22,
+      "py": 61,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.44,
+      "surface": "W",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "px": -230,
+      "py": -14,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.32,
+      "surface": "floor",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "px": -100,
+      "py": -132,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.55,
+      "opacity": 0.77,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "px": -164,
+      "py": -88,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.55,
+      "opacity": 0.66,
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "px": -125,
+      "py": -235,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.66,
+      "surface": "ceiling",
+      "rotation": 116,
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 9,
+      "px": -82,
+      "py": 241,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.66,
+      "surface": "ceiling",
+      "rotation": 116,
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "px": -157,
+      "py": -93,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.35,
+      "opacity": 0.75,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "px": -147,
+      "py": -123,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.53,
+      "surface": "floor",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 10,
+      "px": -29,
+      "py": -40,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.8,
+      "opacity": 0.68,
+      "surface": "floor",
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 13,
+      "px": -156,
+      "py": -103,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 0.5,
+      "opacity": 0.84,
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 5,
+      "y": 13,
+      "px": -212,
+      "py": -90,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.61,
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 9,
+      "y": 13,
+      "px": -45,
+      "py": -91,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.66,
+      "surface": "floor",
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 13,
+      "px": -133,
+      "py": -133,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.4,
+      "opacity": 0.93,
+      "surface": "W",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "px": -129,
+      "py": -110,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.5,
+      "opacity": 0.65,
+      "surface": "N",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "px": -120,
+      "py": -115,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.5,
+      "opacity": 0.94,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "px": -138,
+      "py": -123,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.45,
+      "opacity": 0.94,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "px": -141,
+      "py": -125,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.45,
+      "opacity": 0.81,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "px": -115,
+      "py": -121,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.45,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "px": -124,
+      "py": -108,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.5,
+      "opacity": 0.86,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 12,
+      "y": 8,
+      "px": -136,
+      "py": -119,
+      "decal": "fantasy_decal_205fa138-4d0e-4bb7-9d44-425f9d0b3d1c",
+      "scale": 0.4,
+      "opacity": 0.94,
+      "surface": "S",
+      "alphaBlend": true
+    },
+    {
+      "x": 14,
+      "y": 8,
+      "px": -133,
+      "py": -152,
+      "decal": "fantasy_decal_5c6511ef-20bd-4b49-a76d-6e30a7c4d16b",
+      "scale": 0.3,
+      "opacity": 0.64,
+      "surface": "N",
+      "alphaBlend": true
+    },
+    {
+      "x": 20,
+      "y": 9,
+      "px": -130,
+      "py": -124,
+      "decal": "fantasy_decal_5c6511ef-20bd-4b49-a76d-6e30a7c4d16b",
+      "scale": 0.4,
+      "opacity": 0.49,
+      "surface": "E",
+      "alphaBlend": true
+    },
+    {
+      "x": 20,
+      "y": 9,
+      "px": -249,
+      "py": -67,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.52,
+      "surface": "floor",
+      "alphaBlend": true
+    },
+    {
+      "x": 18,
+      "y": 9,
+      "px": 187,
+      "py": 98,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "scale": 1.4,
+      "opacity": 0.56,
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 12,
+      "y": 8,
+      "px": -101,
+      "py": -119,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.74,
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "px": 11,
+      "py": 146,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.4,
+      "surface": "floor",
+      "alphaBlend": true
+    },
+    {
+      "x": 12,
+      "y": 13,
+      "px": -8,
+      "py": -66,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "surface": "ceiling",
+      "alphaBlend": true
+    },
+    {
+      "x": 15,
+      "y": 10,
+      "px": -194,
+      "py": -62,
+      "decal": "fantasy_decal_e778c2d2-c745-4e1c-8bb6-1a407cbd9e6f",
+      "opacity": 0.59,
+      "surface": "ceiling",
+      "rotation": 136,
+      "alphaBlend": true
+    }
+  ],
+  "layers": {
+    "floorTexture": {
+      "rows": [
+        "...b....................",
+        "...b....................",
+        "..dbb..d.a..............",
+        "..dbb.a...a.a...........",
+        "..bcb..a....a...........",
+        "...b....................",
+        "...a........a.....aab...",
+        "...b..............ddb...",
+        "..d.d.........abbbbbb...",
+        "...............b..ddb...",
+        "..dbd..........b..a.b...",
+        "...............b........",
+        "...b......d....b........",
+        "...bbbbbbbbbbbbb........",
+        "..........d.............",
+        ".........aba............",
+        ".........aba............",
+        "........................",
+        "..........b.............",
+        "..........b.............",
+        "..........b.............",
+        "..........a.............",
+        "..........a.............",
+        "........................"
+      ],
+      "legend": {
+        "a": "fantasy_shared_e22aa37b-1812-4a07-9ff6-c782db3d6265",
+        "b": "fantasy_shared_f38fa543-edc3-4282-bbd4-974cf359a1f7",
+        "c": "fantasy_shared_ddfea80b-d8bd-4a8b-87e0-c9eadcb2abf2",
+        "d": "fantasy_shared_37ea9107-0b00-4987-a57f-ce4fc63943fd"
+      }
+    }
+  },
+  "layout": [
+    "WWW.WWWWWWWWWWWWWWWWWWWW",
+    "WWW.WWWWWWWWWWWWWWWWWWWW",
+    "WW...WW.W.WWWWWWWWWWWWWW",
+    "WW...D.......WW...D.....",
+    "WW...WW.W.WW.WW...WWWW..",
+    "WWW.WWWWWWWW.WW...WWWWWD",
+    "WWW.WW..WWWW.WWWWW...D..",
+    "WWW.WW..D..W.WWWWW...WWW",
+    "WW...W..WW.W.....D...D..",
+    "WWW.WWWWWW.WWWW.WW...WWW",
+    "WW...WWWW...WWW.WW...D.W",
+    "WWWDWWWWW...WWW.WWWWWW.W",
+    "WWW.WWWWWWDWWWW.WWWWWW.W",
+    "WWW.............WWWWWW.W",
+    "WWWWWDWWWWDWWWWWWWWWWW.W",
+    "WWWW...WW...WWWW...WWW.W",
+    "WWWW...WW...WWWW...WWW.W",
+    "WWWWW.WWWW.WWWWWWDWWWW.W",
+    "WWWW...WW...WWW.....WW.W",
+    "WWWW...WW...WWW.....WW.W",
+    "WWWWW.WWWW.WWWWWWDWWWW.W",
+    "WWWW...WW...WWWWW....D.W",
+    "WWWW...WW...WWWWWWWWWW.W",
+    "WWWWWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "render": {
+    "fov": 55,
+    "fogEnd": 23.5,
+    "metalness": 0,
+    "roughness": 1,
+    "bobEnabled": false,
+    "reliefMode": "smooth",
+    "headlampColor": "#b9946a",
+    "cameraPullback": 0.39,
+    "normalStrength": 0.2,
+    "ambientIntensity": 0,
+    "lightNeedsSource": true,
+    "mapLightIntensity": 0,
+    "skyLightElevation": 23,
+    "pointLightIntensity": 5.5
+  },
+  "smokes": [
+    {
+      "x": 2,
+      "y": 4,
+      "pos": [
+        -0.24,
+        0.12,
+        0.23
+      ],
+      "size": 0.4,
+      "color": "#26f234",
+      "effect": "mist",
+      "density": 0.5,
+      "opacity": 0.25,
+      "opacityDark": 0.6
+    }
+  ],
+  "textures": {
+    "door": "fantasygate1",
+    "wall": "fantasy_shared_0904b6af-866b-41fc-84da-a728b42d921b",
+    "floor": "fantasy_shared_ddfea80b-d8bd-4a8b-87e0-c9eadcb2abf2",
+    "ceiling": "fantasy_shared_16075fdc-fe1e-4cbb-a880-3cc8a6b07301",
+    "doorFrame": "fantasydoorframe1"
+  },
+  "faceTextures": [
+    {
+      "x": 7,
+      "y": 4,
+      "face": "S",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "face": "E",
+      "texture": "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "face": "W",
+      "texture": "fantasy_shared_72caeba8-846b-4c98-b3be-42e73fc12e6f"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "face": "W",
+      "texture": "fantasy_shared_ce66d344-7974-43b2-9f5e-546e6d8c2b95"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "face": "N",
+      "texture": "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "face": "W",
+      "texture": "fantasy_shared_ce66d344-7974-43b2-9f5e-546e6d8c2b95"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "face": "E",
+      "texture": "fantasy_shared_72caeba8-846b-4c98-b3be-42e73fc12e6f"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "face": "N",
+      "texture": "fantasy_shared_32129b30-7ac2-4896-9352-25824e6dd7ea"
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 15,
+      "y": 18,
+      "face": "W",
+      "texture": "fantasy_shared_72caeba8-846b-4c98-b3be-42e73fc12e6f"
+    },
+    {
+      "x": 19,
+      "y": 18,
+      "face": "E",
+      "texture": "fantasy_shared_72caeba8-846b-4c98-b3be-42e73fc12e6f"
+    },
+    {
+      "x": 19,
+      "y": 19,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 19,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_ce66d344-7974-43b2-9f5e-546e6d8c2b95"
+    },
+    {
+      "x": 19,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 15,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 15,
+      "y": 19,
+      "face": "W",
+      "texture": "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a"
+    },
+    {
+      "x": 15,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a"
+    },
+    {
+      "x": 17,
+      "y": 21,
+      "face": "W",
+      "texture": "fantasy_shared_8e9037c5-d3a1-4d99-8771-55d960588023"
+    },
+    {
+      "x": 17,
+      "y": 21,
+      "face": "S",
+      "texture": "fantasy_shared_32129b30-7ac2-4896-9352-25824e6dd7ea"
+    },
+    {
+      "x": 17,
+      "y": 17,
+      "face": "W",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 17,
+      "y": 17,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 18,
+      "y": 21,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 19,
+      "y": 21,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 20,
+      "y": 21,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 22,
+      "y": 21,
+      "face": "E",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 22,
+      "y": 22,
+      "face": "S",
+      "texture": "fantasy_shared_511761d4-8a37-405f-b4be-35650d008fcb"
+    },
+    {
+      "x": 22,
+      "y": 19,
+      "face": "W",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 22,
+      "y": 17,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 22,
+      "y": 16,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 22,
+      "y": 14,
+      "face": "E",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 22,
+      "y": 14,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 22,
+      "y": 12,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 22,
+      "y": 11,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 20,
+      "y": 10,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 18,
+      "y": 10,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 18,
+      "y": 7,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 22,
+      "y": 8,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 23,
+      "y": 8,
+      "face": "S",
+      "texture": "fantasy_shared_ce66d344-7974-43b2-9f5e-546e6d8c2b95"
+    },
+    {
+      "x": 23,
+      "y": 8,
+      "face": "E",
+      "texture": "fantasy_shared_32129b30-7ac2-4896-9352-25824e6dd7ea"
+    },
+    {
+      "x": 23,
+      "y": 8,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 23,
+      "y": 6,
+      "face": "E",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 23,
+      "y": 6,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 23,
+      "y": 3,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 22,
+      "y": 4,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 21,
+      "y": 3,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 19,
+      "y": 3,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 20,
+      "y": 3,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 18,
+      "y": 3,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 17,
+      "y": 5,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 17,
+      "y": 5,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "face": "N",
+      "texture": "fantasy_shared_63686fb6-3c9d-4d59-835e-3278ff0ba224"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "face": "S",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "face": "E",
+      "texture": "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "face": "W",
+      "texture": "fantasy_shared_83bd0af0-de9b-4315-b6e8-9d749b9d375a"
+    },
+    {
+      "x": 12,
+      "y": 7,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 12,
+      "y": 8,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 14,
+      "y": 8,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 16,
+      "y": 8,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 16,
+      "y": 8,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 15,
+      "y": 10,
+      "face": "E",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 15,
+      "y": 12,
+      "face": "W",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 15,
+      "y": 13,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 8,
+      "y": 13,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 11,
+      "y": 13,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 10,
+      "y": 13,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 11,
+      "y": 13,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 9,
+      "y": 13,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 7,
+      "y": 13,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 5,
+      "y": 13,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 3,
+      "y": 13,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 7,
+      "y": 13,
+      "face": "N",
+      "texture": "fantasy_shared_32129b30-7ac2-4896-9352-25824e6dd7ea"
+    },
+    {
+      "x": 15,
+      "y": 8,
+      "face": "N",
+      "texture": "fantasy_shared_8e9037c5-d3a1-4d99-8771-55d960588023"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "face": "W",
+      "texture": "fantasy_shared_32129b30-7ac2-4896-9352-25824e6dd7ea"
+    },
+    {
+      "x": 4,
+      "y": 15,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 5,
+      "y": 14,
+      "face": "W",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 6,
+      "y": 15,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 6,
+      "y": 16,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 5,
+      "y": 17,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 4,
+      "y": 16,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 4,
+      "y": 15,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 4,
+      "y": 16,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 15,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 16,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 4,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 6,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 6,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 4,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 4,
+      "y": 18,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 4,
+      "y": 19,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 18,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 19,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 4,
+      "y": 21,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 6,
+      "y": 21,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 6,
+      "y": 22,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 4,
+      "y": 22,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 4,
+      "y": 21,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 4,
+      "y": 22,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 21,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 22,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 11,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 11,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 9,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 9,
+      "y": 18,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 19,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 18,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 19,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 21,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 11,
+      "y": 21,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 11,
+      "y": 22,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 9,
+      "y": 22,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 9,
+      "y": 21,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 22,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 21,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 22,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 15,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 11,
+      "y": 15,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 11,
+      "y": 16,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 9,
+      "y": 16,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 9,
+      "y": 15,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 16,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 15,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 16,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 16,
+      "y": 15,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 18,
+      "y": 15,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 18,
+      "y": 16,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 16,
+      "y": 16,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 16,
+      "y": 15,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 16,
+      "y": 16,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 18,
+      "y": 15,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 18,
+      "y": 16,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 16,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 18,
+      "y": 18,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 18,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 16,
+      "y": 19,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 16,
+      "y": 18,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 16,
+      "y": 19,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 18,
+      "y": 18,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 18,
+      "y": 19,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 10,
+      "face": "N",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 11,
+      "y": 10,
+      "face": "N",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 11,
+      "y": 11,
+      "face": "S",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 9,
+      "y": 11,
+      "face": "S",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 9,
+      "y": 10,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 9,
+      "y": 11,
+      "face": "W",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 10,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 11,
+      "y": 11,
+      "face": "E",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 7,
+      "y": 8,
+      "face": "E",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 6,
+      "y": 8,
+      "face": "W",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "face": "N",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "face": "N",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 7,
+      "y": 8,
+      "face": "S",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 6,
+      "y": 8,
+      "face": "S",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 16,
+      "y": 3,
+      "face": "E",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 16,
+      "y": 5,
+      "face": "E",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 15,
+      "y": 5,
+      "face": "W",
+      "texture": "fantasy_shared_a90d4738-b0f0-4134-ab29-c400cc7d3f7f"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "face": "W",
+      "texture": "fantasy_shared_aa9dc1b5-2081-4d1c-8e50-da6f0dc7fbc1"
+    },
+    {
+      "x": 16,
+      "y": 3,
+      "face": "N",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "face": "N",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 16,
+      "y": 5,
+      "face": "S",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    },
+    {
+      "x": 15,
+      "y": 5,
+      "face": "S",
+      "texture": "fantasy_shared_a00bd0e4-5403-4ed7-aa67-f53e0abb3971"
+    }
+  ],
+  "wallInteractions": [
+    {
+      "x": 15,
+      "y": 8,
+      "side": "N",
+      "interaction": {
+        "kind": "message",
+        "text": "„Ne sirassátok azokat, kik visszatértek az örök sötétségbe.”",
+        "modal": false,
+        "position": "center"
+      }
+    }
+  ]
+}

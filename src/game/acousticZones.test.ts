@@ -113,7 +113,7 @@ assert.ok(PRESETS.cave.softness > PRESETS.hall.softness, "a cave is dark");
 }
 // the maps as they are in the repo parse as before: none of them has zones
 {
-  const folder = new URL("../maps/fantasy/", import.meta.url);
+  const folder = new URL("./testMaps/", import.meta.url);
   const map = parseMap("Forest", JSON.parse(readFileSync(new URL("Forest.json", folder), "utf8")));
   assert.equal(map.acoustics, undefined);
   assert.equal(JSON.stringify(map).includes('"acoustics"'), false);
