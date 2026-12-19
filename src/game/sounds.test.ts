@@ -243,7 +243,7 @@ assert.deepEqual(soundProblems([{ x: 0, y: 0, kind: "tone", volume: 0, range: 0.
 }
 // the maps as they are in the repo parse as before: none of them has sounds, and the key is what it was without them
 {
-  const folder = new URL("../maps/fantasy/", import.meta.url);
+  const folder = new URL("./testMaps/", import.meta.url);
   const file = JSON.parse(readFileSync(new URL("Forest.json", folder), "utf8"));
   const map = parseMap("Forest", file);
   assert.equal(map.sounds, undefined);

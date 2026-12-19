@@ -15,6 +15,7 @@
     "check": "npm run typecheck && npm test",
     "check:addons": "node scripts/check-addons.mjs",
     "rpg:manifest": "node scripts/export-rpg-manifest.mjs",
+    "prune:shared": "tsx scripts/prune-shared.ts",
     "pull:shared": "tsx scripts/pull-shared.ts",
     "builtin:ledger": "tsx scripts/builtinLedger.ts",
     "gen:wall": "tsx scripts/gen-wall-texture.ts",

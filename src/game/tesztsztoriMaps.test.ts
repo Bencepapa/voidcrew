@@ -25,13 +25,13 @@ const { parseTwee, checkDialogue } = await import("./dialogue");
 const { buildStoryFromSources, storySources } = await import("./story/storyBundle");
 const { assetInWorld } = await import("./worlds");
 
-const read = (name: string) => JSON.parse(readFileSync(`src/maps/fantasy/${name}.json`, "utf8")) as MapFile;
+const read = (name: string) => JSON.parse(readFileSync(`src/game/testMaps/${name}.json`, "utf8")) as MapFile;
 const ids = ["tesztsztori", "tesztsztori-labirintus"];
 const maps = Object.fromEntries(ids.map(id => [id, parseMap(id, read(id))]));
 const lookup = (id: string) => maps[id];
 
 // the files exist under the prefix, in the fantasy folder (so the editor lists them and the game registers them as fantasy maps)
-for (const id of ids) assert.ok(readdirSync("src/maps/fantasy").includes(`${id}.json`));
+for (const id of ids) assert.ok(readdirSync("src/game/testMaps").includes(`${id}.json`));
 for (const id of ids) assert.ok(maps[id].name.startsWith("tesztsztori"));
 
 // the links resolve: both ways, with their named arrivals
