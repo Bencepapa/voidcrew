@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 43,
+    date: "2026-12-19",
+    items: [
+      { title: "Beépített tartalom", text: "Az assetek és az Ingame, sci-fi és point and click pályák a játékkal együtt töltődnek; a fantasy játék az Ingame Temetőben indul, a Megosztott hely neve Felszín lett." },
+    ],
+  },
+  {
     version: 42,
     date: "2026-12-19",
     items: [
