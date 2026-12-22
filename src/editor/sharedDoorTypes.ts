@@ -144,16 +144,22 @@ subscribeAssetRetirements(() => {
   for (const [world, entries] of installed) install(world, entries);
 });
 
+/** Whether a relief frame's picture and depth map are both cut through in the middle: where the leaf is seen. */
+export async function frameHasOpening(id: string): Promise<boolean> {
+  const frame = (TEXTURE_SETS as Record<string, { depth: string; diffuse: string } | undefined>)[id];
+  if (!frame) return false;
+  const maps = await Promise.all([loadHeightGrid(frame.depth), loadHeightGrid(frame.diffuse)]);
+  return maps.every(map => map.solid?.[Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2)] === 0);
+}
+
 export async function publishDoor(draft: DoorDraft) {
   const definition = readDoorType(draft.definition);
   if (!definition?.name.trim()) throw new Error(t("assetManager.doorType.needName"));
   const textures = new Map(doorTextureOptions(draft.world));
   if (!textures.has(definition.leaf) || !textures.has(definition.frame)) throw new Error(t("assetManager.doorType.needTextures"));
   if (!sharedToken()) throw new Error(t("assetManager.err.signInFirst"));
-  const frame = textures.get(definition.frame)!;
-  const maps = await Promise.all([loadHeightGrid(frame.depth), loadHeightGrid(frame.diffuse)]);
   // (the relief frame is only the fallback of a model one)
-  if (!definition.model && maps.some(map => map.solid?.[Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2)] !== 0)) {
+  if (!definition.model && !await frameHasOpening(definition.frame)) {
     throw new Error(t("assetManager.doorType.needOpening"));
   }
   definition.name = definition.name.trim();

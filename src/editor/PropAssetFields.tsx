@@ -12,6 +12,7 @@ import { searchAnchor } from "../search/searchAnchor";
 import { NumberField } from "./NumberField";
 import { PrismPropFields } from "./PrismPropFields";
 import { PropModelFields } from "./PropModelFields";
+import { createDoorFromModel } from "./doorModelFit";
 import { PropAttachmentFields } from "./PropAttachmentFields";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
 import { attachPropTexture, getPropDrafts, PROP_SHAPES, propTextureId, propTextures, publishProp, savePropDraft, type PropDraft } from "./sharedProps";
@@ -61,6 +62,16 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
     try { await publishProp(latest); }
     catch (error) { onError(errorText(error)); }
     finally { setBusy(false); onPublishing(false); }
+  }
+
+  async function makeDoor(model: string) {
+    setBusy(true);
+    onError("");
+    try {
+      const id = await createDoorFromModel(draft.world, definition.name ?? "", model);
+      window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: "door", id } }));
+    } catch (error) { onError(errorText(error)); }
+    finally { setBusy(false); }
   }
 
   async function useOwnTexture() {
@@ -131,6 +142,10 @@ export function PropAssetFields({ draft, ownedReady, mapsBusy, onPublishing, onE
 
       </div>}
     </fieldset>
+    {definition.kind === "model" && definition.model && <div className="mt-2 flex flex-col gap-1">
+      <button type="button" {...searchAnchor("assetManager.prop.doorFrame")} className={`${BUTTON} ${idle} self-start`} disabled={busy} onClick={() => void makeDoor(definition.model!)}>{t("assetManager.doorType.fromProp")}</button>
+      <p className="text-xs text-neutral-400">{t("assetManager.doorType.fromPropHint")}</p>
+    </div>}
     {definition.kind === "billboard" && <PropAttachmentFields attachments={definition.attachments} world={draft.world}
       texture={definition.texture} image={diffuse} context={attachmentContext} disabled={readOnly || busy || mapsBusy}
       onChange={attachments => edit({ attachments })}/>}

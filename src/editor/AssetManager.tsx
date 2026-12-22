@@ -1444,7 +1444,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
               propEdit.set({ name:id, part:0 }); setOpen(false);
             }}/>}
             {isPuddle ? <p className="text-xs text-neutral-400">{t("assetTree.puddlePreviewHint")}</p>
-              : sample==="door" ? doorAsset && <DoorAssetFields key={"door:" + id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
+              : sample==="door" ? doorAsset && <DoorAssetFields key={"door:" + id} asset={doorAsset} editable={!!doorDraft} onError={setError} onPlace={() => setOpen(false)}/>
               : sample==="still" || sample==="sky" || isDecal || (sample==="item" && (isPickupDraft || entry?.image?.pickup)) ? <>
               {selectedImageDraft && <p className="text-xs text-neutral-400">{t("assetManager.world")}: {worldName(selectedImageDraft.world)}</p>}
               <ImageAssetInspector key={selectedImageDraft?.id ?? entry?.image?.id ?? id} draft={selectedImageDraft} image={entry?.image} pickupPreview={pickupMaps} mask={preview2D ? undefined : mapMask} onError={setError} onNotice={setNotice} onRevised={imageId => select(isDecal ? "decal:" + imageId : imageId)}/>

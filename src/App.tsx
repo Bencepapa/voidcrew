@@ -1501,6 +1501,12 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         pushLog(t("app.doorAtParty"), "editor");
         return;
       }
+      // (what stands in a cell would be shut in the door: it has to be moved first)
+      const here = (at: { cell: { x: number; y: number } }) => at.cell.x === cell.x && at.cell.y === cell.y;
+      if (!isDoor && (map.props?.some(here) || map.items?.some(here))) {
+        pushLog(t("app.doorOnProp"), "editor");
+        return;
+      }
       const type = doorTypeChoice && doorTypeChoice.startsWith(map.world + "_") ? doorTypeChoice : undefined;
       result = applyEdit(map.id, (file) => {
         const next = toggleDoor(file, cell);
@@ -2775,6 +2781,15 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     if (isFenceTool(tool)) setFence((f) => ({ ...f, style: fenceToolStyle(tool, f.style) }));
     setEditTool(tool);
   };
+  // (the Asset Manager's "place it on the map": the door tool with that type)
+  const placeDoorRef = useRef<(type: string) => void>(() => {});
+  placeDoorRef.current = type => { chooseTool("door"); setDoorTypeChoice(type); };
+  useEffect(() => {
+    if (!editMode) return;
+    const place = (event: Event) => placeDoorRef.current((event as CustomEvent<string>).detail);
+    window.addEventListener("voidcrew:place-door", place);
+    return () => window.removeEventListener("voidcrew:place-door", place);
+  }, [editMode]);
   const revealMapProperties = () => { setEditorDebug(false); chooseTool("select"); };
   const editorSearch = useEditorSearch(editMode, map.world, {
     openFileMenu: () => setFileMenuOpen(true),

@@ -2,6 +2,7 @@ export const DOOR_MOTIONS = ["slide", "swing", "rise", "split"] as const;
 export type DoorMotion = typeof DOOR_MOTIONS[number];
 
 import { readDoorSounds, type DoorSounds } from "./doorSounds";
+import { modelYaw } from "./propModel";
 
 export interface DoorType {
   name: string;
@@ -16,6 +17,8 @@ export interface DoorType {
   // a GLB standing in for the relief frame (`frame` stays the fallback): a draft ref, the file's name in the
   // revision's folder, or its address
   model?: string;
+  // the model turned round its upright axis (degrees; unset: as it was made)
+  modelYaw?: number;
   // the model frame's opening the leaf is sized to: width in cells, height as a share of the wall's height
   openingWidth?: number;
   openingHeight?: number;
@@ -46,6 +49,7 @@ export function readDoorType(raw: unknown): DoorType | undefined {
     ...(sounds ? { sounds } : {}),
     ...(typeof value.model === "string" && value.model && value.model.length <= 500 ? {
       model: value.model,
+      ...(modelYaw(value.modelYaw) ? { modelYaw: modelYaw(value.modelYaw) } : {}),
       openingWidth: opening(value.openingWidth, DOOR_OPENING.width),
       openingHeight: opening(value.openingHeight, DOOR_OPENING.height),
     } : {}),

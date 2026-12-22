@@ -18,7 +18,7 @@ export interface DoorCell {
   frameKit: WallKit;
   leafKit: WallKit;
   // a GLB frame instead of the relief one, with the opening it leaves
-  model?: Pick<DoorType, "model" | "openingWidth" | "openingHeight">;
+  model?: Pick<DoorType, "model" | "modelYaw" | "openingWidth" | "openingHeight">;
   motion: Pick<DoorType, "motion" | "hinge" | "swingTo" | "angle">;
 }
 
@@ -135,7 +135,7 @@ export function createStructuralDoors(context: StructuralDoorsContext) {
         if (context.disposed) return;
         const { spec, frameKit, leafKit } = cell;
         // (a model that doesn't load leaves the relief frame in its place)
-        const model = cell.model?.model ? await buildModelObject(cell.model.model, [1, wallHeight, 1])
+        const model = cell.model?.model ? await buildModelObject(cell.model.model, [1, wallHeight, 1], cell.model.modelYaw)
           .catch(error => { console.warn("Door frame model failed:", error); return null; }) : null;
         if (context.disposed) return;
         if (model) {

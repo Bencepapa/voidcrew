@@ -1,17 +1,19 @@
 import { PublishSlot } from "./publishSlot";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_SETTINGS, GameViewport } from "../components/GameViewport";
-import { DOOR_MOTIONS, DOOR_OPENING, type DoorType } from "../game/doorTypes";
+import { DOOR_MOTIONS, type DoorType } from "../game/doorTypes";
 import { DoorModelFields } from "./DoorModelFields";
 import { parseMap } from "../game/mapFormat";
 import type { ReliefMode } from "../game/renderLook";
-import type { WorldId } from "../game/worlds";
+import { activeWorld, type WorldId } from "../game/worlds";
 import { t } from "../i18n";
 import { NumberField } from "./NumberField";
 import { DoorSoundFields } from "./DoorSoundFields";
-import { BUTTON, idle } from "./inspector/parts";
+import { BUTTON, idle, KindChoice } from "./inspector/parts";
+import { dropDraftModel } from "./propModelStore";
+import { TexturePicker, textureOptions } from "./TexturePicker";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
-import { doorTextureOptions, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
+import { doorTextureOptions, frameHasOpening, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
 import { errorText, SignInPopover } from "./TexturePanel";
 import { isEditable } from "./textureLibrary";
 
@@ -30,12 +32,13 @@ export function DoorAssemblyPreview({ door, world, reliefMode, reliefDepth, wall
   const map = useMemo(() => ({
     ...parseMap("asset-door-preview", {
       name: "", deck: 0, layout: sceneLayout, start: { x: 2, y: 3, facing: "N" },
+      ...(world === "fantasy" ? { textures: { wall: "fantasywall1", floor: "fantasyfloor1", ceiling: "fantasywall1" } } : {}),
       doors: [{ x: 2, y: 2, kind: "standard", facing: "S" }],
     }), world,
   }), [world]);
-  const { leaf, frame, motion, hinge, swingTo, angle, model, openingWidth, openingHeight } = door;
-  const preview = useMemo(() => ({ name: "", leaf, frame, motion, hinge, swingTo, angle, model, openingWidth, openingHeight }),
-    [leaf, frame, motion, hinge, swingTo, angle, model, openingWidth, openingHeight]);
+  const { leaf, frame, motion, hinge, swingTo, angle, model, modelYaw, openingWidth, openingHeight } = door;
+  const preview = useMemo(() => ({ name: "", leaf, frame, motion, hinge, swingTo, angle, model, modelYaw, openingWidth, openingHeight }),
+    [leaf, frame, motion, hinge, swingTo, angle, model, modelYaw, openingWidth, openingHeight]);
   const settings = useMemo(() => ({
     ...DEFAULT_SETTINGS, wallProfile: "flat" as const, reliefMode, reliefDepth, wallDetail,
     normalMaps: 1 as const, particleQuality: 0, fisheye: 0, pixelRatioCap: 1, decalsEnabled: false, headlamp: true,
@@ -57,14 +60,40 @@ export function DoorAssemblyPreview({ door, world, reliefMode, reliefDepth, wall
   </div>;
 }
 
-export function DoorAssetFields({ asset, editable, onError }: {
-  asset: DoorDraft; editable: boolean; onError: (message: string) => void;
+// (a door type owns no texture: its leaf's and frame's maps are edited in the Textures category, which this opens)
+const OpenTexture = ({ id }: { id: string }) => isEditable(id) ? <button type="button" className="self-start text-xs underline"
+  onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: "material", id } }))}>{t("assetManager.openTexture")}</button> : null;
+
+const Step = ({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) =>
+  <section className="flex min-w-0 flex-col gap-2 border-t border-neutral-700 pt-2">
+    <h3 className="font-semibold">{n}. {title}</h3>
+    {hint && <p className="text-xs text-neutral-400">{hint}</p>}
+    {children}
+  </section>;
+
+export function DoorAssetFields({ asset, editable, onError, onPlace }: {
+  asset: DoorDraft; editable: boolean; onError: (message: string) => void; onPlace: () => void;
 }) {
   const auth = useSharedAuth();
   const [busy, setBusy] = useState(false);
   const [signIn, setSignIn] = useState(false);
   const { definition, world, id } = asset;
   const textures = doorTextureOptions(world);
+  // (the textures made for doors first: most of the others have no doorway)
+  const isDoor = ([, { kind }]: typeof textures[number]) => [kind].flat().includes("door");
+  const ids = [...textures.filter(isDoor), ...textures.filter(row => !isDoor(row))].map(([id]) => id);
+  const { model, frame } = definition;
+  // the frame's kind picked before its file is there
+  const [wantsModel, setWantsModel] = useState(false);
+  const framedByModel = !!model || wantsModel;
+  const [frameOpen, setFrameOpen] = useState<boolean>();
+  useEffect(() => {
+    setFrameOpen(undefined);
+    if (framedByModel) return;
+    let gone = false;
+    frameHasOpening(frame).then(open => { if (!gone) setFrameOpen(open); }).catch(() => {});
+    return () => { gone = true; };
+  }, [frame, framedByModel]);
 
   function edit(patch: Partial<DoorType>) {
     const latest = getDoorDrafts().find(draft => draft.id === id);
@@ -83,6 +112,7 @@ export function DoorAssetFields({ asset, editable, onError }: {
   }
 
   return <div className="flex flex-col gap-2 text-sm">
+    <p className="text-xs text-neutral-300">{t("assetManager.doorType.intro")}</p>
     {!editable && <>
       <p className="text-xs text-neutral-300">{t("assetManager.doorType.editPublishedHint")}</p>
       <button type="button" className={`${BUTTON} ${idle} self-start`} onClick={() => {
@@ -92,28 +122,36 @@ export function DoorAssetFields({ asset, editable, onError }: {
       }}>{t("assetManager.doorType.editPublished")}</button>
     </>}
     <fieldset disabled={!editable || busy} className="flex min-w-0 flex-col gap-2">
-      <label>{t("assetManager.image.name")}
-        <input className={field} value={definition.name} maxLength={100} onChange={e => edit({ name: e.target.value })}/>
-      </label>
-      {(["leaf", "frame"] as const).map(key => <label key={key}>{t(`assetManager.doorType.${key}`)}
-        <select className={field} value={definition[key]} onChange={e => edit({ [key]: e.target.value })}>
-          {!textures.some(([id]) => id === definition[key]) && <option value={definition[key]}>{definition[key]}</option>}
-          {textures.map(([id, texture]) => <option key={id} value={id}>{texture.label}</option>)}
-        </select>
-      </label>)}
-      <DoorModelFields door={definition} edit={edit} readOnly={!editable || busy} onError={onError}/>
-      {definition.model && <>
-        <NumberField label={t("assetManager.doorType.openingWidth")} value={definition.openingWidth ?? DOOR_OPENING.width}
-          min={DOOR_OPENING.min} max={DOOR_OPENING.max} step={0.05} defaultValue={DOOR_OPENING.width} onChange={openingWidth => edit({ openingWidth })}/>
-        <NumberField label={t("assetManager.doorType.openingHeight")} value={definition.openingHeight ?? DOOR_OPENING.height}
-          min={DOOR_OPENING.min} max={DOOR_OPENING.max} step={0.05} defaultValue={DOOR_OPENING.height} onChange={openingHeight => edit({ openingHeight })}/>
-      </>}
-      <label>{t("assetManager.doorType.motion")}
-        <select className={field} value={definition.motion} onChange={e => edit({ motion: DOOR_MOTIONS[e.target.selectedIndex] })}>
+      <Step n={1} title={t("assetManager.image.name")}>
+        <input aria-label={t("assetManager.image.name")} className={field} value={definition.name} maxLength={100} placeholder={t("assetManager.doorType.namePlaceholder")} onChange={e => edit({ name: e.target.value })}/>
+      </Step>
+      <Step n={2} title={t("assetManager.doorType.stepFrame")} hint={t("assetManager.doorType.stepFrameHint")}>
+        <KindChoice title={t("assetManager.doorType.stepFrame")} value={framedByModel ? "model" : "texture"} options={[
+          { value: "texture", label: t("assetManager.doorType.frameTexture") }, { value: "model", label: t("assetManager.doorType.frameModel") },
+        ]} onChange={kind => {
+          if (kind === "model" || !model) return setWantsModel(kind === "model");
+          if (!window.confirm(t("assetManager.doorType.dropModel"))) return;
+          setWantsModel(false);
+          void dropDraftModel(model);
+          edit({ model: undefined, modelYaw: undefined, openingWidth: undefined, openingHeight: undefined });
+        }}/>
+        {framedByModel ? <DoorModelFields door={definition} world={world} edit={edit} readOnly={!editable || busy} onError={onError}/> : <>
+        <TexturePicker value={definition.frame} options={textureOptions(ids)} onChange={frame => edit({ frame })}/>
+        <OpenTexture id={definition.frame}/>
+          {frameOpen === false && <p role="status" className="text-xs text-yellow-300">{t("assetManager.doorType.frameNoOpening")}</p>}
+        </>}
+      </Step>
+      <Step n={3} title={t("assetManager.doorType.stepLeaf")} hint={t("assetManager.doorType.stepLeafHint")}>
+        <TexturePicker value={definition.leaf} options={textureOptions(ids)} onChange={leaf => edit({ leaf })}/>
+        <OpenTexture id={definition.leaf}/>
+      </Step>
+      <Step n={4} title={t("assetManager.doorType.motion")}>
+      <label>
+        <select aria-label={t("assetManager.doorType.motion")} className={field} value={definition.motion} onChange={e => edit({ motion: DOOR_MOTIONS[e.target.selectedIndex] })}>
           {DOOR_MOTIONS.map(motion => <option key={motion} value={motion}>{t(`assetManager.doorType.${motion}`)}</option>)}
         </select>
       </label>
-      <p className="text-xs text-neutral-400">{t("assetManager.doorType.motionHint")}</p>
+      {definition.motion === "split" && <p className="text-xs text-neutral-400">{t("assetManager.doorType.splitHint")}</p>}
       {definition.motion === "swing" && <>
         <label>{t("assetManager.doorType.hinge")}
           <select className={field} value={definition.hinge} onChange={e => edit({ hinge: e.target.value === "right" ? "right" : "left" })}>
@@ -130,15 +168,12 @@ export function DoorAssetFields({ asset, editable, onError }: {
         <NumberField label={t("assetManager.doorType.angle")} value={definition.angle} min={45} max={140} step={5} unit="°" defaultValue={90}
           onChange={angle => edit({ angle })}/>
       </>}
-      <DoorSoundFields sounds={definition.sounds} world={world} onChange={sounds => edit({ sounds })}/>
+      </Step>
+      <details>
+        <summary className="cursor-pointer">{t("assetManager.doorType.sounds")}</summary>
+        <DoorSoundFields sounds={definition.sounds} world={world} onChange={sounds => edit({ sounds })}/>
+      </details>
     </fieldset>
-    {/* a door type owns no texture: its leaf and frame are textures of the Textures category, whose maps (depth, normal, AI)
-        are edited there with the shared channel UI; for an editable (shared) one this opens it */}
-    {(["leaf", "frame"] as const).filter(key => isEditable(definition[key])).map(key =>
-      <button key={key} type="button" className={`${BUTTON} ${idle} self-start`}
-        onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: "material", id: definition[key] } }))}>
-        {t(`assetManager.doorType.${key}`)} · {t("assetManager.openTexture")}
-      </button>)}
     {editable && <div className="flex flex-wrap gap-1">
       <PublishSlot><button type="button" className={`${BUTTON} ${idle}`} disabled={busy || !definition.name.trim()} onClick={() => {
         if (!sharedConfigured) onError(t("assetManager.notConfigured"));
@@ -147,6 +182,12 @@ export function DoorAssetFields({ asset, editable, onError }: {
       }}>{t("assetManager.image.publish")}</button></PublishSlot>
 
     </div>}
+    <Step n={5} title={t("assetManager.doorType.stepPlace")} hint={t(editable ? "assetManager.doorType.placeDraftHint" : world === activeWorld() ? "assetManager.doorType.placeHint" : "assetManager.doorType.placeOtherWorld")}>
+      {!editable && world === activeWorld() && <button type="button" className={`${BUTTON} ${idle} self-start`} onClick={() => {
+        window.dispatchEvent(new CustomEvent("voidcrew:place-door", { detail: id }));
+        onPlace();
+      }}>{t("assetManager.doorType.place")}</button>}
+    </Step>
     <p className="text-xs text-neutral-400">{t(editable ? busy ? "assetManager.image.working" : "assetManager.image.statusDraft" : "assetManager.image.statusPublished")}</p>
     {signIn && <SignInPopover className="fixed left-1/2 top-24 z-30 -translate-x-1/2"
       onDone={() => { setSignIn(false); void publish(); }} onCancel={() => setSignIn(false)} onError={onError}/>}

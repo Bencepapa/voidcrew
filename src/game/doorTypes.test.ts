@@ -15,4 +15,6 @@ assert.deepEqual(doorLeafMotion({ motion: "slide", hinge: "left", swingTo: "fron
 const modelled = { ...type, motion: "rise", model: "model.glb" };
 assert.deepEqual(readDoorType(modelled), { ...modelled, openingWidth: 0.7, openingHeight: 0.8 });
 assert.deepEqual(readDoorType({ ...modelled, openingWidth: 5, openingHeight: 0 }), { ...modelled, openingWidth: 0.95, openingHeight: 0.2 });
+assert.equal(readDoorType({ ...modelled, modelYaw: 450 })!.modelYaw, 90);
+assert.ok(!("modelYaw" in readDoorType({ ...modelled, modelYaw: 0 })!));
 assert.deepEqual(readDoorType({ ...type, motion: "rise", model: "", openingWidth: 0.5 }), { ...type, motion: "rise" });
