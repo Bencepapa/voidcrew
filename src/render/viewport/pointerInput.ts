@@ -1,3 +1,4 @@
+import { createBehindPicker } from "./pickKeys";
 import * as THREE from "three";
 import { beginWorldDrag, justDragged } from "../../components/slotDrag";
 import { ACTOR_TYPES, type ActorState } from "../../game/actors";
@@ -31,6 +32,7 @@ interface PointerInputContext {
   ceilingY(x: number, z: number): number;
   levelPoint(ndc: THREE.Vector2, y: number): THREE.Vector3 | null;
   editTargetAt(ndc: THREE.Vector2): EditTarget | null;
+  thingsAt(ndc: THREE.Vector2): EditTarget[];
   toolLocked(): boolean;
   actorsRef: ViewportRef<readonly ActorState[]>;
   actorMeshes: ReadonlyMap<number, { mesh: THREE.Object3D }>;
@@ -58,7 +60,7 @@ interface PointerInputContext {
 export function createPointerInput(ctx: PointerInputContext) {
   const {
     canvas, camera, group, topdown, latestMapRef, cameraPullback, wallHeight, floorY, ceilingY, levelPoint,
-    editTargetAt, toolLocked, actorsRef, actorMeshes, looseItems, lootRef, mapLightState, propObjects, doorGroups,
+    editTargetAt, thingsAt, toolLocked, actorsRef, actorMeshes, looseItems, lootRef, mapLightState, propObjects, doorGroups,
     interactionCallbacks, interactionRaycasts, editModeRef, editToolRef, editHoverRef, onTouchRef, onEditRef,
     onEditPaintRef, onEditDragRef, onEditAdjustRef, selectedLightRef, selectedPropRef, selectedDecalRef, selectedItemRef,
   } = ctx;
@@ -75,6 +77,7 @@ export function createPointerInput(ctx: PointerInputContext) {
     return raycastDrawn(raycaster, group.children).filter(hit =>
       hit.object.userData.attachmentId === undefined || visibleTexel(hit));
   }
+  const behind = createBehindPicker();
   let press: { id: number; x: number; y: number; at: number; ndc: THREE.Vector2 } | null = null;
   // Something grabbed in the editor and dragged. Props, lights, robots and
   // doors slide over the level they stand on (their floor; a ceiling lamp's
@@ -456,7 +459,10 @@ export function createPointerInput(ctx: PointerInputContext) {
         interactionCallbacks.current.onEditInteraction?.(findInteractionHit(ndc, true)?.target ?? null, e.button === 2);
         return;
       }
-      const target = editTargetAt(ndc);
+      // (Select with Shift: what is behind the nearest thing, one further at every click)
+      const deeper = editToolRef.current === "select" && e.button === 0 && e.shiftKey;
+      const target = (deeper && behind.pick(e.clientX, e.clientY, thingsAt(ndc))) || editTargetAt(ndc);
+      if (!deeper) behind.picked(e.clientX, e.clientY, target);
       if (target) onEditRef.current?.(target, e.button === 2, e.shiftKey, e.ctrlKey || e.metaKey);
       return;
     }

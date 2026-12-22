@@ -1670,7 +1670,7 @@ export function GameViewport({
     const pointerInput = createPointerInput({
       canvas: renderer.domElement, camera, group, topdown, latestMapRef,
       cameraPullback: settings.cameraPullback, wallHeight, floorY, ceilingY,
-      levelPoint: picking.levelPoint, editTargetAt: picking.editTargetAt, toolLocked: picking.toolLocked,
+      levelPoint: picking.levelPoint, editTargetAt: picking.editTargetAt, thingsAt: picking.thingsAt, toolLocked: picking.toolLocked,
       actorsRef, actorMeshes, looseItems, lootRef, mapLightState, propObjects, doorGroups,
       interactionCallbacks, interactionRaycasts, editModeRef, editToolRef, editHoverRef,
       onTouchRef, onEditRef, onEditPaintRef, onEditDragRef, onEditAdjustRef,

@@ -11,6 +11,7 @@ import type { EditTarget, ViewportRef } from "./contracts";
 import { EDIT_REACH, TOOL_LAYER } from "./editor";
 import { withWindowRay } from "./windowRaycast";
 import type { WindowFace } from "../../game/windowGlass";
+import { objectKey, thingsInLine } from "./pickKeys";
 import { passesEditTransparency, pastFaintProps, raycastDrawn, seeThrough } from "./raycastObjects";
 
 // The editor layer a picked object belongs to (a locked one is looked
@@ -33,7 +34,6 @@ const doorCellOf = (obj: THREE.Object3D): Vec2 | undefined => {
   for (let o: THREE.Object3D | null = obj; o; o = o.parent) if (o.userData.doorCell) return o.userData.doorCell as Vec2;
   return undefined;
 };
-const isThing = (obj: THREE.Object3D) => objectLayer(obj) !== undefined || doorCellOf(obj) !== undefined;
 
 interface EditPickingContext {
   camera: THREE.PerspectiveCamera;
@@ -102,7 +102,8 @@ export function createEditPicking({
     return !!layer && lockedLayersRef.current.has(layer);
   };
   let cursorLamp: THREE.Vector3 | null = null;
-  function editTargetAt(ndc: THREE.Vector2, updateLamp = false): EditTarget | null {
+  // (`past`: things looked through, see thingsInLine)
+  function editTargetAt(ndc: THREE.Vector2, updateLamp = false, past?: ReadonlySet<string>): EditTarget | null {
     editRaycaster.setFromCamera(ndc, camera);
     editRaycaster.far = topdown.on ? TOPDOWN_REACH : EDIT_REACH;
     // (the Select tool points at any kind: the nearest thing under the pointer)
@@ -135,6 +136,7 @@ export function createEditPicking({
         if (!h.face) return false;
         const layer = objectLayer(h.object);
         if (layer && (locked.has(layer) || hiddenLayers.has(layer))) return false;
+        if (past?.size && past.has(objectKey(h.object) ?? "")) return false;
         return (
           (h.object.userData.actorId === undefined || editToolRef.current === "robot" || selecting) &&
           (lightTool || h.object.userData.mapLight === undefined) &&
@@ -146,7 +148,7 @@ export function createEditPicking({
           !(ownsDrag(h.object))
         );
       });
-    const hits = selecting ? pastFaintProps(near, isThing) : near;
+    const hits = selecting && !past ? pastFaintProps(near, object => objectKey(object) !== undefined) : near;
     const hit = hits[0];
     if (!hit?.face) return null;
     const window = hit.object.userData.windowFace as WindowFace | undefined;
@@ -281,5 +283,7 @@ export function createEditPicking({
     return target;
   }
 
-  return { editTargetAt, hoverTarget, levelPoint, toolLocked, getCursorLamp: () => cursorLamp };
+  const thingsAt = (ndc: THREE.Vector2) => thingsInLine(past => editTargetAt(ndc, false, past));
+
+  return { editTargetAt, thingsAt, hoverTarget, levelPoint, toolLocked, getCursorLamp: () => cursorLamp };
 }
