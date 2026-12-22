@@ -13,6 +13,22 @@
 .main-menu-item:disabled { opacity: 0.35; cursor: default; }
 .main-menu-page { max-height: 55vh; margin-bottom: 1.4rem; overflow-y: auto; }
 
+/* the settings, in the same plain words */
+.main-menu { color-scheme: dark; accent-color: var(--menu-title); }
+.main-menu-tabs { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin-bottom: 0.8rem; }
+.main-menu-tabs button { min-height: 2.75rem; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer; }
+.main-menu-tabs button:hover, .main-menu-tabs button:focus-visible { outline: none; color: #fff; }
+.main-menu-tabs [aria-pressed="true"] { border-color: currentColor; color: var(--menu-lit); }
+.main-menu .player-settings-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding-right: 0.75rem; border-bottom: 1px solid #fff2; font-size: 1rem; }
+.main-menu .player-settings-row > span { flex: 1; }
+.main-menu .player-settings-row :is(input, select) { max-width: 46%; cursor: pointer; }
+.main-menu .player-settings-row [type="range"] { width: min(12rem, 34%); }
+.main-menu .player-settings-row [type="checkbox"] { width: 1.2rem; height: 1.2rem; }
+.main-menu .player-settings-row select { padding: 0.3rem; border: 1px solid #fff4; background: #111; color: inherit; }
+.main-menu .player-settings-row output { width: 3.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.main-menu .player-settings-row :focus-visible, .main-menu summary:focus-visible { outline: 2px solid var(--menu-lit); outline-offset: 2px; }
+.main-menu .player-settings-advanced summary { padding-block: 0.7rem; color: var(--menu-title); cursor: pointer; }
+
 /* the saves, in the same plain words */
 .main-menu .saves { font-size: 1rem; }
 .main-menu .saves li { padding-block: 0.8em; border-color: #fff2; }
