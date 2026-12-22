@@ -1,3 +1,4 @@
+import { sealUids, stampUids } from "../game/entityUids";
 import { migrateLegacyWindows } from "../game/legacyWindows";
 import { MAPS } from "../game/map";
 import { isSharedActorId } from "../game/actorSheets";
@@ -132,7 +133,7 @@ export function markSaved(id: string) {
 
 // a restored draft: the map as drafted, one undo step away from the loaded one
 export function restoreFile(id: string, file: MapFile): { map: GameMap } | { error: string } {
-  return applyEdit(id, () => migrateLegacyWindows(structuredClone(file)));
+  return applyEdit(id, () => stampUids(migrateLegacyWindows(structuredClone(file))));
 }
 
 // back to the saved map (the history goes with the discarded edits)
@@ -176,7 +177,8 @@ export function applyEdit(
   let map: GameMap;
   try {
     // (the auto roofs follow what the edit did: roofed cells, floor heights, walls...; fence pieces that can't stand any more - a wall or a door where they were - go)
-    next = reevaluateFences(reevaluateRoofs(edit(structuredClone(e.file))));
+    // (and everything keeps its identity, wherever the edit moves it in its list: see entityUids.ts)
+    next = sealUids(reevaluateFences(reevaluateRoofs(edit(stampUids(structuredClone(e.file))))));
     map = parseMap(id, next);
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };

@@ -477,11 +477,17 @@ export function blankMap(name: string, deck: number, width: number, height: numb
   };
 }
 
+// (a copied one is someone else: see entityUids.ts)
+function placed<T extends { uid?: string }>(entry: T): T {
+  const { uid: _uid, ...rest } = entry;
+  return rest as T;
+}
+
 type ActorEntry = NonNullable<MapFile["actors"]>[number];
 
 // The map's actors (robots...): put one in, change one, take one out.
 export function addActor(file: MapFile, actor: ActorEntry): MapFile {
-  (file.actors ?? (file.actors = [])).push(actor);
+  (file.actors ?? (file.actors = [])).push(placed(actor));
   return file;
 }
 
@@ -532,7 +538,7 @@ type ItemEntry = NonNullable<MapFile["items"]>[number];
 
 // The map's loose items (see MapItem): put one in, change one, take one out.
 export function addItem(file: MapFile, item: ItemEntry): MapFile {
-  (file.items ?? (file.items = [])).push(item);
+  (file.items ?? (file.items = [])).push(placed(item));
   return file;
 }
 

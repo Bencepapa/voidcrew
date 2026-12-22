@@ -34,7 +34,7 @@ export function useLocks(env: LockEnv) {
     const full = e.fullMapRef.current;
     const index = (full.props ?? []).indexOf(spec);
     if (index < 0) return true;
-    const flag = propUnlockedFlag(full.id, index);
+    const flag = propUnlockedFlag(full.id, spec.uid ?? index);
     const step = lockStep(spec.lock, {
       unlocked: e.hasFlag(flag),
       hasFlag: e.hasFlag,

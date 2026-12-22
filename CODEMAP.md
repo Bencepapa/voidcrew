@@ -30,6 +30,7 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/game/` | Movement, combat, actors, inventory, interactions and world rules. |
 | `src/game/useGameState.ts` | Main game simulation hook and action wiring. |
 | `src/components/mainMenu/` | Main menu: first on a page without `?map=`, `?seed=`, `?mode=` or `?edit=`, and over the paused game. Credits are in `src/credits.ts`. |
+| `src/game/entityUids.ts` | Lasting identity (`uid`) of placed NPCs, items and props. Remembered state is keyed by it, never by list index; `applyEdit` in `mapStore.ts` keeps it through edits. |
 | `src/game/save/` | Saved games: the format (`saveFormat.ts`), IndexedDB store, autosave (`useSaves.ts`) and loading, which restarts the page (`boot.ts`). New run state in `useGameState.ts` needs a field in `RunSave`, read from `saved` and written in `saveRun`. |
 | `src/game/useFreeMovement.ts` | Free-movement controls and updates. |
 | `src/game/useOperables.ts` | Operable runtime wiring. |

@@ -56,7 +56,7 @@ export function useAttachments(env: AttachmentEnv) {
       const type = PROP_TYPES[spec.prop];
       if (fullIndex === undefined || type?.kind !== "billboard") return;
       for (const att of type.attachments ?? []) {
-        const key = attachmentKey(scope, fullIndex, att.id);
+        const key = attachmentKey(scope, spec.uid ?? fullIndex, att.id);
         keys.set(viewKey(index, att.id), key);
         entries.set(key, { att, chanceMul: spec.chanceMul });
       }

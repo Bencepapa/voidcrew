@@ -663,6 +663,7 @@ export function pasteArea(file: MapFile, clip: AreaClip, at: Vec2): PasteReport 
       const copy = structuredClone(entry);
       copy.x = x;
       copy.y = y;
+      delete copy.uid;
       if (copy.id && renamed.has(copy.id)) copy.id = renamed.get(copy.id);
       if (copy.with && renamed.has(copy.with)) copy.with = renamed.get(copy.with);
       if (copy.without && renamed.has(copy.without)) copy.without = renamed.get(copy.without);
