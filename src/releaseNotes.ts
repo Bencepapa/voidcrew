@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 46,
+    date: "2026-12-22",
+    items: [
+      { title: "Ajtók módosítása a pályán", text: "Egy már közzétett ajtótípus piszkozata közzététel előtt is látszik a pályán ezen az eszközön. A típus, illetve egy lerakott ajtó típusának, képeinek, feliratának és helyének módosítása csak az érintett ajtót cseréli, a jelenet nem épül újra." },
+      { title: "NPC-viselkedés és harci értékek", text: "Az Eszközkezelőben az NPC-knek viselkedés-sablon, életerő, sebzés, hatótáv és egyéb harci értékek, frakció, „mindent megtámad” kapcsoló és zsákmány állítható be." },
+    ],
+  },
+  {
     version: 45,
     date: "2026-12-22",
     items: [
@@ -25,8 +33,6 @@ export const RELEASES: Release[] = [
       { title: "Érthetőbb ajtókészítés", text: "Az ajtótípus szerkesztője öt lépésben vezet végig a néven, a kereten, az ajtólapon, a nyitáson és a lerakáson. A 3D keret nyílását és irányát a program megméri, és szól, ha a modellben nincs átjáró; 3D tárgyból egy gombbal készül ajtókeret." },
       { title: "Ajtó kijelölése", text: "A meglévő ajtók a Kijelölés eszközzel is kijelölhetők, mozgathatók és törölhetők; nem kell előtte ajtót választani az assetfában. Shift+kattintással a takarásban lévő elem jelölhető ki, újabb kattintással az eggyel hátrébb lévő; a tulajdonságpanel kiírja, hány elem van még azon a ponton, és a tárgyak, matricák azonosítója helyett a nevüket mutatja. Egy alig látható pókháló már nem fogja el a mögötte lévő elemre szánt kattintást." },
       { title: "Frissülések mutatása", text: "A Debug panelen bekapcsolható, hogy a pályán zölden felvillanjon, ami helyben frissült, és látszódjon, mi okozott teljes újraépítést. Változatlan mélységtérképnél a faltextúra első szerkesztése sem épít újra." },
-      { title: "Ajtók módosítása a pályán", text: "Egy már közzétett ajtótípus piszkozata közzététel előtt is látszik a pályán ezen az eszközön. A típus, illetve egy lerakott ajtó típusának, képeinek, feliratának és helyének módosítása csak az érintett ajtót cseréli, a jelenet nem épül újra." },
-      { title: "NPC-viselkedés és harci értékek", text: "Az Eszközkezelőben az NPC-knek viselkedés-sablon, életerő, sebzés, hatótáv és egyéb harci értékek, frakció, „mindent megtámad” kapcsoló és zsákmány állítható be." },
     ],
   },
   {
