@@ -49,6 +49,10 @@ export const TEXTURE_MODES = (key: MapKey): MapMode[] =>
   key === "diffuse" ? ["uploaded"] : key === "normal" || key === "depth" ? ["uploaded", "auto", "none"] : ["uploaded", "none"];
 
 export const SURFACE_CHANNELS: readonly MapKey[] = ["diffuse", "normal", "depth"];
+// The maps the game reads from a prop's own texture (see propModels.ts): a billboard is a plain sprite, every other form
+// wears a wall kit, which has the gloss and metal too. The emissive map is a lamp's: only walls and ceilings light it.
+export const propChannels = (kind: string | undefined): readonly MapKey[] =>
+  kind === "billboard" ? SURFACE_CHANNELS : [...SURFACE_CHANNELS, "gloss", "metal"];
 
 // which card carries the AI section (it makes a depth, so the depth card; with no depth channel the normal card)
 export const aiChannelOf = (channels: readonly MapKey[]): MapKey | undefined =>

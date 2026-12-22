@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { waitForInitialScene } from "./initialSceneWait";
+import { noteInitialSceneProgress, waitForInitialScene } from "./initialSceneWait";
 
 async function main() {
   let releases = 0;
@@ -42,6 +42,18 @@ async function main() {
   finishLatest();
   await latest;
   assert.equal(releases, 4);
+
+  // the wait restarts whenever something arrives, up to the limit
+  const never = new Promise<void>(() => {});
+  const pause = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
+  waitForInitialScene(() => never, release, 120, 5000);
+  for (let i = 0; i < 4; i++) { await pause(50); noteInitialSceneProgress(); }
+  assert.equal(releases, 4, "still arriving after the plain wait");
+  await pause(250);
+  assert.equal(releases, 5, "nothing arrived for a while");
+  waitForInitialScene(() => never, release, 120, 200);
+  for (let i = 0; i < 6; i++) { await pause(50); noteInitialSceneProgress(); }
+  assert.equal(releases, 6, "the limit ends it even while things arrive");
 }
 
 void main();

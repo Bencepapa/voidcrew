@@ -1,7 +1,7 @@
 // Run: npx tsx src/editor/channelEditor.test.ts
 import assert from "node:assert/strict";
 import {
-  aiChannelOf, canDeriveNormal, ownedPropTexture, normalPixelsFromDepth, propOwnTextureId, SURFACE_CHANNELS, TEXTURE_MODES,
+  aiChannelOf, canDeriveNormal, ownedPropTexture, normalPixelsFromDepth, propOwnTextureId, propChannels, SURFACE_CHANNELS, TEXTURE_MODES,
   type ChannelEditor, type ChannelView,
 } from "./channelEditor";
 import type { MapKey, MapMode } from "./textureDrafts";
@@ -65,3 +65,7 @@ const at = (pixels: Uint8ClampedArray, x: number, y: number) => { const i = (y *
   assert.ok(Math.abs(up[1] - 128) <= 1, "a slope along x leaves the green channel level");
 }
 console.log("channelEditor: ok");
+
+// a prop's own texture offers what the game draws of it
+assert.deepEqual(propChannels("billboard"), ["diffuse", "normal", "depth"]);
+assert.deepEqual(propChannels("box"), ["diffuse", "normal", "depth", "gloss", "metal"]);

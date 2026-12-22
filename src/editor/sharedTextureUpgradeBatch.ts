@@ -2,8 +2,9 @@
 export function createSharedTextureUpgradeBatch(onPublish: () => void) {
   let pending = 0;
   let ready: (() => boolean)[] = [];
+  let waiting: (() => void)[] = [];
 
-  return async (prepare: () => Promise<(() => boolean) | undefined>) => {
+  const run = async (prepare: () => Promise<(() => boolean) | undefined>) => {
     pending++;
     try {
       const publish = await prepare();
@@ -11,11 +12,20 @@ export function createSharedTextureUpgradeBatch(onPublish: () => void) {
     } finally {
       if (--pending === 0) {
         const batch = ready;
+        const idle = waiting;
         ready = [];
-        let changed = false;
-        for (const publish of batch) if (publish()) changed = true;
-        if (changed) onPublish();
+        waiting = [];
+        try {
+          let changed = false;
+          for (const publish of batch) if (publish()) changed = true;
+          if (changed) onPublish();
+        } finally {
+          for (const resolve of idle) resolve();
+        }
       }
     }
   };
+  /** Resolves once no job is running and what they made is published. */
+  const idle = () => pending === 0 ? Promise.resolve() : new Promise<void>(resolve => { waiting.push(resolve); });
+  return Object.assign(run, { idle });
 }

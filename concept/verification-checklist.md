@@ -1,5 +1,9 @@
 # Ellenőrzési lista a felhasználónak (kézi tesztek, 2026-11-20)
 
+- [x] **Automatikus térképes textúra betöltése.** Nyiss meg egy pályát, amelynek egyik megosztott textúráján a normál és a mélység Auto. Várt: a jelenet egyszer épül fel („scene ready” egyszer a konzolban), második megnyitáskor is. Ellenőrizve Chrome-ban, helyi tesztszerverrel, válaszonként 1 másodperces késleltetéssel is.
+- [x] **Térképek elrejtése és cseréje az Eszközkezelőben.** Egy matricánál kattints a normál szem ikonjára, tölts fel nagyobb, azonos oldalarányú mélységet, majd új alapszínt. Várt: az előnézet a normál nélkül jelenik meg, a térképek megmaradnak az új képmérethez igazítva, eltérő oldalaránynál hibaüzenet jön. Egy NPC új normáltérképe azonnal látszódjon az előnézetben. Ellenőrizve Chrome-ban.
+- [ ] **Textúra hangolása a pályán.** Egy falon használt megosztott textúra normál erősségét, érdességét vagy fémességét állítva a jelenet ne épüljön újra, a kép mégis kövesse a csúszkát. A domborzat mélységének állítása után egyszer épüljön újra. Ellenőrizd ugyanezt egy álló sprite-os (billboard) propon is.
+
 - [ ] **Megosztott pályaelemek betöltése.** Nyiss meg egy megosztott textúrát, tárgyat és szereplőt használó pályát. A betöltőképernyő után egyszerre jelenjenek meg, és a jelenet ne épüljön újra. Késleltesd a megosztott kéréseket öt másodpercnél tovább. A pálya kezdjen el felépülni az elérhető elemekből, majd a későn érkező vagy újonnan közzétett elemek jelenjenek meg.
 
 - [x] **NPC közzétételi feltételei.** Hozz létre egy új NPC-t. A Közzététel gomb mellett látszódjon, hogy név és sprite-lap kell. Adj meg nevet, majd tölts fel egy 101 × 70 képpontos képet az alap 5 × 7-es rácshoz. A gomb mellett jelenjen meg a kép és a rács mérete. Állítsd az oszlopok számát 1-re. A figyelmeztetés tűnjön el, és beállított megosztott tárnál a gomb legyen elérhető. Ellenőrizve helyi Edge-próbán.

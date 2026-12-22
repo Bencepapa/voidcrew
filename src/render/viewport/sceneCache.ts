@@ -4,6 +4,8 @@ import type { LightBakeResult } from "../lightBake.worker";
 import { createReliefWallGeometry, loadHeightGrid } from "../reliefMesh";
 import { fetchDecalManifest } from "../decals";
 import { createBakeCache } from "../lightBakeCache";
+import type { TextureSetFiles } from "../textureSets";
+import { plainSceneUrl, sceneUrlKeys, staleSceneUrls, type SceneUrlKeys } from "./sceneCacheKeys";
 
 // the baked light grids of the last few scenes (see render/lightBakeCache.ts): a rebuild whose light inputs did not change
 // (a wall texture, say) reuses its grid instead of baking again
@@ -14,13 +16,17 @@ export const bakeCache = createBakeCache<Omit<LightBakeResult, "timing">>(4);
 // the shaders it has compiled), the wall kits' textures, the depth maps and
 // the relief geometry (with its AO map and raycast hierarchy), each keyed
 // by everything it's made from. Emptied when the textures hot-reload
-// (`version`) and when the view goes.
+// (`version`) and when the view goes; what a changed texture leaves behind
+// goes at the next build (see syncSceneCache).
 export interface SceneCache {
   renderer: THREE.WebGLRenderer | null;
   // whether the renderer was asked for antialiasing (fixed when it's made:
   // a change of the setting makes a new one)
   antialias: boolean;
   version: string;
+  // the texture table the last build was made from, and which refresh it was
+  urls?: SceneUrlKeys;
+  refresh?: number;
   textures: Map<string, THREE.Texture>;
   decalTextures: Map<string, Promise<THREE.Texture>>;
   decalManifest: ReturnType<typeof fetchDecalManifest> | null;
@@ -37,13 +43,65 @@ export function clearSceneCache(cache: SceneCache) {
   for (const geo of cache.decalGeometries.values()) geo?.dispose();
   cache.decalGeometries.clear();
   cache.grids.clear();
-  for (const relief of cache.reliefs.values()) {
-    relief.then((r) => {
-      r?.geometry.dispose();
-      r?.aoMap.dispose();
-    }).catch(() => {});
-  }
+  for (const relief of cache.reliefs.values()) disposeRelief(relief);
   cache.reliefs.clear();
+}
+
+function disposeRelief(relief: Promise<ReturnType<typeof createReliefWallGeometry> | null>) {
+  relief.then((r) => {
+    r?.geometry.dispose();
+    r?.aoMap.dispose();
+  }).catch(() => {});
+}
+
+type Grid = ReturnType<typeof loadHeightGrid>;
+const failedGrids = new WeakSet<Grid>();
+/** A depth map read once for every surface wearing it. One that would not load stays so until the next refresh. */
+export function cachedGrid(cache: Pick<SceneCache, "grids">, url: string, load: () => Grid): Grid {
+  let grid = cache.grids.get(url);
+  if (!grid) {
+    const made = grid = load();
+    cache.grids.set(url, made);
+    made.catch(() => { failedGrids.add(made); });
+  }
+  return grid;
+}
+
+/**
+ * Readies the cache for a build: all of it goes when local files changed on disk (`version`), otherwise only the files of
+ * textures that changed since the last build. A `refresh` (shared content came in) also retries what had not loaded.
+ */
+export function syncSceneCache(cache: SceneCache, version: string, refresh: number, sets: Readonly<Record<string, TextureSetFiles>>) {
+  const urls = sceneUrlKeys(sets);
+  if (cache.version !== version) clearSceneCache(cache);
+  else {
+    const stale = staleSceneUrls(cache.urls ?? new Map(), urls);
+    const retry = cache.refresh !== refresh;
+    if (retry) cache.decalManifest = null;
+    for (const [key, tex] of cache.textures) {
+      if (!stale.has(plainSceneUrl(key)) && !(retry && !tex.image)) continue;
+      tex.dispose();
+      cache.textures.delete(key);
+    }
+    if (stale.size) for (const key of cache.grids.keys()) if (stale.has(plainSceneUrl(key))) cache.grids.delete(key);
+    if (retry) for (const [key, grid] of cache.grids) if (failedGrids.has(grid)) cache.grids.delete(key);
+    let geometryGone = false;
+    if (stale.size) for (const [key, relief] of cache.reliefs) {
+      // (a relief's key starts with its depth map's address: see reliefGeometry.ts)
+      if (!stale.has(plainSceneUrl(key.slice(0, key.indexOf("|"))))) continue;
+      disposeRelief(relief);
+      cache.reliefs.delete(key);
+      geometryGone = true;
+    }
+    // (cut from the relief they lie on)
+    if (geometryGone) {
+      for (const geo of cache.decalGeometries.values()) geo?.dispose();
+      cache.decalGeometries.clear();
+    }
+  }
+  cache.version = version;
+  cache.refresh = refresh;
+  cache.urls = urls;
 }
 
 export function renderedSpecs<T extends { interaction?: Interaction }>(specs: readonly T[] | undefined): string | undefined {

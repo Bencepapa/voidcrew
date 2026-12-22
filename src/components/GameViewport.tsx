@@ -64,7 +64,7 @@ import { DecalLibrary, fetchDecalManifest } from "../render/decals";
 import { renderText, seededRandom } from "../render/pixelFont";
 import { TEXTURE_SETS, isTextureSetId, textureFolder } from "../render/textureSets";
 import { onSharedTexturesChanged } from "../render/sharedTextureEvents";
-import { mapUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
+import { mapPropsUseTexture, mapUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
 import { onSharedPropsChanged } from "../editor/sharedProps";
 import { doorType, onSharedDoorsChanged } from "../editor/sharedDoorTypes";
 import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
@@ -105,7 +105,7 @@ DOOR_NUMBER_GAP,
 LABEL_PAINT,
 LABEL_PAINT_DARK
 } from "../render/viewport/constants";
-import { type SceneCache, clearSceneCache } from "../render/viewport/sceneCache";
+import { type SceneCache, clearSceneCache, syncSceneCache } from "../render/viewport/sceneCache";
 import { fogRange } from "../render/viewport/fog";
 import {
 SHAFT_LIGHT_COLOR,type CamTarget,
@@ -309,9 +309,11 @@ export function GameViewport({
   // A texture whose files changed (a draft's map uploaded or removed, a publish, the store listed again): the scene
   // is built from the texture table once, so it would keep showing the old (often flat) maps; rebuilt when the edits settle
   useEffect(() => {
-    const off = onSharedTexturesChanged((ids) => {
+    const off = onSharedTexturesChanged((files, looks) => {
       // (a map that uses none of them keeps its scene: a full rebuild blanks the view for seconds)
       const current = latestMapRef.current;
+      // (walls, floors and ceilings read their normal strength and shine every frame; a prop's sprite has them built in)
+      const ids = [...files, ...looks.filter(id => !activeTextureKits.current.has(id) || mapPropsUseTexture(current, id))];
       if (!ids.some(id => activeTextureKits.current.has(id) || mapUsesTexture(current, id) || current.doors?.some(spec => {
         const type = doorType(spec.type);
         return type?.leaf === id || type?.frame === id;
@@ -622,7 +624,7 @@ export function GameViewport({
     const waited = waitedForSceneAssets.current;
     waitedForSceneAssets.current = false;
     // The new scene already includes registry changes made during the wait.
-    const absorbedSharedRebuild = waited && sharedRebuild.cancel();
+    if (waited) sharedRebuild.cancel();
     const textureKits = new Set<string>();
     activeTextureKits.current = textureKits;
 
@@ -691,10 +693,7 @@ export function GameViewport({
       wantSharedUrl(url);
       return /^(blob|data):/.test(url) || (/^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) ? url : url + bust;
     };
-    if (absorbedSharedRebuild || cache.version !== String(textureVersion)) {
-      clearSceneCache(cache);
-      cache.version = String(textureVersion);
-    }
+    syncSceneCache(cache, String(localVersionRef.current), textureVersion, TEXTURE_SETS);
     // a texture loaded once (see SceneCache); `onLoad` runs once it's in -
     // straight away if it already is
     const kitTexture = (url: string, onLoad?: (tex: THREE.Texture) => void) => {
