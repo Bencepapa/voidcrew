@@ -312,13 +312,14 @@ export function createPropScene(deps: {
   }
 
   // The look of these changed, not the map (an edited type, a texture's new maps): their models built anew, each prop
-  // standing as it was until its new one is there. Settles once all of them are.
-  function refreshProps(matches: (spec: PropSpec, key: string | undefined) => boolean): Promise<unknown> {
+  // standing as it was until its new one is there. Settles once all of them are, with their indices.
+  async function refreshProps(matches: (spec: PropSpec, key: string | undefined) => boolean): Promise<number[]> {
     const changed = propSpecs.flatMap((spec, index) =>
       PROP_TYPES[spec.prop] && matches(spec, propObjects.get(index)?.userData.propKey) ? [index] : []);
     for (const index of changed) propModels.delete(propBuildInput(propsMap, propSpecs[index], index, modelInputs).key);
     if (changed.length) placementRevision++;
-    return Promise.all(changed.map(index => buildProp(propsMap, index)));
+    await Promise.all(changed.map(index => buildProp(propsMap, index)));
+    return changed;
   }
 
   // the prop editor's boxes (see propEditState) over each prop of the

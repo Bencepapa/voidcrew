@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type WallFacePart } from "../../game/mapGeometry";
 import type { TextureSetId } from "../textureSets";
+import type { KitShape } from "./sceneChanges";
 
 import { lerp } from "./poses";
 
@@ -196,7 +197,7 @@ export interface WallKit {
   id: string;
   depthUrl: string;
   // what its geometry and shaders were made from (see kitShape)
-  shape: string;
+  shape: KitShape;
   // see TextureSetPaths
   grateLevels?: number;
   // its relief is built smooth (slopes) whatever the viewer's relief mode: a continuous depth map (see TextureSetFiles.smooth)
