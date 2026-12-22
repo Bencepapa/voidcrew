@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 49,
+    date: "2026-12-22",
+    items: [
+      { title: "Címképernyő", text: "A fantasy világ festett címképernyővel nyit, a főmenü érintésre vagy kattintásra jelenik meg fölötte." },
+      { title: "Beállítások a főmenüben", text: "A grafika, a hang és a játékmenet beállításai a főmenüből is elérhetők, már a játék indítása előtt." },
+    ],
+  },
+  {
     version: 48,
     date: "2026-12-22",
     items: [

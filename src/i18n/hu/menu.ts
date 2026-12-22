@@ -1,6 +1,7 @@
 // Hungarian strings of the main menu.
 export const menuHu = {
   "menu.title": "Főmenü",
+  "menu.tap": "Érintsd meg a kezdéshez",
   "menu.continue": "Folytatás",
   "menu.new": "Új játék",
   "menu.newSure": "Elölről kezded?",

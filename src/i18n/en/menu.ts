@@ -1,6 +1,7 @@
 // English strings of the main menu.
 export const menuEn = {
   "menu.title": "Main menu",
+  "menu.tap": "Tap to start",
   "menu.continue": "Continue",
   "menu.new": "New game",
   "menu.newSure": "Start from the beginning?",

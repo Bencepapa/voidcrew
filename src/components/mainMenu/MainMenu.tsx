@@ -1,5 +1,5 @@
 // The main menu: the first thing on a page, and over the paused game (Escape, or the settings window's button).
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { CREDITS } from "../../credits";
 import { useMeta } from "../../game/meta";
@@ -27,6 +27,10 @@ export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props)
   useLang();
   useMeta();
   const playing = usePlayActive();
+  // the title picture waits for a tap before the menu comes over it (only as a page opens, and only where there is a picture)
+  const [tapped, setTapped] = useState(false);
+  const art = !begun && world === "fantasy" ? `url(${import.meta.env.BASE_URL}title/fantasy.webp)` : undefined;
+  const waiting = !!art && !tapped;
   const [page, setPage] = useState<Page | null>(null);
   const [asked, setAsked] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -38,7 +42,7 @@ export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props)
 
   const box = useRef<HTMLDivElement>(null);
   // (again once the saves are read, and Continue comes to the top)
-  useEffect(() => { box.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [page, canContinue]);
+  useEffect(() => { box.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [page, canContinue, waiting]);
   // (the keys are the menu's: none of them reaches the game)
   const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   onKey.current = event => {
@@ -76,9 +80,11 @@ export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props)
     <button type="button" className="main-menu-item" disabled={disabled || leaving} onClick={onClick}>{label}</button>;
 
   return createPortal(
-    <div className={`main-menu ${world}`} role="dialog" aria-modal="true" aria-label={t("menu.title")} data-begun={begun || undefined}
+    <div className={`main-menu ${world}`} role="dialog" aria-modal="true" aria-label={t("menu.title")} data-begun={begun || undefined} data-art={art ? true : undefined} data-waiting={waiting || undefined}
+      style={art ? { "--menu-art": art } as CSSProperties : undefined}
       onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onClick={stop} onWheel={stop}>
       <div ref={box} className="main-menu-box">
+        {waiting ? <button type="button" className="main-menu-tap" onClick={() => setTapped(true)}><h1>{name}</h1><span>{t("menu.tap")}</span></button> : <>
         <h1>{name}</h1>
         {!page && (
           <nav>
@@ -102,6 +108,7 @@ export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props)
             {item(t("menu.back"), () => setPage(null))}
           </section>
         )}
+        </>}
       </div>
     </div>,
     document.body,
