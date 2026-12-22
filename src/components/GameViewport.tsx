@@ -64,7 +64,7 @@ import { DecalLibrary, fetchDecalManifest } from "../render/decals";
 import { renderText, seededRandom } from "../render/pixelFont";
 import { TEXTURE_SETS, isTextureSetId, textureFolder } from "../render/textureSets";
 import { onSharedTexturesChanged } from "../render/sharedTextureEvents";
-import { mapPropsUseTexture, mapUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
+import { mapPropsUseTexture, mapUsesTexture, propUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
 import { onSharedPropsChanged } from "../editor/sharedProps";
 import { doorType, onSharedDoorsChanged } from "../editor/sharedDoorTypes";
 import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
@@ -105,7 +105,9 @@ DOOR_NUMBER_GAP,
 LABEL_PAINT,
 LABEL_PAINT_DARK
 } from "../render/viewport/constants";
-import { type SceneCache, clearSceneCache, syncSceneCache } from "../render/viewport/sceneCache";
+import { type SceneCache, clearSceneCache, noteSceneFiles, syncSceneCache } from "../render/viewport/sceneCache";
+import { createSceneChanges, kitShape, type SceneChanges } from "../render/viewport/sceneChanges";
+import { createSceneRefresh } from "../render/viewport/refreshScene";
 import { fogRange } from "../render/viewport/fog";
 import {
 SHAFT_LIGHT_COLOR,type CamTarget,
@@ -276,13 +278,13 @@ export function GameViewport({
   // a saved per-texture tuning (Asset Manager): the relief meshes rebuilt
   useEffect(() => onTextureTuningSaved(() => setTextureVersion((v) => v + 1)), []);
   useEffect(() => onSharedDoorsChanged(ids => {
-    if (latestMapRef.current.doors?.some(spec => spec.type && ids.has(spec.type))) sharedRebuild.trigger();
+    if (latestMapRef.current.doors?.some(spec => spec.type && ids.has(spec.type))) rebuildSoon();
   }), []);
   useEffect(() => onSharedActorsChanged((_ids, revised) => {
-    if (latestMapRef.current.actors?.some(spec => revised.has(spec.actor))) sharedRebuild.trigger();
+    if (latestMapRef.current.actors?.some(spec => revised.has(spec.actor))) refreshSoon("actors", revised);
   }), []);
   useEffect(() => onSharedPropsChanged(ids => {
-    if (latestMapRef.current.props?.some(spec => ids.has(spec.prop))) sharedRebuild.trigger();
+    if (latestMapRef.current.props?.some(spec => ids.has(spec.prop))) refreshSoon("props", ids);
   }), []);
   useEffect(() => {
     const read = () => new Map(latestMapRef.current.props?.flatMap(spec => {
@@ -294,7 +296,9 @@ export function GameViewport({
     let urls = read();
     return onSharedImagesChanged(() => {
       const next = read();
-      if ([...next].some(([id, url]) => urls.get(id) !== url)) sharedRebuild.trigger();
+      const changed = new Set([...next].filter(([id, url]) => urls.get(id) !== url).map(([id]) => id));
+      if (changed.size) refreshSoon("props", (latestMapRef.current.props ?? []).filter(spec =>
+        changed.has(floorOperableTexture(spec) ?? "") || switchSpriteImagesOf(spec).some(id => changed.has(id))).map(spec => spec.prop));
       urls = next;
     });
   }, []);
@@ -302,7 +306,7 @@ export function GameViewport({
     const current = latestMapRef.current;
     if (current.items?.some(item => ids.has(item.item)) ||
         current.props?.some(prop => prop.loot?.some(item => ids.has(item.item)))) {
-      sharedRebuild.trigger();
+      refreshSoon("items", ids);
     }
   }), []);
   const activeTextureKits = useRef(new Set<string>());
@@ -314,11 +318,12 @@ export function GameViewport({
       const current = latestMapRef.current;
       // (walls, floors and ceilings read their normal strength and shine every frame; a prop's sprite has them built in)
       const ids = [...files, ...looks.filter(id => !activeTextureKits.current.has(id) || mapPropsUseTexture(current, id))];
-      if (!ids.some(id => activeTextureKits.current.has(id) || mapUsesTexture(current, id) || current.doors?.some(spec => {
+      const used = ids.filter(id => activeTextureKits.current.has(id) || mapUsesTexture(current, id) || current.doors?.some(spec => {
         const type = doorType(spec.type);
         return type?.leaf === id || type?.frame === id;
-      }))) return;
-      sharedRebuild.trigger();
+      }));
+      if (!used.length) return;
+      refreshSoon("textures", used);
     });
     return off;
   }, []);
@@ -332,8 +337,11 @@ export function GameViewport({
       propWiresRef.current?.();
       if (propEdit.get().version === version) return;
       version = propEdit.get().version;
+      const { name } = propEdit.get();
+      if (name) sceneChanges.current.add("props", [name]);
+      else sceneChanges.current.addWhole();
       clearTimeout(timer);
-      timer = setTimeout(profTask("propEditRefresh", () => setTextureVersion((v) => v + 1)), 600);
+      timer = setTimeout(profTask("propEditRefresh", applySceneChanges), 600);
     });
     return () => {
       unsubscribe();
@@ -428,8 +436,23 @@ export function GameViewport({
     if (authoring) setRevealedMap(map.id);
     else if (revealedMap !== map.id) return waitForSmooth(() => setRevealedMap(map.id));
   }, [loading, authoring, revealedMap, map.id]);
-  // shared content arriving: one rebuild once it has all come in
-  const [sharedRebuild] = useState(() => createSettledTrigger(profTask("sharedRefresh", () => setTextureVersion((v) => v + 1))));
+  // shared content arriving: taken over once it has all come in - in place where the scene can (see refreshScene.ts),
+  // else by one rebuild
+  const sceneChanges = useRef(createSceneChanges());
+  const refreshSceneRef = useRef<((changes: SceneChanges) => boolean) | null>(null);
+  const applySceneChanges = () => {
+    const changes = sceneChanges.current.take();
+    if (!changes || !refreshSceneRef.current?.(changes)) setTextureVersion((v) => v + 1);
+  };
+  const [sharedRebuild] = useState(() => createSettledTrigger(profTask("sharedRefresh", applySceneChanges)));
+  const refreshSoon = (kind: keyof SceneChanges, ids: Iterable<string>) => {
+    sceneChanges.current.add(kind, ids);
+    sharedRebuild.trigger();
+  };
+  const rebuildSoon = () => {
+    sceneChanges.current.addWhole();
+    sharedRebuild.trigger();
+  };
   useEffect(() => () => { sharedRebuild.cancel(); }, [sharedRebuild]);
   const waitedForSceneAssets = useRef(false);
   // (only a changed local file needs a new address; see `bust`)
@@ -624,7 +647,10 @@ export function GameViewport({
     const waited = waitedForSceneAssets.current;
     waitedForSceneAssets.current = false;
     // The new scene already includes registry changes made during the wait.
-    if (waited) sharedRebuild.cancel();
+    if (waited) {
+      sharedRebuild.cancel();
+      sceneChanges.current.take();
+    }
     const textureKits = new Set<string>();
     activeTextureKits.current = textureKits;
 
@@ -945,7 +971,7 @@ export function GameViewport({
       // (a lamp's panel shines in its lamp's own colour: its trim takes the
       // livery, its light doesn't)
       if (litMat) litMat.userData.accentGlow = false;
-      return { id: setId, depthUrl: busted(paths.depth), grateLevels: paths.grateLevels, smooth: paths.smooth, wallMat, sideMat, litMat, textures, slots: [] };
+      return { id: setId, depthUrl: busted(paths.depth), shape: kitShape(paths, textureTuning(setId)), grateLevels: paths.grateLevels, smooth: paths.smooth, wallMat, sideMat, litMat, textures, slots: [] };
     }
 
     // most walls use the main texture set; a stable, position-based share of
@@ -1278,7 +1304,7 @@ export function GameViewport({
     if (settings.decalsEnabled) track(decals.add(map.decals ?? []));
     const stopSharedDecals = onSharedDecalsChanged(ids => {
       const specs = latestMapRef.current.decals ?? [];
-      if (!disposed && ids.has("puddle_large") && latestMapRef.current.props?.some(spec => spec.prop === PUDDLE_PROP)) sharedRebuild.trigger();
+      if (!disposed && ids.has("puddle_large") && latestMapRef.current.props?.some(spec => spec.prop === PUDDLE_PROP)) rebuildSoon();
       if (!disposed && settings.decalsEnabled && specs.some(spec => ids.has(spec.decal))) track(decals.reset(specs));
     });
     // dev-only: inspect from the console
@@ -1696,6 +1722,29 @@ export function GameViewport({
       earlyUploads = createEarlyTextureWarmup(renderer, warmupTextures(renderer, [scene, ...detached]), () => disposed);
       earlyUploads.schedule();
     }
+    const sceneRefresh = createSceneRefresh({
+      getMap: () => latestMapRef.current, scene, primarySet, isReady: () => ready, isDisposed: () => disposed,
+      mapsShown: () => materialViewApplied === "",
+      deckKits: () => new Set([...kits, ...wallKits.values(), ...floorKits.values(), ...ceilingKits.values()]),
+      doorKits: () => [...frameKits.values(), ...panelKits.values()],
+      propKits, ownMaterials, createWallKit, propUsesTexture,
+      copyMapViews: (from, to) => { viewMaps.set(to, viewMaps.get(from) ?? {}); },
+      loadTexture: url => new Promise(resolve => {
+        const key = busted(url);
+        if (cache.textures.has(key)) resolve(undefined);
+        else cache.textures.set(key, loader.load(key, resolve, undefined, resolve));
+      }),
+      refreshProps: propScene.refreshProps, refreshActors: actorRendering.refreshTypes, refreshItems: itemsLoot.refreshItems,
+      bakeSoon: bakeRuntime.bakeSoon,
+      onChanged: () => {
+        noteSceneFiles(cache, TEXTURE_SETS);
+        // (a light beam ends at the props in its way)
+        smokeFire.updateSmokeSpecs(liveMap, liveMap, true);
+        liveEdits.bumpSceneVersion();
+        invalidateCulling();
+      },
+    });
+    refreshSceneRef.current = sceneRefresh.refresh;
     frameLoop.start();
 
     const frameDebug = createFrameDebug({
@@ -1705,6 +1754,7 @@ export function GameViewport({
 
     return () => {
       disposed = true;
+      if (refreshSceneRef.current === sceneRefresh.refresh) refreshSceneRef.current = null;
       buildTask.end();
       attachExternalViewRef.current = null;
       detachView?.();

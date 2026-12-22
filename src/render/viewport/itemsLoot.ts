@@ -137,6 +137,14 @@ export function createItemsLoot(ctx: ItemsLootContext) {
     for (const it of looseItems.values()) group.remove(it.obj);
     looseItems.clear();
   }
+  // these items' pictures or sizes changed: the loose ones made anew (a spill in the air keeps its old look)
+  function refreshItems(ids: ReadonlySet<string>) {
+    for (const id of ids) itemTemplates.delete(id);
+    const m = getLatestMap();
+    if (!m.items?.some(item => ids.has(item.item))) return;
+    clearItems();
+    buildItems(m);
+  }
   buildItems(map);
   // spills already shown (before this build) aren't shown again
   let lastSpill = Math.max(0, ...(lootRef.current.spills ?? []).map((s) => s.id));
@@ -260,5 +268,5 @@ export function createItemsLoot(ctx: ItemsLootContext) {
     for (const f of flyers) f.obj.visible = false;
   }
 
-  return { buildItems, clearItems, updateLoot, hideItems, looseItems };
+  return { buildItems, clearItems, refreshItems, updateLoot, hideItems, looseItems };
 }

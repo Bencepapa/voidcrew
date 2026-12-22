@@ -186,8 +186,10 @@ export function createPropScene(deps: {
     if (definition.kind === "fence" && [spec.fence?.top, spec.fence?.deco?.texture].some((id) => id && /^(scifi|fantasy)_shared_/.test(id) && !isTextureSetId(id))) return;
     const version = propsVersion;
     const { key, floor, sprite } = propBuildInput(m, spec, index, modelInputs);
+    const model = propModels.get(key) ?? buildModel(key, floor, sprite);
     const install = profTask("propModelInstall", (made: THREE.Group | null) => {
-      if (!made || version !== propsVersion) return;
+      // (its type changed while this was being built: the newer model places it)
+      if (!made || version !== propsVersion || propModels.get(key) !== model) return;
       const now = propSpecs[index];
       // (changed again meanwhile into something else: that build places it)
       if (!now || !PROP_TYPES[now.prop]) return;
@@ -235,7 +237,7 @@ export function createPropScene(deps: {
       freezeStaticProp(prop, PROP_TYPES[now.prop].kind, group);
       placementRevision++;
     });
-    track(async () => install(await (propModels.get(key) ?? buildModel(key, floor, sprite)))).catch((err) => console.error("Prop build failed:", err));
+    return track(async () => install(await model)).catch((err) => console.error("Prop build failed:", err));
   }
   function buildProps(m: GameMap) {
     propSpecs = m.props ?? [];
@@ -309,6 +311,16 @@ export function createPropScene(deps: {
     syncFloorOpenings();
   }
 
+  // The look of these changed, not the map (an edited type, a texture's new maps): their models built anew, each prop
+  // standing as it was until its new one is there. Settles once all of them are.
+  function refreshProps(matches: (spec: PropSpec, key: string | undefined) => boolean): Promise<unknown> {
+    const changed = propSpecs.flatMap((spec, index) =>
+      PROP_TYPES[spec.prop] && matches(spec, propObjects.get(index)?.userData.propKey) ? [index] : []);
+    for (const index of changed) propModels.delete(propBuildInput(propsMap, propSpecs[index], index, modelInputs).key);
+    if (changed.length) placementRevision++;
+    return Promise.all(changed.map(index => buildProp(propsMap, index)));
+  }
+
   // the prop editor's boxes (see propEditState) over each prop of the
   // type it edits, in the prop's own space: its boxes (the picked one
   // yellow) and its whole extent, seen through everything
@@ -370,7 +382,7 @@ export function createPropScene(deps: {
   }
 
   return {
-    propObjects, markedProps, applyProps, setAttachmentPresence, getPlacementRevision: () => placementRevision, dispose,
+    propObjects, markedProps, applyProps, refreshProps, setAttachmentPresence, getPlacementRevision: () => placementRevision, dispose,
     setPropFar, getPropSpecs: () => propSpecs,
     plateOffsetAt: plateSupport.offsetAt,
     updatePlateProps: () => plateSupport.updateProps(placementRevision, propObjects, propSpecs, floorY),

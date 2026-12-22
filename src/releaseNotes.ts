@@ -22,6 +22,7 @@ export const RELEASES: Release[] = [
       { title: "Kevesebb újraépülés", text: "A pálya megvárja a megosztott textúrák automatikus térképeit és a helyi piszkozatokat, így betöltéskor nem épül fel többször; későbbi változáskor csak a módosult textúra töltődik újra." },
       { title: "Egységesebb térképkezelés", text: "Az Eszközkezelőben a matricák, tárgyak és propok térképei is elrejthetők az előnézetben, a propoknak fényesség- és fémességtérkép adható, a matrica és a tárgy új alapszínnél megtartja a térképeit, az NPC új normáltérképe pedig közzététel előtt is látszik." },
       { title: "Piszkozatok a pályán", text: "A matricák, tárgyképek, égboltok és a már közzétett NPC-k módosításai közzététel előtt is látszanak a pályán ezen az eszközön; a több képből álló beépített propok (ágy, konyha, polc, asztal, zuhany) minden oldala külön szerkeszthető." },
+      { title: "Módosítás újraépülés nélkül", text: "Egy prop, NPC, tárgykép vagy proptextúra módosítása helyben jelenik meg a pályán, a jelenet nem épül újra; falnál, padlónál és mennyezetnél az alapszín és a normáltérkép cseréje is ilyen, a mélység változása továbbra is újraépít." },
     ],
   },
   {

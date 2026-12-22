@@ -23,7 +23,7 @@ export function sharedMapTimelineOverlay(source, id) {
   const hooks = [
     ["const buildStart = performance.now();", "window.__sharedMapTimeline?.builds.push({ start: buildStart, textureVersion });"],
     [/onSharedPropsChanged\(\(?ids\)?\s*=>\s*\{/, 'window.__sharedMapTimeline?.invalidations.push({ at: performance.now(), source: "prop-event", count: ids.size });'],
-    [/sharedRebuild\.trigger\(\);(?=\s*\}\);\s*return off;)/, 'window.__sharedMapTimeline?.invalidations.push({ at: performance.now(), source: "texture-event", count: ids.length });'],
+    [/refreshSoon\("textures", used\);/, 'window.__sharedMapTimeline?.invalidations.push({ at: performance.now(), source: "texture-event", count: ids.length });'],
   ];
   for (const [needle, note] of hooks) {
     assert.equal(source.split(needle).length, 2, `Expected one timeline hook: ${needle}`);
