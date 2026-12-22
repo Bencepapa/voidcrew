@@ -463,7 +463,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   };
   // The tool the arrows, R, Delete and the wheel work by: the one in hand, or (Select, or a thing picked with Alt in a
   // placing tool) the kind that is selected
-  const pickedTools: [EditTool, number | null][] = [["robot", selectedActor], ["item", selectedItem], ["prop", selectedProp], ["decal", selectedDecal], ["light", selectedLight], ["smoke", selectedSmoke], ["sound", selectedSound]];
+  const pickedTools: [EditTool, number | null][] = [["robot", selectedActor], ["item", selectedItem], ["prop", selectedProp], ["decal", selectedDecal], ["light", selectedLight], ["smoke", selectedSmoke], ["sound", selectedSound], ["door", selectedDoor && 0]];
   const ownPick = pickedTools.find(([tool]) => tool === editTool);
   const keyTool: EditTool = editTool === "select" || (ownPick && ownPick[1] === null) ? (pickedTools.find(([, index]) => index !== null)?.[0] ?? editTool) : editTool;
   // the deck variation played (see variation.ts): ?seed= in the URL, else
@@ -1046,6 +1046,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           return false;
         }
         replaceMap(result.map);
+        if (selecting) selectOnly(null);
         setSelectedDoor(from);
         setEdits((n) => n + 1);
         return true;
@@ -1079,6 +1080,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         return false;
       }
       replaceMap(result.map);
+      if (selecting) selectOnly(null);
       setSelectedDoor(to);
       setEdits((n) => n + 1);
       return true;
@@ -1346,7 +1348,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     let result: ReturnType<typeof applyEdit> | null = null;
     if (!(["dig", "fill", "height", "texture"] as EditTool[]).includes(editTool) && target.cell) lastTouched.current = { x: target.cell.x, y: target.cell.y };
     if (selecting) {
-      // the nearest thing under the pointer (the view picked it: NPC, item, prop, decal, light, emitter); nothing: let go
+      // the nearest thing under the pointer (the view picked it: NPC, item, prop, decal, light, emitter, door); nothing: let go
       if (target.actor !== undefined) selectOnly("actor", target.actor);
       else if (target.item !== undefined) selectOnly("item", target.item);
       else if (target.prop !== undefined) selectOnly("prop", target.prop);
@@ -1354,6 +1356,10 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       else if (target.light !== undefined) selectOnly("light", target.light);
       else if (target.smoke !== undefined) selectOnly("smoke", target.smoke);
       else if (target.sound !== undefined) selectOnly("sound", target.sound);
+      else if (target.door) {
+        selectOnly(null);
+        setSelectedDoor(target.door);
+      }
       else {
         // (a gate or staircase marks a floor cell: a click on that cell picks it - its panel is the Exit or Stairs tool's)
         const cell = target.kind === "wall" ? undefined : target.cell;
@@ -2143,7 +2149,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const doorKeys = useRef({ changeDoor, deleteDoor, info: selectedDoorInfo });
   doorKeys.current = { changeDoor, deleteDoor, info: selectedDoorInfo };
   useEffect(() => {
-    if (!editMode || editTool !== "door") return;
+    if (!editMode || keyTool !== "door") return;
     function onKey(e: KeyboardEvent) {
       if (isSearchControl(e.target)) return;
       const { changeDoor: change, deleteDoor: remove, info } = doorKeys.current;
@@ -2178,7 +2184,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [editMode, editTool]);
+  }, [editMode, keyTool]);
 
   // The selected decal, as the panel shows it
   const selectedSmokeSpec = selectedSmoke === null ? undefined : map.smokes?.[selectedSmoke];

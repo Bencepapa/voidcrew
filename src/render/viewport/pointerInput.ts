@@ -235,7 +235,7 @@ export function createPointerInput(ctx: PointerInputContext) {
     const hit = editTargetAt(viewNdc(e.clientX, e.clientY));
     if (!hit) return;
     if (tool === "select")
-      kind = hit.actor !== undefined ? "actor" : hit.item !== undefined ? "item" : hit.prop !== undefined ? "prop" : hit.decal !== undefined ? "decal" : hit.light !== undefined ? "light" : hit.smoke !== undefined ? "smoke" : hit.sound !== undefined ? "sound" : null;
+      kind = hit.actor !== undefined ? "actor" : hit.item !== undefined ? "item" : hit.prop !== undefined ? "prop" : hit.decal !== undefined ? "decal" : hit.light !== undefined ? "light" : hit.smoke !== undefined ? "smoke" : hit.sound !== undefined ? "sound" : hit.door ? "door" : null;
     if (!kind) return;
     let index: number | undefined;
     let door: Vec2 | undefined;

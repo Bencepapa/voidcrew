@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { BoxGeometry, Group, Line, LineBasicMaterial, BufferGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { passesEditTransparency, raycastDrawn, seeThrough } from "./raycastObjects";
+import { passesEditTransparency, pastFaintProps, raycastDrawn, seeThrough } from "./raycastObjects";
 
 const scene = new Group();
 const emitterMarker = new Group();
@@ -58,3 +59,16 @@ const blendedDecal = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ transpa
 blendedDecal.userData.decalIndex = 0;
 assert.equal(passesEditTransparency(blendedDecal, true, true), false);
 assert.equal(passesEditTransparency(blendedDecal, false, false, true), true);
+
+// a cobweb in front of a door gives way to it; in front of a bare wall it is what is picked
+const mesh = (opacity: number, faint: boolean) => {
+  const made = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity }));
+  if (faint) made.userData.pickTransparentProp = true;
+  return { object: made };
+};
+const [web, curtain, door, wall] = [mesh(0.17, true), mesh(0.8, true), mesh(1, false), mesh(1, false)];
+const isDoor = (object: THREE.Object3D) => object === door.object;
+assert.deepEqual(pastFaintProps([web, web, door, wall], isDoor), [door, wall]);
+assert.deepEqual(pastFaintProps([web, wall, door], isDoor), [web, wall, door]);
+assert.deepEqual(pastFaintProps([curtain, door], isDoor), [curtain, door]);
+assert.deepEqual(pastFaintProps([web], isDoor), [web]);

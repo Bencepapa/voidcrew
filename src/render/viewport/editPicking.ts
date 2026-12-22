@@ -11,7 +11,7 @@ import type { EditTarget, ViewportRef } from "./contracts";
 import { EDIT_REACH, TOOL_LAYER } from "./editor";
 import { withWindowRay } from "./windowRaycast";
 import type { WindowFace } from "../../game/windowGlass";
-import { passesEditTransparency, raycastDrawn, seeThrough } from "./raycastObjects";
+import { passesEditTransparency, pastFaintProps, raycastDrawn, seeThrough } from "./raycastObjects";
 
 // The editor layer a picked object belongs to (a locked one is looked
 // through: what's behind it can still be clicked).
@@ -28,6 +28,12 @@ export const objectLayer = (obj: THREE.Object3D): string | undefined => {
   }
   return undefined;
 };
+
+const doorCellOf = (obj: THREE.Object3D): Vec2 | undefined => {
+  for (let o: THREE.Object3D | null = obj; o; o = o.parent) if (o.userData.doorCell) return o.userData.doorCell as Vec2;
+  return undefined;
+};
+const isThing = (obj: THREE.Object3D) => objectLayer(obj) !== undefined || doorCellOf(obj) !== undefined;
 
 interface EditPickingContext {
   camera: THREE.PerspectiveCamera;
@@ -124,7 +130,7 @@ export function createEditPicking({
         break;
       }
     }
-    const hits = intersections
+    const near = intersections
       .filter((h) => {
         if (!h.face) return false;
         const layer = objectLayer(h.object);
@@ -140,6 +146,7 @@ export function createEditPicking({
           !(ownsDrag(h.object))
         );
       });
+    const hits = selecting ? pastFaintProps(near, isThing) : near;
     const hit = hits[0];
     if (!hit?.face) return null;
     const window = hit.object.userData.windowFace as WindowFace | undefined;
@@ -156,12 +163,10 @@ export function createEditPicking({
       const actor = actorsRef.current.find((a) => a.id === actorId);
       return actor ? { kind: "floor", cell: { ...actor.cell }, actor: actorId } : null;
     }
-    // the Door tool: a door pointed at (any part of it) - and the operable props' link mode, which picks doors too
-    if (editToolRef.current === "door" || operableLink.active()) {
-      for (let o: THREE.Object3D | null = hit.object; o; o = o.parent) {
-        const at = o.userData.doorCell as Vec2 | undefined;
-        if (at) return { kind: "floor", cell: { ...at }, door: { ...at } };
-      }
+    // the Door tool and Select: a door pointed at (any part of it) - and the operable props' link mode, which picks doors too
+    if (editToolRef.current === "door" || selecting || operableLink.active()) {
+      const at = doorCellOf(hit.object);
+      if (at) return { kind: "floor", cell: { ...at }, door: { ...at } };
     }
     // the Smoke tool: an emitter's marker pointed at
     if (editToolRef.current === "smoke" || ((selecting || operableLink.active()) && hit.object.userData.smokeIndex !== undefined)) {

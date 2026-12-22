@@ -39,3 +39,16 @@ export const isProp = (obj: THREE.Object3D) => {
   for (let o: THREE.Object3D | null = obj; o; o = o.parent) if (o.userData.prop) return true;
   return false;
 };
+
+const FAINT = 0.35;
+/** A prop so see-through that what is behind it is looked at, not it (a cobweb, a haze). */
+export const isFaintProp = (obj: THREE.Object3D) => {
+  const { material } = obj as THREE.Mesh;
+  return obj.userData.pickTransparentProp === true && !!material && (Array.isArray(material) ? material[0] : material).opacity < FAINT;
+};
+
+/** What a click means: a faint prop in front gives way to a thing behind it, but not to the bare wall or floor. */
+export function pastFaintProps<T extends { object: THREE.Object3D }>(hits: readonly T[], isThing: (object: THREE.Object3D) => boolean): readonly T[] {
+  const solid = hits.findIndex(hit => !isFaintProp(hit.object));
+  return solid > 0 && isThing(hits[solid].object) ? hits.slice(solid) : hits;
+}
