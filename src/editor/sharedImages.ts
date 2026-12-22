@@ -12,7 +12,8 @@ import { DEFAULT_PICKUP, type PickupAppearance } from "../game/items";
 import { readAttachmentGrip, type AttachmentGrip } from "../game/actorAttachments";
 import { readNormalStrength, readPickupAppearance as readPickup } from "../game/bundledImages";
 import { sharedImage, isImagePurpose, setSharedImages, type DecalSurfaceKind, type ImagePurpose, type SharedImage, type SharedImageType } from "../render/sharedImages";
-import { idb } from "./idb";
+import { createDraftStore } from "./draftStore";
+import { draftDatabase } from "./idb";
 import { decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
 import { sharedConfigured, sharedToken, sharedUpload } from "./sharedAuth";
 import { listSharedObjects, sharedAssetBase } from "./sharedTextures";
@@ -81,31 +82,17 @@ function normalizeDraft(value: Partial<ImageDraft>): ImageDraft {
   };
 }
 
-let drafts: readonly ImageDraft[] = [];
-// Drafts discarded before the initial load finished must not come back from it.
-const discarded = new Set<string>();
-const listeners = new Set<() => void>();
-const emit = () => { for (const listener of listeners) listener(); };
-export const subscribeImageDrafts = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
-export const getImageDrafts = () => drafts;
+const store = createDraftStore<ImageDraft>({ db: draftDatabase("imageDrafts"), keyOf: draft => draft.id, read: normalizeDraft });
+export const subscribeImageDrafts = store.subscribe;
+export const getImageDrafts = store.get;
 export const useImageDrafts = () => useSyncExternalStore(subscribeImageDrafts, getImageDrafts);
 
-const loadReady: Promise<void> = (async () => {
-  let saved: ImageDraft[] = [];
-  try { saved = (await idb.all<ImageDraft>("imageDrafts")).map(normalizeDraft); }
-  catch { /* no IndexedDB: drafts stay for this page only */ }
-  // A draft created while loading is newer than its saved copy.
-  const fresh = new Set(drafts.map(draft => draft.id));
-  drafts = [...saved.filter(draft => !fresh.has(draft.id) && !discarded.has(draft.id)), ...drafts];
-  emit();
-})();
+// (no IndexedDB: drafts stay for this page only)
+const loadReady: Promise<void> = store.load().catch(() => {});
 
 export async function imageDrafts(): Promise<ImageDraft[]> {
   await loadReady;
-  return [...drafts];
+  return [...getImageDrafts()];
 }
 
 export async function createImageDraft(world: WorldId, type: SharedImageType, purpose?: ImagePurpose, file?: File): Promise<ImageDraft> {
@@ -131,7 +118,7 @@ export async function createImageDraft(world: WorldId, type: SharedImageType, pu
 // the next revision of the same asset. One draft per asset: an existing one is returned.
 export async function reviseSharedImage(image: SharedImage, restore = false): Promise<ImageDraft> {
   await loadReady;
-  const existing = drafts.find(draft => draft.id === image.id);
+  const existing = store.byKey(image.id);
   if (existing) return existing;
   const builtin = isBuiltinImage(image.id) ? builtinMediaDraft("images", image.id, restore) : undefined;
   if (!builtin && !canReviseImage(image)) throw new Error(t("assetManager.err.notEditable"));
@@ -155,52 +142,14 @@ export async function reviseSharedImage(image: SharedImage, restore = false): Pr
     read(image.surfaceUrl), read(image.emissiveUrl),
   ]);
   const draft = { ...draftFromPublished(image, { png: png!, normal, depth, surface, emissive }), builtin, unchanged: true };
-  const concurrent = drafts.find(row => row.id === image.id);
+  const concurrent = store.byKey(image.id);
   if (concurrent) return concurrent;
   await saveImageDraft(draft);
   return draft;
 }
 
-// Writes are serialized so a quick series of edits lands in order.
-let chain: Promise<unknown> = Promise.resolve();
-function persist(work: () => Promise<unknown>) {
-  const next = chain.then(work, work);
-  chain = next.catch(() => {});
-  return next;
-}
-
-export async function saveImageDraft(draft: ImageDraft): Promise<void> {
-  const next = normalizeDraft(draft);
-  discarded.delete(next.id);
-  const previous = drafts.find(saved => saved.id === next.id);
-  drafts = previous ? drafts.map(saved => saved.id === next.id ? next : saved) : [...drafts, next];
-  emit();
-  try { await persist(() => idb.put("imageDrafts", next)); }
-  catch (error) {
-    // A newer edit of the same draft stays; only this failed value is rolled back.
-    if (drafts.find(saved => saved.id === next.id) === next) {
-      drafts = previous ? drafts.map(saved => saved.id === next.id ? previous : saved) : drafts.filter(saved => saved.id !== next.id);
-      emit();
-    }
-    throw error;
-  }
-}
-
-export async function discardImageDraft(id: string): Promise<void> {
-  const previous = drafts.find(draft => draft.id === id);
-  discarded.add(id);
-  drafts = drafts.filter(draft => draft.id !== id);
-  emit();
-  try { await persist(() => idb.del("imageDrafts", id)); }
-  catch (error) {
-    discarded.delete(id);
-    if (previous && !drafts.some(draft => draft.id === id)) {
-      drafts = [...drafts, previous];
-      emit();
-    }
-    throw error;
-  }
-}
+export async function saveImageDraft(draft: ImageDraft): Promise<void> { await store.save(draft); }
+export const discardImageDraft = store.discard;
 
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const imageLimit = (type: SharedImageType) => type === "portrait" || type === "sky" ? 4096 : 512;
@@ -318,9 +267,42 @@ export async function imageDiffuseUpload(draft: ImageDraft, file: File): Promise
   return { png: file.slice(0, file.size, "image/png"), name: nameFromUpload(draft.name, file.name, 100), channelMaps: await fitChannelMaps(draft.channelMaps, size) };
 }
 
+const normals = new WeakMap<Blob, Promise<Blob>>();
+function normalOf(depth: Blob) {
+  let normal = normals.get(depth);
+  if (!normal) {
+    normals.set(depth, normal = normalBlobFromDepth(depth));
+    normal.catch(() => normals.delete(depth));
+  }
+  return normal;
+}
+
 export async function resolveImageMaps(png: Blob, transparency: Transparency, depth?: Blob, normal?: Blob) {
   const auto = await derive(png, transparency, { depth: !depth, normal: !normal && !depth });
-  return { diffuse: auto.diffuse ?? png, depth: depth ?? auto.depth, normal: normal ?? (depth ? await normalBlobFromDepth(depth) : auto.normal) };
+  return { diffuse: auto.diffuse ?? png, depth: depth ?? auto.depth, normal: normal ?? (depth ? await normalOf(depth) : auto.normal) };
+}
+
+const flatMaps = new WeakMap<Blob, Map<string, Promise<Blob>>>();
+/** (made once per picture: the scene tells by the Blob whether anything changed) */
+function flat(diffuse: Blob, color: string) {
+  let made = flatMaps.get(diffuse);
+  if (!made) flatMaps.set(diffuse, made = new Map());
+  let map = made.get(color);
+  if (!map) made.set(color, map = flatMap(diffuse, color));
+  return map;
+}
+
+/** The files Publish stores for a draft: the diffuse with its transparency applied, every map uploaded or made. */
+export async function draftImageFiles(draft: ImageDraft) {
+  if (!draft.png) throw new Error(t("assetManager.image.needPng"));
+  const channels = readImageChannels(draft);
+  const generated = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
+  if (!generated.depth || !generated.normal) throw new Error(t("assetManager.heightError"));
+  // a switched off map: a flat normal (so the game makes none of its own), and for a decal no depth file at all
+  // (a pickup's files are always read, so its depth is a flat one)
+  if (channels?.normalOff) generated.normal = await flat(generated.diffuse, "#8080ff");
+  const depth = !channels?.depthOff ? generated.depth : draft.type === "item" ? await flat(generated.diffuse, "#808080") : undefined;
+  return { ...generated, depth, surface: channels?.surface, emissive: channels?.emissive };
 }
 
 async function describeImage(draft: ImageDraft) {
@@ -339,13 +321,7 @@ async function describeImage(draft: ImageDraft) {
     const map = await checkImagePng(file, name, type);
     if (map.width !== width || map.height !== height) throw new Error(t("assetManager.pickup.mapSize", { width, height }));
   }
-  const generated = await resolveImageMaps(draft.png, draft.transparency, channels?.depth, channels?.normal);
-  if (!generated.depth || !generated.normal) throw new Error(t("assetManager.heightError"));
-  // a switched off map: a flat normal (so the game makes none of its own), and for a decal no depth file at all
-  // (a pickup's files are always read, so its depth is a flat one)
-  if (channels?.normalOff) generated.normal = await flatMap(generated.diffuse, "#8080ff");
-  const depth = !channels?.depthOff ? generated.depth : type === "item" ? await flatMap(generated.diffuse, "#808080") : undefined;
-  const maps = { ...generated, depth, surface: channels?.surface, emissive: channels?.emissive };
+  const maps = await draftImageFiles(draft);
   const grip = readAttachmentGrip(draft.grip);
   const meta = {
     type, name, width, height,

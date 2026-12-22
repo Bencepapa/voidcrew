@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { GameMap } from "../../game/types";
-import { onSharedImagesChanged, sharedImage } from "../sharedImages";
+import { onSharedImagesChanged, sceneImage } from "../sharedImages";
 
 export const horizonBandGLSL = `
   uniform sampler2D bandMap[1];
@@ -52,7 +52,7 @@ export function createHorizonBand(loader: THREE.TextureLoader, fogColor: THREE.C
   let unsubscribe: (() => void) | undefined;
 
   function refresh() {
-    const next = image ? sharedImage(image)?.url : undefined;
+    const next = image ? sceneImage(image)?.url : undefined;
     if (url === next) return;
     url = next;
     const token = ++request;

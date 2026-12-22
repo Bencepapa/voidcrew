@@ -74,7 +74,7 @@ import type { DoorAnimation } from "../render/viewport/doorAnimation";
 import {
 onSharedDecalsChanged,
 onSharedImagesChanged,
-sharedImage,
+sceneImage,
 onSharedPickupsChanged,
 } from "../render/sharedImages";
 import { gameSound } from "../audio/gameSound";
@@ -289,7 +289,7 @@ export function GameViewport({
       const texture = floorOperableTexture(spec);
       const ids = switchSpriteImagesOf(spec);
       if (texture && !isTextureSetId(texture)) ids.push(texture);
-      return ids.map(id => [id, sharedImage(id)?.url] as const);
+      return ids.map(id => [id, sceneImage(id)?.url] as const);
     }));
     let urls = read();
     return onSharedImagesChanged(() => {
@@ -1017,7 +1017,7 @@ export function GameViewport({
     // the static lights, baked (see lightGrid.ts) - every lit material reads
     // it once the scene is built
     const lightGrid = createLightGridUniforms();
-    const puddles = createPuddleProps(scene, lightGrid, wallHeight, () => kitTexture(sharedImage("puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`));
+    const puddles = createPuddleProps(scene, lightGrid, wallHeight, () => kitTexture(sceneImage("puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`));
 
     const reflectionTest = !doorPreview ? addReflectionTestSphere(scene, lightGrid, map, pos, wallHeight) : undefined;
     // the map as edited since the scene was built (see applyStructure): what the quick preview of an edit shows

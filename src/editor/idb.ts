@@ -57,3 +57,10 @@ export const idb = {
   put: (store: Store, value: unknown, key?: string) => run(store, "readwrite", s => key === undefined ? s.put(value) : s.put(value, key)),
   del: (store: Store, key: string) => run(store, "readwrite", s => s.delete(key)),
 };
+
+/** One store of the database, as createDraftStore takes it. */
+export const draftDatabase = (store: Store) => ({
+  all: () => idb.all<unknown>(store),
+  put: (value: unknown) => idb.put(store, value),
+  del: (key: string) => idb.del(store, key),
+});

@@ -32,6 +32,7 @@ const bundle = await build({
           del: async (store, id) => { if (store === "actorDrafts") table().delete(id); },
           get: async () => undefined,
         };
+        export const draftDatabase = store => ({ all: () => idb.all(store), put: row => idb.put(store, row), del: id => idb.del(store, id) });
       ` }));
       plugin.onResolve({ filter: /^\.\/losslessImage$/ }, () => ({ path: "losslessImage", namespace: "test" }));
       plugin.onLoad({ filter: /^losslessImage$/, namespace: "test" }, () => ({ contents: `
@@ -119,3 +120,24 @@ for (const field of ["sockets", "attachments", "effects"] as const) {
   assert.deepEqual(loaded[field], fields[field]);
 }
 assert.deepEqual((await guest.reviseActor(id, "fantasy")).attachments, fields.attachments);
+
+// a published NPC's draft plays on this browser's maps at once - its sheet, grid and normal map too - and discarding it
+// brings the published one back
+const publishedType = structuredClone(guest.ACTOR_TYPES[id]);
+const heard: string[] = [];
+guest.onSharedActorsChanged(ids => { heard.push(...ids); });
+const revised = await guest.reviseActor(id, "fantasy");
+await guest.saveActorDraft({ ...revised, worldHeight: 1.6, cols: 2, offsets: [[1, 0], [0, 0]], normal: new Blob(["normal"], { type: "image/png" }) });
+const playing = guest.ACTOR_TYPES[id];
+assert.match(playing.sheetFiles!.diffuse, /^blob:/);
+assert.match(playing.sheetFiles!.normal!, /^blob:/);
+assert.equal(playing.cols, 2);
+assert.equal(playing.height, 1.6);
+assert.deepEqual(heard, [id]);
+// (a grid the sheet can't be cut by keeps the published sheet; the size still shows)
+await guest.saveActorDraft({ ...revised, worldHeight: 1.6, cols: 3 });
+assert.deepEqual(guest.ACTOR_TYPES[id].sheetFiles, publishedType.sheetFiles);
+assert.equal(guest.ACTOR_TYPES[id].cols, 1);
+assert.equal(guest.ACTOR_TYPES[id].height, 1.6);
+await guest.discardActorDraft(id);
+assert.deepEqual(structuredClone(guest.ACTOR_TYPES[id]), publishedType);

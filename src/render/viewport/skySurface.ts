@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { cleanSkyGradient } from "../../game/skyGradient";
 import { isSharedSkyId, skySource, STARFIELD_SKY } from "../../game/skyImage";
 import type { GameMap } from "../../game/types";
-import { onSharedImagesChanged, sharedImage } from "../sharedImages";
+import { onSharedImagesChanged, sceneImage } from "../sharedImages";
 import { makeSkyGradientTexture, makeSkyMaterial } from "./sky";
 import { getStarfield } from "../space";
 import { createSkyHorizon } from "./skyHorizon";
@@ -60,8 +60,8 @@ export function createSkySurface({ map, scene, loader, bust, setWaterSky, isDisp
         // a built-in name is a file in public/skies/; a shared sky is its registered (or bundled) picture, which may
         // still be on its way: the starry sky shows till it is in (see game/skyImage.ts)
         const refresh = () => {
-          const image = sharedImage(name);
-          const source = skySource(name, import.meta.env.BASE_URL, bust, id => sharedImage(id)?.url);
+          const image = sceneImage(name);
+          const source = skySource(name, import.meta.env.BASE_URL, bust, id => sceneImage(id)?.url);
           const url = image?.type === "sky" ? image.url : source.kind === "url" ? source.url : undefined;
           if (!isDisposed() && url && requested !== url) {
             requested = url;

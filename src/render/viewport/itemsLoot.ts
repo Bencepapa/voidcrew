@@ -6,7 +6,7 @@ import type { GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import type { loadHeightGrid } from "../reliefMesh";
-import { pickupTexture, sharedImage } from "../sharedImages";
+import { pickupTexture, sceneImage } from "../sharedImages";
 import type { TextureSetFiles } from "../textureSets";
 import type { GameViewportProps } from "./contracts";
 import { ITEM_HEIGHT, ITEM_LIFT, ITEM_GLOW, ITEM_NORMAL_KEEP, ITEM_NORMAL_BEND, SPILL_OUT_MS, SPILL_REST_MS, SPILL_IN_MS } from "./loot";
@@ -50,7 +50,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
     let made = itemTemplates.get(id);
     if (!made) {
       made = (async () => {
-        const pickup = sharedImage(id)?.pickup;
+        const pickup = sceneImage(id)?.pickup;
         if (isSharedPickupId(id) && !pickup) return null;
         const kit = sharedPropKitFor(`item_${id}`, pickup ? pickupTexture(id) : undefined);
         const gridPromise = cachedGrid({ grids }, kit.depthUrl, () => loadWithRetry(kit.depthUrl, 4));

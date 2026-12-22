@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ITEM_TYPES } from "../../game/items";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
-import { pickupTexture, sharedImage } from "../sharedImages";
+import { pickupTexture, sceneImage } from "../sharedImages";
 import { isTextureSetId, TEXTURE_SETS, textureFolder } from "../textureSets";
 import { textureTuning } from "../textureTuning";
 import { ITEM_GLOW, ITEM_HEIGHT } from "./loot";
@@ -64,7 +64,7 @@ export function createAttachmentMaterials(deps: AttachmentMaterialDeps) {
   }
 
   async function build(sprite: string | undefined, item: string | undefined): Promise<AttachmentArt | undefined> {
-    const pickup = !sprite && item ? sharedImage(item) : undefined;
+    const pickup = !sprite && item ? sceneImage(item) : undefined;
     const paths = sprite
       ? isTextureSetId(sprite) && Object.hasOwn(TEXTURE_SETS, sprite) ? TEXTURE_SETS[sprite] : textureFolder(sprite)
       : pickupTexture(item!);
