@@ -152,8 +152,10 @@ import { WipeScreen } from "./components/WipeScreen";
 import { SHIP_CLASSES, shipOffers } from "./game/ships";
 import type { ShipOffer } from "./game/ships";
 import { setLootContext } from "./game/items";
-import { bootRun, bootSave } from "./game/save/boot";
-import { lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
+import { MainMenu } from "./components/mainMenu/MainMenu";
+import { useMainMenuKey, useMainMenuOpen } from "./components/mainMenu/mainMenuState";
+import { bootNew, bootRun, bootSave } from "./game/save/boot";
+import { dropAutosaves, lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
 import { useSaves } from "./game/save/useSaves";
 import { ContinuePrompt } from "./components/ContinuePrompt";
 import { BaseScreen } from "./components/BaseScreen";
@@ -203,11 +205,15 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const [seed, setSeed] = useState(() => bootRun(initialMap.id)?.seed ?? (Number(new URLSearchParams(location.search).get("seed")) || newSeed()));
   // A direct map/seed link opens a deck. Otherwise only the open world
   // starts in the viewport; Void Crew starts at the base.
-  const [phase, setPhase] = useState<"base" | "pick" | "run">(() => {
+  const [phase, setPhase] = useState<"menu" | "base" | "pick" | "run">(() => {
     const query = new URLSearchParams(location.search);
+    // (the main menu first, unless something particular was asked for)
+    if (!bootNew && !bootSave && !["map", "seed", "mode", "edit"].some((name) => query.has(name))) return "menu";
     return query.has("map") || query.has("seed") || resolveMapPlayMode(gameModes, initialMap.playMode, modeOverride)
       || WORLDS[initialMap.world].loop === "open" ? "run" : "base";
   });
+  // (a link to a map skips the main menu: the last game is offered over it)
+  const [offerLast] = useState(phase === "run" && !bootNew && !bootSave);
   const [editMode, setEditMode] = useState(initialEditMode);
   const modeFor = useCallback((map: GameMap) => resolveMapPlayMode(gameModes, map.playMode, modeOverride), [gameModes, modeOverride]);
   const usesExternalControls = useCallback((map: GameMap) => !!modeFor(map), [modeFor]);
@@ -348,7 +354,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const fantasySettingsOpen = fantasyUi && fantasyState.settingsOpen;
   const [scifiSettingsTab, setScifiSettingsTab] = useState<SettingsTab | null>(null);
   const scifiSettingsOpen = map.world === "scifi" && scifiSettingsTab !== null;
-  const settingsPause = fantasySettingsOpen || (scifiSettingsOpen && !editMode);
+  const mainMenuShown = useMainMenuOpen() && !editMode && phase === "run";
+  const settingsPause = fantasySettingsOpen || (scifiSettingsOpen && !editMode) || mainMenuShown;
   const openScifiSettings = () => setScifiSettingsTab("graphics");
   const inventoryShown = inventoryOpen && !fantasyUi && !modeActive && !editMode && !scifiSettingsOpen && phase === "run" && !runEnd && wipedAt === null && !inLift && !terminal && !keypad && !aim;
   useEffect(() => {
@@ -668,6 +675,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     map, saveRun, urlMap: mapUrlId, mode: modeOverride, ship, mood: moodOverride,
     blocked: phase !== "run" || !!activeInteraction || storyWindowOpen,
   });
+  useMainMenuKey(!editMode && phase === "run" && !runEnd && wipedAt === null && !inLift && !transit && !terminal && !keypad && !aim &&
+    !activeInteraction && !storyWindowOpen && !linkPrompt && !inventoryShown && !settingsPause);
   const lastSave = lastSaveOf(useSaveList(), map.world);
   if (!aim) aimFocusRef.current = null;
   const aimRef = useRef(aim);
@@ -3235,7 +3244,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         />
       )}
       {!editMode && !modeActive && phase === "run" && !runEnd && <MapTitle key={map.id} map={map} />}
-      {!editMode && phase === "run" && !runEnd && !activeInteraction && !storyWindowOpen && <ContinuePrompt world={map.world} at={`${map.id}:${pos.x},${pos.y}`} />}
+      {offerLast && !editMode && phase === "run" && !runEnd && !activeInteraction && !storyWindowOpen && <ContinuePrompt world={map.world} at={`${map.id}:${pos.x},${pos.y}`} />}
       {!editMode && phase === "run" && !runEnd && <StoryCaption />}
       {!editMode && phase === "run" && !runEnd && <LightStatus needsSource={!!settings.lightNeedsSource} lit={settings.headlamp} />}
       {inventoryShown && <InventoryPanel partyDock={partyDock} onClose={() => setInventoryOpen(false)} />}
@@ -3265,6 +3274,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
             failRun();
             payRevival(down);
             storySave();
+            void dropAutosaves(map.world);
             nextRun(true);
             setPhase("base");
           }}
@@ -3286,12 +3296,16 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
             bankRun();
             payRevival(down);
             storySave();
+            void dropAutosaves(map.world);
             nextRun();
             setPhase("base");
           }}
         />
       )}
-      {phase !== "run" && !editMode && (
+      {!editMode && (phase === "menu" || mainMenuShown) && (
+        <MainMenu world={map.world} begun={phase !== "menu"} onEnter={() => setPhase(WORLDS[map.world].loop === "open" ? "run" : "base")} />
+      )}
+      {(phase === "base" || phase === "pick") && !editMode && (
         <div className="fixed inset-0 z-50" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
           {phase === "base" ? (
             <BaseScreen onLaunch={() => setPhase("pick")} />

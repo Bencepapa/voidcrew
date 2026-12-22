@@ -2,10 +2,12 @@
 // from the running game (useSaves.ts).
 import { useSyncExternalStore } from "react";
 import { MAPS } from "../map";
+import { crewOf } from "../crew";
 import { getMeta } from "../meta";
+import { weaponInWorld } from "../weapons";
 import type { WorldId } from "../worlds";
-import { bootSave, leaveForBoot } from "./boot";
-import { mergeMeta, outdatedAutosaves, SAVE_VERSION, type SaveGame } from "./saveFormat";
+import { bootSave, leaveForBoot, leaveForNew } from "./boot";
+import { mergeMeta, newGameMeta, outdatedAutosaves, SAVE_VERSION, type SaveGame } from "./saveFormat";
 import { saveStore } from "./saveStore";
 
 export type SaveContent = Omit<SaveGame, "v" | "id" | "kind" | "at" | "meta">;
@@ -80,8 +82,28 @@ export async function loadSave(save: SaveGame, keep: WorldId | null) {
   location.reload();
 }
 
-/** Whether this page was started from a save. */
-export const startedFromSave = bootSave !== null;
+/** Starts the page anew at the beginning of this world. The saves stay; the game being left is autosaved, as in loadSave. */
+export async function startNewGame(world: WorldId, keep: boolean) {
+  if (keep) await autosave(world).catch(error => console.warn("[saves] autosave failed:", error));
+  const crew = new Set(crewOf(world).map(({ id }) => id));
+  leaveForNew(newGameMeta(getMeta(), world, {
+    crew: id => crew.has(id), weapon: type => weaponInWorld(type, world), map: id => (MAPS[id]?.world ?? world) === world,
+  }));
+  const url = new URL(location.href);
+  for (const gone of ["map", "seed", "edit", "mode", "editor"]) url.searchParams.delete(gone);
+  url.searchParams.set("world", world);
+  history.replaceState(null, "", url);
+  location.reload();
+}
+
+/** A run that has ended is not to be gone back to: its autosaves go. */
+export async function dropAutosaves(world: WorldId) {
+  for (const save of await saveStore.all()) if (save.kind === "auto" && save.world === world) await saveStore.remove(save.id);
+  await refresh();
+}
+
+/** Whether this world has been played before now, saved or not (a page left before the first save). */
+export const hasProgress = (world: WorldId): boolean => !!getMeta().storyStates?.[world] || !!getMeta().inventory;
 
 const opened = Date.now();
 /** The save a play now going on goes back to: its own last one, else the one it was started from, else the newest. */

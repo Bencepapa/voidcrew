@@ -134,6 +134,34 @@ export function mergeMeta(saved: Meta, current: Meta, world: WorldId, worldOf: (
   return next;
 }
 
+/**
+ * A new game's base: this world's story, party, map, weapons and belongings are gone, the other world's stay (its crew
+ * and weapons too). `own`: whether a crewmate, a weapon type or a map is this world's. The starting weapons are given
+ * when it is read (see meta.ts).
+ */
+export function newGameMeta(current: Meta, world: WorldId, own: Record<"crew" | "weapon" | "map", (id: string) => boolean>): Meta {
+  const theirs = <T>(all: Record<string, T> | undefined, mine: (id: string) => boolean) =>
+    Object.fromEntries(Object.entries(all ?? {}).filter(([id]) => !mine(id)));
+  const next: Meta = {
+    ...current,
+    credits: 0,
+    story: [],
+    weapons: current.weapons.filter(({ type }) => !own.weapon(type)),
+    loadout: theirs(current.loadout, own.crew),
+    active: theirs(current.active, own.crew),
+    storyStates: theirs(current.storyStates, id => id === world),
+    party: theirs(current.party, id => id === world),
+    automap: theirs(current.automap, own.map),
+  };
+  // (the backpack is the one being played)
+  delete next.inventory;
+  if (world === "fantasy") {
+    delete next.storyState;
+    delete next.workshop;
+  } else Object.assign(next, { stash: {}, depth: 0, runs: 0 });
+  return next;
+}
+
 export const AUTOSAVES_KEPT = 3;
 
 /** The autosaves of a world to drop, so that the newest few stay. */

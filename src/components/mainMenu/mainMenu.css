@@ -1,0 +1,19 @@
+.main-menu { position: fixed; inset: 0; z-index: 100; display: flex; overflow-y: auto; padding: 1.5rem 1rem; background: radial-gradient(ellipse at 50% 30%, #3a2413, #120b07 70%); color: #ecd9a8; font: 1.125rem Georgia, serif; }
+.main-menu.scifi { background: radial-gradient(ellipse at 50% 30%, #16303a, #06090b 70%); color: #d6e6ea; font-family: Outfit, system-ui, sans-serif; }
+/* over a game: the view shows through */
+.main-menu[data-begun] { background: #0b0705d9; }
+.main-menu.scifi[data-begun] { background: #05080ad9; }
+.main-menu-box { width: min(38rem, 100%); margin: auto; text-align: center; }
+.main-menu h1 { margin-bottom: 1.6rem; font: 700 clamp(2rem, 9vw, 3.6rem) / 1.1 Cinzel, Georgia, serif; letter-spacing: 0.04em; color: #f1d58f; text-shadow: 0 3px 18px #000; }
+.main-menu.scifi h1 { color: #8fd6e6; }
+.main-menu h2 { margin-bottom: 0.8rem; font-size: 1.5rem; }
+.main-menu h3 { margin-top: 1.2rem; font-size: 0.95rem; opacity: 0.7; }
+.main-menu nav { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.main-menu nav p { max-width: 24rem; font-size: 0.95rem; opacity: 0.85; }
+.main-menu-item { width: min(20rem, 100%); min-height: 3rem; padding: 0.4rem 1rem; border: 1px solid #b58a35; border-radius: 6px; background: #1b120bd9; color: inherit; font: inherit; font-size: 1.25rem; cursor: pointer; }
+.main-menu.scifi .main-menu-item { border-color: #3f7d8c; background: #0c1417d9; }
+.main-menu-item:hover:not(:disabled), .main-menu-item:focus-visible { outline: none; border-color: #ffd87a; background: #4a3015; }
+.main-menu.scifi .main-menu-item:hover:not(:disabled), .main-menu.scifi .main-menu-item:focus-visible { border-color: #9fe7f7; background: #17343d; }
+.main-menu-item:disabled { opacity: 0.45; cursor: default; }
+.main-menu-page { max-height: 55vh; margin-bottom: 1rem; overflow-y: auto; }
+.main-menu .saves { font-size: 1rem; text-align: left; }

@@ -53,6 +53,7 @@ export const PLAYER_SETTINGS_TARGETS: readonly SearchTarget[] = [
   { ...p("audio.tab", "fantasyUi.tab.audio", ["hangbeállítások", "audio settings"]), world: "scifi" },
   { ...p("gameplay.tab", "fantasyUi.tab.gameplay", ["játékmenet beállításai", "gameplay settings"]), world: "scifi" },
   { ...p("window.defaults", "fantasyUi.defaults", ["beállítások alapértékei", "settings defaults", "reset settings"]), world: "scifi" },
+  { ...p("window.mainMenu", "menu.title", ["főmenü", "main menu", "új játék", "new game", "stáblista", "credits"]), world: "scifi" },
   { ...p("window.close", "dialog.close", ["beállítások bezárása", "close settings"]), world: "scifi" },
   { ...p("window.done", "fantasyUi.done", ["beállítások kész", "done settings"]), world: "scifi" },
 ];
