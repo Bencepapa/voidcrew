@@ -6,7 +6,9 @@ import { t } from "../i18n";
 import { passage, jumpDown } from "../game/heights";
 import { DIR_VECTOR } from "../game/movement";
 import { PROP_TYPES, propPlacement } from "../game/props";
-import { itemSpot } from "../game/items";
+import { itemSpot, ITEM_TYPES } from "../game/items";
+import { ACTOR_TYPES } from "../game/actors";
+import { placedDecalName, placedPropName } from "./placedNames";
 import type { PropSpec } from "../game/types";
 import { getDialogue } from "../game/dialogueCatalog";
 import { getShopIds } from "../game/shopCatalog";
@@ -240,10 +242,17 @@ function buried(p: Placed, wall: (cell: Vec2) => boolean): boolean {
 }
 const POINT_DEPTH = 0.1;
 
+function nameOf({ prop, item, type, decal }: Placed["data"]): string {
+  if (typeof prop === "string") return placedPropName(prop);
+  if (typeof item === "string") return ITEM_TYPES[item]?.name ?? item;
+  if (typeof type === "string") return ACTOR_TYPES[type]?.name ?? type;
+  return typeof decal === "string" ? placedDecalName(decal) : "";
+}
+
 function inWallProblems(records: Placed[], wall: (cell: Vec2) => boolean): Problem[] {
   return records.filter(p => buried(p, wall)).map(p => ({
     code: "inWall." + p.kind, key: "minimap.problem.inWall", severity: gameplay.has(p.kind) ? "error" : "warning",
-    cell: p.cell, params: { kind: p.kind, index: p.index + 1, name: String(p.data.prop ?? p.data.item ?? p.data.type ?? p.data.decal ?? "") },
+    cell: p.cell, params: { kind: p.kind, index: p.index + 1, name: nameOf(p.data) },
   }));
 }
 
