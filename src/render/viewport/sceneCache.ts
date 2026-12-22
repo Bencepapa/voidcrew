@@ -116,6 +116,18 @@ export function noteSceneFiles(cache: SceneCache, sets: Readonly<Record<string, 
   cache.urls = new Map([...cache.urls ?? [], ...sceneUrlKeys(sets)]);
 }
 
+/** A depth map moved to another address with the same heights: the reliefs built from it go on under the new one. */
+export function moveReliefs(cache: Pick<SceneCache, "reliefs">, from: string, to: string) {
+  if (from === to) return;
+  for (const [key, relief] of [...cache.reliefs]) {
+    if (!key.startsWith(from + "|")) continue;
+    cache.reliefs.delete(key);
+    const moved = to + key.slice(from.length);
+    if (cache.reliefs.has(moved)) continue;
+    cache.reliefs.set(moved, relief);
+  }
+}
+
 export function renderedSpecs<T extends { interaction?: Interaction }>(specs: readonly T[] | undefined): string | undefined {
   return JSON.stringify(specs?.map(({ interaction: _interaction, ...spec }) => spec));
 }

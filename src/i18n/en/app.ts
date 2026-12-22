@@ -112,6 +112,7 @@ export const appEn = {
   "app.variation": "Variation {seed}: {mood}.",
   "app.boardShip": "You board the {ship}, a derelict {type}.",
   "app.editorError": "Editor: {error}",
+  "app.doorOnProp": "Something stands in this cell. Move or delete it first, then a door can go here.",
   "app.doorAtParty": "Editor: can't put a door where the party stands.",
   "app.textureAt": "Editor: {surface} at {x},{y} - {texture}.",
   "app.storeyTextureAt": "Editor: wall face {side}, storey {level}, of {x},{y} - {texture}.",

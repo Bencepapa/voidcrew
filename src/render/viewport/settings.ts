@@ -269,3 +269,11 @@ export const DEFAULT_SETTINGS: ViewportSettings = {
   aoDirect: 0.6,
   aoRadius: 6,
 };
+
+/** The settings the scene is built from: changing one builds it again (the rest are read every frame). */
+export const SCENE_BUILD_SETTINGS = [
+  "textureSet", "accentTextureSet", "accentRatio", "floorTextureSet", "ceilingTextureSet", "decalsEnabled",
+  "wallProfile", "wallHeight", "bevelFraction", "bevelAngleDeg", "displacementScale", "reliefDepth",
+  "reliefLevels", "reliefMinIsland", "reliefMode", "wallDetail", "doorDetail", "lodScale", "pixelRatioCap",
+  "antialias", "lightPool", "normalMaps", "particleQuality", "sunBeamMode", "floorReliefDepth", "aoRadius",
+] as const satisfies readonly (keyof ViewportSettings)[];

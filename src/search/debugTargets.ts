@@ -49,6 +49,7 @@ export const DEBUG_TARGETS: readonly SearchTarget[] = [
   d("debug.play.noclip", "debug.noclipWalkThroughWalls", ["faljárás", "noclip", "walk through walls"]),
   d("debug.play.wallBacking", "debug.blackWallPillarBacking", ["fal hátlap", "wall backing"]),
   d("debug.play.backingInspect", "debug.inspectBackingTranslucentWallsColouredPanels", ["hátlap vizsgálat", "inspect backing"]),
+  d("debug.play.showRefreshes", "debug.showRefreshes", ["frissülések", "újraépülés", "refresh", "rebuild", "scene refresh"]),
   d("debug.play.enemyScanner", "debug.scannerEnemyOutlinesCrewGear", ["szkenn", "scanner", "enemy outlines"]),
   d("debug.play.restartLevel", "debug.restartLevel", ["pálya újraindítása", "restart level", "reset map"]),
   d("debug.play.resetEditorActors", "debug.resetEditorActors", ["NPC kezdőhely", "reset editor NPCs"]),

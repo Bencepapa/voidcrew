@@ -112,6 +112,7 @@ export const appHu = {
   "app.variation": "Változat {seed}: {mood}.",
   "app.boardShip": "Felszállsz a(z) {ship} hajóra, egy elhagyott {type} típusra.",
   "app.editorError": "Szerkesztő: {error}",
+  "app.doorOnProp": "Ezen a mezőn tárgy van. Előbb tedd arrébb vagy töröld, utána rakhatsz ide ajtót.",
   "app.doorAtParty": "Szerkesztő: nem tehetsz ajtót a csapat helyére.",
   "app.textureAt": "Szerkesztő: {surface} itt: {x},{y} – {texture}.",
   "app.storeyTextureAt": "Szerkesztő: faloldal ({side}) {level}. szintje itt: {x},{y} – {texture}.",

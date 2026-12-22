@@ -30,6 +30,7 @@ export const inspectorHu = {
   "inspector.look": "Megjelenés",
   "inspector.logic": "Logika",
   "inspector.advanced": "Haladó",
+  "inspector.others": "Ezen a ponton még {n} elem van. Shift+kattintás: a következő.",
   "inspector.cell": "Cella: {x}, {y}",
   "inspector.mapSettings": "Pályabeállítások",
   "inspector.walls": "Falak",

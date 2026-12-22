@@ -263,7 +263,7 @@ export function createSelectionBox(ctx: SelectionBoxContext) {
     if (target) {
       if (tool === "select") {
         // any kind pointed at: the nearest, as a click would pick it
-        mode = target.actor !== undefined ? "actor" : target.item !== undefined ? "item" : target.prop !== undefined ? "prop" : target.decal !== undefined ? "decal" : target.light !== undefined ? "bulb" : target.smoke !== undefined ? "smoke" : target.sound !== undefined ? "sound" : null;
+        mode = target.actor !== undefined ? "actor" : target.item !== undefined ? "item" : target.prop !== undefined ? "prop" : target.decal !== undefined ? "decal" : target.light !== undefined ? "bulb" : target.smoke !== undefined ? "smoke" : target.sound !== undefined ? "sound" : target.door ? "door" : null;
         color = EDIT_LIGHT_ADD_COLOR;
       } else if (tool === "texture") {
         mode = target.face ? "face" : target.kind === "wall" ? "wall" : "plate";

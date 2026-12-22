@@ -15,6 +15,8 @@ import type { WorldId } from "../game/worlds";
 import { LangSwitch } from "../i18n/LangSwitch";
 import { storyEnabled, useStoryRevision } from "../game/story/storyRuntime";
 import { PlayToggle } from "./PlayToggle";
+import { useRefreshDebug } from "./RefreshDebugOverlay";
+import { setRefreshDebug } from "../render/viewport/refreshLog";
 import { StoryDebugSection } from "./StoryDebugSection";
 import { fpsCounterEnabled, setFpsCounter, subscribeFpsCounter } from "../render/fpsCounter";
 import { parsePostText, postToText } from "../render/postSettingsStore";
@@ -95,6 +97,7 @@ export function DebugPanel({
 }: DebugPanelProps) {
   useStoryRevision();
   const workshop = useWorkshop();
+  const showRefreshes = useRefreshDebug();
   function set<K extends keyof ViewportSettings>(key: K, value: ViewportSettings[K]) {
     onChange({ ...settings, [key]: value });
   }
@@ -434,6 +437,10 @@ export function DebugPanel({
           {check("noclip", t("debug.noclipWalkThroughWalls"), searchAnchor("debug.play.noclip"))}
           {check("wallBacking", t("debug.blackWallPillarBacking"), searchAnchor("debug.play.wallBacking"))}
           {check("backingInspect", t("debug.inspectBackingTranslucentWallsColouredPanels"), searchAnchor("debug.play.backingInspect"))}
+          <label className="flex items-center gap-2 text-[11px] cursor-pointer">
+            <input type="checkbox" {...searchAnchor("debug.play.showRefreshes")} checked={showRefreshes} onChange={(e) => setRefreshDebug(e.target.checked)} />
+            {t("debug.showRefreshes")}
+          </label>
           {check("enemyScanner", t("debug.scannerEnemyOutlinesCrewGear"), searchAnchor("debug.play.enemyScanner"))}
           <label className="flex items-center gap-2 text-[11px] cursor-pointer">
             <input type="checkbox" {...searchAnchor("debug.play.enemiesInactive")} checked={enemiesInactive} onChange={(e) => setEnemiesOff(e.target.checked)} />

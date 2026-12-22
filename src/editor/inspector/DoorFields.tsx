@@ -24,6 +24,7 @@ export function DoorFields(p: EditorBarProps) {
 useTextureVersion();
 const types = useDoorCatalog().filter(type => type.world === p.doorWorld);
 if (!p.door) return null;
+const own = types.find(type => type.id === p.door?.type);
 const textures = doorTextureOptions(p.doorWorld);
 // only items made a key on this map are offered (one key may open several doors); a set one stays listed
 const keyItems = [...new Map((p.keyFlags ?? []).flatMap((k): [string, string | undefined][] => k.item ? [[k.item, k.name]] : []))];
@@ -40,15 +41,18 @@ return <>
 <button type="button" className={`${BUTTON} ${idle}`} onClick={p.onDoorFlip} title={t("editorBar.turnItRoundItStaysWhereIt")}>{t("editorBar.flipFront")}</button>
 </Section>
 <Section kind="door" section="look">
-<DoorTexture field="leafTexture" value={p.door.leafTexture} textures={textures} onChange={leafTexture => p.onDoorChange({ leafTexture })}/>
-<DoorTexture field="frameTexture" value={p.door.frameTexture} textures={textures} onChange={frameTexture => p.onDoorChange({ frameTexture })}/>
-</Section>
-<Section kind="door" section="logic">
-<KindChoice label={t("assetManager.doorType.title")} value={p.door.type ?? ""} options={[
+<KindChoice label={t("editorBar.doorType")} value={p.door.type ?? ""} options={[
   { value: "", label: t("editorBar.default") },
   ...(p.door.type && !types.some(type => type.id === p.door?.type) ? [{ value: p.door.type, label: p.door.type }] : []),
   ...types.map(type => ({ value: type.id, label: type.definition.name })),
 ]} onChange={type => p.onDoorChange({ type: type || undefined })}/>
+<p className="text-neutral-400">{t("editorBar.doorTypeHint")}</p>
+<button type="button" className={`${BUTTON} ${idle}`} onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: "door", id: own?.id ?? types[0]?.id ?? "" } }))}>{t("editorBar.doorTypeEdit")}</button>
+<DoorTexture field="leafTexture" value={p.door.leafTexture} textures={textures} onChange={leafTexture => p.onDoorChange({ leafTexture })}/>
+<DoorTexture field="frameTexture" value={p.door.frameTexture} textures={textures} onChange={frameTexture => p.onDoorChange({ frameTexture })}/>
+{own?.definition.model && p.door.frameTexture && <p className="text-yellow-300">{t("editorBar.doorFrameHidesModel")}</p>}
+</Section>
+<Section kind="door" section="logic">
 <KindChoice label={t("editorBar.kind")} value={p.door.kind} options={[{value:"standard",label:t("editorBar.doorKindStandard")},{value:"lift",label:t("editorBar.doorKindLift")}]} onChange={kind => p.onDoorChange({kind:kind as "standard" | "lift"})}/>
 
 {chanceSlider(p.door.chance, (chance) => p.onDoorChange({ chance }))}

@@ -23,6 +23,9 @@ export const RELEASES: Release[] = [
       { title: "Egységesebb térképkezelés", text: "Az Eszközkezelőben a matricák, tárgyak és propok térképei is elrejthetők az előnézetben, a propoknak fényesség- és fémességtérkép adható, a matrica és a tárgy új alapszínnél megtartja a térképeit, az NPC új normáltérképe pedig közzététel előtt is látszik." },
       { title: "Piszkozatok a pályán", text: "A matricák, tárgyképek, égboltok és a már közzétett NPC-k módosításai közzététel előtt is látszanak a pályán ezen az eszközön; a több képből álló beépített propok (ágy, konyha, polc, asztal, zuhany) minden oldala külön szerkeszthető." },
       { title: "Módosítás újraépülés nélkül", text: "Egy prop, NPC, tárgykép vagy proptextúra módosítása helyben jelenik meg a pályán, a jelenet nem épül újra; falnál, padlónál és mennyezetnél az alapszín és a normáltérkép cseréje is ilyen, a mélység változása továbbra is újraépít." },
+      { title: "Érthetőbb ajtókészítés", text: "Az ajtótípus szerkesztője öt lépésben vezet végig a néven, a kereten, az ajtólapon, a nyitáson és a lerakáson. A 3D keret nyílását és irányát a program megméri, és szól, ha a modellben nincs átjáró; 3D tárgyból egy gombbal készül ajtókeret." },
+      { title: "Ajtó kijelölése", text: "A meglévő ajtók a Kijelölés eszközzel is kijelölhetők, mozgathatók és törölhetők; nem kell előtte ajtót választani az assetfában. Shift+kattintással a takarásban lévő elem jelölhető ki, újabb kattintással az eggyel hátrébb lévő; a tulajdonságpanel kiírja, hány elem van még azon a ponton. Egy alig látható pókháló már nem fogja el a mögötte lévő elemre szánt kattintást." },
+      { title: "Frissülések mutatása", text: "A Debug panelen bekapcsolható, hogy a pályán zölden felvillanjon, ami helyben frissült, és látszódjon, mi okozott teljes újraépítést. Változatlan mélységtérképnél a faltextúra első szerkesztése sem épít újra." },
     ],
   },
   {
