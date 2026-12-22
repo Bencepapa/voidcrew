@@ -11,6 +11,7 @@ const subscribe = (listener: () => void) => {
 
 export const spellReadyAt = (id: string): number => readyAt[id]?.at ?? 0;
 export const spellCooldown = (id: string): { at: number; ms: number } | undefined => readyAt[id];
+export const spellCooldowns = (): Readonly<Record<string, { at: number; ms: number }>> => readyAt;
 export function coolSpell(id: string, now: number, ms: number) {
   readyAt = { ...readyAt, [id]: { at: now + ms, ms } };
   for (const listener of listeners) listener();

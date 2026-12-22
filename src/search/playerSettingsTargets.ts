@@ -47,6 +47,8 @@ export const PLAYER_SETTINGS_TARGETS: readonly SearchTarget[] = [
   p("gameplay.aimMiniGame", "fantasyUi.aimMiniGame", ["célzás", "aiming minigame"]),
   p("gameplay.stepTime", "fantasyUi.stepTime", ["lépés idő", "step time", "step duration", "move speed"], ["debug.camera.stepDuration", "fantasy.gameplay.stepTime"]),
   p("gameplay.advanced", "fantasyUi.advanced", ["haladó játékmenet", "advanced gameplay"]),
+  p("saves.save", "save.now", ["mentés", "játékállás", "save game", "betöltés", "load"]),
+  { ...p("saves.tab", "fantasyUi.tab.saves", ["mentések", "betöltés", "saved games", "load game"]), world: "scifi" },
   { ...p("graphics.tab", "fantasyUi.tab.graphics", ["grafikai beállítások", "graphics settings"]), world: "scifi" },
   { ...p("audio.tab", "fantasyUi.tab.audio", ["hangbeállítások", "audio settings"]), world: "scifi" },
   { ...p("gameplay.tab", "fantasyUi.tab.gameplay", ["játékmenet beállításai", "gameplay settings"]), world: "scifi" },

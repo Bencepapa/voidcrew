@@ -8,11 +8,13 @@
 
 import { useSyncExternalStore } from "react";
 import { sharedToken, subscribeSharedAuth } from "../editor/sharedAuth";
+import { bootSave } from "./save/boot";
 import { playParamChoice, resolvePlayActive } from "./playModeLogic";
 
 const hasWindow = typeof window !== "undefined";
 const param = hasWindow ? playParamChoice(window.location.search) : null;
-let toggled: boolean | null = null;
+// (a saved game goes on as it was: with the enemies on, if they were)
+let toggled: boolean | null = bootSave?.playing || null;
 
 // an editor can be used here: the dev build (the editor's own machine) or a signed-in editor
 export const editorAvailable = (): boolean => import.meta.env.DEV || !!sharedToken();

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../i18n";
 import { revivalText } from "./RunSummary";
 
 // The whole crew down (see useGameState's wipedAt): the view, fallen to the
@@ -15,6 +16,7 @@ export function WipeScreen({
   revival,
   onContinue,
   wake,
+  onLoad,
 }: {
   // when it happened (performance.now())
   wipedAt: number;
@@ -24,6 +26,8 @@ export function WipeScreen({
   onContinue: () => void;
   // an open world (Void Fantasy): no base - the party wakes again where it began
   wake?: boolean;
+  // the last save loaded instead (none: there is no save)
+  onLoad?: () => void;
 }) {
   const [dark, setDark] = useState(false);
   const [message, setMessage] = useState(false);
@@ -66,6 +70,11 @@ export function WipeScreen({
             <button type="button" onClick={onContinue} className="w-full border border-red-800 text-red-200 py-1.5 hover:bg-red-900/20">
               {wake ? "Wake up" : "Back to base"}
             </button>
+            {onLoad && (
+              <button type="button" onClick={onLoad} className="mt-2 w-full border border-neutral-600 text-neutral-200 py-1.5 hover:bg-neutral-800">
+                {t("save.loadLast")}
+              </button>
+            )}
           </div>
         </div>
       )}

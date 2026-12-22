@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 46,
     date: "2026-12-22",
     items: [
+      { title: "Mentés és betöltés", text: "A Beállítások új Mentések fülén elmentheted, betöltheted, felülírhatod és törölheted a játékállásokat; játék közben a játék magától is ment, és induláskor vagy a csapat eleste után felajánlja a folytatást." },
       { title: "Ajtók módosítása a pályán", text: "Egy már közzétett ajtótípus piszkozata közzététel előtt is látszik a pályán ezen az eszközön. A típus, illetve egy lerakott ajtó típusának, képeinek, feliratának és helyének módosítása csak az érintett ajtót cseréli, a jelenet nem épül újra." },
       { title: "NPC-viselkedés és harci értékek", text: "Az Eszközkezelőben az NPC-knek viselkedés-sablon, életerő, sebzés, hatótáv és egyéb harci értékek, frakció, „mindent megtámad” kapcsoló és zsákmány állítható be." },
     ],

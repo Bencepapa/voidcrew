@@ -1,0 +1,22 @@
+// English strings for saving and loading the game.
+export const saveEn = {
+  "save.now": "Save now",
+  "save.hint": "The game also saves itself while you play.",
+  "save.notNow": "You can't save right now: finish the talk, ride, aim or edit first.",
+  "save.saved": "Saved.",
+  "save.failed": "It didn't work: the browser's storage is full or not allowed.",
+  "save.none": "There are no saves yet.",
+  "save.auto": "Autosave",
+  "save.played": "{h}:{m} played",
+  "save.load": "Load",
+  "save.loadSure": "Leave this game?",
+  "save.over": "Overwrite",
+  "save.overSure": "Really overwrite?",
+  "save.delete": "Delete",
+  "save.deleteSure": "Really delete?",
+  "save.loaded": "Game loaded: {map}.",
+  "save.continueFrom": "Your last game: {map}",
+  "save.continue": "Continue",
+  "save.stay": "Not now",
+  "save.loadLast": "Load last save",
+};

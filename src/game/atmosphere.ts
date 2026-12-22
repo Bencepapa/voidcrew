@@ -6,7 +6,11 @@ import type { Direction, GameMap, Vec2 } from "./types";
 import { changeWindowFinish, type AirAction, type WindowFace } from "./windowGlass";
 import { countWindowShot } from "./windowShots";
 
-export function createAtmosphere() {
+/** What the party (or a story) did to the windows of a level. */
+export interface AtmosphereSave { windows: [string, GlassFinish][]; shots: [string, number][] }
+
+/** `saved`: for the first level it is given, when a saved game is loaded. */
+export function createAtmosphere(saved?: AtmosphereSave) {
   let rooms = createAirRooms();
   let windows: AirWindow[] = [];
   let overrides = new Map<string, GlassFinish>();
@@ -27,8 +31,9 @@ export function createAtmosphere() {
       const reset = scope !== nextScope || previous?.vacuum !== map.vacuum || previous?.vacuumAt !== map.vacuumAt;
       if (reset) {
         rooms = createAirRooms();
-        overrides = new Map();
+        overrides = new Map(scope === undefined ? saved?.windows : undefined);
         shotHits.clear();
+        if (scope === undefined) for (const [key, hits] of saved?.shots ?? []) shotHits.set(key, hits);
         revision++;
         scope = nextScope;
       }
@@ -78,6 +83,7 @@ export function createAtmosphere() {
     },
     hasWindow: (cell: Vec2, side: Direction) => windows.some(window => window.side === side && window.cell.x === cell.x && window.cell.y === cell.y),
     finish,
+    save: (): AtmosphereSave => ({ windows: [...overrides], shots: [...shotHits] }),
     revision: () => revision,
     tick: (dt: number) => rooms.tick(dt),
     airAt: (cell: Vec2) => rooms.airAt(cell),

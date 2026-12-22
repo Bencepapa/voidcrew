@@ -11,6 +11,8 @@ import { DEFAULT_REAR_STRENGTH } from "../../audio/rear";
 import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
 import { setMusicMuted, setMusicVolume } from "../../audio/mapMusic";
 import { SETTINGS_TABS, savePlayerSettings, type SettingsTab } from "./playerSettings";
+import { activeWorld } from "../../game/worlds";
+import { SettingsSaves } from "./SettingsSaves";
 import { SettingsAudio, SettingsGameplay, SettingsGraphics } from "./SettingsSections";
 import "./scifiSettings.css";
 
@@ -18,6 +20,7 @@ const TAB_ANCHORS = {
   graphics: searchAnchor("playerSettings.graphics.tab"),
   audio: searchAnchor("playerSettings.audio.tab"),
   gameplay: searchAnchor("playerSettings.gameplay.tab"),
+  saves: searchAnchor("playerSettings.saves.tab"),
 };
 const GAMEPLAY_KEYS: readonly PlayerViewKey[] = ["gridMovement", "aimMiniGame", "moveDurationMs"];
 const GRAPHICS_KEYS = PLAYER_VIEW_KEYS.filter(key => !GAMEPLAY_KEYS.includes(key));
@@ -112,9 +115,10 @@ export function ScifiSettings({ tab, onTab, onClose, settings, onSettings, viewB
         {tab === "graphics" && <SettingsGraphics settings={settings} set={set} pointAndClick={pointAndClick} />}
         {tab === "audio" && <SettingsAudio />}
         {tab === "gameplay" && <SettingsGameplay settings={settings} set={set} pointAndClick={pointAndClick} />}
+        {tab === "saves" && <SettingsSaves world={activeWorld()} />}
       </div>
       <footer className="flex justify-between gap-2 border-t border-neutral-800 px-4 py-2">
-        <button type="button" {...searchAnchor("playerSettings.window.defaults")} className={BUTTON} onClick={defaults}>{t("fantasyUi.defaults")}</button>
+        <button type="button" {...searchAnchor("playerSettings.window.defaults")} className={`${BUTTON} disabled:opacity-40`} disabled={tab === "saves"} onClick={defaults}>{t("fantasyUi.defaults")}</button>
         <button type="button" {...searchAnchor("playerSettings.window.done")} className={`${BUTTON} border-cyan-600 text-cyan-200`} onClick={onClose}>{t("fantasyUi.done")}</button>
       </footer>
     </dialog>

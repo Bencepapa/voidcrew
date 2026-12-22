@@ -138,7 +138,7 @@ Eldöntve:
 Nyitott:
 1. Kiásás: rajzolt, 3D vagy vegyes (4. fejezet)?
 2. Mi történik, ha Balzaali meghal?
-3. Mentés/betöltés formája: egy automatikus mentés, vagy több kézi hely?
+3. ~~Mentés/betöltés formája~~: mindkettő (2026-12-22): automatikus mentés és tetszőleges számú kézi mentés, `src/game/save/`.
 4. A lövedék mana-költsége, cooldownja, Balzaali induló HP-ja.
 5. VÉ/MVÉ gyűrű: elég most leírásként?
 

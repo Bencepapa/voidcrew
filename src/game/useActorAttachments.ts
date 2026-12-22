@@ -7,6 +7,8 @@ import { attachmentContext } from "./mapEnvironment";
 import type { GameMap } from "./types";
 
 interface ActorAttachmentEnv {
+  // the rolls of a saved game (read once, at the start)
+  saved?: readonly [string, boolean][];
   // a run is on (not the map editor): what NPCs carry is rolled and drops on death
   active: boolean;
   mapRef: RefObject<GameMap>;
@@ -27,7 +29,7 @@ const known = (item: string) => Object.hasOwn(ITEM_TYPES, item);
 export function useActorAttachments(env: ActorAttachmentEnv) {
   const envRef = useRef(env);
   envRef.current = env;
-  const rolled = useRef(new Map<string, boolean>()).current;
+  const rolled = useRef(new Map<string, boolean>(env.saved)).current;
   const carried = useRef(new Map<number, Carried>()).current;
   // For the renderer: actor id -> the ids of its type's attachments present on it (alive actors only).
   // The map is updated in place; each actor's set is replaced, never changed.
@@ -90,5 +92,7 @@ export function useActorAttachments(env: ActorAttachmentEnv) {
     resetActorAttachments();
   }, [rolled, resetActorAttachments]);
 
-  return { actorAttachmentPresenceRef, syncActorAttachments, actorDeathDrops, resetActorAttachments, clearActorAttachments };
+  const saveActorAttachments = useCallback(() => [...rolled], [rolled]);
+
+  return { saveActorAttachments, actorAttachmentPresenceRef, syncActorAttachments, actorDeathDrops, resetActorAttachments, clearActorAttachments };
 }

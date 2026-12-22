@@ -1,13 +1,15 @@
 ﻿import { useLayoutEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { VACUUM_AIR } from "./airRooms";
-import { createAtmosphere } from "./atmosphere";
+import { createAtmosphere, type AtmosphereSave } from "./atmosphere";
 export type { Atmosphere } from "./atmosphere";
 import { gameClock } from "./clock";
 import { crewOxygen, LOW_OXYGEN } from "./crewOxygen";
 import type { Crewmate, GameMap, Vec2 } from "./types";
 
 interface Options {
+  // (read once, at the start)
+  saved?: AtmosphereSave;
   map: GameMap;
   doors: ReadonlySet<string>;
   scope: string;
@@ -20,7 +22,7 @@ interface Options {
 }
 
 export function useAtmosphere(options: Options) {
-  const [air] = useState(createAtmosphere);
+  const [air] = useState(() => createAtmosphere(options.saved));
   const [vacuumCells, setVacuumCells] = useState<readonly Vec2[]>([]);
   const latest = useRef(options);
   latest.current = options;
