@@ -12,6 +12,8 @@ node scripts/performance-baseline.mjs http://127.0.0.1:3184
 
 Érdemes megvárni, amíg a szerver fut, és a mérést külön futtatni a buildtől és a tesztektől. Az origin után megadott pályaazonosítókkal szűkíthető a mérés. A szkript JSON-sorokat ír a nyers jelenetadatokkal. A hideg próba új böngészőkontextusban indul, a meleg próba ugyanott egy újratöltés. Mindkét esetben egy indulás történt pályánként. A kész állapot jelét a viewport adja, a képkockaidők a jel után mért 24 egymást követő `requestAnimationFrame`-intervallumból jönnek. A p99 ennél a mintaszámnál a legnagyobb megfigyelt érték.
 
+A `tesztsztori` pálya 2026 decemberében kikerült a játékból. A szkript azóta helyette az első kriptaszintet méri, ezért az új Fantasy-sorok nem hasonlíthatók össze az alábbi táblázatok `tesztsztori` soraival.
+
 ## Indulás
 
 Az időadatok ms-ban értendők. A JS-heap mintavétel a képkockák mérése után történt. A hosszú főszálas feladatok a kész állapot előtti, 50 ms feletti Chrome/Edge Long Task bejegyzések.

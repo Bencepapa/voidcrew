@@ -12,7 +12,7 @@ const ignoredConsoleErrors = [
   /^The AudioContext encountered an error from the audio device or the WebAudio renderer\. \(/,
 ];
 const maps = [
-  { world: "fantasy", id: "tesztsztori" },
+  { world: "fantasy", id: "copy-33133162-7b23-4509-b7dc-781fa1be6042" }, // Ingame Kripta Level 1: shared textures, props, decals
   { world: "scifi", id: "deck1-medical" }, // lights
   { world: "scifi", id: "deck2-engineering" }, // smoke emitters
 ];
@@ -162,11 +162,13 @@ async function smokeMap(context, url, name, { interact, shots }) {
     }
     if (interact) {
       check = "opening the editor from compact Debug";
-      await page.evaluate(() => { window.__smokePlayBuild = window.__voidcrewBuild; });
       await page.getByRole("button", { name: "Pályaszerkesztés (Tab)", exact: true }).click({ timeout });
-      await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0
-        && window.__voidcrewBuild !== window.__smokePlayBuild, undefined, { timeout: 90_000 });
+      // (the scene is built again only where the edited map differs from the variation that was played)
+      await page.getByText("Eszközbeállítások", { exact: true }).first().waitFor({ state: "visible", timeout });
+      await page.waitForFunction(() => window.__voidcrewBuild?.readyAt > 0, undefined, { timeout: 90_000 });
       await canvas.waitFor({ state: "visible", timeout });
+      const editorClip = await canvas.boundingBox();
+      assert(editorClip && await hasRenderedPixels(page, editorClip, timeout), "The editor's viewport is black or uniform");
       checkErrors();
     }
     return { Map: name, Result: "PASS", Seconds: ((performance.now() - start) / 1_000).toFixed(2) };
