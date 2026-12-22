@@ -5,7 +5,9 @@ import { t } from "../i18n";
 import { useBuiltinDefinitions } from "./BuiltinDefinitionActions";
 import { builtinActorDraft, builtinActorRepo, loadBuiltinDefinitionDrafts, newBuiltinActorDraft, saveBuiltinDefinitionDraft } from "./builtinDefinitionState";
 import { NpcElevationField, NpcSizeField } from "./NpcSizeField";
-import { setActorDraftFields, type ActorDraft } from "./sharedActors";
+import { publishedActorStats, setActorDraftFields, sharedBaseType, type ActorDraft } from "./sharedActors";
+import { ActorStatsFields } from "./ActorStatsFields";
+import type { ActorStats } from "../game/actorStats";
 import { loadBuiltinAssets } from "./sharedBuiltinIndex";
 import { errorText } from "./TexturePanel";
 
@@ -29,7 +31,8 @@ export function NpcSizePanel({ id, world, builtin, draft, onError }: {
   const neutral = appearance ? appearance.neutral ?? !!builtinActorRepo(id).neutral : draft?.neutral ?? !!type?.neutral;
   const wide = appearance ? appearance.wide ?? !!builtinActorRepo(id).wide : draft?.wide ?? !!type?.wide;
   const ambient = appearance ? appearance.ambient ?? !!builtinActorRepo(id).ambient : draft?.ambient ?? !!type?.ambient;
-  const save = (patch: { height?: number; elevation?: number; neutral?: boolean; wide?: boolean; ambient?: boolean }) => {
+  const stats = appearance ? appearance.stats : draft ? draft.stats : publishedActorStats(id);
+  const save = (patch: { stats?: ActorStats; height?: number; elevation?: number; neutral?: boolean; wide?: boolean; ambient?: boolean }) => {
     const current = builtin ? builtinActorDraft(id) ?? newBuiltinActorDraft(id) : undefined;
     const { height: worldHeight, ...rest } = patch;
     void (current
@@ -52,6 +55,8 @@ export function NpcSizePanel({ id, world, builtin, draft, onError }: {
       <input type="checkbox" checked={ambient} disabled={builtinDraft?.restore} onChange={e => save({ ambient: e.target.checked })}/>
       {t("assetManager.npcSheet.ambient")}
     </label>
+    <ActorStatsFields key={id} id={id} value={stats} base={builtin ? builtinActorRepo(id) : sharedBaseType({ neutral, ambient })}
+      flags={{ neutral, ambient }} disabled={builtinDraft?.restore} onChange={next => save({ stats: next })}/>
     <p className="text-neutral-400">{t(builtin ? "assetManager.npcSize.builtinDraft" : "assetManager.npcSize.shared")}</p>
   </div>;
 }

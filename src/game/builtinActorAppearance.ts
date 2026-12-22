@@ -1,5 +1,6 @@
 import type { ActorType } from "./actors";
 import { sizedBody } from "./actorSize";
+import { readActorStats, type ActorStats } from "./actorStats";
 import { record } from "./builtinMediaIndex";
 import { defaultActorView, type ActorSheetLayout, type ActorView } from "./actorSheets";
 import { NEUTRAL_CALM_MS } from "./neutralActors";
@@ -25,6 +26,8 @@ export interface ActorAppearance extends ActorAttachmentFields {
   wide?: boolean;
   // a decor creature (ActorType.ambient); missing: as the code has it
   ambient?: boolean;
+  // behaviour, combat values and drops (see actorStats.ts); missing: as the code has them
+  stats?: ActorStats;
 }
 
 export const actorSingleRows = ["idleRow", "shootRow", "hitRow", "wreckRow", "hangRow", "callRow"] as const;
@@ -88,7 +91,9 @@ export function readActorAppearance(raw: unknown): ActorAppearance | undefined {
   if (fields.neutral !== undefined && typeof fields.neutral !== "boolean") return;
   if (fields.wide !== undefined && typeof fields.wide !== "boolean") return;
   if (fields.ambient !== undefined && typeof fields.ambient !== "boolean") return;
+  const stats = readActorStats(fields.stats);
   return {
+    ...(stats ? { stats } : {}),
     name: fields.name, height: fields.height, cellAspect: fields.cellAspect, layout: result, alignment,
     ...(fields.elevation !== undefined ? { elevation: fields.elevation } : {}),
     ...(fields.neutral !== undefined ? { neutral: fields.neutral } : {}),

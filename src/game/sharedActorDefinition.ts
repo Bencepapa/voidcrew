@@ -1,6 +1,7 @@
 // The definition a published (uploaded) NPC is stored as: what is written, and what is read back.
 import { ACTOR_ROW_ROLES, MAX_ACTOR_COLUMNS, MAX_ACTOR_ROWS, type ActorRowRole, type ActorView } from "./actorSheets";
 import { sequencesValid, type ActorSequences } from "./actorSequences";
+import { readActorStats, type ActorStats } from "./actorStats";
 import { validOneRowActor, type OneRowActor } from "./oneRowActor";
 import type { Body } from "./heights";
 import { readActorAttachmentFields, type ActorAttachmentFields } from "./actorAttachmentFields";
@@ -39,6 +40,8 @@ export interface ActorDefinition extends ActorAttachmentFields {
   wide?: boolean;
   // a decor creature (a butterfly): not targetable, blocks nobody, never fights (missing = not)
   ambient?: boolean;
+  // behaviour, combat values and drops set in the Asset Manager (see actorStats.ts)
+  stats?: ActorStats;
 }
 
 export const diffuseFileOf = (d: Pick<ActorDefinition, "diffuseFile">): DiffuseFile => d.diffuseFile ?? "diffuse.png";
@@ -74,19 +77,21 @@ export function readActorDefinition(raw: unknown): ActorDefinition | undefined {
       (d.neutral !== undefined && typeof d.neutral !== "boolean") ||
       (d.wide !== undefined && typeof d.wide !== "boolean") ||
       (d.ambient !== undefined && typeof d.ambient !== "boolean")) return;
-  const { sockets, attachments, effects, ...definition } = d;
-  return { ...definition, ...readActorAttachmentFields({ sockets, attachments, effects }, { cols: d.cols, rows: d.roles.length }) };
+  const { sockets, attachments, effects, stats: rawStats, ...definition } = d;
+  const stats = readActorStats(rawStats);
+  return { ...definition, ...(stats ? { stats } : {}), ...readActorAttachmentFields({ sockets, attachments, effects }, { cols: d.cols, rows: d.roles.length }) };
 }
 
 // what publishing writes for a draft (the colour map's file name is added once it is encoded)
 export function actorDefinitionOf(draft: Omit<ActorDefinition, "hasNormal" | "hasMask" | "diffuseFile"> & { normal: unknown; mask?: unknown }): ActorDefinition {
   const { name, width, height, cols, roles, sequences, directions, worldHeight, elevation, neutral, wide, ambient } = draft;
+  const stats = readActorStats(draft.stats);
   const offsets = Array.from({ length: cols * roles.length }, (_, index): [number, number] => draft.offsets[index] ?? [0, 0]);
   // (the defaults are left out: a walking, harmless NPC is written as before)
   return {
     name: name.trim(), width, height, cols, roles, directions, offsets, worldHeight, ...(sequences ? { sequences } : {}), ...(draft.oneRow ? { oneRow: draft.oneRow } : {}), hasNormal: !!draft.normal, ...(draft.mask ? { hasMask: true } : {}),
     ...(elevation ? { elevation } : {}), ...(neutral ? { neutral } : {}), ...(wide ? { wide } : {}),
-    ...(ambient ? { ambient } : {}),
+    ...(ambient ? { ambient } : {}), ...(stats ? { stats } : {}),
     ...readActorAttachmentFields(draft, { cols, rows: roles.length }),
   };
 }

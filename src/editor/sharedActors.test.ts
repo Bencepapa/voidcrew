@@ -141,3 +141,16 @@ assert.equal(guest.ACTOR_TYPES[id].cols, 1);
 assert.equal(guest.ACTOR_TYPES[id].height, 1.6);
 await guest.discardActorDraft(id);
 assert.deepEqual(structuredClone(guest.ACTOR_TYPES[id]), publishedType);
+
+// behaviour, combat values and drops set on a draft play at once, and go with it; the sheet stays
+await guest.saveActorDraft({ ...revised, stats: { behaviour: "ogre1", hp: 77, loot: { rolls: [1, 1], empty: 0, entries: [{ item: "gem", weight: 1, count: [1, 2] }] } } });
+const fierce = guest.ACTOR_TYPES[id];
+assert.equal(fierce.hp, 77);
+assert.deepEqual(fierce.damage, guest.ACTOR_TYPES.ogre1.damage);
+assert.equal(fierce.loot, `npc:${id}`);
+assert.equal(fierce.name, publishedType.name);
+await guest.saveActorDraft({ ...revised, stats: undefined });
+assert.equal(guest.ACTOR_TYPES[id].hp, publishedType.hp);
+assert.equal(guest.ACTOR_TYPES[id].loot, undefined);
+await guest.discardActorDraft(id);
+assert.deepEqual(structuredClone(guest.ACTOR_TYPES[id]), publishedType);
