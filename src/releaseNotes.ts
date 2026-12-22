@@ -15,10 +15,9 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: 44,
-    date: "2026-12-19",
+    version: 45,
+    date: "2026-12-22",
     items: [
-      { title: "3D ajtókeret", text: "Az ajtótípushoz saját GLB keretmodell tölthető fel az Eszközkezelőben, a nyílás méretét két mezőben lehet megadni; az ajtó előnézete újra látszik." },
       { title: "Kevesebb újraépülés", text: "A pálya megvárja a megosztott textúrák automatikus térképeit és a helyi piszkozatokat, így betöltéskor nem épül fel többször; későbbi változáskor csak a módosult textúra töltődik újra." },
       { title: "Egységesebb térképkezelés", text: "Az Eszközkezelőben a matricák, tárgyak és propok térképei is elrejthetők az előnézetben, a propoknak fényesség- és fémességtérkép adható, a matrica és a tárgy új alapszínnél megtartja a térképeit, az NPC új normáltérképe pedig közzététel előtt is látszik." },
       { title: "Piszkozatok a pályán", text: "A matricák, tárgyképek, égboltok és a már közzétett NPC-k módosításai közzététel előtt is látszanak a pályán ezen az eszközön; a több képből álló beépített propok (ágy, konyha, polc, asztal, zuhany) minden oldala külön szerkeszthető." },
@@ -26,6 +25,13 @@ export const RELEASES: Release[] = [
       { title: "Érthetőbb ajtókészítés", text: "Az ajtótípus szerkesztője öt lépésben vezet végig a néven, a kereten, az ajtólapon, a nyitáson és a lerakáson. A 3D keret nyílását és irányát a program megméri, és szól, ha a modellben nincs átjáró; 3D tárgyból egy gombbal készül ajtókeret." },
       { title: "Ajtó kijelölése", text: "A meglévő ajtók a Kijelölés eszközzel is kijelölhetők, mozgathatók és törölhetők; nem kell előtte ajtót választani az assetfában. Shift+kattintással a takarásban lévő elem jelölhető ki, újabb kattintással az eggyel hátrébb lévő; a tulajdonságpanel kiírja, hány elem van még azon a ponton, és a tárgyak, matricák azonosítója helyett a nevüket mutatja. Egy alig látható pókháló már nem fogja el a mögötte lévő elemre szánt kattintást." },
       { title: "Frissülések mutatása", text: "A Debug panelen bekapcsolható, hogy a pályán zölden felvillanjon, ami helyben frissült, és látszódjon, mi okozott teljes újraépítést. Változatlan mélységtérképnél a faltextúra első szerkesztése sem épít újra." },
+    ],
+  },
+  {
+    version: 44,
+    date: "2026-12-19",
+    items: [
+      { title: "3D ajtókeret", text: "Az ajtótípushoz saját GLB keretmodell tölthető fel az Eszközkezelőben, a nyílás méretét két mezőben lehet megadni; az ajtó előnézete újra látszik." },
     ],
   },
   {
