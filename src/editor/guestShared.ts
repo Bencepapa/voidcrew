@@ -23,7 +23,8 @@ import { textureTuning } from "../render/textureTuning";
 import { retextured } from "../render/viewport/propRetexture";
 import { isTextureSetId } from "../render/textureSets";
 import { sharedConfigured } from "./sharedAuth";
-import { loadSharedActorsById } from "./sharedActors";
+import { actorDraftsReady, loadSharedActorsById } from "./sharedActors";
+import { imageOverlaysReady } from "./imageDraftOverlay";
 import { doorType, loadSharedDoorsById } from "./sharedDoorTypes";
 import { loadSharedImagesById } from "./sharedImages";
 import { loadSharedPropsById } from "./sharedProps";
@@ -113,7 +114,7 @@ export async function loadSharedForMap(map: GameMap, extraImages: readonly strin
   const task = beginLoadTask("shared", "load.refs");
   try {
     await loadReferenced(map, extraImages);
-    await prepareSharedTextures(references(map, extraImages).textures);
+    await Promise.all([prepareSharedTextures(references(map, extraImages).textures), imageOverlaysReady(), actorDraftsReady()]);
   } finally {
     task.end();
   }

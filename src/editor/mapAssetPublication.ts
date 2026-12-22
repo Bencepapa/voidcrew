@@ -17,7 +17,7 @@ import { isTextureSetId } from "../render/textureSets";
 import { textureTuning } from "../render/textureTuning";
 import { assetIsRetired } from "./assetRetirements";
 import { dialogueDraftsReady, getDialogueDrafts } from "./dialogueDrafts";
-import { idb } from "./idb";
+import { deleteSoundDraft, getSoundDrafts, loadSoundDrafts } from "./soundDrafts";
 import { loadOnce } from "./loadGate";
 import { mapAssetState, type MapAssetIssue, type MapAssetKind } from "./mapAssetState";
 import { mapOverrideRefs } from "./missingSharedAssets";
@@ -73,7 +73,7 @@ function inspect(map: GameMap, soundDrafts: readonly SoundDraft[]) {
       const definition = readSoundDefinition(draft);
       if (!definition || !draft.blob) throw new Error(t("sound.assets.badFile"));
       await publishSharedSound(draft.world, draft.id, definition, draft.blob);
-      await idb.del("soundDrafts", draft.id);
+      await deleteSoundDraft(draft.id);
     }])),
   };
 
@@ -144,10 +144,11 @@ async function loadReferencedAssets(issues: MapAssetIssue[]) {
 }
 
 export async function checkMapPublication(map: GameMap, withAssets: boolean): Promise<MapAssetIssue[]> {
-  const [soundDrafts] = await Promise.all([
-    idb.all<SoundDraft>("soundDrafts").catch(() => []),
+  await Promise.all([
+    loadSoundDrafts().catch(() => undefined),
     draftsReady, imageDrafts(), loadActorDrafts().catch(() => undefined), shopDraftsReady, dialogueDraftsReady, refreshAssetRetirements(),
   ]);
+  const soundDrafts = getSoundDrafts();
   const checked = new Set<string>();
   let plan = inspect(map, soundDrafts);
   while (true) {

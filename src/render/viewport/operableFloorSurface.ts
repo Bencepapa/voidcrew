@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { ResolvedFloorOperableAppearance } from "../../game/floorOperableAppearance";
 import type { OperableFloorSurface } from "../operableModel";
-import { sharedImage } from "../sharedImages";
+import { sceneImage } from "../sharedImages";
 import { isTextureSetId } from "../textureSets";
 import { cutOperableTile, type FloorOpening } from "./floorOperableGeometry";
 import type { createReliefGeometry } from "./reliefGeometry";
@@ -39,7 +39,7 @@ export function createOperableFloorSurface(deps: {
     if (isTextureSetId(texture)) {
       material = deps.floorKitFor(texture).wallMat;
     } else {
-      const url = texture && sharedImage(texture)?.url;
+      const url = texture && sceneImage(texture)?.url;
       if (url) {
         let imageMaterial = imageMaterials.get(url);
         if (!imageMaterial) {

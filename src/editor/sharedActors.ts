@@ -10,12 +10,14 @@ import {
   type ActorDefinition, type DiffuseFile,
 } from "../game/sharedActorDefinition";
 import { assetInWorld, type WorldId } from "../game/worlds";
-import { setSharedActorOffsets, type ActorOffsets } from "../render/actorOffsets";
+import { actorOffsets, setSharedActorOffsets, type ActorOffsets } from "../render/actorOffsets";
 import { bundledDefinitions } from "../game/sharedBuiltins";
 import { sharedActorBehaviour } from "../game/neutralActors";
 import { bundledActorFolder } from "../game/sharedContent";
 import { t } from "../i18n";
-import { idb } from "./idb";
+import { createDraftStore } from "./draftStore";
+import { createDraftUrls } from "./draftUrls";
+import { draftDatabase } from "./idb";
 import { applyTransparency, decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./imageTools";
 import { encodeSmallestLossless } from "./losslessImage";
 import type { SheetSource } from "./sheetRepack";
@@ -45,58 +47,39 @@ interface PublishedActor extends DefinitionHead<ActorDefinition> {
   base: string;
 }
 
-let drafts: ActorDraft[] = [];
-let draftLoad: Promise<void> | undefined;
+const store = createDraftStore<ActorDraft>({ db: draftDatabase("actorDrafts"), keyOf: draft => draft.id, onChange: ids => { for (const id of ids) installDraft(id); } });
 let version = 0;
 const catalog = new Map<string, PublishedActor>();
 const loads = new Map<WorldId, number>();
-const draftListeners = new Set<() => void>();
 const listeners = new Set<() => void>();
 const changeListeners = new Set<(ids: ReadonlySet<string>, revised: ReadonlySet<string>) => void>();
 
-const subscribeDrafts = (listener: () => void) => {
-  draftListeners.add(listener);
-  return () => { draftListeners.delete(listener); };
-};
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 };
-const emitDrafts = () => { for (const listener of draftListeners) listener(); };
-export const getActorDrafts = () => drafts;
-export const useActorDrafts = () => useSyncExternalStore(subscribeDrafts, getActorDrafts);
+export const getActorDrafts = store.get;
+export const useActorDrafts = () => useSyncExternalStore(store.subscribe, getActorDrafts);
 export const useSharedActorVersion = () => useSyncExternalStore(subscribe, () => version);
 export function onSharedActorsChanged(listener: (ids: ReadonlySet<string>, revised: ReadonlySet<string>) => void) {
   changeListeners.add(listener);
   return () => { changeListeners.delete(listener); };
 }
 
-export function loadActorDrafts(): Promise<void> {
-  draftLoad ??= idb.all<ActorDraft>("actorDrafts").then(rows => {
-    drafts = rows;
-    for (const row of rows) applyDraftFields(row.id);
-    emitDrafts();
-  }).catch(error => {
-    draftLoad = undefined;
-    throw error;
-  });
-  return draftLoad;
-}
-
+export const loadActorDrafts = store.load;
 export async function saveActorDraft(draft: ActorDraft) {
   await loadActorDrafts();
-  await idb.put("actorDrafts", draft);
-  drafts = [...drafts.filter(row => row.id !== draft.id), draft];
-  applyDraftFields(draft.id);
-  emitDrafts();
+  await store.save(draft);
 }
-
 export async function discardActorDraft(id: string) {
   await loadActorDrafts();
-  await idb.del("actorDrafts", id);
-  drafts = drafts.filter(row => row.id !== id);
-  applyDraftFields(id);
-  emitDrafts();
+  await store.discard(id);
+}
+
+/** The saved drafts are laid over the published NPCs. */
+export async function actorDraftsReady() {
+  await loadActorDrafts().catch(() => {});
+  await Promise.all(cuttingNow);
 }
 
 const alpha: Transparency = { source: "alpha", colorKey: "#ff00ff" };
@@ -114,7 +97,7 @@ export async function createActorDraft(world: WorldId) {
 
 export async function reviseActor(id: string, world: WorldId) {
   await loadActorDrafts();
-  const existing = drafts.find(draft => draft.id === id);
+  const existing = store.byKey(id);
   if (existing) return existing;
   const asset = catalog.get(id);
   if (!asset) throw new Error(t("assetManager.npcSheet.loadError"));
@@ -180,22 +163,68 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
 const sharedActorTraits = (d: Pick<ActorDefinition, "elevation" | "neutral" | "wide" | "ambient">): Partial<ActorType> =>
   ({ elevation: d.elevation || undefined, wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral, d.ambient) });
 
-// Draft changes show locally against the installed sheet until the new sheet is published.
 function actorAttachmentsOnSheet(source: ActorAttachmentFields, grid: Pick<ActorType, "cols" | "rows">): ActorAttachmentFields {
   const { sockets, attachments, effects } = readActorAttachmentFields(source, grid);
   return { sockets, attachments, effects };
 }
 
-function applyDraftFields(id: string) {
-  const type = ACTOR_TYPES[id];
-  const definition = drafts.find(row => row.id === id) ?? catalog.get(id)?.definition;
-  if (!type || !definition) return;
-  const fields = actorAttachmentsOnSheet(definition, type);
-  const previous = { sockets: type.sockets, attachments: type.attachments, effects: type.effects };
-  if (type.height === definition.worldHeight && (type.elevation ?? 0) === (definition.elevation ?? 0) && !!type.neutral === !!definition.neutral &&
-    !!type.wide === !!definition.wide && !!type.ambient === !!definition.ambient && JSON.stringify(fields) === JSON.stringify(previous)) return;
-  ACTOR_TYPES[id] = { ...type, ...sharedActorSize(definition, type.body), ...sharedActorTraits(definition), ...fields };
-  notifyActorsChanged(new Set([id]), new Set([id]));
+type SheetFiles = NonNullable<ActorType["sheetFiles"]>;
+function actorTypeOf(id: string, d: ActorDefinition, sheetFiles: SheetFiles): ActorType {
+  const layout = { ...sheetLayout(d.cols, d.roles, d.directions, d.sequences), oneRow: d.oneRow };
+  const source = ACTOR_TYPES.robot1;
+  return {
+    ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: (d.width / layout.cols) / (d.height / layout.rows),
+    sheetFiles, loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d), ...actorAttachmentsOnSheet(d, layout),
+  };
+}
+const publishedFiles = ({ base, definition: d }: PublishedActor): SheetFiles => ({
+  diffuse: base + diffuseFileOf(d), normal: d.hasNormal ? base + "normal.png" : undefined, mask: d.hasMask ? base + "mask.png" : undefined,
+});
+
+// The files of the drafts on the map, as addresses.
+const draftUrls = createDraftUrls();
+const draftSheets = new Map<string, { diffuse: Blob; files: SheetFiles }>();
+const cutting = new Map<string, number>();
+const cuttingNow = new Set<Promise<void>>();
+
+/** The NPC as this browser plays it: the published one, or its local draft laid over it (sheet and maps too). */
+function compose(id: string, entry: PublishedActor) {
+  const draft = store.byKey(id);
+  const sheet = draft && draftSheets.get(id);
+  // (a half made draft - no sheet, or one the grid does not fit - leaves the published sheet, with the fields that go with it)
+  const whole = draft && sheet?.diffuse === draft.diffuse
+    ? checkActorDraftPublication({ ...draft, name: draft.name.trim() || entry.definition.name }).definition : undefined;
+  const d = whole ?? entry.definition;
+  const type = actorTypeOf(id, d, whole ? sheet!.files : publishedFiles(entry));
+  setSharedActorOffsets(id, { cell: [d.width / d.cols, d.height / d.roles.length], offsets: d.offsets });
+  if (draft && !whole) Object.assign(type, sharedActorSize(draft, type.body), sharedActorTraits(draft), actorAttachmentsOnSheet(draft, type));
+  return type;
+}
+
+// A new NPC's draft is not on any map yet: only what is published can be placed.
+function installDraft(id: string) {
+  const entry = catalog.get(id);
+  if (!entry) return;
+  const ticket = (cutting.get(id) ?? 0) + 1;
+  cutting.set(id, ticket);
+  const draft = store.byKey(id);
+  const apply = (diffuse?: Blob | null) => {
+    if (cutting.get(id) !== ticket) return;
+    if (draft?.diffuse && diffuse) {
+      draftSheets.set(id, { diffuse: draft.diffuse, files: { ...draftUrls.set(id, { diffuse, normal: draft.normal, mask: draft.mask }), diffuse: draftUrls.of(diffuse) } });
+    } else { draftSheets.delete(id); draftUrls.release(id); }
+    const before = JSON.stringify([ACTOR_TYPES[id], actorOffsets(id)]);
+    const next = compose(id, entry);
+    if (JSON.stringify([next, actorOffsets(id)]) === before) return;
+    ACTOR_TYPES[id] = next;
+    notifyActorsChanged(new Set([id]), new Set([id]));
+  };
+  // (the cut-out is the draft's own until it is published: the sheet with its alpha channel needs none)
+  if (!draft?.diffuse || draft.transparency.source === "alpha") apply(draft?.diffuse);
+  else {
+    const work = actorDiffuse(draft).then(apply, () => apply(draft.diffuse)).finally(() => { cuttingNow.delete(work); });
+    cuttingNow.add(work);
+  }
 }
 
 function install(entries: Map<string, PublishedActor>) {
@@ -205,21 +234,11 @@ function install(entries: Map<string, PublishedActor>) {
     if (assetIsRetired({ kind: "actor", world: id.startsWith("fantasy_") ? "fantasy" : "scifi", id })) continue;
     if (entry.rev <= knownActorRevision(id)) continue;
     if (catalog.has(id)) revised.add(id);
-    const d = entry.definition;
-    const layout = { ...sheetLayout(d.cols, d.roles, d.directions, d.sequences), oneRow: d.oneRow };
-    const cell: ActorOffsets["cell"] = [d.width / layout.cols, d.height / layout.rows];
-    const source = ACTOR_TYPES.robot1;
-    const type: ActorType = {
-      ...source, ...layout, ...sharedActorSize(d, source.body), name: d.name, sheet: id, cellAspect: cell[0] / cell[1],
-      sheetFiles: { diffuse: entry.base + diffuseFileOf(d), normal: d.hasNormal ? entry.base + "normal.png" : undefined,
-        mask: d.hasMask ? entry.base + "mask.png" : undefined },
-      loot: undefined, glow: undefined, crits: [], ...sharedActorTraits(d), ...actorAttachmentsOnSheet(d, layout),
-    };
-    setSharedActorOffsets(id, { cell, offsets: d.offsets });
-    const draft = drafts.find(row => row.id === id);
-    ACTOR_TYPES[id] = draft ? { ...type, ...sharedActorSize(draft, type.body), ...sharedActorTraits(draft), ...actorAttachmentsOnSheet(draft, type) } : type;
+    ACTOR_TYPES[id] = compose(id, entry);
     catalog.set(id, entry);
     changed.add(id);
+    // (a draft loaded before the NPC it belongs to)
+    if (store.byKey(id) && !draftSheets.has(id)) queueMicrotask(() => installDraft(id));
   }
   notifyActorsChanged(changed, revised);
 }

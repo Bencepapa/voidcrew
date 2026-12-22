@@ -78,8 +78,15 @@ export function syncSceneCache(cache: SceneCache, version: string, refresh: numb
     const stale = staleSceneUrls(cache.urls ?? new Map(), urls);
     const retry = cache.refresh !== refresh;
     if (retry) cache.decalManifest = null;
+    // (a draft's picture that is in no texture set: a decal's, a pickup's, an NPC's; one still in use loads again at once)
+    const draftFile = (key: string) => retry && key.startsWith("blob:") && !urls.has(key);
+    for (const [key, tex] of cache.decalTextures) {
+      if (!draftFile(key)) continue;
+      tex.then(loaded => loaded.dispose()).catch(() => {});
+      cache.decalTextures.delete(key);
+    }
     for (const [key, tex] of cache.textures) {
-      if (!stale.has(plainSceneUrl(key)) && !(retry && !tex.image)) continue;
+      if (!stale.has(plainSceneUrl(key)) && !(retry && !tex.image) && !draftFile(key)) continue;
       tex.dispose();
       cache.textures.delete(key);
     }

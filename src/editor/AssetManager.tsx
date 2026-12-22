@@ -45,7 +45,6 @@ import { autoChannels, isEditable, textureStatus, useTextureVersion, wantSharedT
 import { ChannelCards } from "./ChannelControls";
 import { ownedPropTexture, propChannels } from "./channelEditor";
 import { MapEye, type MapMask, type MaskChannel } from "./MapEye";
-import { useActorDraftMaps } from "./useActorDraftMaps";
 import { loadSharedTextures } from "./sharedTextures";
 import { loadOnce, type LoadKind } from "./loadGate";
 import { loadSharedStories } from "./sharedCommon";
@@ -369,7 +368,6 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const selectedSkyDraft = selectedImageDraft?.type === "sky" ? selectedImageDraft : undefined;
   const isPickupDraft = !!selectedPickupDraft;
   const pickup = sample === "item" ? selectedPickupDraft?.pickup ?? entry?.image?.pickup : undefined;
-  const actorDraftMaps = useActorDraftMaps(entry?.actorDraft, selectedActor);
   const pickupMaps = useImageDraftMaps(selectedPickupDraft ?? selectedDecalDraft, setError);
   const pickupDraftPreview = useImageDraftPreview(selectedPickupDraft);
   const [decals, setDecals] = useState<Awaited<ReturnType<typeof fetchDecalManifest>>>({});
@@ -467,6 +465,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const selectedTexture = (sample === "material" || sample === "prop") ? catalog[primary] : undefined;
   const texSig = selectedTexture ? [selectedTexture.diffuse, selectedTexture.normal, selectedTexture.depth, selectedTexture.surface,
     selectedTexture.emissive, selectedTexture.glow, selectedTexture.pixelArt, selectedTexture.smooth].join("|") : "";
+  // (a prop of several textures: any of them may have a draft)
+  const facesSig = sample === "prop" && prop && !propDraft ? JSON.stringify(propAppearanceTextureIds(prop).map(name => catalog[name])) : "";
   const alternateSig = alternateTexture ? JSON.stringify(catalog[alternateTexture]) : "";
   // a built-in or old shared texture can't be edited: a map imported there is a local preview, kept in IndexedDB
   const previewBlobs = useRef<PreviewMaps>({});
@@ -499,8 +499,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       }else if(sample==="actor"){
         const actor = selectedActor!;
         const emissive = actor.sheetFiles ? actor.sheetFiles.emissive : import.meta.env.BASE_URL + "actors/" + actor.sheet + "/emissive.png";
-        // (a changed normal map or sheet shows here before it is published)
-        result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? emissive : undefined, ...actorDraftMaps };
+        result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? emissive : undefined };
       }else if(id.startsWith("decal:")){
         const image = entry?.image;
         result[id] = image ? { diffuse: image.url, normal: image.normalUrl, depth: image.depthUrl, emissive: image.emissiveUrl, surface: image.surfaceUrl } : {};
@@ -523,7 +522,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,actorDraftMaps,npcEditor,ownedTexture,floorPreview]);
+  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,facesSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture,floorPreview]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -536,10 +535,14 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const [rimLight, setRimLight] = useState(true);
   const [turn, setTurn] = useState(0);
   // editing the selected texture (drafts of shared textures): its settings and the channel cards of the maps panel
-  const editor = useTextureEditor(ownedTexture || (sample==="material" && entry ? id : sample==="prop" && isCodeTexture(primary) ? primary : ""),
+  // (a built-in prop made of several textures: the one whose maps are being edited)
+  const [facePick, setFacePick] = useState({ id: "", texture: "" });
+  const face = sample==="prop" && prop && !propDraft && facePick.id === id && propAppearanceTextureIds(prop).includes(facePick.texture) && isCodeTexture(facePick.texture)
+    ? facePick.texture : primary;
+  const editor = useTextureEditor(ownedTexture || (sample==="material" && entry ? id : sample==="prop" && isCodeTexture(face) ? face : ""),
     setError, select, () => { if (sharedPropId && ownedTexture) reviseSharedProp(sharedPropId); });
   const editable = sample==="material" && !!entry && isEditable(id);
-  const mapsEditable = editable || (sample==="prop" && !!entry && primary===editor.id && isCodeTexture(primary) && isEditable(primary));
+  const mapsEditable = editable || (sample==="prop" && !!entry && face===editor.id && isCodeTexture(face));
   // the shared textures and images are listed when the window opens (and on Refresh); the old local previews are moved over once
   // (manual: the Refresh button says what happened - or why nothing did; the automatic one on opening stays quiet)
   const [notice, setNotice] = useState("");
@@ -701,7 +704,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const [saveNote, setSaveNote] = useState("");
   const [copyNote, setCopyNote] = useState("");
   // the texture whose look the sliders tune (an NPC's normal strength is set in the NPC editor, a decal's with its picture: ImageAssetInspector)
-  const tuneId = !entry || sample==="actor" || sample==="still" || sample==="sky" || sample==="door" || isDecal || isPuddle || prop?.kind==="model" || pickup || (propDraft && !ownedTexture) || id.startsWith("decal:") ? "" : sample==="material" ? id : sample==="item" ? "item_"+id : ownedTexture || propTexture(id);
+  const tuneId = !entry || sample==="actor" || sample==="still" || sample==="sky" || sample==="door" || isDecal || isPuddle || prop?.kind==="model" || pickup || (propDraft && !ownedTexture) || id.startsWith("decal:") ? "" : sample==="material" ? id : sample==="item" ? "item_"+id : ownedTexture || face;
   // a prop that uses a shared wall / floor / ceiling texture: that texture's maps are edited in Textures (a link says so)
   const propSurfaceTexture = sample==="prop" && !ownedTexture && prop && "texture" in prop && prop.texture ? prop.texture : "";
   const elsewhereTexture = propSurfaceTexture && isEditable(propSurfaceTexture) && !isPropTexture([catalog[propSurfaceTexture]?.kind ?? []].flat()) ? propSurfaceTexture : "";
@@ -1547,10 +1550,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
                 <p>{t("assetManager.propTextureElsewhere", { name: catalog[elsewhereTexture]?.label ?? elsewhereTexture })}</p>
                 <button className={button+" self-start !py-1"} onClick={()=>openAssetManager("material", elsewhereTexture)}>{t("assetManager.openTexture")}</button>
               </div>}
-              {Object.entries(groups).map(([group,layers])=><section key={group}>{Object.keys(groups).length>1 && <strong>{sample==="material" ? (entry?.label ?? "") : group}</strong>}<div className="mt-1 grid grid-cols-2 gap-2">{channels.map(channel=>{
+              {Object.entries(groups).map(([group,layers])=><section key={group}>{Object.keys(groups).length>1 && <div className="mt-2 flex items-center justify-between gap-2"><strong>{sample==="material" ? (entry?.label ?? "") : catalog[group]?.label ?? group}</strong>
+                {sample==="prop" && !propDraft && !ownedTexture && group!==face && isCodeTexture(group) && <button type="button" className={button+" !py-1"} disabled={editor.busy} onClick={()=>setFacePick({id,texture:group})}>{t("assetManager.editMaps")}</button>}</div>}<div className="mt-1 grid grid-cols-2 gap-2">{channels.map(channel=>{
               const url=(sample==="material"?edits[channel]:undefined) ?? layers[channel];
-              if(!url && sample!=="material" && !(mapsEditable && group===primary && editor.channels.includes(channel)))return null;
-              const canEdit = mapsEditable && (sample==="material" || group===primary);
+              if(!url && sample!=="material" && !(mapsEditable && group===face && editor.channels.includes(channel)))return null;
+              const canEdit = mapsEditable && (sample==="material" || group===face);
                 if(canEdit && !editor.channels.includes(channel) && !url)return null;
               const key=maskKey(group,channel);
               return <div key={channel} className="border border-neutral-700 p-2 text-sm"><strong>{display(channel)}</strong>{sample==="material" && (autoChannels(id) as string[]).includes(channel) && <AutoBadge className="ml-1"/>}{url && <MapEye name={display(channel)} group={sample==="material" ? (entry?.label ?? "") : group} hidden={!!hidden[key]} onToggle={()=>setHidden(old=>({...old,[key]:!old[key]}))}/>}{url ? <img src={url} alt={display(channel)} className="h-14 w-full object-contain"/> : <p className="h-14">{t("assetManager.empty")}</p>}

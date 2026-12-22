@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { projectDecal } from "./decalGeometry";
-import { sharedImage } from "./sharedImages";
+import { sceneImage } from "./sharedImages";
 import type { DecalSpec, Vec2 } from "../game/types";
 import { surfaceAlphaMaterial, type SurfaceAlpha } from "../game/surfaceAlpha";
 import { coplanarSurfaces, surfaceFrame, surfaceKey } from "./surfaces";
@@ -229,7 +229,7 @@ export class DecalLibrary {
   }
 
   private asset(name: string): Promise<DecalAsset> {
-    const image = sharedImage(name);
+    const image = sceneImage(name);
     const shared = image?.type === "decal" ? image : undefined;
     const cacheKey = shared ? JSON.stringify([shared.url, shared.normalUrl, shared.depthUrl, shared.surfaceUrl, shared.emissiveUrl, shared.normalStrength]) : name;
     let asset = this.assets.get(cacheKey);

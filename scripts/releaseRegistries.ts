@@ -60,7 +60,7 @@ export function restrictReleaseRegistries(
   const flatFolders = [...closure.assets.values()]
     .filter(asset => asset.kind === "texture" && !closure.depth.has("texture:" + asset.id))
     .map(asset => asset.id);
-  replace("src/render/textureSets.ts", { TEXTURE_SETS: sets, RELEASE_FLAT_FOLDERS: flatFolders });
+  replace("src/render/textureSets.ts", { TEXTURE_SETS: sets, PROP_ART: selected("texture", builtin.PROP_ART), RELEASE_FLAT_FOLDERS: flatFolders });
   replace("src/game/props.ts", { PROP_TYPES: selected("prop", builtin.PROP_TYPES) });
   replace("src/game/items.ts", {
     ITEM_TYPES: selected("item", builtin.ITEM_TYPES),

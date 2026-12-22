@@ -9,7 +9,7 @@ import { useLightGrid, type LightGridUniforms } from "../lightGrid";
 import { buildOperableModel } from "../operableModel";
 import type { ReliefUvWindow } from "../reliefUvWindow";
 import { buildRoofGeometry } from "../roofMesh";
-import { sharedImage } from "../sharedImages";
+import { sceneImage } from "../sharedImages";
 import { buildSwitchSprite } from "../switchSpriteModel";
 import { isTextureSetId, TEXTURE_SETS, textureFolder, type TextureSetId } from "../textureSets";
 import { textureTuning } from "../textureTuning";
@@ -191,7 +191,7 @@ export function createPropModels(deps: {
       };
       if (sprite) {
         const image = (id: string) => {
-          const entry = sharedImage(id);
+          const entry = sceneImage(id);
           if (!entry) return;
           const map = kitTexture(entry.url);
           map.colorSpace = THREE.SRGBColorSpace;

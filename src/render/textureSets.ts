@@ -438,20 +438,7 @@ export const TEXTURE_SETS = {
   },
 };
 
-export const CODE_TEXTURE_SETS = { ...TEXTURE_SETS } as Readonly<Record<string, TextureSetPaths>>;
-
-for (const [id, entry] of Object.entries(bundledTextures)) {
-  // (each file's real name - png or webp - comes from the catalog, see game/bundleFiles.ts)
-  (TEXTURE_SETS as Record<string, TextureSetPaths>)[id] = {
-    ...bundledTexturePaths(id, entry.files, import.meta.env.BASE_URL),
-    kind: entry.kinds,
-    label: entry.label,
-    pixelArt: entry.pixelArt,
-    smooth: entry.smooth,
-  };
-}
-
-// the unlisted folders (props' views) that have a glow map too - a glow.png
+// the props' own art (below) that has a glow map too - a glow.png
 // next to their diffuse (see TextureSetFiles.glow)
 const FOLDER_GLOWS = new Set(["kitchen1_front"]);
 
@@ -468,6 +455,61 @@ export function textureFolder(name: string): TextureSetFiles {
   };
 }
 
+// The art drawn for one built-in prop each: in the table like every other set, so its maps are edited, tuned and published
+// the same way, but offered in no palette.
+export const PROP_ART: Readonly<Record<string, string>> = {
+  blinds1: "Blinds",
+  crewbed1_front: "Crew bed front",
+  crewbed1_side: "Crew bed side",
+  crewbed1_top: "Crew bed top",
+  curtain_closed: "Curtain, closed",
+  curtain_open: "Curtain, open",
+  fantasy_bokor_bogyos: "Berry bush",
+  fantasy_bokor_kerek: "Round bush",
+  fantasy_bokor_pazsit: "Fern",
+  fantasybarrel1: "Barrel",
+  fantasydeadtree1: "Dead tree",
+  fantasygravedigger: "Grave digger",
+  fantasygravelantern: "Grave lantern",
+  fantasypine1: "Pine tree",
+  fantasytree1: "Tree 1",
+  fantasytree2: "Tree 2",
+  foldtable1_front: "Folding table front",
+  foldtable1_side: "Folding table side",
+  foldtable1_top: "Folding table top",
+  kitchen1_front: "Kitchen front",
+  kitchen1_side: "Kitchen side",
+  kitchen1_top: "Kitchen top",
+  plant1: "Plant",
+  shelf1_front: "Shelf front",
+  shelf1_side: "Shelf side",
+  shelf1_top: "Shelf top",
+  shower1_door: "Shower door",
+  shower1_front: "Shower front",
+  shower1_inside: "Shower inside",
+  shower1_side: "Shower side",
+  shower1_top: "Shower top",
+  table1_front: "Table front",
+  table1_side: "Table side",
+  table1_top: "Table top",
+};
+for (const [id, label] of Object.entries(PROP_ART)) {
+  (TEXTURE_SETS as Record<string, TextureSetPaths>)[id] = { ...textureFolder(id), kind: "propFace", label };
+}
+
+export const CODE_TEXTURE_SETS = { ...TEXTURE_SETS } as Readonly<Record<string, TextureSetPaths>>;
+
+for (const [id, entry] of Object.entries(bundledTextures)) {
+  // (each file's real name - png or webp - comes from the catalog, see game/bundleFiles.ts)
+  (TEXTURE_SETS as Record<string, TextureSetPaths>)[id] = {
+    ...bundledTexturePaths(id, entry.files, import.meta.env.BASE_URL),
+    kind: entry.kinds,
+    label: entry.label,
+    pixelArt: entry.pixelArt,
+    smooth: entry.smooth,
+  };
+}
+
 export function isTextureSetId(id: string | undefined): id is TextureSetId {
   return id !== undefined && id in TEXTURE_SETS;
 }
@@ -477,7 +519,7 @@ export type TextureSetId = keyof typeof TEXTURE_SETS;
 export function textureSetsOfKind(kind: TextureSetKind): TextureSetId[] {
   // (only the current world's sets, and the shared ones)
   return (Object.keys(TEXTURE_SETS) as TextureSetId[]).filter((id) => {
-    if (!assetInWorld(id)) return false;
+    if (!assetInWorld(id) || Object.hasOwn(PROP_ART, id)) return false;
     const k = TEXTURE_SETS[id].kind;
     return Array.isArray(k) ? k.includes(kind) : k === kind;
   });

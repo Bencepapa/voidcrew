@@ -65,6 +65,23 @@ let snapshot: readonly SharedImage[] = [...codeImages, ...bundledImagesList];
 
 export const getSharedImages = () => snapshot;
 export const sharedImage = (id: string) => snapshot.find((image) => image.id === id);
+// The local drafts of pictures laid over the published ones: only the scene reads them (see editor/imageDraftOverlay.ts).
+// The catalogue (sharedImage) goes on saying what is published, which the editor, the map checks and the loaders ask.
+let overlays: ReadonlyMap<string, SharedImage> = new Map();
+/** The picture the scene shows for this id. */
+export const sceneImage = (id: string) => overlays.get(id) ?? sharedImage(id);
+export function setImageOverlay(id: string, image: SharedImage | undefined) {
+  const before = overlays.get(id);
+  if (JSON.stringify(before) === JSON.stringify(image)) return;
+  const next = new Map(overlays);
+  if (image) next.set(id, image); else next.delete(id);
+  overlays = next;
+  for (const listener of listeners) listener();
+  const type = (image ?? before)?.type;
+  const changed = new Set([id]);
+  if (type === "item") for (const listener of pickupListeners) listener(changed);
+  if (type === "decal") for (const listener of decalListeners) listener(changed);
+}
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -84,7 +101,7 @@ export function preloadSharedImages(ids: readonly string[]) {
   }
 }
 export function pickupTexture(id: string): TextureSetFiles {
-  const image = sharedImage(id);
+  const image = sceneImage(id);
   const fallback = textureFolder(`item_${id}`);
   return image?.pickup
     ? { diffuse: image.url, depth: image.pickup.depthUrl || fallback.depth, normal: image.pickup.normalUrl || fallback.normal, pixelArt: true }

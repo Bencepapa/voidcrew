@@ -3,45 +3,24 @@ import { useSyncExternalStore } from "react";
 import { SOUND_MIME, readSoundDefinition } from "../audio/sharedSamples";
 import { t } from "../i18n";
 import { publishBuiltinSound } from "./builtinSoundDraft";
-import { idb } from "./idb";
+import { createDraftStore } from "./draftStore";
+import { draftDatabase } from "./idb";
 import { SharedHttpError } from "./sharedAuth";
 import { publishSharedSound } from "./sharedSounds";
 import type { SoundDraft } from "./soundDraft";
 
-let drafts: readonly SoundDraft[] = [];
-let loading: Promise<void> | undefined;
-// saved or removed before the load finished must not be overwritten by it
-const touched = new Set<string>();
-const listeners = new Set<() => void>();
-const emit = () => { for (const listener of listeners) listener(); };
+const store = createDraftStore<SoundDraft>({ db: draftDatabase("soundDrafts"), keyOf: draft => draft.id });
 
-export const getSoundDrafts = () => drafts;
-export function loadSoundDrafts(): Promise<void> {
-  loading ??= idb.all<SoundDraft>("soundDrafts").then(saved => {
-    drafts = [...drafts, ...saved.filter(draft => !touched.has(draft.id))];
-    emit();
-  }).catch(error => { loading = undefined; throw error; });
-  return loading;
-}
+export const getSoundDrafts = store.get;
+export const loadSoundDrafts = store.load;
 function subscribe(listener: () => void) {
-  listeners.add(listener);
   void loadSoundDrafts().catch(error => console.warn("[sounds] drafts:", error));
-  return () => { listeners.delete(listener); };
+  return store.subscribe(listener);
 }
 export const useSoundDrafts = () => useSyncExternalStore(subscribe, getSoundDrafts);
 
-export async function saveSoundDraft(draft: SoundDraft) {
-  touched.add(draft.id);
-  drafts = [...drafts.filter(row => row.id !== draft.id), draft];
-  emit();
-  await idb.put("soundDrafts", draft);
-}
-export async function deleteSoundDraft(id: string) {
-  await idb.del("soundDrafts", id);
-  touched.add(id);
-  drafts = drafts.filter(row => row.id !== id);
-  emit();
-}
+export async function saveSoundDraft(draft: SoundDraft) { await store.save(draft); }
+export const deleteSoundDraft = store.discard;
 
 /** Publishes a draft and removes it; false when the person said no to the question it asked. */
 export async function publishSoundDraft(draft: SoundDraft): Promise<boolean> {
