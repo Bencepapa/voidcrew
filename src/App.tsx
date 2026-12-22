@@ -112,7 +112,7 @@ import { loadingImagesAhead } from "./game/mapLinks";
 import { MapDialog } from "./editor/MapDialog";
 import type { MapDialogMode, MapDialogValues } from "./editor/MapDialog";
 import { MAPS, START_MAP } from "./game/map";
-import { updateMapUrl } from "./editor/mapUrl";
+import { mapUrlId, updateMapUrl } from "./editor/mapUrl";
 import { WORLDS, assetInWorld, setActiveWorld } from "./game/worlds";
 import type { GameMap, Linked } from "./game/types";
 import { blankMap, resizeMap, addDecal, removeDecal, updateDecal, addLight, addProp, anchorAt, dig, fill, paintTexture, removeLight, removeProp, removePropIndex, updateProp, setHeight, toggleBridge, toggleDoor, toggleLadder, updateDoor, addActor, removeActor, updateActor, updateLight, addChanceWall, removeChanceWall, updateChanceWall, addItem, removeItem, updateItem, updateExit, toggleExit, toggleStairs, updateStairs, setLayerCell, toggleRestricted, addSmoke, removeSmoke, updateSmoke, addSound, removeSound, updateSound, setStart, clearCells, digCells, fillCells } from "./editor/mapEdits";
@@ -152,6 +152,10 @@ import { WipeScreen } from "./components/WipeScreen";
 import { SHIP_CLASSES, shipOffers } from "./game/ships";
 import type { ShipOffer } from "./game/ships";
 import { setLootContext } from "./game/items";
+import { bootRun, bootSave } from "./game/save/boot";
+import { lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
+import { useSaves } from "./game/save/useSaves";
+import { ContinuePrompt } from "./components/ContinuePrompt";
 import { BaseScreen } from "./components/BaseScreen";
 import { ShipPicker } from "./components/ShipPicker";
 import { Minimap } from "./components/Minimap";
@@ -196,7 +200,7 @@ const BEAM_HEX = `#${BEAM_COLOR.toString(16).padStart(6, "0")}`;
 export default function App({ initialMap, initialEditMode = false, gameModes, modeOverride }: {
   initialMap: GameMap; initialEditMode?: boolean; gameModes: ReadonlyMap<string, GameMode>; modeOverride?: string;
 }) {
-  const [seed, setSeed] = useState(() => Number(new URLSearchParams(location.search).get("seed")) || newSeed());
+  const [seed, setSeed] = useState(() => bootRun(initialMap.id)?.seed ?? (Number(new URLSearchParams(location.search).get("seed")) || newSeed()));
   // A direct map/seed link opens a deck. Otherwise only the open world
   // starts in the viewport; Void Crew starts at the base.
   const [phase, setPhase] = useState<"base" | "pick" | "run">(() => {
@@ -224,8 +228,12 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const activeInteractionRef = useRef<Interaction | null>(null);
   const interactionUseRef = useRef<(() => boolean) | null>(null);
   const interactionBlocksMovement = useRef(false);
-  const [ship, setShip] = useState<ShipOffer | null>(null);
-  const [moodOverride, setMoodOverride] = useState<Partial<ShipMood>>({});
+  const [ship, setShip] = useState<ShipOffer | null>(() => {
+    const offer = bootSave?.ship ?? null;
+    if (offer) setLootContext(SHIP_CLASSES[offer.classId].loot, offer.lootScale);
+    return offer;
+  });
+  const [moodOverride, setMoodOverride] = useState<Partial<ShipMood>>(bootSave?.mood ?? {});
   const mood = useMemo(() => ({ ...(ship ? ship.mood : moodOf(seed)), ...moodOverride }), [ship, seed, moodOverride]);
   const variation = useMemo(() => editMode || phase !== "run" ? null : { seed, mood }, [editMode, phase, seed, mood]);
   const {
@@ -311,6 +319,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     syncPose,
     openDoorAt,
     faceActor,
+    saveRun,
   } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors, usesExternalControls);
   const gameMode = modeFor(map);
   const modeActive = !!gameMode && !editMode;
@@ -655,6 +664,11 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     setPhase("run");
     pushLog(t("app.boardShip", { ship: offer.name, type: type.name.toLowerCase() }));
   };
+  useSaves({
+    map, saveRun, urlMap: mapUrlId, mode: modeOverride, ship, mood: moodOverride,
+    blocked: phase !== "run" || !!activeInteraction || storyWindowOpen,
+  });
+  const lastSave = lastSaveOf(useSaveList(), map.world);
   if (!aim) aimFocusRef.current = null;
   const aimRef = useRef(aim);
   aimRef.current = aim;
@@ -3221,6 +3235,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         />
       )}
       {!editMode && !modeActive && phase === "run" && !runEnd && <MapTitle key={map.id} map={map} />}
+      {!editMode && phase === "run" && !runEnd && !activeInteraction && !storyWindowOpen && <ContinuePrompt world={map.world} at={`${map.id}:${pos.x},${pos.y}`} />}
       {!editMode && phase === "run" && !runEnd && <StoryCaption />}
       {!editMode && phase === "run" && !runEnd && <LightStatus needsSource={!!settings.lightNeedsSource} lit={settings.headlamp} />}
       {inventoryShown && <InventoryPanel partyDock={partyDock} onClose={() => setInventoryOpen(false)} />}
@@ -3237,6 +3252,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           lost={Object.values(haul).reduce((n, c) => n + c, 0)}
           revival={revival}
           wake={WORLDS[map.world].loop === "open"}
+          onLoad={lastSave && (() => void loadSave(lastSave, null))}
           onContinue={() => {
             if (WORLDS[map.world].loop === "open") {
               // no base here: the party wakes again where the world begins
@@ -3590,7 +3606,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       blocked={modeBlocked}
       map={map}
       loadRevision={loadRevision}
-      arrivalPose={transit || inLift ? { x: pos.x, z: pos.y, y: elevation, yaw: yawOf(dir), fallSpeed: 0 } : undefined}
+      arrivalPose={transit || inLift || (loadRevision === 0 && bootRun(map.id)) ? { x: pos.x, z: pos.y, y: elevation, yaw: yawOf(dir), fallSpeed: 0 } : undefined}
       settings={viewSettings}
       openDoors={openDoors}
       openingDoor={openingDoor}

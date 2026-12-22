@@ -3,6 +3,7 @@ export const fantasyUiEn = {
   "fantasyUi.settings": "Settings",
   "fantasyUi.tab.graphics": "Graphics",
   "fantasyUi.tab.audio": "Audio",
+  "fantasyUi.tab.saves": "Saves",
   "fantasyUi.tab.gameplay": "Gameplay",
   "fantasyUi.particleUpdatesHint": "Updating particles less often reduces rendering work.",
   "fantasyUi.sunBeamModeHint": "Ray marching draws continuous shafts. Slices draw them in layers.",

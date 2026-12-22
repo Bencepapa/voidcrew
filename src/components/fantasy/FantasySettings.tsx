@@ -9,6 +9,7 @@ import { setMusicMuted, setMusicVolume } from "../../audio/mapMusic";
 import { setStoredPickupMode } from "../../game/playPrefs";
 import type { ViewportSettings } from "../GameViewport";
 import { Check, Choice, Slider } from "../settings/settingControls";
+import { SettingsSaves } from "../settings/SettingsSaves";
 import { SettingsAudio, SettingsGameplay, SettingsGraphics } from "../settings/SettingsSections";
 import { SETTINGS_TABS, savePlayerSettings, type SettingsTab } from "../settings/playerSettings";
 import { setFantasyUiState, useFantasyUiState } from "./fantasyUiState";
@@ -93,9 +94,10 @@ export function FantasySettings({ stageW, settings, onSettings, viewBase, onDebu
           {tab === "graphics" && <SettingsGraphics settings={settings} set={set} />}
           {tab === "audio" && <SettingsAudio />}
           {tab === "gameplay" && <SettingsGameplay settings={settings} set={set}><FantasyGameplayOptions /></SettingsGameplay>}
+          {tab === "saves" && <SettingsSaves world="fantasy" />}
         </div>
         <div className="fui-footer">
-          <button type="button" className="fui-btn" onClick={defaults}>{t("fantasyUi.defaults")}</button>
+          <button type="button" className={`fui-btn${tab === "saves" ? " off" : ""}`} disabled={tab === "saves"} onClick={defaults}>{t("fantasyUi.defaults")}</button>
           <button type="button" className="fui-btn" onClick={onDebug ?? (() => setFantasyUiState({ settingsOpen: false, settingsFocus: null, debugOpen: true }))}>{t("fantasyUi.debug")}</button>
           <button type="button" className="fui-btn on" onClick={close}>{t("fantasyUi.done")}</button>
         </div>

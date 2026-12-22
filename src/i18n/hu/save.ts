@@ -1,0 +1,22 @@
+// Hungarian strings for saving and loading the game.
+export const saveHu = {
+  "save.now": "Mentés most",
+  "save.hint": "Játék közben a játék magától is ment.",
+  "save.notNow": "Most nem lehet menteni: előbb fejezd be a beszélgetést, az utazást, a célzást vagy a szerkesztést.",
+  "save.saved": "Elmentve.",
+  "save.failed": "Nem sikerült: a böngésző tárhelye megtelt vagy le van tiltva.",
+  "save.none": "Még nincs mentés.",
+  "save.auto": "Automatikus mentés",
+  "save.played": "{h}:{m} játékidő",
+  "save.load": "Betöltés",
+  "save.loadSure": "Elhagyod ezt az állást?",
+  "save.over": "Felülírás",
+  "save.overSure": "Biztosan felülírod?",
+  "save.delete": "Törlés",
+  "save.deleteSure": "Biztosan törlöd?",
+  "save.loaded": "Játék betöltve: {map}.",
+  "save.continueFrom": "Legutóbbi állásod: {map}",
+  "save.continue": "Folytatás",
+  "save.stay": "Most nem",
+  "save.loadLast": "Utolsó mentés betöltése",
+};

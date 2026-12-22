@@ -1,3 +1,5 @@
+// (first: a save being loaded puts its base in place before this file reads it)
+import { META_KEY as KEY } from "./save/boot";
 import { useSyncExternalStore } from "react";
 import { ITEM_TYPES } from "./items";
 import { activeWorld, type WorldId } from "./worlds";
@@ -93,7 +95,6 @@ function fresh(): Meta {
   };
 }
 
-const KEY = "voidcrew-meta-v1";
 function load(): Meta {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Meta | null;

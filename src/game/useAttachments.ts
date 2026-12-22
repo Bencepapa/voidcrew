@@ -12,6 +12,8 @@ import { PROP_TYPES } from "./props";
 import type { GameMap, Vec2 } from "./types";
 
 interface AttachmentEnv {
+  // the ones of a saved game (read once, at the start)
+  saved?: readonly [string, AttachmentRecord][];
   active: boolean;
   scope: string;
   loadRevision: number;
@@ -33,7 +35,7 @@ export function useAttachments(env: AttachmentEnv) {
   const { active, scope, loadRevision, levelRevision } = env;
   const envRef = useRef(env);
   envRef.current = env;
-  const records = useRef(new Map<string, AttachmentRecord>()).current;
+  const records = useRef(new Map<string, AttachmentRecord>(env.saved)).current;
   const entries = useRef(new Map<string, AttachmentEntry>()).current;
   const keys = useRef(new Map<string, string>()).current;
   const attachmentPresenceRef = useRef<ReadonlySet<string>>(new Set());
@@ -125,5 +127,7 @@ export function useAttachments(env: AttachmentEnv) {
     e.onPickup(att.pickup, count);
   }, [entries, keys, records]);
 
-  return { attachmentPresenceRef, pickUpAttachment, clearAttachments };
+  const saveAttachments = useCallback(() => [...records], [records]);
+
+  return { attachmentPresenceRef, pickUpAttachment, clearAttachments, saveAttachments };
 }

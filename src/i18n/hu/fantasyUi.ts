@@ -3,6 +3,7 @@ export const fantasyUiHu = {
   "fantasyUi.settings": "Beállítások",
   "fantasyUi.tab.graphics": "Grafika",
   "fantasyUi.tab.audio": "Hang",
+  "fantasyUi.tab.saves": "Mentések",
   "fantasyUi.tab.gameplay": "Játékmenet",
   "fantasyUi.particleUpdatesHint": "A részecskék ritkább frissítése csökkenti a grafikai terhelést.",
   "fantasyUi.sunBeamModeHint": "A sugármenet folytonos, a szeletelt mód réteges napnyalábokat rajzol.",

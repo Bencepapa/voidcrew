@@ -26,6 +26,8 @@ import type { GameMap, Vec2 } from "./types";
 // map is being edited (`active` false) - the editor shows every prop as the map has it.
 
 export interface OperableEnv {
+  // the state of a saved game, while the page is starting from one (null after)
+  saved: () => OperableState | null;
   active: boolean;
   mapRef: MutableRefObject<GameMap>;
   mapId: string;
@@ -210,6 +212,11 @@ export function useOperables(env: OperableEnv) {
       publish(initialOperableState());
       return;
     }
+    const saved = e.saved();
+    if (saved) {
+      publish(saved);
+      return;
+    }
     const restored = restoreFromFlags(e.mapRef.current, e.hasFlag, context());
     publish(restored.state);
     apply(restored.effects, true);
@@ -261,5 +268,7 @@ export function useOperables(env: OperableEnv) {
     return () => clearInterval(timer);
   }, [env.active, env.mapId, env.levelRevision, context]);
 
-  return { touch };
+  const save = useCallback(() => stateRef.current, []);
+
+  return { touch, save };
 }

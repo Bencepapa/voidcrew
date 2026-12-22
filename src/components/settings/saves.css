@@ -1,0 +1,20 @@
+/* the saves' tab, in the look of the window it is in (fantasy or ship) */
+.saves { display: flex; flex-direction: column; gap: 0.75em; padding-block: 0.5em; font-size: 0.875rem; }
+.fui .saves { font: 24px Georgia, serif; }
+.fui.mobile .saves { font-size: 27px; }
+.saves-now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75em; }
+.saves-now span { flex: 1; min-width: 12em; opacity: 0.85; }
+.saves-now span[data-bad] { color: #ff9d4a; opacity: 1; }
+.saves ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.saves li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5em 1em; padding-block: 0.6em; border-bottom: 1px solid #8884; }
+.saves li > div { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.saves li > div:first-child { flex: 1; flex-direction: column; min-width: 12em; gap: 0.1em; }
+.saves small { font-size: 0.8em; opacity: 0.75; }
+.saves-button { min-height: 2.4em; padding: 0.3em 0.8em; border: 1px solid #7a7a7a; border-radius: 3px; background: #0006; color: inherit; font: inherit; cursor: pointer; }
+.saves-button:hover:not(:disabled) { background: #fff2; }
+.saves-button:disabled { opacity: 0.45; cursor: default; }
+.saves-button[data-sure] { border-color: #ff9d4a; color: #ffb877; }
+.fui .saves-button { border: 2px solid #b58a35; border-radius: 6px; background: #1b120b; }
+.fui .saves-button[data-sure] { border-color: #ff6a55; color: #ffb09f; }
+
+.save-continue { position: absolute; left: 50%; bottom: 18%; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6em; max-width: calc(100% - 2rem); padding: 0.6em 0.9em; border: 1px solid #b58a35; border-radius: 6px; background: #120d09e6; color: #ecd9a8; font-size: 14px; transform: translateX(-50%); }

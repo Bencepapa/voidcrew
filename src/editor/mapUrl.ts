@@ -29,10 +29,12 @@ export async function resolveStartupMap(query: URLSearchParams): Promise<GameMap
   }
 }
 
+/** The id a link to this map holds. */
+export const mapUrlId = (map: GameMap): string => sharedOrigin(map.world, map.id)?.id ?? map.id;
+
 export function updateMapUrl(map: GameMap) {
   const url = new URL(location.href);
-  const origin = sharedOrigin(map.world, map.id);
-  url.searchParams.set("map", origin?.id ?? map.id);
+  url.searchParams.set("map", mapUrlId(map));
   url.searchParams.set("world", map.world);
   history.replaceState(null, "", url);
 }

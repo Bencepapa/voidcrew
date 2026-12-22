@@ -160,6 +160,7 @@ The story state is saved per world in the game's save (`Meta.storyStates`) whene
 saves with `Meta.storyState` are read through the same versioned format. Rebuilding the story adds defaults for new declarations and keeps saved values.
 Saving waits while a dialogue,
 a shop or a cutscene (lift ride, gate or stairs transit) is on and happens as soon as it ends. "Reset save" on the base screen restarts the story.
+A saved game (`src/game/save/`) holds the story state as it was then; it can not be made while a dialogue, a shop or a cutscene is on.
 
 ## Testing with the debug panel
 

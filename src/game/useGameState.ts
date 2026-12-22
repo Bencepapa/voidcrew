@@ -1,4 +1,7 @@
 import { slotsOf } from "./partySlots";
+import { bootRun } from "./save/boot";
+import { actorsKeyOf, crewSave, restoredCrew, type RunSave } from "./save/saveFormat";
+import { saveTimers } from "./save/timers";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FIRE_ACTOR_DAMAGE, FIRE_BURN_MS, FIRE_DAMAGE, fireCells } from "./fire";
 import { WORLDS } from "./worlds";
@@ -206,6 +209,14 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // (see variation.ts), unless there's none (the editor shows everything)
   const [fullMap, setMap] = useState<GameMap>(initialMap);
   const externalControls = usesExternalControls(fullMap);
+  // the page was started from a save (see save/boot.ts): the state below begins as it was. The effects that set a level up
+  // leave it alone while `starting` - until they all have run once (twice, in React's strict mode).
+  const [saved] = useState(() => bootRun(initialMap.id));
+  const starting = useRef(saved);
+  useEffect(() => {
+    const timer = setTimeout(() => { starting.current = null; });
+    return () => clearTimeout(timer);
+  }, []);
   const [loadRevision, setLoadRevision] = useState(0);
   const loadMap = useCallback((to: GameMap) => {
     setMap(to);
@@ -213,12 +224,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   }, []);
   // the ship's power thrown back on: its lights up (only its lights change -
   // see variantOf - so the view relights in place)
-  const [lightsUp, setLightsUp] = useState(false);
+  const [lightsUp, setLightsUp] = useState(saved?.lightsUp ?? false);
   // the containers emptied and the loose items taken (see lootKey), and the items the party dropped from
-  // its inventory (see dropItem.ts: kept for the run in memory, never in a map file, not saved with anything)
-  const [looted, setLooted] = useState<ReadonlySet<string>>(() => new Set());
-  const [drops, setDrops] = useState<readonly DroppedItem[]>([]);
-  const dropIdRef = useRef(0);
+  // its inventory (see dropItem.ts: kept for the run in memory and in a saved game, never in a map file)
+  const [looted, setLooted] = useState<ReadonlySet<string>>(() => new Set(saved?.looted));
+  const [drops, setDrops] = useState<readonly DroppedItem[]>(saved?.drops ?? []);
+  const dropIdRef = useRef(Math.max(0, ...drops.map(({ id }) => id)));
   // the deck and variation the party is in: what it dropped lies in this scope only (a deck visited again in the
   // same run has its drops back; another seed's variation does not)
   const dropScope = levelScope(seed, fullMap.id);
@@ -253,10 +264,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const variationRef = useRef(variation);
   variationRef.current = variation;
   // arriving in the lift, facing its door
-  const [pos, setPos] = useState<Vec2>(map.start.cell);
-  const [dir, setDir] = useState<Direction>(map.start.facing);
+  // (a saved place the map has built over since is given up)
+  const [savedPlace] = useState(() => saved && !["wall", undefined].includes(cellAt(map, saved.pos.x, saved.pos.y)) ? saved : null);
+  const [pos, setPos] = useState<Vec2>(savedPlace?.pos ?? map.start.cell);
+  const [dir, setDir] = useState<Direction>(savedPlace?.dir ?? map.start.facing);
   // the height the party stands at: the cell's floor, or a bridge above it
-  const [elevation, setElevation] = useState(() => floorHeight(map, map.start.cell.x, map.start.cell.y));
+  const [elevation, setElevation] = useState(() => savedPlace?.elevation ?? floorHeight(map, map.start.cell.x, map.start.cell.y));
   // EXPERIMENT (measurement): __voidcrewTeleport(x, y, facing) jumps the party, dev console only
   (globalThis as unknown as { __voidcrewTeleport?: unknown }).__voidcrewTeleport = (x: number, y: number, facing?: Direction) => { if (x < 0) return { w: map.width, h: map.height, start: map.start, props: (map.props ?? []).map((p) => [p.cell.x, p.cell.y]) }; setPos({ x, y }); if (facing) setDir(facing); setElevation(floorHeight(map, x, y)); };
   // Party membership is the story's @party join/leave (persisted in the meta); a benched member keeps its stats here.
@@ -264,16 +277,17 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const partyIdsRef = useRef<string[]>([]);
   const [crew, setCrew] = useState<Crewmate[]>(() => {
     const world = initialMap.world;
-    const all = crewOf(world);
+    const all = crewOf(world).map((c) => (saved && restoredCrew([...saved.crew, ...saved.benched], [c])[0]) || c);
     const ids = normalizeParty(world, getParty(world));
     partyIdsRef.current = ids;
     for (const member of all) if (!ids.includes(member.id)) benchedRef.current[member.id] = member;
-    return all.filter((member) => ids.includes(member.id));
+    // (a saved party stands in its own order)
+    return saved ? ids.flatMap((id) => all.filter((member) => member.id === id)) : all.filter((member) => ids.includes(member.id));
   });
   const crewRef = useRef(crew);
   crewRef.current = crew;
   // stats @stat changed with a duration: the reverse delta is applied when the play clock reaches it
-  const timedStatsRef = useRef<{ who: string; stat: StoryStat; delta: number; endsAt: number }[]>([]);
+  const timedStatsRef = useRef<{ who: string; stat: StoryStat; delta: number; endsAt: number }[]>(saved?.timedStats ?? []);
   // the saved party of the current map's world, rested; the bench is rested with it
   const freshParty = useCallback(() => {
     const world = mapRef.current.world;
@@ -378,7 +392,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     return () => window.clearInterval(timer);
   }, []);
   // when each hand's weapon is ready again (game time; per crewmate and hand, see handCooldown.ts)
-  const [readyAt, setReadyAt] = useState<ReadyAt>({});
+  const [readyAt, setReadyAt] = useState<ReadyAt>(saved?.readyAt ?? {});
   const readyAtRef = useRef(readyAt);
   readyAtRef.current = readyAt;
   // the crewmate aiming (bullet time), if any, and with which hand's weapon
@@ -426,13 +440,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const setEditing = useCallback((on: boolean) => {
     editingRef.current = on;
   }, []);
-  const [log, setLog] = useState<LogEntry[]>(() => variation === null ? [] : [
+  const [log, setLog] = useState<LogEntry[]>(() => saved ? [{ id: logId++, text: t("save.loaded", { map: initialMap.name }), kind: "success" }] : variation === null ? [] : [
     { id: logId++, text: WORLDS[initialMap.world].loop === "open" ? `You enter ${initialMap.name}.` : `You board the USV Horizon, ${initialMap.name}.` },
   ]);
   const [openingDoor, setOpeningDoor] = useState<Vec2 | null>(null);
   // door cells whose panel is up, keyed "x,y" (see doorCellKey); doors stay
   // open once opened
-  const [openDoors, setOpenDoors] = useState<ReadonlySet<string>>(() => new Set());
+  const [openDoors, setOpenDoors] = useState<ReadonlySet<string>>(() => new Set(saved?.openDoors));
   // a lift is taking the party to another deck (from the button press until
   // the doors open there); `ride` is its travelling part
   const [inLift, setInLift] = useState(false);
@@ -447,7 +461,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   }, [inLift, transit]);
   // the link cell ("<map>:<x>,<y>") that asks nothing of the party - the one it
   // just arrived at, or stayed on - until it steps off it
-  const [quietLink, setQuietLink] = useState<string | null>(null);
+  const [quietLink, setQuietLink] = useState<string | null>(() => saved ? `${map.id}:${pos.x},${pos.y}` : null);
 
   const pushLog = useCallback((text: string, kind?: LogKind) => {
     setLog((prev) => [...prev.slice(-200), { id: logId++, text, kind }]);
@@ -509,6 +523,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const pendingArrivalRef = useRef<{ mapId: string; arrive: () => void } | null>(null);
   const sceneReady = useCallback((mapId: string) => {
     readyMapRef.current = mapId;
+    gameClock.release();
     const pending = pendingArrivalRef.current;
     if (pending?.mapId === mapId) {
       pendingArrivalRef.current = null;
@@ -526,8 +541,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (generation === levelGeneration.current) callback();
     }, delay);
   }, []);
-  const busy = () =>
-    interactionBlocksMovement.current ||
+  const busy = () => interactionBlocksMovement.current || underWay();
+  // (the settings window holds the party still too, and a game can be saved from there)
+  const underWay = () =>
     // (a wipe from play doesn't pin the party while the editor is on: it walks about to look at the map)
     (wipedRef.current !== null && !editingRef.current) ||
     transitBusyRef.current ||
@@ -606,7 +622,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     }
     if (actors !== actorsRef.current) updateActorsRef.current(actors);
   };
-  const alertShownRef = useRef(0);
+  const alertShownRef = useRef(Math.round(saved?.alert ?? 0));
   // (set further down, once they can be)
   const throwBreakerRef = useRef(() => {});
   const setPowerRef = useRef<(on: boolean) => boolean>(() => false);
@@ -614,7 +630,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const setFixturesRef = useRef<(which: "turrets" | "cameras", mode: "ally" | "off" | "hostile") => void>(() => {});
   // the security room's word on the ship's turrets and cameras (for the
   // decks still to come too)
-  const fixturesRef = useRef<{ turrets?: "ally" | "off" | "hostile"; cameras?: "off" | "hostile" }>({});
+  const fixturesRef = useRef<{ turrets?: "ally" | "off" | "hostile"; cameras?: "off" | "hostile" }>(saved?.fixtures ?? {});
 
   // a turret or a camera as the security room has set them
   const applyFixtureMode = (a: ActorState): ActorState => {
@@ -657,12 +673,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // security - its `locks` mood) and with noise; each level up wakes the
   // actors waiting for it (see ActorWake), and at lockdown every unit hunts
   // the crew. Game time: bullet time slows it too.
-  const alertRef = useRef(0);
+  const alertRef = useRef(saved?.alert ?? 0);
   // the robots' stance as the security room set it (see "stance:" actions),
   // in place of the ship's own
-  const stanceRef = useRef<"dormant" | "fooled" | "hostile" | null>(null);
-  const [alertShown, setAlertShown] = useState(0);
-  const alertLevelRef = useRef(0);
+  const stanceRef = useRef<"dormant" | "fooled" | "hostile" | null>(saved?.stance ?? null);
+  const [alertShown, setAlertShown] = useState(alertShownRef.current);
+  const alertLevelRef = useRef(saved?.alertLevel ?? 0);
   const raiseAlert = useCallback((amount: number) => {
     alertRef.current = Math.max(0, Math.min(ALERT_MAX, alertRef.current + amount));
   }, []);
@@ -678,12 +694,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   actorsRef.current = actors;
   // the actors destroyed on this run (by variation, deck and index in the
   // deck's full map): they stay wrecks when the deck is come back to
-  const killedRef = useRef(new Set<string>());
+  const killedRef = useRef(new Set<string>(saved?.killed));
   // the wisps caught on this run: they stay caught when the deck is come back to
-  const caughtWispsRef = useRef(new Set<string>());
+  const caughtWispsRef = useRef(new Set<string>(saved?.wisps));
   // the salamanders caught on this run: they stay caught when the deck is come back to
-  const caughtSalamandersRef = useRef(new Set<string>());
-  const [kills, setKills] = useState(0);
+  const caughtSalamandersRef = useRef(new Set<string>(saved?.salamanders));
+  const [kills, setKills] = useState(killedRef.current.size);
   const actorKey = useCallback(
     (m: GameMap, id: number) =>
       id >= SPAWN_ID
@@ -692,8 +708,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     [],
   );
   // what the NPCs carry (see useActorAttachments.ts): drawn on them, dropped where they die
-  const { actorAttachmentPresenceRef, syncActorAttachments, actorDeathDrops, resetActorAttachments, clearActorAttachments } =
-    useActorAttachments({ active: variation !== null, mapRef, readFlags: () => new Set([...flagsRef.current, ...getMeta().story]) });
+  const { saveActorAttachments, actorAttachmentPresenceRef, syncActorAttachments, actorDeathDrops, resetActorAttachments, clearActorAttachments } =
+    useActorAttachments({ saved: saved?.carried, active: variation !== null, mapRef, readFlags: () => new Set([...flagsRef.current, ...getMeta().story]) });
   const dropActorLoot = (cell: Vec2, stacks: ItemStack[]) => {
     const items = mapRef.current.items ?? [];
     const taken = items.filter((it) => sameCell(it.cell, cell)).map((it) => itemSpot(it.offset, items.indexOf(it)));
@@ -770,6 +786,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     }
     nextArrivalRef.current.clear();
     resetActorAttachments();
+    // (the NPCs of a saved game, if the map still has the same ones)
+    const then = starting.current;
+    if (then && then.actorsKey === actorsKeyOf(map)) {
+      nextArrivalRef.current = new Map(then.arrivals);
+      updateActors(then.actors.filter((a) => ACTOR_TYPES[a.type]));
+      return;
+    }
     updateActors(defaults);
     // Geometry edits and preference changes alone do not recreate actors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -793,13 +816,14 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const applyFixtureModeRef = useRef((a: ActorState) => a);
   // reinforcements: when each "arrive" actor comes next (by its index)
   const nextArrivalRef = useRef(new Map<number, number>());
-  const spawnIdRef = useRef(SPAWN_ID);
+  const spawnIdRef = useRef(saved?.nextSpawn ?? SPAWN_ID);
   // the map editor: the world holds still (no enemies moving or firing)
   const frozenRef = useRef(false);
   const setWorldFrozen = useCallback((on: boolean) => {
     frozenRef.current = on;
   }, []);
   const { air, vacuumCells } = useAtmosphere({
+    saved: saved?.air,
     map, doors: openDoors, scope: JSON.stringify([map.id, loadRevision, levelRevision, seed]),
     paused: () => frozenRef.current || readyMapRef.current !== map.id || inLift || transit !== null || wipedRef.current !== null,
     position: () => posRef.current, crew: () => crewRef.current, immortal: () => immortalRef.current,
@@ -1033,7 +1057,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // the effects hurt every second (poison, bleeding, burning); a downed crewmate has none
   useEffect(() => {
     const timer = setInterval(() => {
-      if (wipedRef.current !== null) return;
+      // (nor while the clock stands: a pause, a saved game loading)
+      if (wipedRef.current !== null || gameClock.rate() === 0) return;
       const hurt = tickEffects(gameClock.now());
       if (!hurt.length) return;
       let changed = false;
@@ -1397,9 +1422,9 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // ---- The story (see story.ts): the run's flags, the triggers fired, the
   // terminal being read. (Its functions read refs: the latest map, flags
   // and crew, whenever they're called.)
-  const [flags, setFlags] = useState<ReadonlySet<string>>(() => new Set());
+  const [flags, setFlags] = useState<ReadonlySet<string>>(() => new Set(saved?.flags));
   const flagsRef = useRef(flags);
-  const firedRef = useRef(new Set<string>());
+  const firedRef = useRef(new Set<string>(saved?.fired));
   const [terminal, setTerminal] = useState<{ id: string; title: string; text: string } | null>(null);
   const terminalRef = useRef(terminal);
   terminalRef.current = terminal;
@@ -1560,10 +1585,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   planRef.current = plan;
   // the ship's power (see ShipPlan.powerOff): down on some ships until its
   // breaker is thrown
-  const [powerOn, setPowerOn] = useState(true);
+  const [powerOn, setPowerOn] = useState(saved?.powerOn ?? true);
   const powerRef = useRef(powerOn);
   powerRef.current = powerOn;
   useEffect(() => {
+    if (starting.current) return;
     setPowerOn(!plan?.powerOff);
     powerRef.current = !plan?.powerOff;
     setLightsUp(false);
@@ -1735,8 +1761,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     },
   };
   // the deck arrived on, then each cell stepped into; the named zone it entered
-  const storyLocation = useRef<ReturnType<typeof storyLocationEvents>["location"] | undefined>(undefined);
-  const lastExternalEntry = useRef<string | undefined>(undefined);
+  const storyLocation = useRef<ReturnType<typeof storyLocationEvents>["location"] | undefined>(saved ? storyLocationEvents(undefined, map, pos).location : undefined);
+  const lastExternalEntry = useRef<string | undefined>(saved ? `${map.id}:${pos.x},${pos.y}` : undefined);
   // (not while editing: the story waits for a variation to be played)
   useEffect(() => {
     if (variation === null) {
@@ -1749,6 +1775,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     // The mode can correct its position in a layout effect after an editor edit.
     // Wait for that cell to render before dispatching its entry events.
     if (externalControls && pos !== posRef.current) return;
+    // (a saved game goes on where the party stood: it has not just come there)
+    if (starting.current && storyLocation.current) return;
     const entry = storyLocationEvents(storyLocation.current, map, pos);
     storyLocation.current = entry.location;
     if (entry.mapEntered) {
@@ -1781,6 +1809,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // Levers, buttons, pressure plates, trap cells and wall traps (see operables.ts): what they work goes through the
   // game's own doors, flags and crew
   const operables = useOperables({
+    saved: () => starting.current?.operables ?? null,
     active: variation !== null,
     mapRef,
     mapId: map.id,
@@ -2091,7 +2120,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   );
   // Dormant items (MapItem.dormant: "appears when triggered") are kept out of the world by counting them as looted until an
   // operable `item` target reveals them (the keys of the revealed ones are kept for the run). The map editor shows them all.
-  const revealedItemsRef = useRef(new Set<string>());
+  const revealedItemsRef = useRef(new Set<string>(saved?.revealed));
   useLayoutEffect(() => {
     if (variation === null) return;
     const hide = (map.items ?? []).flatMap((it) => (it.dormant ? [itemKey(it)] : [])).filter((k) => !revealedItemsRef.current.has(k));
@@ -2104,7 +2133,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     for (const s of stacks) storyEvent("item_picked", s.item);
     if (overflowed.length) pushLog(t("inventory.packFull", { items: stacksText(overflowed) }), "warn");
   }, [pushLog]);
-  const { attachmentPresenceRef, pickUpAttachment, clearAttachments } = useAttachments({
+  const { attachmentPresenceRef, pickUpAttachment, clearAttachments, saveAttachments } = useAttachments({
+    saved: saved?.attachments,
     active: variation !== null, scope: dropScope, loadRevision, levelRevision, mapRef, fullMapRef, posRef, elevationRef,
     readFlags: () => new Set([...flagsRef.current, ...getMeta().story]),
     busy, pushLog,
@@ -2636,7 +2666,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // ExitSpec); what it hauled then goes to the stash, and the next run
   // starts clean - nothing taken, nobody destroyed, the crew patched up.
   const [runEnd, setRunEnd] = useState<{ exit: string; at: number } | null>(null);
-  const [runStart, setRunStart] = useState(() => gameClock.now());
+  const [runStart, setRunStart] = useState(() => saved?.runStart ?? gameClock.now());
   // play time reaches the story as `time <minutes>` (the game clock pauses with the editor/pause windows)
   useEffect(() => {
     let last = 0;
@@ -2930,7 +2960,26 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     return true;
   }, [applyParty]);
 
+  // The run as a saved game keeps it (see save/saveFormat.ts), or null while something is under way
+  const saveRun = (): RunSave | null => {
+    if (variation === null || openingDoor || inLift || transit || runEnd || underWay()) return null;
+    return {
+      now: gameClock.now(), seed, map: map.id, pos, dir, elevation,
+      crew: crewRef.current.map(crewSave), benched: Object.values(benchedRef.current).map(crewSave),
+      timedStats: timedStatsRef.current, readyAt, ...saveTimers(Object.keys(benchedRef.current).concat(partyIdsRef.current)),
+      looted: [...looted], revealed: [...revealedItemsRef.current], drops: [...drops], killed: [...killedRef.current],
+      wisps: [...caughtWispsRef.current], salamanders: [...caughtSalamandersRef.current],
+      flags: [...flagsRef.current], fired: [...firedRef.current], attachments: saveAttachments(), carried: saveActorAttachments(),
+      openDoors: [...openDoors], operables: operables.save(),
+      actorsKey: actorsKeyOf(map), actors: actorsRef.current, arrivals: [...nextArrivalRef.current], nextSpawn: spawnIdRef.current,
+      ...(map.world === "scifi" ? { air: air.save() } : {}),
+      alert: alertRef.current, alertLevel: alertLevelRef.current, stance: stanceRef.current, fixtures: fixturesRef.current,
+      powerOn, lightsUp, runStart,
+    };
+  };
+
   return {
+    saveRun,
     map,
     air,
     vacuumCells,
