@@ -57,11 +57,11 @@ const base = (doors: NonNullable<MapFile["doors"]>): MapFile => ({
   assert.deepEqual(file.doors, [{ x: 2, y: 1, kind: "standard", facing: "E", frameTexture: "doorframe1" }]);
 }
 
-// the structure key (what rebuilds the scene) differs when a door's texture does
+// a door's texture is put on the door alone: the structure key (what rebuilds the scene) stays
 {
   const a = parseMap("k", base([{ x: 2, y: 1, kind: "standard", facing: "E" }])).structureKey;
   const b = parseMap("k", base([{ x: 2, y: 1, kind: "standard", facing: "E", leafTexture: "door1" }])).structureKey;
-  assert.notEqual(a, b);
+  assert.equal(a, b);
 }
 
 // the ids to load, and the unknown ones to warn about

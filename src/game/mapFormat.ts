@@ -1,3 +1,4 @@
+import { doorStructure } from "./doorStructure";
 import { readWindowShots, type WindowShots } from "./windowShots";
 import { ACTOR_TYPES } from "./actors";
 import type { AdventureCamera } from "./adventureCameraTypes";
@@ -537,8 +538,8 @@ export function parseMap(id: string, source: MapFile): GameMap {
       decals: undefined,
       props: undefined,
       wallInteractions: undefined,
-      // (a door's sounds are heard, not built: changing them never rebuilds the scene)
-      doors: file.doors?.map(({ interaction: _interaction, sounds: _sounds, ...door }) => door),
+      // (a door's look is changed on the door alone, its sounds are heard: neither rebuilds the scene)
+      doors: file.doors?.map(doorStructure),
       items: undefined,
       render: undefined,
       roomReflections: undefined,

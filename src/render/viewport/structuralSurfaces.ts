@@ -1,21 +1,16 @@
-import type { DoorType } from "../../game/doorTypes";
 import type { ViewportSettings } from "./settings";
 import * as THREE from "three";
 import { wallFaceSpans } from "../../game/mapGeometry";
 import { useLightGrid, type LightGridUniforms } from "../lightGrid";
-import { cellAt, ceilingHeight, doorAt, floorHeight } from "../../game/map";
+import { cellAt, ceilingHeight, floorHeight } from "../../game/map";
 import { DIR_VECTOR } from "../../game/movement";
-import type { Direction, DoorSpec, GameMap } from "../../game/types";
+import type { Direction, GameMap } from "../../game/types";
 import { cellKey } from "../../game/visibility";
-import { doorCellKey } from "../../game/useGameState";
 import { WALL_ROTATION, surfaceKey } from "../surfaces";
 import type { DecalLibrary } from "../decals";
 import { isTextureSetId, TEXTURE_SETS, type TextureSetId } from "../textureSets";
-import { doorType } from "../../editor/sharedDoorTypes";
 import { variantRows, variantHeight, wallPanels, panelLevel, type PanelVariant, type WallSlot, type WallKit, wallVariantRoll, type FarLevel } from "./walls";
-import { DOOR_FRAME_SET } from "./constants";
 import type { createSkySurface } from "./skySurface";
-import type { DoorCell } from "./structuralDoors";
 import type { BackingPanel } from "./wallBacking";
 import type { WallEdges, WallSeam } from "../reliefSeams";
 import { textureTuning } from "../textureTuning";
@@ -28,7 +23,6 @@ import { registerStaticMatrices } from "./staticSceneMatrices";
 
 interface StructuralSurfacesContext {
   settings: ViewportSettings;
-  doorPreview: DoorType | undefined;
   map: GameMap;
   group: THREE.Group;
   lightGrid: LightGridUniforms;
@@ -47,11 +41,7 @@ interface StructuralSurfacesContext {
   effectCells: Map<string, number>;
   effectPanels: Map<string, { mat: THREE.MeshStandardMaterial; base: number; light: number; }>;
   deckLampColor: number;
-  panelSetFor: (kind: DoorSpec["kind"]) => TextureSetId;
-  frameKits: Map<TextureSetId, WallKit>;
-  panelKits: Map<TextureSetId, WallKit>;
-  doorKitFor: (kits: Map<TextureSetId, WallKit>, set: TextureSetId) => WallKit;
-  doorCells: DoorCell[];
+  addDoor: (x: number, y: number) => void;
   ownMaterials: THREE.MeshStandardMaterial[];
   floorMat: THREE.MeshStandardMaterial;
   ceilMat: THREE.MeshStandardMaterial;
@@ -65,10 +55,10 @@ interface StructuralSurfacesContext {
 
 export function createStructuralSurfaces(context: StructuralSurfacesContext) {
   const {
-    settings, doorPreview, map,
+    settings, map,
     group, lightGrid, wallHeight, primarySet, accentSet, accentKit, wallKits, wallKitFor, floorKitAt,
-    ceilingKitAt, floorDepth, effectPanels, deckLampColor, panelSetFor,
-    frameKits, panelKits, doorKitFor, doorCells, ownMaterials, floorMat, ceilMat, backingPanels, sky,
+    ceilingKitAt, floorDepth, effectPanels, deckLampColor,
+    ownMaterials, floorMat, ceilMat, backingPanels, sky,
     decals, geometries, floorGeo,
   } = context;
 
@@ -450,20 +440,7 @@ export function createStructuralSurfaces(context: StructuralSurfacesContext) {
         }
       });
 
-      if (cellAt(map, x, y) === "door") {
-        const spec = doorAt(map, x, y);
-        const type = doorPreview ?? doorType(spec.type);
-        // (the door's own textures first, then its type's, then the deck's / the default; an unknown
-        // own one - a shared texture not loaded yet - falls through, and the scene is rebuilt once it is)
-        const frameSet = isTextureSetId(spec.frameTexture) ? spec.frameTexture : type?.frame ?? map.textures?.doorFrame;
-        const frameKit = doorKitFor(frameKits, isTextureSetId(frameSet) ? frameSet : DOOR_FRAME_SET);
-        const leafOwn = isTextureSetId(spec.leafTexture) ? spec.leafTexture : type?.leaf;
-        const leafKit = doorKitFor(panelKits, isTextureSetId(leafOwn) ? leafOwn : panelSetFor(spec.kind));
-        const motion = type ?? { motion: spec.kind === "lift" ? "slide" : "rise", hinge: "left", swingTo: "front", angle: 90 };
-        // (a placed door's own frame texture wins over its type's model)
-        const model = type?.model && !isTextureSetId(spec.frameTexture) ? type : undefined;
-        doorCells.push({ x, z: y, spec, key: doorCellKey({ x, y }), frameKit, leafKit, motion, model });
-      }
+      if (cellAt(map, x, y) === "door") context.addDoor(x, y);
     }
   }
   const kits = [...wallKits.values()];

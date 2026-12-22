@@ -67,7 +67,6 @@ import { onSharedTexturesChanged } from "../render/sharedTextureEvents";
 import { mapPropsUseTexture, mapUsesTexture, propUsesTexture, wantSharedUrl } from "../editor/textureLibrary";
 import { onSharedPropsChanged } from "../editor/sharedProps";
 import { doorType, onSharedDoorsChanged } from "../editor/sharedDoorTypes";
-import { DOOR_HALVES, type DoorHalf } from "../render/doorHalf";
 import { previewGlass, stagedGlassFinish } from "../game/story/sceneStage";
 import { createSceneStageView } from "../render/viewport/sceneStageView";
 import type { DoorAnimation } from "../render/viewport/doorAnimation";
@@ -99,7 +98,6 @@ import {
 TEXTURE_CHANGED_EVENT,
 EDIT_SETTLE_MS,
 SURFACE_GLOW,
-DOOR_PANEL_SETS,
 DOOR_LABEL_AREA,
 DOOR_LABEL_MAX_SCALE,
 DOOR_NUMBER_GAP,
@@ -148,7 +146,8 @@ import { createWallBacking, type BackingPanel } from "../render/viewport/wallBac
 import { createReliefGeometry } from "../render/viewport/reliefGeometry";
 import { createStructuralWalls } from "../render/viewport/structuralWalls";
 import { createStructuralTiles } from "../render/viewport/structuralTiles";
-import { createStructuralDoors, type DoorCell } from "../render/viewport/structuralDoors";
+import { createDoorCells } from "../render/viewport/doorCells";
+import { createStructuralDoors } from "../render/viewport/structuralDoors";
 import { createStructuralProps } from "../render/viewport/structuralProps";
 import { LoadingScreen } from "../render/viewport/LoadingScreen";
 import { LoadStatusList } from "../render/viewport/LoadStatusList";
@@ -282,8 +281,7 @@ export function GameViewport({
   // a saved per-texture tuning (Asset Manager): the relief meshes rebuilt
   useEffect(() => onTextureTuningSaved(() => rebuildNow([{ kind: "tuning" }])), []);
   useEffect(() => onSharedDoorsChanged(ids => {
-    const door = latestMapRef.current.doors?.find(spec => spec.type && ids.has(spec.type));
-    if (door) rebuildSoon({ kind: "door", id: door.type });
+    if (latestMapRef.current.doors?.some(spec => spec.type && ids.has(spec.type))) refreshSoon("doors", ids);
   }), []);
   useEffect(() => onSharedActorsChanged((_ids, revised) => {
     if (latestMapRef.current.actors?.some(spec => revised.has(spec.actor))) refreshSoon("actors", revised);
@@ -616,7 +614,11 @@ export function GameViewport({
     return cell === "wall" || (cell === "door" && !openDoorsRef.current.has(`${x},${y}`));
   };
   useEffect(() => {
-    if (!doorPreview && map.doors?.length) return watchDoorSamples(map.doors, doorType);
+    const doors = map.doors;
+    if (doorPreview || !doors?.length) return;
+    let stop = watchDoorSamples(doors, doorType);
+    const off = onSharedDoorsChanged(() => { stop(); stop = watchDoorSamples(doors, doorType); });
+    return () => { off(); stop(); };
   }, [map.doors, doorPreview, textureVersion]);
   useEffect(() => {
     if (doorPreview || !map.props?.length) return;
@@ -1136,12 +1138,6 @@ export function GameViewport({
     for (const id of Object.keys(ITEM_TYPES)) {
       if (!doorPreview && !isSharedPickupId(id)) sharedPropKitFor(`item_${id}`);
     }
-    // door panel kits by door kind, created on demand
-    // a deck's own door panels and label paint, else the defaults
-    const panelSetFor = (kind: DoorSpec["kind"]): TextureSetId => {
-      const own = kind === "lift" ? map.textures?.liftDoor : map.textures?.door;
-      return isTextureSetId(own) ? own : DOOR_PANEL_SETS[kind];
-    };
     const labelHex = /^#?([0-9a-f]{6})$/i.exec(map.labelColor ?? "")?.[1];
     const labelPaint: [number, number, number] = labelHex
       ? [0, 2, 4].map((i) => parseInt(labelHex.slice(i, i + 2), 16)) as [number, number, number]
@@ -1149,14 +1145,9 @@ export function GameViewport({
     const labelPaintDark: [number, number, number] = labelHex
       ? labelPaint.map((c) => Math.round(c * 0.85)) as [number, number, number]
       : LABEL_PAINT_DARK;
-    const frameKits = new Map<TextureSetId, WallKit>();
-    const panelKits = new Map<TextureSetId, WallKit>();
-    const doorKitFor = (kits: Map<TextureSetId, WallKit>, set: TextureSetId) => {
-      let kit = kits.get(set);
-      if (!kit) kits.set(set, kit = createWallKit(set, false));
-      return kit;
-    };
-    const doorCells: DoorCell[] = [];
+    const doorCells = createDoorCells({
+      getMap: () => liveMap, typeOf: id => doorPreview ?? doorType(id), createKit: id => createWallKit(id, false),
+    });
     // materials made beside the kits' (labeled door panels, see-through
     // bridge decks), kept in step with the material settings like theirs
     const ownMaterials: THREE.MeshStandardMaterial[] = [];
@@ -1339,11 +1330,11 @@ export function GameViewport({
     const {
       disposeGlass, syncGlass, facingSurfaces, markSurface, placeWalls, wallBoundaries, placeFloors, ceilingTiles, ceilingMaterial, placeCeilings, kits,
     } = createStructuralSurfaces({
-      settings, doorPreview, map,
+      settings, map,
       group, lightGrid, wallHeight, primarySet, accentSet, accentKit, wallKits, wallKitFor, floorKitAt,
       ceilingKitAt, floorDepth, reliefDepth, get litCells() { return mapLightState.litCells; }, get litColors() { return mapLightState.litColors; },
       get effectCells() { return mapLightState.effectCells; }, effectPanels, deckLampColor,
-      panelSetFor, frameKits, panelKits, doorKitFor, doorCells, ownMaterials, floorMat, ceilMat,
+      addDoor: doorCells.read, ownMaterials, floorMat, ceilMat,
       backingPanels, sky, decals, geometries, floorGeo, registerFloor: floorOpenings.register,
     });
     // floor glow fixtures, lifted above the floor relief once it's built
@@ -1373,22 +1364,13 @@ export function GameViewport({
 
     // every kit, for per-frame material updates and disposal (the props'
     // made as they're built, after this)
-    const splitPanelKits = new Map<WallKit, Map<DoorHalf, WallKit>>();
-    for (const { motion, leafKit } of doorCells) {
-      if (motion.motion === "split" && !splitPanelKits.has(leafKit)) {
-        splitPanelKits.set(leafKit, new Map(DOOR_HALVES.map(half => [half, createWallKit(leafKit.id, false)])));
-      }
-    }
-    if (splitPanelKits.size && !doorPreview) preloadSplitDoorSound();
+    if (doorCells.hasSplit() && !doorPreview) preloadSplitDoorSound();
     const deckKits = [
       ...kits,
       ...floorKits.values(),
-      ...frameKits.values(),
-      ...panelKits.values(),
-      ...[...splitPanelKits.values()].flatMap(kits => [...kits.values()]),
       ...ceilingKits.values(),
     ];
-    const allKits = () => [...deckKits, ...propKits.values()];
+    const allKits = () => [...deckKits, ...doorCells.kits(), ...propKits.values()];
 
     createStructuralTiles({
       track, isRelief, floorKits, ceilingKits, floorDepth,
@@ -1396,10 +1378,15 @@ export function GameViewport({
       farReliefLevels,
     });
 
-    const { hybrid, buildPropRelief } = createStructuralDoors({
+    const loadTexture = (url: string) => new Promise(resolve => {
+      const key = busted(url);
+      if (cache.textures.has(key)) resolve(undefined);
+      else cache.textures.set(key, loader.load(key, resolve, undefined, resolve));
+    });
+    const { hybrid, buildPropRelief, refresh: refreshDoors, wears: doorWears } = createStructuralDoors({
       settings,
-      doorPanelsRef, openDoorsRef, get disposed() { return disposed; }, group, track, wallHeight,
-      reliefDepth, frameKits, panelKits, splitPanelKits, doorCells, floorY, buildRelief, lodScale, labeledPanelMaterial,
+      doorPanelsRef, doorAnimsRef, openDoorsRef, loadTexture, get disposed() { return disposed; }, group, track, wallHeight,
+      reliefDepth, doors: doorCells, floorY, buildRelief, lodScale, labeledPanelMaterial,
       get doorGroups() { return doorGroups; }, lightGrid, ownMaterials, geometries,
     });
 
@@ -1502,9 +1489,7 @@ export function GameViewport({
     // a copy of the kit's panel material whose diffuse has the door's label
     // stenciled into the panel's label field
     async function labeledPanelMaterial(spec: DoorSpec, kit: WallKit, split: boolean): Promise<THREE.MeshStandardMaterial> {
-      // (the door's own leaf texture, if it has one, is what gets the stencil)
-      const leafSet = split ? kit.id : spec.leafTexture;
-      const setPaths = TEXTURE_SETS[isTextureSetId(leafSet) ? leafSet : panelSetFor(spec.kind)];
+      const setPaths = TEXTURE_SETS[kit.id as TextureSetId];
       const image = (await loader.loadAsync(busted(setPaths.diffuse))).image as HTMLImageElement;
       const canvas = document.createElement("canvas");
       canvas.width = image.width;
@@ -1564,6 +1549,9 @@ export function GameViewport({
       });
       if (split) {
         material.map = texture;
+        // (a clone copies the marks of what was patched into its source, but not the patches)
+        delete material.userData.lightGrid;
+        delete material.userData.weatherSurface;
         viewMaps.set(material, viewMaps.get(kit.wallMat)!);
         material.userData.tuneId = kit.id;
       }
@@ -1607,7 +1595,7 @@ export function GameViewport({
     const liveEdits = createLiveEdits({
       setLiveMap: (next) => { liveMap = next; }, invalidateSight, invalidateCulling,
       getBackingObject: () => backingObject, accentKit, accentSet, applyLightsRef, applyProps, bakeRuntime,
-      buildItems, buildSoundMarkers, ceilingKitAt, ceilMat, clearItems, decals, doorPreview, facingSurfaces,
+      refreshDoors: cells => refreshDoors(cell => cells.has(cell.key)), buildItems, buildSoundMarkers, ceilingKitAt, ceilMat, clearItems, decals, doorPreview, facingSurfaces,
       floorKitAt, floorMat, group, joinedStrips, lightFixtures, lightGrid, map, markSurface, primarySet, registerFloor: floorOpenings.register,
       settings, settingsRef, sky, smokeFire, track, wallHeight, wallKitFor,
     });
@@ -1750,7 +1738,11 @@ export function GameViewport({
       getMap: () => latestMapRef.current, scene, primarySet, isReady: () => ready, isDisposed: () => disposed,
       mapsShown: () => materialViewApplied === "",
       deckKits: () => new Set([...kits, ...wallKits.values(), ...floorKits.values(), ...ceilingKits.values()]),
-      doorKits: () => [...frameKits.values(), ...panelKits.values()],
+      doorWears, refreshDoors: async (types, textures) => {
+        const keys = await refreshDoors(cell => !!cell.spec.type && types.has(cell.spec.type), textures);
+        if (doorCells.hasSplit() && !doorPreview) preloadSplitDoorSound();
+        return keys;
+      },
       propKits, ownMaterials, createWallKit, propUsesTexture,
       adoptDepth: async (worn, url) => {
         const to = busted(url);
@@ -1766,11 +1758,7 @@ export function GameViewport({
         return true;
       },
       copyMapViews: (from, to) => { viewMaps.set(to, viewMaps.get(from) ?? {}); },
-      loadTexture: url => new Promise(resolve => {
-        const key = busted(url);
-        if (cache.textures.has(key)) resolve(undefined);
-        else cache.textures.set(key, loader.load(key, resolve, undefined, resolve));
-      }),
+      loadTexture,
       refreshProps: propScene.refreshProps, refreshActors: actorRendering.refreshTypes, refreshItems: itemsLoot.refreshItems,
       bakeSoon: bakeRuntime.bakeSoon,
       onChanged: changed => {
@@ -1781,6 +1769,7 @@ export function GameViewport({
         invalidateCulling();
         if (!doorPreview) logRefresh(false, [
           ...[...new Set(changed.props.map(index => latestMapRef.current.props?.[index]?.prop))].map(id => ({ kind: "prop" as const, id })),
+          ...[...new Set(changed.doors.map(key => doorCells.cells.get(key)?.spec.type))].map(id => ({ kind: "door" as const, id })),
           ...[...changed.actors].map(id => ({ kind: "actor" as const, id })), ...[...changed.items].map(id => ({ kind: "item" as const, id })),
           ...changed.textures.map(id => ({ kind: "texture" as const, id })),
         ]);
@@ -1794,6 +1783,7 @@ export function GameViewport({
           });
           refreshHighlight.show([
             ...changed.props.flatMap(index => propObjects.get(index) ?? []),
+            ...changed.doors.flatMap(key => doorGroups.get(key) ?? []),
             ...[...actorMeshes.values()].filter(entry => changed.actors.has(entry.type)).map(entry => entry.mesh),
             ...[...looseItems].filter(([index]) => changed.items.has(latestMapRef.current.items?.[index]?.item ?? "")).map(([, item]) => item.obj),
           ], surfaces);

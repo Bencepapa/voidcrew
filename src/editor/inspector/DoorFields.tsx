@@ -3,7 +3,7 @@ import type { EditorBarProps } from "../EditorBar";
 import { KindChoice, Section, slider, chanceSlider, linkFields, CommitInput, BUTTON, idle, doorLock } from "./parts";
 
 import { DOOR_EDGE_OFFSET } from "../../game/map";
-import { doorTextureOptions, useDoorCatalog } from "../sharedDoorTypes";
+import { doorTextureOptions, doorType, useDoorCatalog } from "../sharedDoorTypes";
 import { useTextureVersion } from "../textureLibrary";
 import { TexturePicker, textureOptions } from "../TexturePicker";
 import { DoorSoundFields } from "../DoorSoundFields";
@@ -50,7 +50,7 @@ return <>
 <button type="button" className={`${BUTTON} ${idle}`} onClick={() => window.dispatchEvent(new CustomEvent("voidcrew:open-asset", { detail: { sample: "door", id: own?.id ?? types[0]?.id ?? "" } }))}>{t("editorBar.doorTypeEdit")}</button>
 <DoorTexture field="leafTexture" value={p.door.leafTexture} textures={textures} onChange={leafTexture => p.onDoorChange({ leafTexture })}/>
 <DoorTexture field="frameTexture" value={p.door.frameTexture} textures={textures} onChange={frameTexture => p.onDoorChange({ frameTexture })}/>
-{own?.definition.model && p.door.frameTexture && <p className="text-yellow-300">{t("editorBar.doorFrameHidesModel")}</p>}
+{doorType(own?.id)?.model && p.door.frameTexture && <p className="text-yellow-300">{t("editorBar.doorFrameHidesModel")}</p>}
 </Section>
 <Section kind="door" section="logic">
 <KindChoice label={t("editorBar.kind")} value={p.door.kind} options={[{value:"standard",label:t("editorBar.doorKindStandard")},{value:"lift",label:t("editorBar.doorKindLift")}]} onChange={kind => p.onDoorChange({kind:kind as "standard" | "lift"})}/>

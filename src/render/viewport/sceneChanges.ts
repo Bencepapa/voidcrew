@@ -5,12 +5,13 @@ import type { RefreshCause } from "./refreshLog";
 
 export interface SceneChanges {
   props: Set<string>;
+  doors: Set<string>;
   actors: Set<string>;
   items: Set<string>;
   textures: Set<string>;
 }
 
-const empty = (): SceneChanges => ({ props: new Set(), actors: new Set(), items: new Set(), textures: new Set() });
+const empty = (): SceneChanges => ({ props: new Set(), doors: new Set(), actors: new Set(), items: new Set(), textures: new Set() });
 
 /** Collects changes. `take` gives them once and starts over; `whole`: what came that needs the whole scene built. */
 export function createSceneChanges() {

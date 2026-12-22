@@ -47,24 +47,32 @@ export const getDoorDrafts = () => drafts;
 export const useDoorDrafts = () => useSyncExternalStore(subscribe, getDoorDrafts);
 export const getDoorCatalog = () => catalog;
 export const useDoorCatalog = () => useSyncExternalStore(subscribe, () => catalog);
-export const doorType = (id: string | undefined) => id ? catalog.find(entry => entry.id === id)?.definition : undefined;
+/** The published type as this browser shows and plays it: its local draft laid over it. (A new draft is on no map yet: undefined.) */
+export function doorType(id: string | undefined): DoorType | undefined {
+  const published = id ? catalog.find(entry => entry.id === id)?.definition : undefined;
+  return published && (drafts.find(draft => draft.id === id)?.definition ?? published);
+}
 export function onSharedDoorsChanged(listener: (ids: ReadonlySet<string>) => void) {
   changeListeners.add(listener);
   return () => { changeListeners.delete(listener); };
 }
 
-function saveDrafts(next: DoorDraft[]) {
+// (the name is only shown in the editor)
+const effect = (definition: DoorType | undefined) => JSON.stringify(definition && { ...definition, name: "" });
+function saveDrafts(id: string, next: DoorDraft[]) {
   localStorage.setItem(storageKey, JSON.stringify(next));
+  const before = effect(doorType(id));
   drafts = next;
   emit();
+  if (effect(doorType(id)) !== before) for (const listener of changeListeners) listener(new Set([id]));
 }
 export function saveDoorDraft(draft: DoorDraft) {
-  saveDrafts(drafts.some(row => row.id === draft.id) ? drafts.map(row => row.id === draft.id ? draft : row) : [...drafts, draft]);
+  saveDrafts(draft.id, drafts.some(row => row.id === draft.id) ? drafts.map(row => row.id === draft.id ? draft : row) : [...drafts, draft]);
 }
 export function discardDoorDraft(id: string) {
   const model = drafts.find(row => row.id === id)?.definition.model;
+  saveDrafts(id, drafts.filter(row => row.id !== id));
   if (model) void dropDraftModel(model);
-  saveDrafts(drafts.filter(row => row.id !== id));
 }
 export function createDoorDraft(world: WorldId) {
   const fantasy = world === "fantasy";
