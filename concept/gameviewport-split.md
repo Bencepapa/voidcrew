@@ -40,7 +40,7 @@ The component also keeps the React props, refs and subscriptions that coordinate
   `node:assert`.
 - Only small edits to `GameViewport.tsx`; no i18n, release notes or user-visible changes (a refactor gets no release note).
 - Update the CODEMAP "GameViewport landmarks" line ranges and the module list.
-- Checks before handing back: `npx tsc --noEmit`, `npm run check` (all assertion scripts), `npm run smoke -- --only tesztsztori`
+- Checks before handing back: `npx tsc --noEmit`, `npm run check` (all assertion scripts), `npm run smoke -- --only deck1-medical`
   (headless Edge; for bigger steps run `npm run smoke` for all maps).
 - Do not commit, push or merge unless the maintainer says so; report the files created and the new line count.
 

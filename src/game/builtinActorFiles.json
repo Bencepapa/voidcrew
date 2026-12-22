@@ -94,25 +94,5 @@
   "skeleton1": {
     "diffuse": "actors/skeleton1/diffuse.png",
     "normal": "actors/skeleton1/normal.png"
-  },
-  "tesztsztori_kovacs": {
-    "diffuse": "actors/mage1/diffuse.png",
-    "normal": "actors/mage1/normal.png"
-  },
-  "tesztsztori_lana": {
-    "diffuse": "actors/thief1/diffuse.png",
-    "normal": "actors/thief1/normal.png"
-  },
-  "tesztsztori_kapitany": {
-    "diffuse": "actors/goblin2/diffuse.png",
-    "normal": "actors/goblin2/normal.png"
-  },
-  "tesztsztori_zarandok": {
-    "diffuse": "actors/mage1/diffuse.png",
-    "normal": "actors/mage1/normal.png"
-  },
-  "tesztsztori_zsarnok": {
-    "diffuse": "actors/ogre1/diffuse.png",
-    "normal": "actors/ogre1/normal.png"
   }
 }

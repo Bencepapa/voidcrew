@@ -104,7 +104,7 @@ const FANTASY_ASSETS = new Set([
   "bat_wing", "goblin_ear", "swamp_petal", "peat_fungus", "charcoal", "honeydew", "eyeball", "death_cap",
   "shovel", "ash_staff", "iron_shortsword", "flanged_mace", "travel_hat", "cloth_hood", "gilded_crown",
   "torch", "lantern", "candle", "empty_bottle", "wisp_bottle", "wisp_spark", "wisp",
-  "salamander", "salamander_tail",
+  "salamander", "salamander_tail", "tesztsztori_fagyerc", "tesztsztori_gyuru", "tesztsztori_runakard",
   "torch1", "pedestal1", "tree1", "tree2", "pine1", "bush1", "bush2", "fern1", "barrel1", "deadtree1",
   "fence1", "arch1",
   "roof_slope", "roof_slope_flat", "roof_flat", "roof_corner", "roof_corner_flat", "roof_inner", "roof_inner_flat",
@@ -119,8 +119,7 @@ const FANTASY_ASSETS = new Set([
 const SHARED_ASSETS = new Set(["sky", "chamfer1", "chamfer2", "pillar1", "pillar2", "lever1", "button1", "plate1", "trapcell1", "arrowslit1", "glyph1", "blocker1", PUDDLE_PROP]);
 
 export function assetWorld(id: string): WorldId {
-  // (tesztsztori: remove together - the test story's actors and items are fantasy ones)
-  return id.startsWith("fantasy") || id.startsWith("tesztsztori") || FANTASY_ASSETS.has(id) ? "fantasy" : "scifi";
+  return id.startsWith("fantasy") || FANTASY_ASSETS.has(id) ? "fantasy" : "scifi";
 }
 // whether an asset is offered in a world's palettes
 export function assetInWorld(id: string, world: WorldId = current): boolean {

@@ -31,27 +31,25 @@ import { crewTransitions, storyLocationEvents, storyZoneAt } from "./storyEvents
 }
 
 {
-  const id = "tesztsztori-pointandclick";
-  const map = { id };
-  const enter = (x: number, previous?: ReturnType<typeof storyLocationEvents>["location"]) =>
-    storyLocationEvents(previous, map, { x, y: 1 }, "?intro=2");
+  const id = "park";
+  const map = { id, acoustics: [
+    { name: "east", cells: [[1, 11, 12]] as [number, number, number][] },
+    { name: "west", cells: [[1, 0, 5]] as [number, number, number][] },
+  ] };
+  const enter = (x: number, previous?: ReturnType<typeof storyLocationEvents>["location"]) => storyLocationEvents(previous, map, { x, y: 1 });
   const east = enter(11);
-  assert.equal(east.mapEntered, `${id}#2`);
-  assert.equal(east.areaEntered, `${id}:kelet`);
+  assert.equal(east.mapEntered, id);
+  assert.equal(east.areaEntered, `${id}:east`);
   assert.equal(enter(12, east.location).areaEntered, undefined);
-  const outside = enter(10, east.location);
+  const outside = enter(8, east.location);
   assert.equal(outside.areaEntered, undefined);
-  assert.equal(enter(11, outside.location).areaEntered, `${id}:kelet`);
+  assert.equal(enter(11, outside.location).areaEntered, `${id}:east`);
   const west = enter(5, east.location);
   assert.equal(west.mapEntered, undefined);
-  assert.equal(west.areaEntered, `${id}:nyugat`);
-  assert.equal(enter(6, west.location).areaEntered, undefined);
-
-  const authored = { id, acoustics: [{ name: "kelet", cells: [[0, 0, 1]] as [number, number, number][] }] };
-  assert.equal(storyLocationEvents(undefined, authored, { x: 11, y: 1 }, "").areaEntered, undefined);
-  assert.equal(storyLocationEvents(undefined, authored, { x: 1, y: 0 }, "").areaEntered, `${id}:kelet`);
-  assert.equal(storyLocationEvents(undefined, authored, { x: 1, y: 1 }, "").areaEntered, `${id}:nyugat`);
-  assert.equal(storyLocationEvents(east.location, { id: "another-map" }, { x: 11, y: 1 }, "").areaEntered, undefined);
+  assert.equal(west.areaEntered, `${id}:west`);
+  const other = storyLocationEvents(east.location, { id: "another-map" }, { x: 11, y: 1 });
+  assert.equal(other.mapEntered, "another-map");
+  assert.equal(other.areaEntered, undefined);
 }
 
 console.log("storyEvents ok");

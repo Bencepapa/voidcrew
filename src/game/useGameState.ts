@@ -1749,7 +1749,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     // The mode can correct its position in a layout effect after an editor edit.
     // Wait for that cell to render before dispatching its entry events.
     if (externalControls && pos !== posRef.current) return;
-    const entry = storyLocationEvents(storyLocation.current, map, pos, typeof location !== "undefined" ? location.search : "");
+    const entry = storyLocationEvents(storyLocation.current, map, pos);
     storyLocation.current = entry.location;
     if (entry.mapEntered) {
       resetStageSun();

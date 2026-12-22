@@ -150,7 +150,7 @@ Fontos: a tárgyak, textúrák és matricák **azonosítóval** szerepelnek a v�
 Az útmutató képei még hiányoznak; ide kerülnek a `docs/img/` mappába (PNG). Minden képhez a pontos lépések:
 
 1. **`masolas-kijeloles.png`** – *Terület kijelölése.*
-   1. Nyisd meg a szerkesztőt egy olyan pályán, amelyen van egy ház (fallal, ajtóval, tetővel) – pl. a `tesztsztori` pálya.
+   1. Nyisd meg a szerkesztőt egy olyan pályán, amelyen van egy ház (fallal, ajtóval, tetővel).
    2. Kattints a Térkép fejléce melletti **⤢** gombra: nagy térkép.
    3. Húzz kijelölést a ház köré (kb. 5×4 mező). A kép tartalmazza a kijelölést és a mellette lévő gombsort (Ásás, Betömés… Másol, ✕).
 2. **`masolas-beillesztes-elonezet.png`** – *Beillesztés előnézete.*

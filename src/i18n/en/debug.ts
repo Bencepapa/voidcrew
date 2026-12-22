@@ -320,7 +320,7 @@ export const debugEn = {
   "debug.storyJump": "Jump to chapter",
   "debug.storyJumpGo": "Jump",
   "debug.storyRestart": "Restart the story",
-  "debug.storyRestartTip": "Story state back to the start, the test story's items out of the backpack, then the page reloads.",
+  "debug.storyRestartTip": "Story state back to the start, then the page reloads. What the party carries stays.",
   "debug.storyLog": "Last effects",
   "debug.storyRollVerbose": "Rolls: show the full check line",
   "debug.storyLogEmpty": "(nothing yet)",

@@ -124,11 +124,10 @@ export const ITEM_TYPES: Record<string, ItemType> = {
   grimoire: { name: "Grimoire", category: "data", value: 120, stack: 1 },
   shovel: { name: "Shovel", category: "salvage", value: 8, stack: 1, pickup: { height: 0.5 } },
   ark_ration: { name: "Fresh ark fruit", category: "supplies", value: 5, use: { hp: [3, 6], en: [1, 3], target: "self" } },
-  // tesztsztori: remove together (+ public/textures/item_tesztsztori_*, the copied sprites; see src/story/TESZTSZTORI-REMOVE.md)
+  // (left from a removed test story; maps hold them, and a map with an unknown item does not open)
   tesztsztori_fagyerc: { name: "Frost ore", category: "salvage", value: 30 },
   tesztsztori_gyuru: { name: "Lana's ring", category: "valuables", value: 60, stack: 1 },
   tesztsztori_runakard: { name: "Runic sword", category: "salvage", value: 120, stack: 1 },
-  // (end of tesztsztori)
 };
 
 export interface ItemStack {

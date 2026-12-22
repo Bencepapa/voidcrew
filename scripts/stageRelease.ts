@@ -15,7 +15,6 @@ import { readBundleFiles, bundledTextureFiles } from "../src/game/bundleFiles";
 import { actorFiles } from "../src/game/sharedContent";
 import { WORLDS, type WorldId } from "../src/game/worlds";
 import { crewOf } from "../src/game/crew";
-import { isTestStoryFile } from "../src/story/tesztsztori-switch";
 import { releaseBuiltins } from "./releaseBuiltins";
 import { defaultFootstep } from "../src/audio/footsteps";
 import { readSoundDefinition } from "../src/audio/sharedSamples";
@@ -252,7 +251,6 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     }
   }
   const storyFiles = filesIn("src/story").filter(file => /^src\/story\/[^/]+\.twee$/.test(file));
-  const story = storyFiles.filter(file => world === "fantasy" || !isTestStoryFile(path.basename(file)));
   const publishedStories = filesIn("src/story/published").filter(file => file.endsWith(".twee"));
   for (const file of publishedStories) {
     const owner = worlds.find(candidate => file.startsWith(`src/story/published/${candidate}/`));
@@ -276,7 +274,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     };
   });
   const closure = releaseClosure({
-    world, startMap: WORLDS[world].startMap, maps, assets: candidates, story: story.map(read), keepAll,
+    world, startMap: WORLDS[world].startMap, maps, assets: candidates, story: storyFiles.map(read), keepAll,
   });
   // A pulled override can point at shared content that was not bundled (retired, or never
   // loaded). These refs are dropped by the closure, so list them for the release report.
@@ -323,8 +321,7 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     if (!kept) remove(map.file);
   }
   for (const file of storyFiles) {
-    const kept = story.includes(file);
-    count("story", path.basename(file, ".twee"), kept, fs.statSync(full(file)).size);
+    count("story", path.basename(file, ".twee"), true, fs.statSync(full(file)).size);
     if (!kept) remove(file);
   }
   function filter(entries: unknown, kind: string) {
