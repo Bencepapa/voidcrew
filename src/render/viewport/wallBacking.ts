@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { loadHeightGrid } from "../reliefMesh";
 import { edgeModes } from "../cornerJoins";
 import type { WallKit } from "./walls";
-import type { SceneCache } from "./sceneCache";
+import { cachedGrid, type SceneCache } from "./sceneCache";
 import { textureTuning } from "../textureTuning";
 import { registerStaticMatrices } from "./staticSceneMatrices";
 
@@ -48,11 +48,7 @@ export function createWallBacking(context: WallBackingContext) {
     // (opaque ones keep theirs, against the slivers between their panels)
     const holes = new Map<WallKit, boolean>();
     for (const kit of new Set(backingPanels.map((p) => p.kit))) {
-      let gridPromise = cache.grids.get(kit.depthUrl);
-      if (!gridPromise) {
-        gridPromise = loadWithRetry(kit.depthUrl, 4);
-        cache.grids.set(kit.depthUrl, gridPromise);
-      }
+      const gridPromise = cachedGrid(cache, kit.depthUrl, () => loadWithRetry(kit.depthUrl, 4));
       // (a map that won't load: kept as opaque, the relief build reports it)
       holes.set(kit, await gridPromise.then((grid) => !!grid.solid, () => false));
     }

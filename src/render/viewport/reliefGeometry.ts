@@ -7,7 +7,7 @@ import type { DecalLibrary } from "../decals";
 import { PropBillboard } from "./propBillboard";
 import type { ViewportSettings } from "./settings";
 import { type WallKit, kitMaterials, LOD_DISTANCE, LOD_FACTOR, SMOOTH_LODS, SMOOTH_LOD_MIN_CELLS, type FarLevel } from "./walls";
-import type { SceneCache } from "./sceneCache";
+import { cachedGrid, type SceneCache } from "./sceneCache";
 import type { WallSeam } from "../reliefSeams";
 import { fenceFarLevelSpecs } from "./fenceLodPolicy";
 import { profTask } from "./frameProfiler";
@@ -139,11 +139,7 @@ export function createReliefGeometry(context: ReliefGeometryContext) {
       let built = cache.reliefs.get(key);
       if (built) return built;
       built = (async () => {
-        let gridPromise = cache.grids.get(kit.depthUrl);
-        if (!gridPromise) {
-          gridPromise = loadWithRetry(kit.depthUrl, 4);
-          cache.grids.set(kit.depthUrl, gridPromise);
-        }
+        const gridPromise = cachedGrid(cache, kit.depthUrl, () => loadWithRetry(kit.depthUrl, 4));
         const gridFrom = performance.now();
         let grid = await gridPromise;
         tick("height map load (wait)", gridFrom);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { waitForInitialScene } from "./initialSceneWait";
+import { waitForInitialScene, watchDownloads } from "./initialSceneWait";
+import { sharedProject } from "./sharedAuth";
 
 type Load = () => Promise<void>;
 
@@ -21,7 +22,9 @@ export function useInitialSceneAssets(key: string | null, load: Load) {
   useEffect(() => {
     const current = request.current;
     if (key === null || current?.key !== key) return;
-    return waitForInitialScene(() => current.work, () => setReadyKey(key));
+    const stopWatching = watchDownloads(sharedProject ?? "");
+    const cancel = waitForInitialScene(() => current.work, () => { stopWatching(); setReadyKey(key); });
+    return () => { stopWatching(); cancel(); };
   }, [key]);
 
   return key !== null && readyKey !== key;

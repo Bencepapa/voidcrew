@@ -21,10 +21,12 @@ import { sharedTexturesChanged } from "../render/sharedTextureEvents";
 import { setSharedTuning, textureTuning, type TextureTuning } from "../render/textureTuning";
 import { autoRecipe, generateAutoMaps } from "./autoMaps";
 import { upgradeCacheKey } from "./derivedCache";
+import { noteInitialSceneProgress } from "./initialSceneWait";
+import { sceneTextureKeys, textureChanges } from "./textureChanges";
 import { createSharedTextureUpgradeBatch } from "./sharedTextureUpgradeBatch";
 import { idb } from "./idb";
 import { applyTransparency, composeSurface, decode, encode, hasAlpha, splitSurface, type Transparency } from "./imageTools";
-import { draftById, draftId, getDrafts, saveDraft, subscribeDrafts, type SharedMapKey, type MapMode, type MapSlot, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
+import { draftById, draftId, draftsReady, getDrafts, saveDraft, subscribeDrafts, type SharedMapKey, type MapMode, type MapSlot, type DraftTextureKind, type TextureDraft } from "./textureDrafts";
 
 const registry = TEXTURE_SETS as Record<string, TextureSetPaths>;
 const flat = { normal: `${import.meta.env.BASE_URL}textures/flat/normal.png`, depth: `${import.meta.env.BASE_URL}textures/flat/depth.png` };
@@ -69,22 +71,15 @@ const bundledBaselines = new Map(Object.keys(bundledTextures).map(id => [id, reg
 let version = 0;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => void listeners.delete(l); };
-const fileKeys = new Map<string, string>();
+let sceneKeys = new Map<string, { build: string; look: string }>();
 const bump = () => {
   version++;
   for (const l of listeners) l();
   // the game builds its scene from the table once: tell it when a shared texture's files (not just its name) changed
-  const changed: string[] = [];
-  const now = new Set<string>();
-  for (const [id, set] of Object.entries(registry)) {
-    if (!id.includes("_shared_") && !isCodeTexture(id)) continue;
-    now.add(id);
-    const key = [set.diffuse, set.normal, set.depth, set.surface, set.emissive, set.glow, set.pixelArt, set.smooth,
-      set.grateLevels, JSON.stringify(set.accent), JSON.stringify(textureTuning(id))].join("|");
-    if (fileKeys.get(id) !== key) { fileKeys.set(id, key); changed.push(id); }
-  }
-  for (const id of [...fileKeys.keys()]) if (!now.has(id)) { fileKeys.delete(id); changed.push(id); }
-  if (changed.length) sharedTexturesChanged(changed);
+  const next = sceneTextureKeys(registry, id => id.includes("_shared_") || isCodeTexture(id), textureTuning);
+  const { build, look } = textureChanges(sceneKeys, next);
+  sceneKeys = next;
+  if (build.length || look.length) sharedTexturesChanged(build, look);
 };
 export const useTextureVersion = () => useSyncExternalStore(subscribe, () => version);
 
@@ -246,6 +241,7 @@ refreshBuiltins();
 
 const seen = new Map<string, { draft: TextureDraft; id: string }>();
 const applying = new Map<string, number>();
+const applyingNow = new Set<Promise<void>>();
 async function applyDraft(d: TextureDraft) {
   const id = draftId(d);
   const ticket = (applying.get(d.uuid) ?? 0) + 1;
@@ -275,7 +271,8 @@ function syncDrafts() {
     if (before?.draft === d) continue;
     if (before && before.id !== draftId(d)) { restore(before.id); }
     seen.set(d.uuid, { draft: d, id: draftId(d) });
-    void applyDraft(d);
+    const work = applyDraft(d).finally(() => { applyingNow.delete(work); });
+    applyingNow.add(work);
   }
   for (const [uuid, { id }] of [...seen]) {
     if (alive.has(uuid)) continue;
@@ -296,15 +293,18 @@ export const catalogLabel = (id: string) => registry[id]?.label ?? draftById(id)
 let currentMap: GameMap | undefined;
 export const registerMap = (map: GameMap | undefined) => { currentMap = map; };
 export const mapUses = (id: string): boolean => !!currentMap && mapUsesTexture(currentMap, id);
-// does this map use the texture (its defaults, painted floors / walls / ceilings, riser faces)?
-export function mapUsesTexture(m: GameMap, id: string): boolean {
-  if (m.textures && Object.values(m.textures).includes(id)) return true;
-  if (m.props?.some(spec => {
+export function mapPropsUseTexture(m: GameMap, id: string): boolean {
+  return !!m.props?.some(spec => {
     const type = PROP_TYPES[spec.prop];
     return spec.texture === id || spec.fence?.top === id || spec.fence?.deco?.texture === id ||
       floorOperableTexture(spec) === id ||
       (type && propAppearanceTextureIds(type).includes(id));
-  })) return true;
+  });
+}
+// does this map use the texture (its defaults, painted floors / walls / ceilings, riser faces)?
+export function mapUsesTexture(m: GameMap, id: string): boolean {
+  if (m.textures && Object.values(m.textures).includes(id)) return true;
+  if (mapPropsUseTexture(m, id)) return true;
   if (m.doors?.some(spec => spec.leafTexture === id || spec.frameTexture === id)) return true;
   if (m.faceLevels?.some(face => face.texture === id)) return true;
   for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
@@ -446,6 +446,19 @@ export function wantSharedUrl(url: string) {
   if (id) wantSharedTexture(id);
 }
 
+/**
+ * The textures a scene is about to be built from, in their final form: local drafts laid over the table and the Auto maps
+ * made (from IndexedDB after the first time). A scene built before this is built again when they come in.
+ */
+export async function prepareSharedTextures(ids: Iterable<string>): Promise<void> {
+  await draftsReady;
+  await Promise.all(applyingNow);
+  const waiting = new Set(needing.values());
+  let any = false;
+  for (const id of ids) if (waiting.has(id) && !draftById(id)) { wantSharedTexture(id); any = true; }
+  if (any) await publishUpgrades.idle();
+}
+
 function startUpgrade(info: SharedInfo) {
   if (!upgradeAuto(info)) return;
   if (started.get(info.id) === info.rev || upgrades.get(info.id)?.rev === info.rev) return;
@@ -475,6 +488,7 @@ async function upgradeShared(info: SharedInfo) {
       void idb.put("auto", { diffuse: derived.diffuse, normal: derived.normal, depth: derived.depth }, key).catch(() => {});
     }
     const maps = derived;
+    noteInitialSceneProgress();
     return () => {
       const current = infos.get(info.id);
       if (!current || current.rev !== info.rev) return false;

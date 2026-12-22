@@ -28,7 +28,7 @@ import { doorType, loadSharedDoorsById } from "./sharedDoorTypes";
 import { loadSharedImagesById } from "./sharedImages";
 import { loadSharedPropsById } from "./sharedProps";
 import { loadSharedTexturesById } from "./sharedTextures";
-import { sharedInfo } from "./textureLibrary";
+import { prepareSharedTextures, sharedInfo } from "./textureLibrary";
 import { loadSharedSounds } from "./sharedSounds";
 import { loadOnce } from "./loadGate";
 import { beginLoadTask } from "../loadStatus";
@@ -68,8 +68,7 @@ function addActorAttachmentAssets(map: GameMap, textures: Set<string>, images: S
   }
 }
 
-/** What the map references that is not registered yet and was not asked for before. */
-function missing(map: GameMap, extraImages: readonly string[]) {
+function references(map: GameMap, extraImages: readonly string[]) {
   const refs = mapSharedRefs(map, {
     propTextures: propTextureIds,
     floorOperableTexture,
@@ -81,6 +80,12 @@ function missing(map: GameMap, extraImages: readonly string[]) {
   for (const actor of creatureSpawnActorRefs(map.id)) refs.actors.add(actor);
   addActorAttachmentAssets(map, refs.textures, refs.images);
   for (const id of extraImages) if (isSharedImageId(id)) refs.images.add(id);
+  return refs;
+}
+
+/** What the map references that is not registered yet and was not asked for before. */
+function missing(map: GameMap, extraImages: readonly string[]) {
+  const refs = references(map, extraImages);
   const pending = new Set<Promise<unknown>>();
   const fresh = (ids: Iterable<string>, known: (id: string) => boolean) => [...ids].filter(id => {
     const request = inFlight.get(id);
@@ -101,13 +106,14 @@ function missing(map: GameMap, extraImages: readonly string[]) {
 
 /**
  * Loads the shared assets `map` references (and `extraImages`, e.g. the picture of an open interaction) that are
- * neither bundled nor registered. Cheap when there is nothing to do: one pass over the map.
+ * neither bundled nor registered, and makes the Auto maps of its textures. Cheap when there is nothing to do: one pass over the map.
  */
 export async function loadSharedForMap(map: GameMap, extraImages: readonly string[] = []): Promise<void> {
   if (!sharedConfigured) return;
   const task = beginLoadTask("shared", "load.refs");
   try {
     await loadReferenced(map, extraImages);
+    await prepareSharedTextures(references(map, extraImages).textures);
   } finally {
     task.end();
   }

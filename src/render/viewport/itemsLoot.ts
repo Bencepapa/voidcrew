@@ -10,7 +10,7 @@ import { pickupTexture, sharedImage } from "../sharedImages";
 import type { TextureSetFiles } from "../textureSets";
 import type { GameViewportProps } from "./contracts";
 import { ITEM_HEIGHT, ITEM_LIFT, ITEM_GLOW, ITEM_NORMAL_KEEP, ITEM_NORMAL_BEND, SPILL_OUT_MS, SPILL_REST_MS, SPILL_IN_MS } from "./loot";
-import type { SceneCache } from "./sceneCache";
+import { cachedGrid, type SceneCache } from "./sceneCache";
 import { kitMaterials, type WallKit } from "./walls";
 
 interface ItemsLootContext {
@@ -53,11 +53,7 @@ export function createItemsLoot(ctx: ItemsLootContext) {
         const pickup = sharedImage(id)?.pickup;
         if (isSharedPickupId(id) && !pickup) return null;
         const kit = sharedPropKitFor(`item_${id}`, pickup ? pickupTexture(id) : undefined);
-        let gridPromise = grids.get(kit.depthUrl);
-        if (!gridPromise) {
-          gridPromise = loadWithRetry(kit.depthUrl, 4);
-          grids.set(kit.depthUrl, gridPromise);
-        }
+        const gridPromise = cachedGrid({ grids }, kit.depthUrl, () => loadWithRetry(kit.depthUrl, 4));
         const grid = await gridPromise;
         const h = pickup?.height ?? ITEM_HEIGHT;
         const w = (h * grid.width) / grid.height;
