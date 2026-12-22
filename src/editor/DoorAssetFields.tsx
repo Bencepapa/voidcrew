@@ -13,7 +13,7 @@ import { BUTTON, idle, KindChoice } from "./inspector/parts";
 import { dropDraftModel } from "./propModelStore";
 import { TexturePicker, textureOptions } from "./TexturePicker";
 import { sharedConfigured, useSharedAuth } from "./sharedAuth";
-import { doorTextureOptions, frameHasOpening, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
+import { doorTextureOptions, doorType, frameHasOpening, getDoorDrafts, publishDoor, saveDoorDraft, type DoorDraft } from "./sharedDoorTypes";
 import { errorText, SignInPopover } from "./TexturePanel";
 import { isEditable } from "./textureLibrary";
 
@@ -83,6 +83,8 @@ export function DoorAssetFields({ asset, editable, onError, onPlace }: {
   const isDoor = ([, { kind }]: typeof textures[number]) => [kind].flat().includes("door");
   const ids = [...textures.filter(isDoor), ...textures.filter(row => !isDoor(row))].map(([id]) => id);
   const { model, frame } = definition;
+  // (a new draft is on no map until it is published)
+  const published = !!doorType(id);
   // the frame's kind picked before its file is there
   const [wantsModel, setWantsModel] = useState(false);
   const framedByModel = !!model || wantsModel;
@@ -182,8 +184,8 @@ export function DoorAssetFields({ asset, editable, onError, onPlace }: {
       }}>{t("assetManager.image.publish")}</button></PublishSlot>
 
     </div>}
-    <Step n={5} title={t("assetManager.doorType.stepPlace")} hint={t(editable ? "assetManager.doorType.placeDraftHint" : world === activeWorld() ? "assetManager.doorType.placeHint" : "assetManager.doorType.placeOtherWorld")}>
-      {!editable && world === activeWorld() && <button type="button" className={`${BUTTON} ${idle} self-start`} onClick={() => {
+    <Step n={5} title={t("assetManager.doorType.stepPlace")} hint={t(!published ? "assetManager.doorType.placeDraftHint" : world !== activeWorld() ? "assetManager.doorType.placeOtherWorld" : editable ? "assetManager.doorType.placeDraftOnMap" : "assetManager.doorType.placeHint")}>
+      {published && world === activeWorld() && <button type="button" className={`${BUTTON} ${idle} self-start`} onClick={() => {
         window.dispatchEvent(new CustomEvent("voidcrew:place-door", { detail: id }));
         onPlace();
       }}>{t("assetManager.doorType.place")}</button>}

@@ -1,3 +1,4 @@
+import { changedDoorLooks } from "../../game/doorStructure";
 import { buildEditPreview, changedCells } from "../editPreview";
 import { editorViewportUpdated, markEditorPerformance } from "../../editor/editPerformance";
 import { DIR_VECTOR } from "../../game/movement";
@@ -31,6 +32,7 @@ interface LiveEditsDeps {
   applyProps: (next: GameMap, prev: GameMap) => void;
   bakeRuntime: Pick<ReturnType<typeof createBakeRuntime>, "bakeSoon" | "bakeAfterLightEdit">;
   buildItems: (m: GameMap) => void;
+  refreshDoors: (cells: ReadonlySet<string>) => Promise<unknown>;
   buildSoundMarkers: (m: GameMap) => void;
   ceilingKitAt: (x: number, y: number, m?: GameMap) => WallKit | null;
   ceilMat: THREE.MeshStandardMaterial;
@@ -184,6 +186,11 @@ export function createLiveEdits(deps: LiveEditsDeps) {
       clearItems();
       buildItems(next);
     }
+    const doors = changedDoorLooks(applied.doors, next.doors);
+    if (doors.size) void deps.refreshDoors(doors).then(() => {
+      sceneVersion++;
+      invalidateCulling();
+    }).catch(error => console.error("Door refresh failed:", error));
     if (propsChanged || next.structureKey !== applied.structureKey) {
       applyProps(next, applied);
     }

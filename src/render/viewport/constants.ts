@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import type { Direction, DoorSpec } from "../../game/types";
-import type { TextureSetId } from "../textureSets";
+import type { Direction } from "../../game/types";
 
 // custom HMR event sent by the texture hot-reload plugin in vite.config.ts
 export const TEXTURE_CHANGED_EVENT = "voidcrew:texture-changed";
@@ -12,13 +11,6 @@ export const ORIGIN_NDC = new THREE.Vector2(0, 0);
 // objects wider or deeper than this (cells) are never culled
 export const CULL_MAX_SIZE = 1.3;
 
-// Doors: a door cell holds one door at its center, across the passage, so
-// the doorway reads as a thick bulkhead with a shallow alcove on each side.
-// The frame is a two-sided slab (two relief halves back to back, their
-// opening's jambs meeting at the center plane); the panel is a thinner
-// two-sided slab inside it, recessed behind the frame's faces, that slides
-// up into the ceiling to open.
-export const DOOR_FRAME_SET: TextureSetId = "doorframe1";
 // Windows: the frame panel, how deep its opening recesses into the wall
 // (the glass sits at the back), and the glass's slight cool tint
 export const NO_LAYERS: ReadonlySet<string> = new Set();
@@ -46,10 +38,6 @@ export const SMOKE_COLOR = 0xb4b8bc;
 // how strongly a texture set's glow map shines (see TextureSetFiles.glow)
 export const SURFACE_GLOW = 1.2;
 
-export const DOOR_PANEL_SETS: Record<DoorSpec["kind"], TextureSetId> = {
-  standard: "door1",
-  lift: "liftdoor1",
-};
 // door group Y rotation that turns its local +Z toward the door's facing
 export const FACING_ROTATION: Record<Direction, number> = {
   S: 0,

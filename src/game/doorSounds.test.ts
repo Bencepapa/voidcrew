@@ -71,8 +71,8 @@ assert.deepEqual(doorSoundFor({}, undefined, "close"), undefined);
   assert.equal(plain.doors?.[0].sounds, undefined, "an old map has no door sounds");
   const resounding = parseMap("resound", base([{ x: 2, y: 1, kind: "standard", facing: "E", sounds: { open: "hammer", unlock: "hammer" } }]));
   assert.equal(resounding.structureKey, plain.structureKey, "a door's sounds are heard, not built");
-  const textured = parseMap("tex", base([{ x: 2, y: 1, kind: "standard", facing: "E", leafTexture: "door1" }]));
-  assert.notEqual(textured.structureKey, plain.structureKey, "(a door's texture is built)");
+  const turned = parseMap("turned", base([{ x: 2, y: 1, kind: "standard", facing: "W" }]));
+  assert.notEqual(turned.structureKey, plain.structureKey, "(which way a door faces is built)");
   assert.deepEqual(JSON.parse(JSON.stringify(resounding.doors?.[0].sounds)), { open: "hammer", unlock: "hammer" }, "kept as written");
 }
 

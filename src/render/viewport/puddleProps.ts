@@ -180,7 +180,7 @@ export function createPuddleProps(scene: Scene, lightGrid: LightGridUniforms, wa
       // Puddles are omitted from the capture. Their placement and ripple
       // settings can reuse the room texture without another six draws.
       const solidProps = (map.props ?? []).filter(spec => spec.prop !== PUDDLE_PROP);
-      captureInputs = JSON.stringify([map.structureKey, renderedSpecs(solidProps), renderedSpecs(map.decals), map.lights]);
+      captureInputs = JSON.stringify([map.structureKey, renderedSpecs(solidProps), renderedSpecs(map.decals), map.doors, map.lights]);
     }
     const sceneChanged = roomsChanged || captureInputs !== previousInputs;
     if (enabled && (sceneChanged || grid !== lightGrid.faces[0].value)) {

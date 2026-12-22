@@ -1,6 +1,6 @@
 // Puts changed shared content into the scene that is on screen: the props of an edited type built anew where they stand,
-// an NPC's new sheet, an item's new picture, a wall texture's new maps. What it can't take over (a wall's new depth map,
-// a door's panel, a texture that is gone) is left to a whole new build: refresh() answers with the reason then.
+// the doors of an edited type, an NPC's new sheet, an item's new picture, a wall texture's new maps. What it can't take over (a wall's new depth map,
+// a texture that is gone) is left to a whole new build: refresh() answers with the reason then.
 import * as THREE from "three";
 import { ACTOR_TYPES } from "../../game/actors";
 import { PROP_TYPES, type PropType } from "../../game/props";
@@ -12,10 +12,10 @@ import { TEXTURE_SETS, type TextureSetFiles } from "../textureSets";
 import { textureTuning } from "../textureTuning";
 import type { RefreshCause } from "./refreshLog";
 import { deckTextureChange, kitShape, type SceneChanges } from "./sceneChanges";
+import { preloadPictures, textureSetUrls } from "./preload";
 import { MAP_SLOTS, replaceMaps } from "./replaceMaps";
 import { kitMaterials, type WallKit } from "./walls";
 
-const LOAD_WAIT_MS = 10_000;
 /** Kinds whose model may wear the deck's own wall set without naming it. */
 const WEARS_DECK = new Set<PropType["kind"]>(["fence", "pillar", "roof"]);
 
@@ -28,7 +28,6 @@ export interface RefreshSceneDeps {
   /** false while a debug view stands in for the materials' own maps. */
   mapsShown: () => boolean;
   deckKits: () => Iterable<WallKit>;
-  doorKits: () => Iterable<WallKit>;
   propKits: Map<string, WallKit>;
   ownMaterials: readonly THREE.MeshStandardMaterial[];
   createWallKit: (id: string, displace: boolean, accent: boolean) => WallKit;
@@ -38,11 +37,15 @@ export interface RefreshSceneDeps {
   /** Loads a picture into the scene's cache; settles when it is in or has failed. */
   loadTexture: (url: string) => Promise<unknown>;
   propUsesTexture: (spec: PropSpec, id: string) => boolean;
+  /** Whether a door wears this texture, or would now that it is there. */
+  doorWears: (id: string) => boolean;
+  /** Builds the doors of these types and textures anew; settles with their cells' keys. */
+  refreshDoors: (types: ReadonlySet<string>, textures: ReadonlySet<string>) => Promise<string[]>;
   refreshProps: (matches: (spec: PropSpec, key: string | undefined) => boolean) => Promise<number[]>;
   refreshActors: (types: ReadonlySet<string>) => void;
   refreshItems: (ids: ReadonlySet<string>) => void;
   bakeSoon: () => void;
-  onChanged: (changed: { props: readonly number[]; actors: ReadonlySet<string>; items: ReadonlySet<string>; textures: readonly string[]; materials: ReadonlySet<THREE.Material> }) => void;
+  onChanged: (changed: { props: readonly number[]; doors: readonly string[]; actors: ReadonlySet<string>; items: ReadonlySet<string>; textures: readonly string[]; materials: ReadonlySet<THREE.Material> }) => void;
 }
 
 export function createSceneRefresh(deps: RefreshSceneDeps) {
@@ -72,14 +75,13 @@ export function createSceneRefresh(deps: RefreshSceneDeps) {
     for (const id of textures) {
       const set = (TEXTURE_SETS as Record<string, TextureSetFiles>)[id];
       if (!set) return { kind: "removed", id };
-      if ([...deps.doorKits()].some(kit => kit.id === id)) return { kind: "door", id };
       const worn = [...deps.deckKits()].filter(kit => kit.id === id);
       const change = deckTextureChange(worn.map(kit => kit.shape), kitShape(set, textureTuning(id)));
       if (change === "build") return { kind: "texture", id };
       if (change === "depth" && !await deps.adoptDepth(worn, set.depth)) return deps.isDisposed() ? null : { kind: "depth", id };
       if (change !== "none") swaps.push(id);
       // (worn by nothing yet: it stood in as something else until now)
-      else if (![...propKits.values()].some(kit => kit.id === id) && !map.props?.some(spec => deps.propUsesTexture(spec, id))) return { kind: "newTexture", id };
+      else if (!deps.doorWears(id) && ![...propKits.values()].some(kit => kit.id === id) && !map.props?.some(spec => deps.propUsesTexture(spec, id))) return { kind: "newTexture", id };
     }
     const gone = map.props?.find(({ prop }) => changes.props.has(prop) && !PROP_TYPES[prop])?.prop ??
       map.actors?.find(({ actor }) => changes.actors.has(actor) && !ACTOR_TYPES[actor])?.actor ??
@@ -95,10 +97,7 @@ export function createSceneRefresh(deps: RefreshSceneDeps) {
   // (the new pictures first: nothing turns blank while they load)
   async function preload(changes: SceneChanges) {
     const urls = new Set<string | undefined>();
-    for (const id of changes.textures) {
-      const set = (TEXTURE_SETS as Record<string, TextureSetFiles>)[id];
-      if (set) for (const url of [set.diffuse, set.normal, set.depth, set.surface, set.emissive, set.glow]) urls.add(url);
-    }
+    for (const id of changes.textures) for (const url of textureSetUrls(id)) urls.add(url);
     for (const id of changes.actors) if (ACTOR_TYPES[id] && !ACTOR_TYPES[id].wisp) {
       const files = actorSheetFiles(ACTOR_TYPES[id]);
       urls.add(files.diffuse).add(files.normal);
@@ -107,12 +106,7 @@ export function createSceneRefresh(deps: RefreshSceneDeps) {
       const files = pickupTexture(id);
       urls.add(files.diffuse).add(files.normal).add(files.depth);
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([
-      Promise.all([...urls].filter(url => url !== undefined).map(url => deps.loadTexture(url))),
-      new Promise(resolve => { timer = setTimeout(resolve, LOAD_WAIT_MS); }),
-    ]);
-    clearTimeout(timer);
+    await preloadPictures(urls, deps.loadTexture);
   }
 
   async function run(changes: SceneChanges, swaps: readonly string[]) {
@@ -121,6 +115,8 @@ export function createSceneRefresh(deps: RefreshSceneDeps) {
     const materials = new Set<THREE.Material>();
     for (const id of swaps) for (const material of swapMaps(id)) materials.add(material);
     let props: number[] = [];
+    const doors = await deps.refreshDoors(changes.doors, changes.textures);
+    if (deps.isDisposed()) return;
     const retired = dropPropKits(kit => changes.textures.has(kit.id));
     let casts = false;
     const wears = (spec: PropSpec, key: string | undefined, id: string) => deps.propUsesTexture(spec, id) || !!key?.includes(id) ||
@@ -142,7 +138,7 @@ export function createSceneRefresh(deps: RefreshSceneDeps) {
     }
     for (const kit of retired) for (const material of kitMaterials(kit)) material.dispose();
     if (casts) deps.bakeSoon();
-    deps.onChanged({ props, actors: changes.actors, items: changes.items, textures: swaps, materials });
+    deps.onChanged({ props, doors, actors: changes.actors, items: changes.items, textures: swaps, materials });
   }
 
   function dropPropKits(gone: (kit: WallKit) => boolean): WallKit[] {
