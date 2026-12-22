@@ -92,7 +92,8 @@ export const moodText = (mood: ShipMood) =>
 // a name no item has, don't count.
 interface Entry extends Linked {
   kind: string;
-  index: number;
+  // (its lasting identity, or its place in the list: what its roll is by)
+  key: string | number;
   chance?: number;
   odds: number;
   // a stacked prop: the one under it
@@ -113,7 +114,7 @@ function resolve(seed: number, map: GameMap, entries: Entry[]): Set<Entry> {
     if (known !== undefined) return known;
     if (busy.has(e)) return true;
     busy.add(e);
-    const rolled = e.chance === undefined || e.chance >= 1 || roll(`${seed}|${map.id}|${e.kind}|${e.index}`) < scaleChance(e.chance, e.odds);
+    const rolled = e.chance === undefined || e.chance >= 1 || roll(`${seed}|${map.id}|${e.kind}|${e.key}`) < scaleChance(e.chance, e.odds);
     const own = e.opening ? !rolled : rolled;
     const withOk = !e.with || !byId.has(e.with) || byId.get(e.with) === e || there(byId.get(e.with)!);
     const withoutOk = !e.without || !byId.has(e.without) || byId.get(e.without) === e || !there(byId.get(e.without)!);
@@ -131,9 +132,9 @@ function resolve(seed: number, map: GameMap, entries: Entry[]): Set<Entry> {
 // out leaves an open doorway, a chance wall left out an open floor.
 export function variantOf(map: GameMap, seed: number, mood: ShipMood = moodOf(seed)): GameMap {
   const odds = (key: keyof ShipMood) => moodOdds(mood, key);
-  const entry = (kind: string, index: number, item: Linked & { chance?: number }, o: number): Entry => ({
+  const entry = (kind: string, index: number, item: Linked & { chance?: number; uid?: string }, o: number): Entry => ({
     kind,
-    index,
+    key: item.uid ?? index,
     chance: item.chance,
     odds: o,
     id: item.id,

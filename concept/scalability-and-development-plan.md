@@ -51,6 +51,8 @@ Első vertikális próba: egy fantasy ellenfél, egy fegyver, egy varázslat, eg
 
 ## 2. Stabil azonosítók és tartós világállapot
 
+Állapot (2026-12-22): az NPC-k, tárgyak és propok tartós azonosítója kész (`uid`, `src/game/entityUids.ts`), a mentés és a játékállapot erre hivatkozik. A szerkesztői kijelölés és az operable-célok még cellát vagy indexet használnak.
+
 Az `actors.ts` jelenleg térképbeli tömbindexből képez aktorazonosítót; a propkezelés és több szerkesztői hivatkozás is indexet használ. A sok térképes történet előtt tartós azonosítókat kell bevezetni.
 
 - Külön `assetId` a típushoz, `entityId` a pályán elhelyezett példányhoz, `mapId` a térképhez, `passageId` a történetrészhez.

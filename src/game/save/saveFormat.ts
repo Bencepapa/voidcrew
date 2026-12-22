@@ -49,6 +49,8 @@ export interface RunSave {
   openDoors: string[];
   operables: OperableState;
   actorsKey: string;
+  // who the indices of `actors` and `operables` mean: the identities in the played map's lists (none in the first saves)
+  uids?: { actors: (string | undefined)[]; items: (string | undefined)[] };
   actors: ActorState[];
   arrivals: [number, number][];
   nextSpawn: number;
@@ -168,7 +170,7 @@ export const AUTOSAVES_KEPT = 3;
 export const outdatedAutosaves = (saves: readonly Pick<SaveGame, "id" | "kind" | "at" | "world">[], world: WorldId): string[] =>
   saves.filter(save => save.kind === "auto" && save.world === world).sort((a, b) => b.at - a.at).slice(AUTOSAVES_KEPT).map(({ id }) => id);
 
-/** Which NPCs a map has: a level's saved NPCs are put back only where these are the same. */
+/** Which NPCs a map has: where these are the same, a level's saved NPCs are put back just as they were. */
 export const actorsKeyOf = (map: Pick<GameMap, "actors" | "creatures">): string => {
   const text = JSON.stringify([map.actors ?? [], map.creatures ?? []]);
   let hash = 0x811c9dc5;

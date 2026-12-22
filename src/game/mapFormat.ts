@@ -1,3 +1,4 @@
+import { uidsOf } from "./entityUids";
 import { doorStructure } from "./doorStructure";
 import { readWindowShots, type WindowShots } from "./windowShots";
 import { ACTOR_TYPES } from "./actors";
@@ -220,6 +221,8 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     // appears when an operable `item` target reveals it (see MapItem.dormant)
     dormant?: boolean;
     id?: string;
+    // its lasting identity, where its place in the list does not tell it (see entityUids.ts); not for writing by hand
+    uid?: string;
     with?: string;
     without?: string;
   }[];
@@ -272,6 +275,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     // a lock on a container, lever or button: shut until the party has its key (see propLocks.ts)
     lock?: PropLock;
     id?: string;
+    uid?: string;
     with?: string;
     without?: string;
   }[];
@@ -294,6 +298,7 @@ export interface MapFile extends MapReflections, ReliefSeamSettings {
     // see ActorSpec.attachOff
     attachOff?: string[];
     id?: string;
+    uid?: string;
     with?: string;
     without?: string;
   }[];
@@ -433,6 +438,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
   const textures = file.textures ? { ...file.textures, skyGradient: gradient } : undefined;
   if (textures && !gradient) delete textures.skyGradient;
 
+  const uids = { props: uidsOf(file.props ?? []), items: uidsOf(file.items ?? []), actors: uidsOf(file.actors ?? []) };
   return {
     id,
     deck: file.deck,
@@ -553,7 +559,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
       loadingImage: undefined,
       pickup: undefined,
     }),
-    props: (file.props ?? []).map((p) => {
+    props: (file.props ?? []).map((p, index) => {
       if (!Object.hasOwn(PROP_TYPES, p.prop) && !isSharedPropId(p.prop)) {
         throw new Error(`prop at ${p.x},${p.y}: unknown prop "${p.prop}"`);
       }
@@ -587,6 +593,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
         fence: cleanFenceStyle(p.fence),
         operable: readOperable(p.operable),
         lock: readPropLock(p.lock),
+        uid: uids.props[index],
         id: p.id,
         with: p.with,
         without: p.without,
@@ -649,7 +656,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
         without: s.without,
       };
     }),
-    items: (file.items ?? []).map((it) => {
+    items: (file.items ?? []).map((it, index) => {
       if (!Object.hasOwn(ITEM_TYPES, it.item) && !isSharedPickupId(it.item)) {
         throw new Error(`item at ${it.x},${it.y}: unknown item "${it.item}"`);
       }
@@ -665,12 +672,13 @@ export function parseMap(id: string, source: MapFile): GameMap {
         name: it.name,
         sets: it.sets,
         dormant: it.dormant === true ? true : undefined,
+        uid: uids.items[index],
         id: it.id,
         with: it.with,
         without: it.without,
       };
     }),
-    actors: (file.actors ?? []).map((a) => {
+    actors: (file.actors ?? []).map((a, index) => {
       for (const [x, y] of [[a.x, a.y], ...(a.patrol ?? [])]) {
         if (cells[y]?.[x] !== "floor") throw new Error(`actor ${a.actor}: ${x},${y} isn't a floor cell`);
       }
@@ -689,6 +697,7 @@ export function parseMap(id: string, source: MapFile): GameMap {
         greeting: typeof a.greeting === "string" && a.greeting.trim() ? a.greeting : undefined,
         dormant: a.dormant === true ? true : undefined,
         attachOff: readAttachOff(a.attachOff),
+        uid: uids.actors[index],
         id: a.id,
         with: a.with,
         without: a.without,

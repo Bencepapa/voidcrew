@@ -179,7 +179,7 @@ export interface GameMap extends MapReflections, ReliefSeamSettings {
 
 // A moving actor (see actors.ts): where it starts, which way it looks, and
 // the cells it patrols between, back and forth (empty: it stays put).
-export interface ActorSpec extends Linked {
+export interface ActorSpec extends Linked, Placed {
   // an actors.ts ACTOR_TYPES name, e.g. "robot1"
   actor: string;
   cell: Vec2;
@@ -240,6 +240,11 @@ export interface Linked {
   without?: string;
 }
 
+// what the game remembers of a placed thing is kept by this (see entityUids.ts), whatever happens to the map's list
+export interface Placed {
+  uid?: string;
+}
+
 export interface MapLight extends Linked {
   x: number;
   y: number;
@@ -266,7 +271,7 @@ export interface MapLight extends Linked {
 // pulse: an alarm's slow throb
 export type LightEffect = "flicker" | "spark" | "pulse";
 
-export interface PropSpec extends Linked, SurfaceAlpha {
+export interface PropSpec extends Linked, Placed, SurfaceAlpha {
   interaction?: Interaction;
   ripple?: PuddleRipple;
   // a props.ts PROP_TYPES name, e.g. "crate1"
@@ -425,7 +430,7 @@ export interface StairsSpec {
 
 // A loot item lying in a walkable cell (see items.ts): picked up by
 // stepping into the cell (or Use from the cell before it).
-export interface MapItem extends Linked {
+export interface MapItem extends Linked, Placed {
   interaction?: Interaction;
   item: string;
   cell: Vec2;

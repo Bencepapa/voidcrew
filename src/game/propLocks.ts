@@ -52,7 +52,7 @@ export function lockableProp(prop: string): boolean {
 }
 
 // the run flag that is up once the lock of the prop at `index` (in the deck's full map) has been opened
-export const propUnlockedFlag = (mapId: string, index: number) => `unlocked:${mapId}:prop ${index}`;
+export const propUnlockedFlag = (mapId: string, prop: string | number) => `unlocked:${mapId}:prop ${prop}`;
 
 export const DEFAULT_LOCKED = "It's locked.";
 export function propLockMessage(lock: Pick<PropLock, "message">, fallback = DEFAULT_LOCKED): string {

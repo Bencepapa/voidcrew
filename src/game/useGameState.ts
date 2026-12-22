@@ -1,5 +1,6 @@
 import { slotsOf } from "./partySlots";
 import { bootRun } from "./save/boot";
+import { restoredActors, restoredOperables } from "./save/restoreLevel";
 import { actorsKeyOf, crewSave, restoredCrew, type RunSave } from "./save/saveFormat";
 import { saveTimers } from "./save/timers";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -704,7 +705,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     (m: GameMap, id: number) =>
       id >= SPAWN_ID
         ? `${levelScope(seedRef.current, m.id)}|spawn ${id}`
-        : `${levelScope(seedRef.current, m.id)}|actor ${(fullMapRef.current.actors ?? []).indexOf(m.actors?.[id] as never)}`,
+        : `${levelScope(seedRef.current, m.id)}|actor ${m.actors?.[id]?.uid ?? id}`,
     [],
   );
   // what the NPCs carry (see useActorAttachments.ts): drawn on them, dropped where they die
@@ -786,11 +787,12 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     }
     nextArrivalRef.current.clear();
     resetActorAttachments();
-    // (the NPCs of a saved game, if the map still has the same ones)
+    // (the NPCs of a saved game, as far as the map still has them)
     const then = starting.current;
-    if (then && then.actorsKey === actorsKeyOf(map)) {
-      nextArrivalRef.current = new Map(then.arrivals);
-      updateActors(then.actors.filter((a) => ACTOR_TYPES[a.type]));
+    if (then) {
+      const back = restoredActors(then, map, defaults, (type) => !!ACTOR_TYPES[type]);
+      nextArrivalRef.current = new Map(back.arrivals);
+      updateActors(back.actors);
       return;
     }
     updateActors(defaults);
@@ -1809,7 +1811,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // Levers, buttons, pressure plates, trap cells and wall traps (see operables.ts): what they work goes through the
   // game's own doors, flags and crew
   const operables = useOperables({
-    saved: () => starting.current?.operables ?? null,
+    saved: () => starting.current && restoredOperables(starting.current, map),
     active: variation !== null,
     mapRef,
     mapId: map.id,
@@ -2110,13 +2112,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const spills = useMemo(() => scopedSpills.filter(spill => spill.scope === dropScope), [scopedSpills, dropScope]);
   const spillIdRef = useRef(0);
   const lootKey = useCallback(
-    (kind: "prop" | "item", index: number) => `${dropScope}|${kind === "item" ? "item " : ""}${index}`,
+    (kind: "prop" | "item", spec: { uid?: string }) => `${dropScope}|${kind === "item" ? "item " : ""}${spec.uid ?? "-"}`,
     [dropScope],
   );
   // what marks a loose item taken: its place in the deck's full map - or, for one the party dropped, its drop
   const itemKey = useCallback(
-    (it: MapItem) => (it.dropped !== undefined ? dropLootKey(dropScope, it.dropped) : lootKey("item", (fullMap.items ?? []).indexOf(it))),
-    [dropScope, lootKey, fullMap],
+    (it: MapItem) => (it.dropped !== undefined ? dropLootKey(dropScope, it.dropped) : lootKey("item", it)),
+    [dropScope, lootKey],
   );
   // Dormant items (MapItem.dormant: "appears when triggered") are kept out of the world by counting them as looted until an
   // operable `item` target reveals them (the keys of the revealed ones are kept for the run). The map editor shows them all.
@@ -2148,7 +2150,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const behindLock = useMemo(() => lockedAway(map, plan), [map, plan]);
   const lootOf = useCallback(
     (spec: PropSpec) => {
-      const key = lootKey("prop", (fullMap.props ?? []).indexOf(spec));
+      const key = lootKey("prop", spec);
       if (looted.has(key)) return { key, items: [] as ItemStack[], vault: false };
       const table = PROP_TYPES[spec.prop]?.container;
       const vault = !spec.loot && !!table && behindLock.has(`${spec.cell.x},${spec.cell.y}`);
@@ -2158,13 +2160,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       for (const s of rollLoot("vault", `${key}|vault`)) items.set(s.item, (items.get(s.item) ?? 0) + s.count);
       return { key, items: [...items].map(([item, count]) => ({ item, count })), vault };
     },
-    [fullMap, lootKey, looted, behindLock],
+    [lootKey, looted, behindLock],
   );
   // the indices (in the played map) of the containers emptied and the loose
   // items taken, for the view
   const lootedProps = useMemo(
-    () => new Set((map.props ?? []).flatMap((p, i) => (looted.has(lootKey("prop", (fullMap.props ?? []).indexOf(p))) ? [i] : []))),
-    [map, fullMap, looted, lootKey],
+    () => new Set((map.props ?? []).flatMap((p, i) => (looted.has(lootKey("prop", p)) ? [i] : []))),
+    [map, looted, lootKey],
   );
   const takenItems = useMemo(
     () => new Set((map.items ?? []).flatMap((it, i) => (looted.has(itemKey(it)) ? [i] : []))),
@@ -2971,7 +2973,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       wisps: [...caughtWispsRef.current], salamanders: [...caughtSalamandersRef.current],
       flags: [...flagsRef.current], fired: [...firedRef.current], attachments: saveAttachments(), carried: saveActorAttachments(),
       openDoors: [...openDoors], operables: operables.save(),
-      actorsKey: actorsKeyOf(map), actors: actorsRef.current, arrivals: [...nextArrivalRef.current], nextSpawn: spawnIdRef.current,
+      actorsKey: actorsKeyOf(map), uids: { actors: (map.actors ?? []).map(({ uid }) => uid), items: (playedMap.items ?? []).map(({ uid }) => uid) }, actors: actorsRef.current, arrivals: [...nextArrivalRef.current], nextSpawn: spawnIdRef.current,
       ...(map.world === "scifi" ? { air: air.save() } : {}),
       alert: alertRef.current, alertLevel: alertLevelRef.current, stance: stanceRef.current, fixtures: fixturesRef.current,
       powerOn, lightsUp, runStart,

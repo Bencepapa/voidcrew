@@ -20,8 +20,8 @@ export interface AttachmentState {
   entries: ReadonlyMap<string, AttachmentEntry>;
 }
 
-export function attachmentKey(scope: string, propIndex: number, attId: string): string {
-  return `${scope}|att ${propIndex}:${attId}`;
+export function attachmentKey(scope: string, prop: string | number, attId: string): string {
+  return `${scope}|att ${prop}:${attId}`;
 }
 
 function respawnAt(att: PropAttachment, key: string, cycle: number, from: number): number | undefined {
