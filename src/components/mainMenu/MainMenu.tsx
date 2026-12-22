@@ -37,7 +37,8 @@ export function MainMenu({ world, begun, onEnter }: Props) {
   const canContinue = begun || !!last || hasProgress(world);
 
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [page]);
+  // (again once the saves are read, and Continue comes to the top)
+  useEffect(() => { box.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [page, canContinue]);
   // (the keys are the menu's: none of them reaches the game)
   const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   onKey.current = event => {
