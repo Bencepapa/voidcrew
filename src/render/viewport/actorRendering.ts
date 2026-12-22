@@ -314,6 +314,18 @@ export function createActorRendering(deps: {
     actorMeshes.delete(id);
   }
 
+  // These types' sheets, sizes or grids changed: every one of them on the map is made anew at the next frame.
+  function refreshTypes(types: ReadonlySet<string>) {
+    for (const [id, entry] of [...actorMeshes]) if (types.has(entry.type)) removeActorMesh(id);
+    for (const name of types) {
+      actorMaterials.get(name)?.dispose();
+      actorMaterials.delete(name);
+      actorNormals.delete(name);
+      glowMaps.get(name)?.dispose();
+      glowMaps.delete(name);
+      glowMissing.delete(name);
+    }
+  }
 
   let slotsAt = performance.now();
   function updateActors(camX: number, camZ: number) {
@@ -630,5 +642,5 @@ export function createActorRendering(deps: {
     wispTexture = null;
   }
 
-  return { actorMeshes, updateActors, alphaAt, dispose };
+  return { actorMeshes, updateActors, refreshTypes, alphaAt, dispose };
 }

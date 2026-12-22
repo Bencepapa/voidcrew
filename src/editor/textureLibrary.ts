@@ -12,7 +12,7 @@ import { worldOfAssetId } from "../game/mapSharedRefs";
 import { builtinBaseline, codeTextureTuning, isCodeTexture, subscribeBuiltinTextures } from "./builtinTextureState";
 import { createBuiltinDraft, fetchTextureBlob } from "./builtinTextureDraft";
 import { t } from "../i18n";
-import type { GameMap } from "../game/types";
+import type { GameMap, PropSpec } from "../game/types";
 import { floorOperableTexture, PROP_TYPES } from "../game/props";
 import { propAppearanceTextureIds } from "../game/builtinPropAppearance";
 import { readPerches, type PerchSpec } from "../game/perches";
@@ -293,14 +293,12 @@ export const catalogLabel = (id: string) => registry[id]?.label ?? draftById(id)
 let currentMap: GameMap | undefined;
 export const registerMap = (map: GameMap | undefined) => { currentMap = map; };
 export const mapUses = (id: string): boolean => !!currentMap && mapUsesTexture(currentMap, id);
-export function mapPropsUseTexture(m: GameMap, id: string): boolean {
-  return !!m.props?.some(spec => {
-    const type = PROP_TYPES[spec.prop];
-    return spec.texture === id || spec.fence?.top === id || spec.fence?.deco?.texture === id ||
-      floorOperableTexture(spec) === id ||
-      (type && propAppearanceTextureIds(type).includes(id));
-  });
+export function propUsesTexture(spec: PropSpec, id: string): boolean {
+  const type = PROP_TYPES[spec.prop];
+  return spec.texture === id || spec.fence?.top === id || spec.fence?.deco?.texture === id ||
+    floorOperableTexture(spec) === id || (!!type && propAppearanceTextureIds(type).includes(id));
 }
+export const mapPropsUseTexture = (m: GameMap, id: string): boolean => !!m.props?.some(spec => propUsesTexture(spec, id));
 // does this map use the texture (its defaults, painted floors / walls / ceilings, riser faces)?
 export function mapUsesTexture(m: GameMap, id: string): boolean {
   if (m.textures && Object.values(m.textures).includes(id)) return true;

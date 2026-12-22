@@ -195,6 +195,8 @@ export interface WallKit {
   // its texture folder: the key of its tuning (see textureTuning.ts)
   id: string;
   depthUrl: string;
+  // what its geometry and shaders were made from (see kitShape)
+  shape: string;
   // see TextureSetPaths
   grateLevels?: number;
   // its relief is built smooth (slopes) whatever the viewer's relief mode: a continuous depth map (see TextureSetFiles.smooth)

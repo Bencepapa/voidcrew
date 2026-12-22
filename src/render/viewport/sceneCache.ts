@@ -111,6 +111,11 @@ export function syncSceneCache(cache: SceneCache, version: string, refresh: numb
   cache.urls = urls;
 }
 
+/** The scene took over changed textures in place: what it wore before goes at the next build too, with what it wears now. */
+export function noteSceneFiles(cache: SceneCache, sets: Readonly<Record<string, TextureSetFiles>>) {
+  cache.urls = new Map([...cache.urls ?? [], ...sceneUrlKeys(sets)]);
+}
+
 export function renderedSpecs<T extends { interaction?: Interaction }>(specs: readonly T[] | undefined): string | undefined {
   return JSON.stringify(specs?.map(({ interaction: _interaction, ...spec }) => spec));
 }
