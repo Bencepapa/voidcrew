@@ -20,7 +20,7 @@
 
 
 :: Sotet [on]
-@on map_entered tesztsztori-sir2
+@on map_entered opening-grave-2
 @scene
 @show digger
 @show clod1

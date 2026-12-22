@@ -4,12 +4,12 @@ import { StoryEngine } from "./storyEngine";
 import { buildBundle } from "./storyParse";
 import { applyEdit, buildTimeline } from "./storyTimeline";
 
-const fixture = readFileSync("src/story/tesztsztori-nyito3.twee", "utf8");
+const fixture = readFileSync("src/game/story/fixtures/opening-3.twee", "utf8");
 function open(twee: string) {
   const { bundle, problems } = buildBundle([{ id: "intro", twee }]);
   assert.deepEqual(problems.filter(problem => problem.severity === "error"), []);
   const engine = new StoryEngine(bundle, { has: () => 0, party: () => false });
-  const scene = engine.dispatch("map_entered", "tesztsztori-sir2#3").find(effect => effect.kind === "window")?.scene;
+  const scene = engine.dispatch("map_entered", "opening-grave-2#3").find(effect => effect.kind === "window")?.scene;
   assert.ok(scene);
   return { engine, timeline: buildTimeline({ scene }) };
 }

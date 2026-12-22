@@ -1,21 +1,14 @@
 import { useState } from "react";
 import type { QuestState } from "../game/story/state";
 import type { Effect } from "../game/story/storyEngine";
-import { removeItem } from "../game/inventory";
-import { changeInventory, haulOf } from "../game/inventoryStore";
 import { storyDebug, storyDebugSetQuest, storyDebugSetVar, storyJumpToChapter, storyReset, storySave, useStoryRevision } from "../game/story/storyRuntime";
 import { setStoryRollVerbose, useStoryRollVerbose } from "../game/story/storySettings";
 import { t } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
 
-// Starts the story over: the story state is fresh, the test story's items (the `tesztsztori*` ones) leave the
-// backpack, and the page reloads so the map's actors and pickups are back where they started.
+// Starts the story over: the story state is fresh, and the page reloads so the map's actors and pickups are back where
+// they started. (What the party carries stays.)
 function restartStory() {
-  changeInventory((inv) => {
-    let next = inv;
-    for (const item of Object.keys(haulOf(inv))) if (item.startsWith("tesztsztori")) next = removeItem(next, item, 9999).inv;
-    return next;
-  });
   storyReset();
   storySave();
   window.setTimeout(() => window.location.reload(), 150);

@@ -144,7 +144,7 @@ Nyitott:
 
 ## 8. Állapot (`agent/balzaali-opening` ág)
 
-- Kész: M1, M2, M3, M7 (egyszeri hang; háttérhurok még nincs), M8, M9; a nyitó vázlata: `src/story/tesztsztori-nyito.twee`.
+- Kész: M1, M2, M3, M7 (egyszeri hang; háttérhurok még nincs), M8, M9; a nyitó vázlata: `src/game/story/fixtures/opening-1.twee`.
 - Hátra a motorból: M10–M12 (csapat, új játék, mentés/betöltés, mana-lövedék), M4 (kiásás-maszk, 1. döntés után).
 - Böngészőben még nem ellenőrzött (`concept/verification-checklist.md`).
 - Ásás- és szusszanás-hang nincs; a vázlat a `hammer` mintát használja helyette.

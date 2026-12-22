@@ -1,20 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { testStoryWanted, isTestStoryFile } from "../../story/tesztsztori-switch";
 import { clearStage, createScenePreviewStage, resetStageSun, stageMoves, stageSun } from "./sceneStage";
 import { StoryEngine } from "./storyEngine";
 import { buildBundle } from "./storyParse";
 import { runScene } from "./storyScene";
 import { applyEdit, buildTimeline } from "./storyTimeline";
 
-const id = "tesztsztori-pointandclick";
-const twee = readFileSync(new URL("../../story/tesztsztori-pointandclick.twee", import.meta.url), "utf8");
+const id = "park";
+const twee = `:: FileData\n@kind global\n\n:: East [on]\n@on area_entered ${id}:kelet\n@sun down 30\n\n:: West [on]\n@on area_entered ${id}:nyugat\n@sun up 30\n`;
 const scene = ":: FileData\n@kind global\n\n:: Opening [on]\n@on map_entered scene\n@scene\n@sun .5 2\nA line.\n@sun 0\n";
 const { bundle, problems } = buildBundle([{ id, twee }, { id: "scene", twee: scene }]);
 assert.deepEqual(problems, []);
-assert.ok(isTestStoryFile(id));
-assert.ok(testStoryWanted(`?mode=adventure&map=${id}`, null));
-assert.equal(testStoryWanted(`?map=${id}&story=off`, null), false);
 
 const engine = new StoryEngine(bundle, { has: () => 0, party: () => false });
 for (let visit = 0; visit < 2; visit++) {

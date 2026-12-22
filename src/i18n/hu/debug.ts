@@ -320,7 +320,7 @@ export const debugHu = {
   "debug.storyJump": "Ugrás fejezetre",
   "debug.storyJumpGo": "Ugrás",
   "debug.storyRestart": "Történet újraindítása",
-  "debug.storyRestartTip": "A történet állapota visszaáll az elejére, a teszt-sztori tárgyai kikerülnek a hátizsákból, majd az oldal újratölt.",
+  "debug.storyRestartTip": "A történet állapota visszaáll az elejére, majd az oldal újratölt. A csapat tárgyai megmaradnak.",
   "debug.storyLog": "Utolsó hatások",
   "debug.storyRollVerbose": "Próbák: a teljes próbasor megjelenítése",
   "debug.storyLogEmpty": "(még semmi)",

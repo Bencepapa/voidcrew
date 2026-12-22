@@ -233,7 +233,7 @@ export function critAt(type: ActorType, col: number, u: number, v: number): Crit
   return null;
 }
 
-export const ACTOR_TYPES: Record<string, ActorType> = withTestStoryActors({
+export const ACTOR_TYPES: Record<string, ActorType> = {
   ...BUILTIN_CREATURES,
   robot1: {
     name: "A combat robot",
@@ -1129,25 +1129,7 @@ export const ACTOR_TYPES: Record<string, ActorType> = withTestStoryActors({
     },
     crits: [],
   },
-});
-
-// tesztsztori: remove together (the whole block, see src/story/TESZTSZTORI-REMOVE.md)
-// The test story's actors (src/story/tesztsztori-*.twee binds NPCs by actor type): new types on existing sheets and
-// stats - the four townspeople are the friendly smith1's stats on other sheets, the tyrant is a tougher ogre1.
-function withTestStoryActors(types: Record<string, ActorType>): Record<string, ActorType> {
-  for (const [type, name, base] of [
-    ["tesztsztori_kovacs", "Smith", "smith1"],
-    ["tesztsztori_lana", "Innkeeper Lana", "thief1"],
-    ["tesztsztori_kapitany", "Captain", "goblin2"],
-    ["tesztsztori_zarandok", "Pilgrim", "mage1"],
-  ] as const) {
-    const look = types[base];
-    types[type] = { ...types.smith1, name, sheet: look.sheet, height: look.height, eyeHeight: look.eyeHeight };
-  }
-  types.tesztsztori_zsarnok = { ...types.ogre1, name: "Count Varga", hp: 160, damage: [9, 15], attackCooldownMs: 2000 };
-  return types;
-}
-// (end of tesztsztori)
+};
 
 export interface ActorState {
   id: number;

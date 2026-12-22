@@ -242,7 +242,7 @@ export const PROP_TYPES: Record<string, PropType> = {
   fantasy_coffin_side: { kind: "box", size: [1, 0.4, 0.05], side: "bridgewall1", top: "bridgewall1" },
   fantasy_coffin_end: { kind: "box", size: [0.05, 0.4, 0.42], side: "bridgewall1", top: "bridgewall1" },
   fantasy_coffin_lid: { kind: "box", size: [1.04, 0.04, 0.52], side: "bridgewall1", top: "bridgewall1", bottom: true },
-  // tesztsztori: remove together - the second opening's grave: heaps of earth, the clods that cover the sleeper,
+  // the opening scene's grave (see concept/nyito-jelenet-plan.md): heaps of earth, the clods that cover the sleeper,
   // a lantern and a digger (placeholder pictures) and a branch laid out over the grave
   fantasy_grave_heap: {
     kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0,
@@ -258,7 +258,6 @@ export const PROP_TYPES: Record<string, PropType> = {
   },
   fantasy_grave_digger: { kind: "billboard", texture: "fantasygravedigger", size: [0.8, 0.73, 0.2], shade: 0.4 },
   fantasy_grave_branch: { kind: "panel", texture: "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f", size: [1.5, 0.4, 0.15], lean: 62, shadow: 0 },
-  // (end of tesztsztori)
 
   // a hospital bed, headboard at -x; parts measured off its front view
   medbed1: {

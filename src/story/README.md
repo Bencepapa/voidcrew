@@ -5,7 +5,6 @@ The panel uses its world filter (or the active world when set to All) for story 
 with published revisions overriding bundled sources and local drafts overriding both. The release importer puts published revisions in
 `published/<world>/`, where the game can read them offline. The reference example lives in
 `example/` (a copy of `concept/story-example/`): it is not loaded; to try it, copy its files one level up (into this folder).
-The one exception is the playable test story `tesztsztori-*.twee`, see the last section.
 
 ## How a story folder works
 
@@ -143,11 +142,8 @@ In a scene a line written `NAME: text` is said by `name`.
 
 Both last as long as the scene: when it closes, the camera and the props are as before.
 
-The draft of the opening scene is `tesztsztori-nyito.twee`, played on the `tesztsztori-sir` map (a coffin in a night grave):
-`?map=tesztsztori-sir&world=fantasy`. It has no `@once` on purpose: every load of the page plays it from the start.
-
-The second draft is `tesztsztori-nyito2.twee` on `tesztsztori-sir2` (`?map=tesztsztori-sir2&world=fantasy`): the sleeper
-under clods of earth, a lantern and a digger by the grave. It uses two more scene commands:
+Three drafts of the opening scene are kept in `src/game/story/fixtures/opening-1..3.twee` (see `concept/nyito-jelenet-plan.md`). The game does
+not load them; the scene tests do. To play one, copy it into this folder and set its `@on map_entered` to a map of yours. They use:
 
 - `@glow strength= rays= threshold= source=prop time=`: bloom and rays over the map's own while the scene is on; with
   `source` the rays come from that prop instead of the sun. `@glow off [seconds]` gives the map's back.
@@ -155,11 +151,6 @@ under clods of earth, a lantern and a digger by the grave. It uses two more scen
 - `@sun down|up|0..1 [seconds]`: fade to dusk (`down` or `1`), restore the map lighting (`up` or `0`), or set a partial dusk.
   The default duration is zero. Use it as a scene beat or in a regular `[on]` passage. The change lasts until the next `@sun`
   or until the player leaves the map. Adventure mode also dispatches map and named zone entry events.
-
-The third draft is `tesztsztori-nyito3.twee`: the same map and words, but stills (`public/story/nyito3-1..3.webp`, seen from the
-skeleton's grave) under the dialogue and the 3D view only at the end, without the digger (`@hide digger`). It opens with
-`?map=tesztsztori-sir2&world=fantasy&intro=3`: `?intro=3` makes the map's `map_entered` argument `tesztsztori-sir2#3` (`mapEntryArg`
-in `tesztsztori-switch.ts`), so the second draft stays quiet.
 
 A prop type with `sceneOnly` (the clods) is seen only while a scene has moved the camera.
 
@@ -176,41 +167,3 @@ Open the debug panel, section **Story** (available when story sources are loaded
 passage, a **jump to chapter** select, the campaign / chapter / global variables and quest states (all editable, saved at once), and a log of the last 50 effects
 (`give`, `take`, `shop`, `text`, `questChanged`, `chapterStarted`, `error` ...).
 Run the pure tests with `npx tsx src/game/story/<name>.test.ts`.
-
-## The test story (tesztsztori)
-
-A playable copy of the example (`concept/story-example/`, left untouched) with a town and a labyrinth map to play it on. Everything new carries
-the prefix `tesztsztori`; `TESZTSZTORI-REMOVE.md` lists what to delete to remove it all.
-
-**Start it:** `npm run dev`, then open `http://localhost:3000/?world=fantasy&map=tesztsztori` (the labyrinth is `?map=tesztsztori-labirintus`). In the
-editor, picking one of the two maps from the Map panel moves `?map=` in the URL: reload the page and the story is on. Without a reload the story layer
-stays as it was at page load (the NPCs then only say a fallback line).
-
-**The switch** (`tesztsztori-switch.ts`, read by `load.ts`): the `tesztsztori-*.twee` files only count when `?map=` names a map starting with `tesztsztori`,
-or `?story=on` is in the URL, or `localStorage.setItem("voidcrew-story", "on")`; `?story=off` / `"off"` always turns it off. On any other page the game
-is exactly as before (no intro line in the log, no Story section in the debug panel). Files that do not start with `tesztsztori` are never switched.
-
-**What is where** (cell x,y; the town is 12x12, the labyrinth 12x11):
-- Town `tesztsztori`: start (2,3); smith Borbás `tesztsztori_kovacs` (4,3, shop `smith-shop`), innkeeper Lana `tesztsztori_lana` (7,2),
-  the kneeling Count Varga `tesztsztori_zsarnok` (9,2, friendly, the judgement talk); south-west the cellar (the room under the gap at (3,5)) with 3 frost ore
-  (`tesztsztori_fagyerc` at (1,8), (1,9), (2,9)) and, in a dead-end nook at its south end, Lana's ring (`tesztsztori_gyuru` at (5,10)); south-east the throne
-  room (gap at (8,5)) with the hostile Count Varga (9,8); gate "Labirintus" at (1,1).
-- Labyrinth `tesztsztori-labirintus`: arrival gate "Bejárat" (1,1) (also the way back to the town); the pilgrim `tesztsztori_zarandok` in the dead-end pocket at (10,1);
-  the captain `tesztsztori_kapitany` (8,9) next to the gate "Kijárat" (10,9). Both gates lead to the town; leaving by either raises `level_exit tesztsztori-labirintus`.
-
-**Design decisions**
-- *The tyrant.* The story binds NPC talks to friendly actors and `enemy_dead` to hostile ones, and an actor cannot be both. So the type `tesztsztori_zsarnok`
-  is placed twice: a friendly, kneeling Varga (judgement talk: "Megkíméled" ends chapter 1 as spared; "Végzel vele" only sends the player to the fight) and a hostile
-  one in the throne room (a tougher ogre: 160 hp; killing him raises `enemy_dead tesztsztori_zsarnok`, which ends chapter 1 as killed). Either one closes the chapter;
-  the other one is then just there (the judgement entry is a chapter-1 passage, so the kneeling Varga falls back to the silent line afterwards).
-- *Items.* `@give` puts an item id straight into the backpack, and `has()` counts the same id, so all three are plain `ITEM_TYPES` entries (copied sprites in
-  `public/textures/item_tesztsztori_*`). The runic sword is a trophy item, not a wieldable weapon: the fantasy weapons are all ranged and a new `WEAPON_TYPES`
-  entry would show up in shops; to make it wieldable later, `@give weapon:spear` (an existing weapon id) works and `has("weapon:spear")` counts it.
-- *Actors.* `tesztsztori_kovacs/lana/kapitany/zarandok` are `smith1`'s stats (friendly, harmless) on the mage1, thief1, goblin2, mage1 sheets; `tesztsztori_zsarnok` is `ogre1`'s sheet and stats, tougher.
-  They carry a fallback dialogue (`src/dialogues/tesztsztori.twee`, the smith: the normal `void-fantasy` smith) because an NPC must have a dialogue or shop to be talkable; the
-  story wins whenever it has an entry.
-- *Banter.* The party remarks are by `balzaali` and `skeleton` (the fantasy crew) instead of the example's `mira` / `rook`.
-
-**What you will notice on other maps:** nothing, as long as the switch is off. With `?story=on` on any map: the chapter-1 intro line in the log, the Story section in the
-debug panel, and `item_picked` / `map_entered` / `level_exit` / `enemy_dead` events reaching the story (which only reacts to the prefixed ones).
-Run `npx tsx src/game/story/tesztsztori.test.ts` (checker + scenarios) and `npx tsx src/game/tesztsztoriMaps.test.ts` (maps through the game's parser).

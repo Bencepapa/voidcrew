@@ -61,7 +61,7 @@ assert.equal(sceneStateAt(beats, 200).preview, true);
 assert.deepEqual(sceneStateAt(beats, 200).notices, [{ action: "join", who: "crew" }]);
 
 const id = "nyito3";
-const { bundle } = buildBundle([{ id, twee: readFileSync("src/story/tesztsztori-nyito3.twee", "utf8") }]);
+const { bundle } = buildBundle([{ id, twee: readFileSync("src/game/story/fixtures/opening-3.twee", "utf8") }]);
 for (const passage of ["Sotet", "Sir", "Simon", "Hugo", "Vege"]) {
   const engine = new StoryEngine(bundle, { has: () => 0, party: () => false });
   const scene = engine.testPassage(id, passage).view?.scene;

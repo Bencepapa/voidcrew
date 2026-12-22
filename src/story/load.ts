@@ -6,7 +6,6 @@ import { buildStoryFromSources, storySources, type BuiltStory, type StorySource 
 import { isStoryTwee, mergeStorySources } from "../game/story/storySources";
 import { knownCrew } from "../game/party";
 import type { WorldId } from "../game/worlds";
-import { isTestStoryFile, testStoryOn } from "./tesztsztori-switch";
 
 const bundled = [...repoStories].map(([id, twee]) => ({ id, twee }));
 const packaged = (world: WorldId) => storySources(worldStoryFiles(world))
@@ -15,7 +14,6 @@ const published = new Map<WorldId, readonly PublishedStorySource[]>();
 const snapshots = new Map<WorldId, StorySources>();
 const compiled = new Map<WorldId, Pick<StorySources, "sources" | "built">>();
 const listeners = new Set<() => void>();
-let includeTest: boolean | undefined;
 
 export interface PublishedStorySource extends StorySource { name?: string; rev?: number }
 interface StorySources {
@@ -25,8 +23,7 @@ interface StorySources {
 }
 
 export function storyBaseSources(world: WorldId, shared: readonly StorySource[]) {
-  includeTest ??= testStoryOn();
-  return mergeStorySources(bundled.filter(s => !isTestStoryFile(s.id) || includeTest), packaged(world), shared);
+  return mergeStorySources(bundled, packaged(world), shared);
 }
 
 export function repoStorySource(world: WorldId, id: string) {

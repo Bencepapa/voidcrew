@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { buildBundle } from "./storyParse";
 import { StoryEngine } from "./storyEngine";
 import { clearStage, stageCamera, stageHidden, stageMoves, stageObjects } from "./sceneStage";
-import { mapEntryArg } from "../../story/tesztsztori-switch";
 import { checkStory } from "./storyCheck";
 import { resolveSceneImage, runScene, skipScene, type SceneBeat } from "./storyScene";
 import { deserializeState, serializeState } from "./state";
@@ -95,12 +94,12 @@ const bad = buildBundle([{ id: "b", twee: ":: FileData\n@kind global\n\n:: A\n@b
 assert.equal(bad.problems.filter((p) => p.severity === "error").length, 5);
 
 // Harlowe timing and sound: blocks in time order, nested ones from the outer; go-to moves on
-const harlowe = buildBundle([{ id: "h", twee: readFileSync("src/story/tesztsztori-nyito.twee", "utf8") }]);
+const harlowe = buildBundle([{ id: "h", twee: readFileSync("src/game/story/fixtures/opening-1.twee", "utf8") }]);
 assert.deepEqual(harlowe.problems.filter((p) => p.severity === "error"), []);
 assert.deepEqual(checkStory(harlowe.bundle).filter((p) => p.message.startsWith("Unreachable")), []);
 const timed = new StoryEngine(harlowe.bundle, { has: () => 0, party: () => false });
 timed.startCampaign();
-const opened = timed.dispatch("map_entered", "tesztsztori-sir").find((e) => e.kind === "window");
+const opened = timed.dispatch("map_entered", "opening-grave").find((e) => e.kind === "window");
 assert.ok(opened && opened.kind === "window" && opened.scene);
 assert.deepEqual(opened.scene.slice(0, 6), [
   { k: "ambient" }, { k: "camera", pose: { forward: 0, side: 0, h: -0.38, pitch: 85, yaw: 0, fov: 70 }, ms: 0 }, { k: "black", on: true, ms: 0 }, { k: "ambient", id: "birds-forest" },
@@ -121,7 +120,7 @@ assert.deepEqual(new StoryEngine(nested.bundle, { has: () => 0, party: () => fal
 
 // the test opening has no @once: every arrival on the grave map plays it again, a saved game included
 const again = new StoryEngine(harlowe.bundle, { has: () => 0, party: () => false }, timed.snapshot());
-assert.ok(again.dispatch("map_entered", "tesztsztori-sir").some((e) => e.kind === "window"));
+assert.ok(again.dispatch("map_entered", "opening-grave").some((e) => e.kind === "window"));
 
 // the second opening's light commands become beats
 const lit = buildBundle([{ id: "l", twee: [":: FileData", "@kind global", "", ":: a", "@npc a", "@scene", "@glow rays=2 source=lantern time=1", "@blur 0.5 2", "szia", ""].join("\n") }]);
@@ -161,8 +160,5 @@ clearStage();
 assert.ok(stageHidden().has("digger"));
 stageMoves([{ k: "hide", target: "digger", on: false, ms: 0 }], 0);
 assert.equal(stageHidden().size, 0);
-assert.equal(mapEntryArg("tesztsztori-sir2", "?intro=3&map=tesztsztori-sir2"), "tesztsztori-sir2#3");
-assert.equal(mapEntryArg("tesztsztori-sir2", "?map=tesztsztori-sir2"), "tesztsztori-sir2");
-assert.equal(mapEntryArg("deck1", "?intro=3"), "deck1");
 
 console.log("storyScene tests passed");
