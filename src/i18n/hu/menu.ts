@@ -9,6 +9,8 @@ export const menuHu = {
   "menu.load": "Betöltés",
   "menu.credits": "Stáblista",
   "menu.back": "Vissza",
-  "menu.credits.game": "Játék",
+  "menu.credits.art": "Grafika, pályatervezés",
+  "menu.credits.story": "Sztori, RPG elemek",
+  "menu.credits.code": "Kód",
   "menu.credits.tools": "Felhasznált eszközök",
 };
