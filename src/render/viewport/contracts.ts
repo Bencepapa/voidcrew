@@ -76,6 +76,8 @@ export interface EditDrag {
 // out (with the open cell it's dug from, whose face was pointed at), or the
 // floor / ceiling of a cell to fill, paint or hang a light in.
 export interface EditTarget {
+  // the Select tool: how many more things are in line at the point clicked (see thingsInLine)
+  others?: number;
   window?: WindowFace;
   kind: "wall" | "floor" | "ceiling";
   cell: Vec2;

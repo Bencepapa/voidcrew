@@ -33,7 +33,7 @@ import { t } from "../i18n";
 
 export type InspectedKind = "prop" | "decal" | "item" | "light" | "actor" | "smoke" | "sound" | "exit" | "stairs" | "chanceWall" | "door";
 // (placing: nothing is selected and a tool puts things in - what is shown is the settings of the next one)
-export interface Inspected { kind: InspectedKind; cell?: {x:number;y:number}; placing?: boolean }
+export interface Inspected { kind: InspectedKind; cell?: {x:number;y:number}; placing?: boolean; others?: number }
 const fields = {prop:PropFields,decal:DecalFields,item:ItemFields,light:LightFields,actor:ActorFields,smoke:SmokeFields,sound:SoundFields,exit:ExitFields,stairs:StairsFields,chanceWall:ChanceWallFields,door:DoorFields};
 const icons = {prop:"◇",decal:"▧",item:"◆",light:"☼",actor:"♙",smoke:"≋",sound:"♪",exit:"↗",stairs:"⇅",chanceWall:"▦",door:"▯"};
 
@@ -71,7 +71,8 @@ export function Inspector(p: EditorBarProps & {inspected: Inspected | null; asse
    <span aria-hidden="true" className="text-xl text-neutral-200">{kind&&selected?icons[kind]:"▦"}</span>
    {thumbnail&&<img src={thumbnail} alt="" className="h-10 w-10 shrink-0 object-contain" style={{imageRendering:"pixelated"}}/>}
    {actor&&<span aria-hidden="true" className="h-10 w-10 shrink-0" style={actorThumbnail(actor)}/>}
-   <div className="min-w-0"><strong className="block text-neutral-100">{heading}</strong>{type&&<span className="block break-words">{kind==="item"?ITEM_TYPES[type]?.name ?? type:actor&&isSharedActorId(type)?actor.name:type}</span>}{p.inspected?.cell&&<span className="text-neutral-400">{t("inspector.cell",p.inspected.cell)}</span>}</div>
+   <div className="min-w-0"><strong className="block text-neutral-100">{heading}</strong>{type&&<span className="block break-words">{kind==="item"?ITEM_TYPES[type]?.name ?? type:actor&&isSharedActorId(type)?actor.name:type}</span>}{p.inspected?.cell&&<span className="text-neutral-400">{t("inspector.cell",p.inspected.cell)}</span>}
+    {p.inspected?.others&&<span role="status" className="block text-amber-200">{t("inspector.others",{n:p.inspected.others})}</span>}</div>
   </header>
   <CommitContext.Provider value={commit}><div key={`${p.mapId}:${kind??"map"}`}>{roofing?<RoofFields {...p}/>:fencing?<FenceToolFields {...p}/>:p.tool==="event"?<EventFields {...p} onEventChange={event=>p.onEventChange(event,merge())}/>:<Fields {...props}/>}</div></CommitContext.Provider>
  </aside>;

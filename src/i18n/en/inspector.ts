@@ -3,6 +3,7 @@ export const inspectorEn = {
   "inspector.look": "Look",
   "inspector.logic": "Logic",
   "inspector.advanced": "Advanced",
+  "inspector.others": "{n} more at this point. Shift+click: the next one.",
   "inspector.cell": "Cell {x}, {y}",
   "inspector.mapSettings": "Map settings",
   "inspector.creatures": "Creature spawns",

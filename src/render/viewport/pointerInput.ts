@@ -460,9 +460,11 @@ export function createPointerInput(ctx: PointerInputContext) {
         return;
       }
       // (Select with Shift: what is behind the nearest thing, one further at every click)
-      const deeper = editToolRef.current === "select" && e.button === 0 && e.shiftKey;
-      const target = (deeper && behind.pick(e.clientX, e.clientY, thingsAt(ndc))) || editTargetAt(ndc);
+      const things = editToolRef.current === "select" && e.button === 0 ? thingsAt(ndc) : [];
+      const deeper = e.shiftKey && things.length > 0;
+      let target = deeper ? behind.pick(e.clientX, e.clientY, things) : editTargetAt(ndc);
       if (!deeper) behind.picked(e.clientX, e.clientY, target);
+      if (target && things.length > 1) target = { ...target, others: things.length - 1 };
       if (target) onEditRef.current?.(target, e.button === 2, e.shiftKey, e.ctrlKey || e.metaKey);
       return;
     }

@@ -1,3 +1,4 @@
+import { targetKey } from "./render/viewport/pickKeys";
 import { hazeOf } from "./game/haze";
 import type { GameMode, GameModeView, ModeEditor } from "./addons/gameMode";
 import { resolveMapPlayMode } from "./game/mapPlayMode";
@@ -446,6 +447,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   // the Alt key held in any tool does the same until it is let go
   const [altHeld, setAltHeld] = useState(false);
   const selecting = editTool === "select" || altHeld;
+  // the last thing picked by a click that had more in line with it (the inspector says so while it is selected)
+  const [stacked, setStacked] = useState<{ key: string | undefined; others: number } | null>(null);
   // one pick at a time: Select lets go of the other kinds, so the inspector and the keys follow the picked one
   const selectOnly = (kind: "actor" | "item" | "prop" | "decal" | "light" | "smoke" | "sound" | null, index: number | null = null) => {
     setEventTarget(null);
@@ -1348,6 +1351,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     let result: ReturnType<typeof applyEdit> | null = null;
     if (!(["dig", "fill", "height", "texture"] as EditTool[]).includes(editTool) && target.cell) lastTouched.current = { x: target.cell.x, y: target.cell.y };
     if (selecting) {
+      setStacked(target.others ? { key: targetKey(target), others: target.others } : null);
       // the nearest thing under the pointer (the view picked it: NPC, item, prop, decal, light, emitter, door); nothing: let go
       if (target.actor !== undefined) selectOnly("actor", target.actor);
       else if (target.item !== undefined) selectOnly("item", target.item);
@@ -2992,7 +2996,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     links: {},
     roomHeight: 1,
   };
-  const inspected=placingKind ? {kind:placingKind,placing:true as const} : inspectedKind ? {kind:inspectedKind,cell:inspectedCells[inspectedKind]} : null;
+  const inspectedKey=inspectedKind && (inspectedKind==="door" ? selectedDoor && `door:${selectedDoor.x},${selectedDoor.y}` : `${inspectedKind}:${String(inspectorPicks[inspectedKind])}`);
+  const inspected=placingKind ? {kind:placingKind,placing:true as const} : inspectedKind ? {kind:inspectedKind,cell:inspectedCells[inspectedKind],others:stacked&&stacked.key===inspectedKey?stacked.others:undefined} : null;
 
   const lightKeys = useRef({ selectedLightInfo, changeLight, deleteLight });
   lightKeys.current = { selectedLightInfo, changeLight, deleteLight };
