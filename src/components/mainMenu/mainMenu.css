@@ -48,3 +48,12 @@
 @keyframes main-menu-blink { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .main-menu-tap span { animation: none; } }
 @media (orientation: portrait) { .main-menu[data-art]:not([data-waiting]) { background: linear-gradient(#000000b0, #000000b0), var(--menu-art) 72% center / cover no-repeat #000; } }
+
+/* the editors' own items, and their list of maps */
+.main-menu-tools { display: flex; flex-direction: column; margin-top: 1.2rem; padding-top: 0.8rem; border-top: 1px solid #fff3; }
+.main-menu-tools .main-menu-item { font-size: 1.15rem; opacity: 0.8; }
+.main-menu-maps { padding-right: 0.75rem; }
+.main-menu-maps input { width: 100%; padding: 0.5rem 0.7rem; border: 1px solid #fff4; background: #111; color: inherit; }
+.main-menu-maps button { display: block; min-height: 2.5rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.main-menu-maps button:hover:not(:disabled), .main-menu-maps button:focus-visible { outline: none; color: var(--menu-lit); }
+.main-menu-maps [role="alert"] { margin-top: 0.6rem; color: #ff9d7a; }

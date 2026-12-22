@@ -11,7 +11,8 @@ import { StorySceneBackdrop, StorySceneLine } from "./StoryScenePresentation";
 const button = "rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800";
 // A story scene (`@scene`): the screen is the story's. The HUD is hidden (see [data-hud] in index.css), no key or
 // pointer reaches the game, the lines come one by one and the choices after the last of them.
-export function StoryScene({ view, close }: { view: DialogueView; close: () => void }) {
+// `onEdit` (editors only): out of the scene and into the map editor, by Tab or the button.
+export function StoryScene({ view, close, onEdit }: { view: DialogueView; close: () => void; onEdit?: () => void }) {
   const beats = view.scene!;
   // a browser plays no sound before the first tap or key
   const [started, setStarted] = useState(() => navigator.userActivation?.hasBeenActive ?? true);
@@ -76,6 +77,7 @@ export function StoryScene({ view, close }: { view: DialogueView; close: () => v
     return () => { delete document.documentElement.dataset.scene; };
   }, []);
 
+  const edit = onEdit && (() => { close(); onEdit(); });
   const keys = useRef((_: KeyboardEvent) => {});
   keys.current = (e) => {
     // the browser's own keys stay (reload, developer tools, shortcuts)
@@ -83,6 +85,7 @@ export function StoryScene({ view, close }: { view: DialogueView; close: () => v
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.type !== "keydown" || e.repeat) return;
+    if (e.key === "Tab") { edit?.(); return; }
     if (!started) { setStarted(true); return; }
     if (choices.length) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") setSelected((i) => (i + (e.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length);
@@ -104,8 +107,10 @@ export function StoryScene({ view, close }: { view: DialogueView; close: () => v
     {!started
       ? <p className="relative m-auto text-lg text-neutral-300">{t("story.scene.start")}</p>
       : <>
-        {cursor.index < beats.length && <button type="button" className={`absolute right-4 top-4 text-sm opacity-70 ${button}`}
-          onClick={(e) => { e.stopPropagation(); skip(); }}>{t("story.scene.skip")}</button>}
+        <div className="absolute right-4 top-4 flex gap-2 text-sm opacity-70">
+          {edit && <button type="button" title="Tab" className={button} onClick={(e) => { e.stopPropagation(); edit(); }}>{t("menu.editor")}</button>}
+          {cursor.index < beats.length && <button type="button" className={button} onClick={(e) => { e.stopPropagation(); skip(); }}>{t("story.scene.skip")}</button>}
+        </div>
         {(shown || atEnd) && <StorySceneLine shown={shown} name={speakerName}>
             <div className="mt-3 flex flex-col items-stretch gap-2">
               {choices.map((choice, i) => <button key={i} type="button" className={`text-left ${button} ${i === selected ? "bg-neutral-800" : ""}`}

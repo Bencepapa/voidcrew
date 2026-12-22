@@ -154,7 +154,10 @@ not load them; the scene tests do. To play one, copy it into this folder and set
   The default duration is zero. Use it as a scene beat or in a regular `[on]` passage. The change lasts until the next `@sun`
   or until the player leaves the map. Adventure mode also dispatches map and named zone entry events.
 
-A prop type with `sceneOnly` (the clods) is seen only while a scene has moved the camera.
+A prop type with `sceneOnly` (the clods, the digger) is seen only while a scene has moved the camera, and in the map editor.
+
+A map opened by name (the menu's "Pálya megnyitása", the map editor, a `?map=` link) does not raise `map_entered` for an editor
+in wander mode until the Play button is pressed. A new game and a journey between maps always raise it.
 
 ## Saving
 

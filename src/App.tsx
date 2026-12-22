@@ -153,7 +153,10 @@ import { SHIP_CLASSES, shipOffers } from "./game/ships";
 import type { ShipOffer } from "./game/ships";
 import { setLootContext } from "./game/items";
 import { MainMenu } from "./components/mainMenu/MainMenu";
-import { useMainMenuKey, useMainMenuOpen } from "./components/mainMenu/mainMenuState";
+import { closeMainMenu, useMainMenuKey, useMainMenuOpen } from "./components/mainMenu/mainMenuState";
+import { openDirectly } from "./game/story/directArrival";
+import { setStageEditing } from "./game/story/sceneStage";
+import { useEditorAvailable } from "./game/playMode";
 import { bootNew, bootRun, bootSave } from "./game/save/boot";
 import { dropAutosaves, lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
 import { useSaves } from "./game/save/useSaves";
@@ -215,6 +218,11 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   // (a link to a map skips the main menu: the last game is offered over it)
   const [offerLast] = useState(phase === "run" && !bootNew && !bootSave);
   const [editMode, setEditMode] = useState(initialEditMode);
+  // (a link to a map or to the editor)
+  useState(() => {
+    const query = new URLSearchParams(location.search);
+    if (!bootNew && !bootSave && (query.has("map") || query.has("edit"))) openDirectly(initialMap.id);
+  });
   const modeFor = useCallback((map: GameMap) => resolveMapPlayMode(gameModes, map.playMode, modeOverride), [gameModes, modeOverride]);
   const usesExternalControls = useCallback((map: GameMap) => !!modeFor(map), [modeFor]);
   const [modeEditor, setModeEditor] = useState<ModeEditor | null>(null);
@@ -2016,9 +2024,18 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     setSelectedSound(null);
     setSelectedProp(null);
     setSelectedDecal(null);
+    openDirectly(to.id);
     enterMap(to);
     updateMapUrl(to);
   };
+  const mayEdit = useEditorAvailable();
+  const editFromMenu = () => {
+    if (phase === "menu") openDirectly(map.id);
+    closeMainMenu();
+    setPhase("run");
+    setEditMode(true);
+  };
+  useEffect(() => { setStageEditing(editMode); }, [editMode]);
   // a control of the map inspector's render block: shown at once, and written into the map (one undo step per gesture)
   // the values the map inspector's render controls show: the map's own, not the player's over them
   const mapRenderSettings: ViewportSettings = { ...settings, fov: map.render?.fov ?? worldDefaults(map.world, DEFAULT_SETTINGS).fov, fisheye: map.render?.fisheye ?? 0 };
@@ -3303,7 +3320,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         />
       )}
       {!editMode && (phase === "menu" || mainMenuShown) && (
-        <MainMenu world={map.world} settings={settings} onSettings={setSettings} begun={phase !== "menu"} onEnter={() => setPhase(WORLDS[map.world].loop === "open" ? "run" : "base")} />
+        <MainMenu world={map.world} settings={settings} onSettings={setSettings} begun={phase !== "menu"} onEdit={editFromMenu}
+          onOpenMap={(to) => { if (to.id !== map.id) openMap(to); else openDirectly(to.id); closeMainMenu(); setPhase("run"); }} onEnter={() => setPhase(WORLDS[map.world].loop === "open" ? "run" : "base")} />
       )}
       {(phase === "base" || phase === "pick") && !editMode && (
         <div className="fixed inset-0 z-50" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
@@ -3337,7 +3355,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
             intro={{ portrait: activeInteraction.portrait, text: activeInteraction.greeting?.trim() || t("shop.greeting"), npc: activeInteraction.npc ? ACTOR_TYPES[activeInteraction.npc]?.name : undefined }}/>
         : <InteractionPopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>)}
       {storyWindowOpen && !editMode && !storyScene && <StoryWindow partyDock={partyDock}/>}
-      {storyScene && !editMode && <StoryScene view={storyScene} close={storyWindowOpen ? storyEndDialogue : closeInteraction}/>}
+      {storyScene && !editMode && <StoryScene view={storyScene} close={storyWindowOpen ? storyEndDialogue : closeInteraction}
+        onEdit={mayEdit ? () => setEditMode(true) : undefined}/>}
       {editMode && <PropEditor />}
       {editMode && (
         <Inspector

@@ -250,7 +250,7 @@ export const PROP_TYPES: Record<string, PropType> = {
   },
   fantasy_grave_clod: { kind: "box", size: [0.68, 0.1, 0.6], side: "fantasyearth1", top: "fantasyearth1", heap: true, bottom: true, shadow: 0, shade: 0.35, sceneOnly: true },
   fantasy_grave_lantern: { kind: "billboard", texture: "fantasygravelantern", size: [0.14, 0.24, 0.1], glow: 1.8, shadow: 0 },
-  fantasy_grave_digger: { kind: "billboard", texture: "fantasygravedigger", size: [0.8, 0.73, 0.2], shade: 0.4 },
+  fantasy_grave_digger: { kind: "billboard", texture: "fantasygravedigger", size: [0.8, 0.73, 0.2], shade: 0.4, sceneOnly: true },
   fantasy_grave_branch: { kind: "panel", texture: "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f", size: [1.5, 0.4, 0.15], lean: 62, shadow: 0 },
 
   // a hospital bed, headboard at -x; parts measured off its front view

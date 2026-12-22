@@ -7,12 +7,13 @@ import type { GameMap } from "../game/types";
 import { t } from "../i18n";
 import { searchAnchor } from "../search/searchAnchor";
 import { ConfirmDialog, Dialog, DIALOG_BUTTON, DIALOG_INPUT } from "./Dialog";
+import { localMapRows } from "./localMapRows";
 import { MapManagerList } from "./MapManagerList";
 import { mapDeletion, type MapDeletion } from "./mapManagerDeletion";
 import { checkMapPublication } from "./mapAssetPublication";
 import type { MapAssetIssue } from "./mapAssetState";
 import { MAP_TITLE_SEPARATOR, mapManagerRows, type MapManagerRow } from "./mapManagerRows";
-import { hasUnsavedEdits, isBundledMap, mapFile, mapIds, markSaved, placesOf, renameMap, savedFile } from "./mapStore";
+import { hasUnsavedEdits, mapFile, mapIds, markSaved, placesOf, renameMap, savedFile } from "./mapStore";
 import { currentMapTombstones } from "./mapTombstoneStore";
 import { updateMapUrl } from "./mapUrl";
 import { SharedHttpError, SharedLoginForm, sharedConfigured, sharedToken, useSharedAuth } from "./sharedAuth";
@@ -277,12 +278,7 @@ export function MapManager({ map, request, onClose, onOpenMap, onReplaceMap, onC
   }
 
   const activeQuestion = question?.forMap === map.id ? question : undefined;
-  const locals = isOpen && !showDeleted ? mapIds(world).map(id => {
-    const local = MAPS[id];
-    const origin = loadedSharedOrigin(world, id);
-    return { id, place: local.hasPlace ? local.place : "", name: local.name, bundled: isBundledMap(id),
-      origin, revision: origin?.revision ?? bundledMaps[world]?.[id] ?? 0, dirty: hasUnsavedEdits(id) };
-  }) : [];
+  const locals = isOpen && !showDeleted ? localMapRows(world) : [];
   const rows = isOpen ? mapManagerRows(locals, showDeleted ? [...deletedMaps.values()] : heads, map.id,
     t("mapDialog.noPlace"), t("mapDialog.sharedPlace"), showDeleted ? undefined : new Set(deletedMaps.keys())) : [];
   const confirmAnchors = {

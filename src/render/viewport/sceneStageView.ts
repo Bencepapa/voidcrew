@@ -1,6 +1,6 @@
 // A story scene's camera and prop moves (see game/story/sceneStage.ts) laid over the frame's view.
 import * as THREE from "three";
-import { stageBlur, stageCamera, stageGlow, stageHidden, stageObjects } from "../../game/story/sceneStage";
+import { stageBlur, stageCamera, stageEditing, stageGlow, stageHidden, stageObjects } from "../../game/story/sceneStage";
 import type { CameraPose, SceneGlow } from "../../game/story/storyScene";
 import type { GameMap } from "../../game/types";
 import { PROP_TYPES } from "../../game/props";
@@ -81,7 +81,7 @@ export function createSceneStageView({ camera, propObjects, markedProps, getLive
       }
     }
     camera.userData.sceneLight = light(now);
-    const staged = !!stageCamera(now);
+    const staged = !!stageCamera(now) || stageEditing();
     (getLiveMap().props ?? []).forEach((spec, index) => {
       const obj = PROP_TYPES[spec.prop]?.sceneOnly ? propObjects.get(index) : undefined;
       if (!obj) return;
