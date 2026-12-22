@@ -15,7 +15,7 @@ import { SettingsAudio, SettingsGameplay, SettingsGraphics } from "../settings/S
 import { SETTINGS_TABS, savePlayerSettings, type SettingsTab } from "../settings/playerSettings";
 import { setFantasyUiState, useFantasyUiState } from "./fantasyUiState";
 
-function FantasyGameplayOptions() {
+export function FantasyGameplayOptions() {
   const prefs = useFantasyUiPrefs();
   return (
     <>

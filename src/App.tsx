@@ -3303,7 +3303,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         />
       )}
       {!editMode && (phase === "menu" || mainMenuShown) && (
-        <MainMenu world={map.world} begun={phase !== "menu"} onEnter={() => setPhase(WORLDS[map.world].loop === "open" ? "run" : "base")} />
+        <MainMenu world={map.world} settings={settings} onSettings={setSettings} begun={phase !== "menu"} onEnter={() => setPhase(WORLDS[map.world].loop === "open" ? "run" : "base")} />
       )}
       {(phase === "base" || phase === "pick") && !editMode && (
         <div className="fixed inset-0 z-50" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>

@@ -5,16 +5,16 @@ import { CREDITS } from "../../credits";
 import { useMeta } from "../../game/meta";
 import { usePlayActive } from "../../game/playMode";
 import { hasProgress, loadSave, startNewGame, useSaveList } from "../../game/save/saveGame";
-import { WORLDS, type WorldId } from "../../game/worlds";
+import { WORLDS } from "../../game/worlds";
 import { t, useLang } from "../../i18n";
 import { SettingsSaves } from "../settings/SettingsSaves";
 import { closeMainMenu } from "./mainMenuState";
+import { MenuSettings, type MenuSettingsProps } from "./MenuSettings";
 import "./mainMenu.css";
 
-type Page = "save" | "load" | "credits";
+type Page = "save" | "load" | "settings" | "credits";
 
-interface Props {
-  world: WorldId;
+interface Props extends MenuSettingsProps {
   // a game is on, under the menu
   begun: boolean;
   // into the game as this browser last had it, when there is no save to go on from
@@ -23,7 +23,7 @@ interface Props {
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
-export function MainMenu({ world, begun, onEnter }: Props) {
+export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props) {
   useLang();
   useMeta();
   const playing = usePlayActive();
@@ -87,17 +87,18 @@ export function MainMenu({ world, begun, onEnter }: Props) {
             {asked && <p>{t("menu.newNote")}</p>}
             {begun && item(t("menu.save"), () => setPage("save"))}
             {item(t("menu.load"), () => setPage("load"), !saves.length)}
+            {item(t("fantasyUi.settings"), () => setPage("settings"))}
             {item(t("menu.credits"), () => setPage("credits"))}
           </nav>
         )}
         {page && (
           <section>
-            <h2>{t(`menu.${page}`)}</h2>
-            <div className="main-menu-page">
+            <h2>{t(page === "settings" ? "fantasyUi.settings" : `menu.${page}`)}</h2>
+            {page === "settings" ? <MenuSettings world={world} settings={settings} onSettings={onSettings} /> : <div className="main-menu-page">
               {page === "credits"
                 ? CREDITS.map(({ heading, names }) => <div key={heading}><h3>{t(heading)}</h3>{names.map(who => <p key={who}>{who}</p>)}</div>)
                 : <SettingsSaves world={world} only={page} begun={begun} />}
-            </div>
+            </div>}
             {item(t("menu.back"), () => setPage(null))}
           </section>
         )}
