@@ -1,0 +1,33 @@
+:: StoryTitle
+A nekromanta útja
+
+:: FileData
+@kind campaign
+@var kripta_segitseg = false
+@var syriad_segitett = false
+@var nyom = "nincs"
+@start nekromanta-1-1-temeto
+
+:: Lanc Temeto [chapter]
+@chapter nekromanta-1-1-temeto
+@next nekromanta-1-2-muhely
+
+:: Lanc Muhely [chapter]
+@chapter nekromanta-1-2-muhely
+@next nekromanta-1-3-lap
+
+:: Lanc Lap [chapter]
+@chapter nekromanta-1-3-lap
+@next nekromanta-1-4-tabortuz
+
+:: Lanc Tabortuz [chapter]
+@chapter nekromanta-1-4-tabortuz
+@next nekromanta-1-5-nyomok
+
+:: Lanc Nyomok [chapter]
+@chapter nekromanta-1-5-nyomok
+@next nekromanta-2-tulvilag-kuszobe
+
+:: Lanc Tulvilag [chapter]
+@chapter nekromanta-2-tulvilag-kuszobe
+@next end

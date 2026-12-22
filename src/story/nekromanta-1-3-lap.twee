@@ -1,0 +1,65 @@
+:: StoryTitle
+1/3. A Durnich-i láp
+
+:: FileData
+@kind chapter
+@returns syriad_segitett
+
+
+:: Lapnal [on]
+@on map_entered durnichi-lap
+@once
+@scene
+@name syriad Syriad
+SYRIAD: Balzaali! Rossz szagod van. Rosszabb, mint máskor.
+BALZAALI: Meghaltam. Hosszú történet.
+SYRIAD: A csontos barátodnál rövidebb lehet. Mesélj!
+[[Elmondom, mi történt a toronyban.->Mult]]
+[[Sietek. Segítesz, vagy sem?->Keres]]
+
+
+:: Mult
+@scene
+BALZAALI: A romos toronyban végeztem el a nagy rituálét. Meghaltam, ahogy kell, és vissza is jöttem.
+BALZAALI: Csakhogy amíg odaát voltam, tolvajok jártak a pentagrammánál, és elvittek, amit értek.
+BALZAALI: Így lettem se élő, se Lich. És a varázstudásom is odaveszett, egyetlen lövedék maradt.
+SYRIAD: Te bolond… És most a tolvajokat keresed.
+[[Egy keresővarázzsal. Gyenge.->Keres]]
+
+
+:: Keres
+@scene
+SYRIAD: Megerősítem a varázslatodat. De közben hozz nekem valamit a láp mélyéről.
+@quest start syriad
+SYRIAD: Vigyázz a vízzel. Ami benne él, az éhes.
+@end
+
+
+:: Syriadnal ujra [start]
+@npc syriad
+@when quest("syriad") == "ready"
+SYRIAD: Meghoztad? Remek.
+Syriad a tenyerébe veszi a keresővarázs fényét, és az vakítón fellobban.
+[[Köszönöm, Syriad.->Tovabb]]
+
+
+:: Syriadnal [start]
+@npc syriad
+A láp mélyén keresd, amit kértem. A varázslatod addig itt marad nálam.
+@end
+
+
+:: Tovabb
+@take grave_moss 3
+@quest done syriad
+@set campaign.syriad_segitett = true
+@endchapter
+"Három nap, és megint kihuny. Siess!"
+@end
+
+
+:: Quest syriad [quest]
+@title Syriad kérése
+@goal Gyűjts három sírmohát a láp mélyén, és vidd vissza Syriadnak.
+@ready_when has("grave_moss") >= 3
+@fate expires

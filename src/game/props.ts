@@ -243,19 +243,13 @@ export const PROP_TYPES: Record<string, PropType> = {
   fantasy_coffin_end: { kind: "box", size: [0.05, 0.4, 0.42], side: "bridgewall1", top: "bridgewall1" },
   fantasy_coffin_lid: { kind: "box", size: [1.04, 0.04, 0.52], side: "bridgewall1", top: "bridgewall1", bottom: true },
   // the opening scene's grave (see concept/nyito-jelenet-plan.md): heaps of earth, the clods that cover the sleeper,
-  // a lantern and a digger (placeholder pictures) and a branch laid out over the grave
+  // a lantern, a digger (a placeholder picture) and a branch laid out over the grave
   fantasy_grave_heap: {
     kind: "box", size: [1.1, 0.3, 0.5], side: "fantasyearth1", top: "fantasyearth1", heap: true, shadow: 0,
     perches: [{ id: "mound", pose: "sit", tags: ["grave"], capacity: 1, point: { x: 0, y: 0.28, z: 0 } }],
   },
   fantasy_grave_clod: { kind: "box", size: [0.68, 0.1, 0.6], side: "fantasyearth1", top: "fantasyearth1", heap: true, bottom: true, shadow: 0, shade: 0.35, sceneOnly: true },
-  fantasy_grave_lantern: {
-    kind: "billboard", texture: "fantasygravelantern", size: [0.16, 0.24, 0.1], glow: 4, shadow: 0,
-    attachments: [{
-      id: "grave_cross", sprite: "fantasy_shared_0f6b714b-c605-4f75-872c-9e356d2e6a73",
-      anchor: { u: 0.51, v: 0.24 }, scale: 0.45, pickup: null,
-    }],
-  },
+  fantasy_grave_lantern: { kind: "billboard", texture: "fantasygravelantern", size: [0.14, 0.24, 0.1], glow: 1.8, shadow: 0 },
   fantasy_grave_digger: { kind: "billboard", texture: "fantasygravedigger", size: [0.8, 0.73, 0.2], shade: 0.4 },
   fantasy_grave_branch: { kind: "panel", texture: "fantasy_shared_970b6a1d-88e1-481c-adbe-dd7ac3c88f6f", size: [1.5, 0.4, 0.15], lean: 62, shadow: 0 },
 

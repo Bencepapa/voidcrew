@@ -140,6 +140,46 @@
     "changedAt": "2026-12-17T09:03:48.170Z",
     "storeOnly": false
   },
+  "common:src/story/nekromanta-1-1-temeto.twee": {
+    "hash": "af84ded41df182e58fa12bdf391934adeb587294fa5deffe362f6a4791ab4b09",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-1-2-muhely.twee": {
+    "hash": "9843fcfdfacd92ca01fdc565fea1aff572b28387f6a73a555abab8df1bae1f28",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-1-3-lap.twee": {
+    "hash": "75f7b529dda6533aa416bc044e7ff183c1aff6834cfcfb47a17b5528e3c58204",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-1-4-tabortuz.twee": {
+    "hash": "bcecc9dc44806b61849d819faef0675ed293ce80c96277546bdba3338829c601",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-1-5-nyomok.twee": {
+    "hash": "6b82ce39ef4535de808c2b59b333a5ab33563dfbfc3b117c7e2de951fce462eb",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-2-tulvilag-kuszobe.twee": {
+    "hash": "514eb6528cc2a84789ec919be6552bd1541e4b2407261b098cef79679a179b33",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-kampany.twee": {
+    "hash": "69b802b9dab16501171dc9bc23f1f7d78ae06cc553729d913564ade45bdad506",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
+  "common:src/story/nekromanta-mindig.twee": {
+    "hash": "6787c2e6f56fc20809a2dd63badc497f4426501b0ae21b0bedcd3e4b7edf6616",
+    "changedAt": "2026-12-22T22:51:21.959Z",
+    "storeOnly": false
+  },
   "crate1": {
     "hash": "4cc5eceba7d85100fe295c9ebeb63bd385f715fe54cb784762dc0bd184458805",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -249,8 +289,8 @@
     "changedAt": "2026-12-22T09:35:20.570Z"
   },
   "fantasygravelantern": {
-    "hash": "7bc4eb71567463303d9e818518419bd139d37c38eae59e7cf6a50bf49b8b3d27",
-    "changedAt": "2026-12-22T09:35:20.570Z"
+    "hash": "921ed89e8020af002ba798d5559397a5ed2f42e8c7666753e9631d8c16f52c95",
+    "changedAt": "2026-12-22T22:51:21.959Z"
   },
   "fantasypine1": {
     "hash": "eee213863f8799c8d6037b689ab33072236ae249f4971e2210dc2f34a7e91661",
@@ -575,6 +615,10 @@
   "image:hazard_stripes": {
     "hash": "59b5aee74894fa2b6e3f3faacf22b16864071769a9ef5a28fc13087cf7cd4b84",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:hegyek-ejjel": {
+    "hash": "2bf111e6154fa9c2a333727600725103d96bd42220876fac93caf98f78fd528d",
+    "changedAt": "2026-12-22T22:51:21.959Z"
   },
   "image:honeydew": {
     "hash": "a97f3697fca80ca74f00807278dd34382778d24f33349c13ef44f3c56a386c03",
@@ -1197,8 +1241,8 @@
     "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:fantasy_grave_lantern": {
-    "hash": "c73695c7ead5cb86b6737033aff1f96a41be3aefe6db2cfdeff5e5bb4e60c393",
-    "changedAt": "2026-12-07T10:15:18.745Z"
+    "hash": "615a9fe249a6f059518a0599ea4a867abcd420888038663de34959956426ab6a",
+    "changedAt": "2026-12-22T22:51:21.959Z"
   },
   "prop:fence1": {
     "hash": "1d91be7adb12e610942ed6977210cad5f90c8486af0d93f0ffa99330dcace97c",

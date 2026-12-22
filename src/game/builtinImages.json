@@ -175,6 +175,7 @@
   "tesztsztori_gyuru": {"type":"item","world":"fantasy","name":"Lana's ring","pickup":{"category":"valuables","height":0.2,"glow":0.1},"width":96,"height":68,"files":{"diffuse":"textures/item_tesztsztori_gyuru/diffuse.png","normal":"textures/item_tesztsztori_gyuru/normal.png","depth":"textures/item_tesztsztori_gyuru/depth.png"}},
   "tesztsztori_runakard": {"type":"item","world":"fantasy","name":"Runic sword","pickup":{"category":"salvage","height":0.2,"glow":0.1},"width":96,"height":100,"files":{"diffuse":"textures/item_tesztsztori_runakard/diffuse.png","normal":"textures/item_tesztsztori_runakard/normal.png","depth":"textures/item_tesztsztori_runakard/depth.png"}},
   "ejszaka": {"type":"sky","world":"fantasy","name":"ejszaka","width":1536,"height":768,"files":{"diffuse":"skies/ejszaka.png"}},
+  "hegyek-ejjel": {"type":"sky","world":"fantasy","name":"hegyek-ejjel","width":1536,"height":768,"files":{"diffuse":"skies/hegyek-ejjel.png"}},
   "nappal": {"type":"sky","world":"fantasy","name":"nappal","width":1536,"height":768,"files":{"diffuse":"skies/nappal.png"}},
   "balzaali": {"type":"portrait","world":"fantasy","name":"BALZAALI","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/balzaali.webp"}},
   "kell": {"type":"portrait","world":"scifi","name":"KELL","purpose":"portrait","width":256,"height":256,"files":{"diffuse":"portraits/kell.webp"}},

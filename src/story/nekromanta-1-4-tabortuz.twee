@@ -1,0 +1,43 @@
+:: StoryTitle
+1/4. A kialudt tábortűz
+
+:: FileData
+@kind chapter
+@returns nyom
+
+
+:: Tuznel [on]
+@on map_entered erdei-tuzrakohely
+@once
+@scene
+SKELETON: Hideg a hamu, Mester. Napok óta senki sem járt itt.
+BALZAALI: Várj… a nyom itt kettéválik. Nem. Háromfelé!
+SKELETON: Három tolvaj?
+BALZAALI: Három tolvaj, három zsákmány. Mire a végére érek egynek, a többi kihűl. Választanom kell.
+[[Az első nyom.->Elso]]
+[[A második nyom.->Masodik]]
+[[A harmadik nyom.->Harmadik]]
+
+
+:: Elso
+@scene
+@set campaign.nyom = "elso"
+@endchapter
+BALZAALI: Erre. Gyere!
+@end
+
+
+:: Masodik
+@scene
+@set campaign.nyom = "masodik"
+@endchapter
+BALZAALI: Erre. Gyere!
+@end
+
+
+:: Harmadik
+@scene
+@set campaign.nyom = "harmadik"
+@endchapter
+BALZAALI: Erre. Gyere!
+@end

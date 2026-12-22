@@ -150,6 +150,9 @@ Nyitott:
 - Ásás- és szusszanás-hang nincs; a vázlat a `hammer` mintát használja helyette.
 - A meglévő, nem jelenet párbeszédek a `@name`-et csak a `{name:…}` behelyettesítésben mutatják; a napló még a régi nevet írhatja.
 
+2026-12-22: a harmadik vázlat (`opening-3.twee`) az Ingame Temetőbe került, `src/story/nekromanta-1-1-temeto.twee` néven, a fejezetlánc első
+szakaszaként (`nekromanta-kampany.twee`). A pálya díszletét a `scripts/dress-opening.ts` teszi rá a megosztott pálya legfrissebb fájljára.
+
 ## 7. Kockázatok
 
 - A telefonos hang csak érintés után indulhat: a fekete képernyő elé kell egy „Koppints a kezdéshez”.

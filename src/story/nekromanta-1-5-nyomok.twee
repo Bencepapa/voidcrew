@@ -1,0 +1,31 @@
+:: StoryTitle
+1/5. A választott nyom
+
+:: FileData
+@kind chapter
+
+
+:: Nyomon [on]
+@on chapter_start
+A kiválasztott nyom élénken izzik. A másik kettő lassan kihuny.
+
+
+:: Elso tolvaj [on]
+@on map_entered elso-tolvaj
+@when campaign.nyom == "elso"
+@once
+Az első tolvaj nyoma itt ér véget.
+
+
+:: Masodik tolvaj [on]
+@on map_entered masodik-tolvaj
+@when campaign.nyom == "masodik"
+@once
+A második tolvaj nyoma itt ér véget.
+
+
+:: Harmadik tolvaj [on]
+@on map_entered harmadik-tolvaj
+@when campaign.nyom == "harmadik"
+@once
+A harmadik tolvaj nyoma itt ér véget.
