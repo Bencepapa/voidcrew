@@ -1,10 +1,12 @@
-// Lays the opening scene's set (src/story/nekromanta-1-1-temeto.twee) over the cemetery map: night, the moon in the south,
+// Lays the opening scene's set (src/story/published/fantasy/nekromanta-1-1-temeto.twee) over the cemetery map: night, the moon in the south,
 // the lantern on the gravestone, the digger, the heaps beside the pit, and the party's start in the pit.
 // The map is edited in the shared store, so this runs on whatever its latest file is, and may run again on its own output:
 //   npm run pull:shared && npx tsx scripts/dress-opening.ts            (the bundled map)
 //   npx tsx scripts/dress-opening.ts in.json out.json                  (a map exported from the editor)
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+
+const round = (value: number) => Math.round(value * 100) / 100;
 
 export const CEMETERY = "src/maps/fantasy/copy-9c2fb7ce-9855-41ca-9b2d-bedd9cc5b437.json";
 const STONE = "fantasy_prop_d950f716-afba-4b87-994d-b274aaa95ad0";
@@ -43,11 +45,12 @@ export function dressOpening(map: MapJson): MapJson {
   if (!stone) throw new Error("no gravestone south of the pit");
   const head = { x: stone.x, y: stone.y };
   const top = (stone.elevation ?? 0) + 0.6 * (stone.scale ?? 1);
-  const heap = (id: string, side: number): Prop =>
-    ({ id, x: x + side, y: end.y, at: "center", prop: "fantasy_grave_heap", offset: [-side * 0.2, 0], rotation: 90 });
+  const [side, depth] = stone.offset ?? [0, 0];
+  const heap = (id: string, way: number): Prop =>
+    ({ id, x: x + way, y: end.y, at: "center", prop: "fantasy_grave_heap", offset: [-way * 0.28, -0.3], rotation: 90 });
   props.push(
-    { id: SET[0], ...head, at: stone.at ?? "center", prop: "fantasy_grave_lantern", elevation: Math.round((top - 0.03) * 100) / 100, ...(stone.offset && { offset: stone.offset }) },
-    { id: SET[1], ...head, at: "center", prop: "fantasy_grave_digger", offset: [-0.3, 0.05] },
+    { id: SET[0], ...head, at: stone.at ?? "center", prop: "fantasy_grave_lantern", elevation: round(top - 0.03), offset: [side, round(depth - 0.02)] },
+    { id: SET[1], ...head, at: "center", prop: "fantasy_grave_digger", offset: [round(side - 0.26), round(depth - 0.08)] },
     heap(SET[2], 1), heap(SET[3], -1),
   );
   return {
@@ -57,7 +60,7 @@ export function dressOpening(map: MapJson): MapJson {
     textures: { ...map.textures, sky: "hegyek-ejjel" },
     render: {
       ...map.render, fogColor: "#16233f", ambientIntensity: 0.42, skyDomeIntensity: 0.7,
-      skyLightColor: "#b9cbff", skyLightIntensity: 0.6, skyLightAzimuth: 175, skyLightElevation: 28, godRays: 0.35,
+      skyLightColor: "#b9cbff", skyLightIntensity: 0.6, skyLightAzimuth: 170.5, skyLightElevation: 27, godRays: 0.35,
     },
   };
 }

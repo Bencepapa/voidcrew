@@ -6,8 +6,8 @@
 @returns kripta_segitseg
 @var szolga = "Simon"
 @var felkelt = false
-@campose sirbol h=-0.08 pitch=12
-@campose magus forward=0.5 h=0.12 pitch=5
+@campose sirbol h=-0.05 pitch=9
+@campose magus forward=0.35 h=0.12 pitch=5
 
 
 :: Sotet [on]
@@ -128,7 +128,7 @@ SKELETON: Legyen, óhajod szerint, Mester!
 @hide opening-digger
 @glow off
 @quest start sirharang
-@place 28 28 E
+@place 29 28 W
 @camera game
 ]
 (after: 23.5s)[

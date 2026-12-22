@@ -140,44 +140,44 @@
     "changedAt": "2026-12-17T09:03:48.170Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-1-1-temeto.twee": {
-    "hash": "af84ded41df182e58fa12bdf391934adeb587294fa5deffe362f6a4791ab4b09",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+  "common:src/story/published/fantasy/nekromanta-1-1-temeto.twee": {
+    "hash": "254df15d7c814f7614e24fc7d1d2bf331054adf8de8d67b964d51250f7eaa017",
+    "changedAt": "2026-12-22T23:28:26.478Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-1-2-muhely.twee": {
+  "common:src/story/published/fantasy/nekromanta-1-2-muhely.twee": {
     "hash": "9843fcfdfacd92ca01fdc565fea1aff572b28387f6a73a555abab8df1bae1f28",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-1-3-lap.twee": {
+  "common:src/story/published/fantasy/nekromanta-1-3-lap.twee": {
     "hash": "75f7b529dda6533aa416bc044e7ff183c1aff6834cfcfb47a17b5528e3c58204",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-1-4-tabortuz.twee": {
+  "common:src/story/published/fantasy/nekromanta-1-4-tabortuz.twee": {
     "hash": "bcecc9dc44806b61849d819faef0675ed293ce80c96277546bdba3338829c601",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-1-5-nyomok.twee": {
+  "common:src/story/published/fantasy/nekromanta-1-5-nyomok.twee": {
     "hash": "6b82ce39ef4535de808c2b59b333a5ab33563dfbfc3b117c7e2de951fce462eb",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-2-tulvilag-kuszobe.twee": {
+  "common:src/story/published/fantasy/nekromanta-2-tulvilag-kuszobe.twee": {
     "hash": "514eb6528cc2a84789ec919be6552bd1541e4b2407261b098cef79679a179b33",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-kampany.twee": {
+  "common:src/story/published/fantasy/nekromanta-kampany.twee": {
     "hash": "69b802b9dab16501171dc9bc23f1f7d78ae06cc553729d913564ade45bdad506",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
-  "common:src/story/nekromanta-mindig.twee": {
+  "common:src/story/published/fantasy/nekromanta-mindig.twee": {
     "hash": "6787c2e6f56fc20809a2dd63badc497f4426501b0ae21b0bedcd3e4b7edf6616",
-    "changedAt": "2026-12-22T22:51:21.959Z",
+    "changedAt": "2026-12-22T23:15:25.962Z",
     "storeOnly": false
   },
   "crate1": {

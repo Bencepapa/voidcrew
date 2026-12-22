@@ -155,12 +155,12 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
   }
   // how bright the sun's disc is against the glow's threshold
   const SUN_DISC = 4;
-  // (drawn while rays come from the sun, not from a story scene's own source)
+  // (drawn where the map has rays; while a story scene's own source has them it stays in the sky, too dim to cast any)
   function showSun(s: ViewportSettings) {
     const light = mixGlow({ glow: mapGlowStrength(s), threshold: s.glowThreshold, rays: s.godRays }, camera.userData.sceneLight as SceneLight | undefined);
-    if (light.rays > 0 && !light.at && s.skyLightIntensity > 0) {
+    if ((light.at ? s.godRays > 0 : light.rays > 0) && s.skyLightIntensity > 0) {
       skySun.direction.value.set(...sunDirection(s.skyLightAzimuth, s.skyLightElevation));
-      skySun.color.value.set(s.skyLightColor).multiplyScalar(SUN_DISC);
+      skySun.color.value.set(s.skyLightColor).multiplyScalar(light.at ? 1 : SUN_DISC);
     } else skySun.color.value.setScalar(0);
   }
   const glowing = (s: ViewportSettings) => !!camera.userData.sceneLight || mapGlowStrength(s) > 0 || (s.godRays > 0 && s.skyLightIntensity > 0);
