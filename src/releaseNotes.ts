@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-22",
     items: [
       { title: "Főmenü", text: "A játék főmenüvel indul: folytatás, új játék, mentés, betöltés és stáblista. Játék közben az Esc vagy a Beállítások Főmenü gombja nyitja meg." },
+      { title: "Panorámaég illesztése", text: "Eltűnt a vékony függőleges vonal, amely a panorámaég két szélének találkozásánál látszott." },
       { title: "Mentések átszerkesztett pályán", text: "Az NPC-k, tárgyak és berendezések állandó azonosítót kaptak, így egy régi mentés akkor is a megfelelő ellenfelet és ládát ismeri fel, ha a pályát azóta átszerkesztették." },
     ],
   },

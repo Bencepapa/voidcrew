@@ -1,3 +1,4 @@
+import { panoramaGLSL } from "./viewport/sky";
 import * as THREE from "three";
 import { projectDecal } from "./decalGeometry";
 import { sceneImage } from "./sharedImages";
@@ -385,6 +386,7 @@ export class DecalLibrary {
         uniform float uSkyAmount;
         varying vec3 vWorld;
         varying vec2 vUv;
+        ${panoramaGLSL}
         void main() {
           vec4 base = texture2D(map, vUv);
           if (base.a < 0.5) discard;
@@ -414,7 +416,7 @@ export class DecalLibrary {
           float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
           vec3 R = reflect(-V, N);
           vec2 skyUv = vec2(atan(R.z, R.x) / 6.2831853 + 0.5, clamp(asin(clamp(R.y, -1.0, 1.0)) / 1.5707963, 0.0, 1.0));
-          vec3 sky = texture2D(uSky, skyUv).rgb * 1.6;
+          vec3 sky = panoramaTexel(uSky, skyUv).rgb * 1.6;
           vec3 mirror = mix(vec3(0.1, 0.085, 0.075), sky, uSkyAmount);
           vec3 lit = base.rgb * (0.32 + diffuse * 1.1);
           // (a mirror of the open sky shows even head on, a little)
