@@ -111,6 +111,10 @@
     "hash": "951d4f1dabe4fae22b96d649653bd3e08705904f97dfe261942c7796e602b41b",
     "changedAt": "2026-12-03T13:35:34.458Z"
   },
+  "blinds1": {
+    "hash": "9510db20ee468732435fb513fdfeceac64c2ece1e671e3f1b6fde15c2f8601b9",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "bridgewall1": {
     "hash": "e3445ce70410b0606c78a6b695018876abd9e87fcc18efbbc8b76dd7cfcd50af",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -144,6 +148,11 @@
   "common:src/dialogues/voidfantasy.twee": {
     "hash": "74e8f10170bf72ad5b7ece5f2b61707fbb6612ddee1ecef9946fbe8a8cca7080",
     "changedAt": "2026-11-24T15:18:56+01:00",
+    "storeOnly": true
+  },
+  "common:src/shops/new-shop.json": {
+    "hash": "3d4eaf3ea2e91d5578a884345bf3a0f58d29f90935eceb6b0a81c9a4b56d717b",
+    "changedAt": "2026-12-11T09:02:47.970Z",
     "storeOnly": true
   },
   "common:src/shops/smith-shop.json": {
@@ -219,6 +228,18 @@
     "hash": "adb4c8eb5cbba64c350a68f4ca434b72acf2519c5ed3a51919e518def4e7efad",
     "changedAt": "2026-12-03T00:00:00Z"
   },
+  "crewbed1_front": {
+    "hash": "cdfa892eebf42fad5720e817a7d2107faa8ed981149b7f2b8544f8d7e4d87bfb",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "crewbed1_side": {
+    "hash": "024e70ce0ccb71b032fbbad8d17b4b813de19acef507914112ecd19821998c5e",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "crewbed1_top": {
+    "hash": "d083a154e51b86031bd864bbefbc2687a3bea72910cebe4c21abb01189d9cf08",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "crewdoor1": {
     "hash": "a3727929baf8cc30e57b471e10e6dbc24eb5f7893a61414bcd2263f849aae09b",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -239,6 +260,14 @@
     "hash": "72ed4f153136b5ac5b7cad2e9992ae4c9ec72d630b229673b77e9bb32315e4bf",
     "changedAt": "2026-12-11T17:01:53.827Z"
   },
+  "curtain_closed": {
+    "hash": "8ba9830a2b29c4517a1b1b9bad00d280fb9060714a1cbadbe84094c6692a1238",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "curtain_open": {
+    "hash": "06769ffe2cfad39842f5449dd163909b5652ec3e5dcfa35feabf0cfc9768b146",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "door1": {
     "hash": "391eeac9fae28e7a4d37e37c319da557be97162e53a9b2204dba7056e95680ac",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -246,6 +275,26 @@
   "doorframe1": {
     "hash": "fc45b67fe6764c5f5e5952716db3df7e745f70c3cdb7aae81eafbe5270bfe9bf",
     "changedAt": "2026-12-03T00:00:00Z"
+  },
+  "fantasy_bokor_bogyos": {
+    "hash": "a1a70d6313ed21c71ecee01315a8dbca19b29f6e13d1c202e5f7b2064d6313ed",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasy_bokor_kerek": {
+    "hash": "c5267aa1d4971a3515dd5a5c8187f94bf5b88c92de8fcb466c542b814f4573cd",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasy_bokor_pazsit": {
+    "hash": "7b66a038b2179a6c28a8d0781174ed4f5609d4bee9bda6ad45147269161f6c04",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasybarrel1": {
+    "hash": "ecb43519d82bf0bb652eea109d49891cb9992cacecc8eeda616f9bd82174e1f5",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasydeadtree1": {
+    "hash": "3772a38499c87e811a4bfb3e1c95155cf7dc02fe00079ec29ea265df78eec95b",
+    "changedAt": "2026-12-22T09:35:20.570Z"
   },
   "fantasydoorframe1": {
     "hash": "02883db977463550b68bfc30fe5a63251a2387569cf2ec37dae56906cdb2b453",
@@ -275,9 +324,29 @@
     "hash": "31e5729725f44b0a182e771e2bc49c0261094a0f1fe27d7dc229c708b278b3e9",
     "changedAt": "2026-12-03T00:00:00Z"
   },
+  "fantasygravedigger": {
+    "hash": "491628bcf0063d04fa259e5c8c22507d0d97b5d79dc94e7a6ef5f8f34e83c43e",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasygravelantern": {
+    "hash": "7bc4eb71567463303d9e818518419bd139d37c38eae59e7cf6a50bf49b8b3d27",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasypine1": {
+    "hash": "eee213863f8799c8d6037b689ab33072236ae249f4971e2210dc2f34a7e91661",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "fantasytorch1": {
     "hash": "2d5d974102d4820195fa86e1674efa370852f7cf209f802372b5a05a5438ba84",
     "changedAt": "2026-12-03T00:00:00Z"
+  },
+  "fantasytree1": {
+    "hash": "f69cbf421247f3e7b7bcc87cf63537700e8b471f221fb33f0eb7942ee88dad65",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "fantasytree2": {
+    "hash": "990b848db1efd153de1bde766cd7eeb414b89835abfc4911e3368d366e1d6d96",
+    "changedAt": "2026-12-22T09:35:20.570Z"
   },
   "fantasywall1": {
     "hash": "286031b34a9504e01e87b4a6e8fc639d52801411cc7d64afde42eab034a16215",
@@ -294,6 +363,18 @@
   "floor2": {
     "hash": "dfd59c6c834a7b01ba54fe644c6722ac5221feb9cf2a2bb870b563ffe1599063",
     "changedAt": "2026-12-03T00:00:00Z"
+  },
+  "foldtable1_front": {
+    "hash": "811133ea77d1d07c0513707c7dd55277602a3be88942738d1587a078ee3251ed",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "foldtable1_side": {
+    "hash": "7ff3ca66496d683f9e9df6d91931f41b63f08505702d6af0bb691f572b0f93e5",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "foldtable1_top": {
+    "hash": "9716c726c49574d134e5d95f08553e03e5db28abd7beadf53cb31661e5bc32c4",
+    "changedAt": "2026-12-22T09:35:20.570Z"
   },
   "image:ammo": {
     "hash": "ec8dd5256337129a64f2d1d8890b364431ba3b32da3d6ff14d040a6df368f7ef",
@@ -1027,6 +1108,18 @@
     "hash": "b73918ee7017a9b841bdbc4b7e34391b96e951fc51f9453f6c846188d396f5dc",
     "changedAt": "2026-12-17T11:17:56.349Z"
   },
+  "kitchen1_front": {
+    "hash": "41ab0afbd580b31f3003734e0caaa858c0e89592362bd8b1c2113008710845a5",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "kitchen1_side": {
+    "hash": "0c620784e2ac145677e7e8d01c01a6b0eb59d689e76b1712f56f1439418bb1ab",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "kitchen1_top": {
+    "hash": "066cfb962900df4129d7ad20e8f42b427d17e36b007f9f7e630d52dae899a450",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "lift1": {
     "hash": "449fda3d4e1f6a7fec231bc18f81cc2705e7d241dd2f179967f37ea4ce35d3dc",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -1090,6 +1183,10 @@
   "medwindow1_right": {
     "hash": "1291b6f4115ad6e8ba036a0b9e4a189f025bc4d57e9aa03f7032f3a2ee852c8a",
     "changedAt": "2026-12-11T17:01:53.827Z"
+  },
+  "plant1": {
+    "hash": "d7f83abc9c26a65d751c73d1053cdc4664641d1123737c8fba5b502d3c489642",
+    "changedAt": "2026-12-22T09:35:20.570Z"
   },
   "prop:arch1": {
     "hash": "74608c5f489b473238f87685c104ea5db36b8dab9b29e9ae8103a313f5126529",
@@ -1319,6 +1416,38 @@
     "hash": "64190f6c31db4a65c832e8b605df7bc0129c8fe00f977552a4766f7240d7a184",
     "changedAt": "2026-12-07T16:06:22.259Z"
   },
+  "shelf1_front": {
+    "hash": "e538111525829c7adce33070018086c10753626301d7bb0b7b077390e7e43f82",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shelf1_side": {
+    "hash": "f25ce7369520133f5e10cdd781b9a791f0a7e927d36a4ce6da70e1777e3fe904",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shelf1_top": {
+    "hash": "77b439b0a035f49ddfcc17c6692dfdfafe55ada702ce9bfc7ee466319e626040",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shower1_door": {
+    "hash": "8712202b122b202dc56498b26fa11372e1a8630bbaf9f4baaadb2256f7b81cc6",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shower1_front": {
+    "hash": "ca4b8bb9ff4a250a5c55b1c4aba70271b58eba0284478ed9013307f978813519",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shower1_inside": {
+    "hash": "f4b7366e541d4837fce8989fb884971e933699e1f34bc132641f71ac0326e55a",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shower1_side": {
+    "hash": "dfd4844f92035b7fa1a9aa48d7831887fe780a6bb49e764accfd46e4657280f2",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "shower1_top": {
+    "hash": "7179e680514bc45ee66db3078a3a89b6d39ac9e5b25bd147dd2755bec317a659",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "sky": {
     "hash": "3be81fa03a1da327dc3d61db4d940d338c9db91d502533055eabc80a73853bb5",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -1355,6 +1484,18 @@
     "hash": "7ca773c16115a1d0c22fdaf40a056f08e22673a3dbce9c7ddc4110f08659f8b1",
     "changedAt": "2026-12-07T15:40:15.277Z"
   },
+  "table1_front": {
+    "hash": "033da7fa1b8c598b901e6df0439f9af4ddf6d677af935316d7c73bf906217419",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "table1_side": {
+    "hash": "5f4bf23cbb1821136a99f4406d240722a58c27de882428867c21796a957d7a78",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
+  "table1_top": {
+    "hash": "cadb2d152114bf77f6912b52ae3e000c3c7acfd604820fe55e728271c8629810",
+    "changedAt": "2026-12-22T09:35:20.570Z"
+  },
   "wall4": {
     "hash": "26a68236a07447cee55d1a8611cbe0ce3ca71da4a64609e1b97d0214af60c351",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -1378,10 +1519,5 @@
   "window1_right": {
     "hash": "7b2201fb176caaa736a2dc02aad04b293b95c92b09ee28335a3200008401245a",
     "changedAt": "2026-12-11T17:01:53.827Z"
-  },
-  "common:src/shops/new-shop.json": {
-    "hash": "3d4eaf3ea2e91d5578a884345bf3a0f58d29f90935eceb6b0a81c9a4b56d717b",
-    "changedAt": "2026-12-11T09:02:47.970Z",
-    "storeOnly": true
   }
 }

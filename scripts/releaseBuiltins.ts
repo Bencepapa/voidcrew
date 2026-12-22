@@ -10,7 +10,7 @@ export async function releaseBuiltins(stage: string) {
       contents: `
         export { ACTOR_TYPES } from "./src/game/actors";
         export { PROP_TYPES } from "./src/game/props";
-        export { TEXTURE_SETS } from "./src/render/textureSets";
+        export { PROP_ART, TEXTURE_SETS } from "./src/render/textureSets";
         export { ITEM_TYPES, LOOT_TABLES } from "./src/game/items";
         export { assetWorld, assetInWorld } from "./src/game/worlds";
         export { SHIP_CLASSES } from "./src/game/ships";
@@ -28,7 +28,7 @@ export async function releaseBuiltins(stage: string) {
   return await import(url) as
     Pick<typeof import("../src/game/actors"), "ACTOR_TYPES"> &
     Pick<typeof import("../src/game/props"), "PROP_TYPES"> &
-    Pick<typeof import("../src/render/textureSets"), "TEXTURE_SETS"> &
+    Pick<typeof import("../src/render/textureSets"), "PROP_ART" | "TEXTURE_SETS"> &
     Pick<typeof import("../src/game/items"), "ITEM_TYPES" | "LOOT_TABLES"> &
     Pick<typeof import("../src/game/worlds"), "assetWorld" | "assetInWorld"> &
     Pick<typeof import("../src/game/ships"), "SHIP_CLASSES"> &
