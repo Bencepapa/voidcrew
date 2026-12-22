@@ -2,8 +2,10 @@ import { cpus, release, totalmem } from "node:os";
 import { chromium } from "playwright-core";
 
 const origin = process.argv[2] ?? "http://127.0.0.1:3184";
+// (Ingame Kripta Level 1 and 3)
+const CRYPT = "copy-33133162-7b23-4509-b7dc-781fa1be6042", CRYPT_BELOW = "kripta-ingame-kripta-level-3";
 const scenarios = [
-  ["fantasy", "tesztsztori"],
+  ["fantasy", CRYPT],
   ["scifi", "deck1-medical"],
   ["scifi", "deck2-engineering"],
 ];
@@ -62,7 +64,7 @@ async function roundTrips(page) {
   const samples = [];
   const heaps = [await heap(page)];
   for (let i = 0; i < 20; i++) {
-    const destination = i % 2 ? "tesztsztori" : "tesztsztori-labirintus";
+    const destination = i % 2 ? CRYPT : CRYPT_BELOW;
     const button = page.getByRole("button", { name: new RegExp(` – ${destination}$`), includeHidden: true });
     const previous = await page.evaluate(() => window.__voidcrewBuild.readyAt);
     const started = await button.evaluate(element => {
@@ -85,15 +87,15 @@ async function roundTrips(page) {
 }
 
 async function editTransactions(page) {
-  const samples = await page.evaluate(async () => {
+  const samples = await page.evaluate(async id => {
     const { applyEdit } = await import("/voidcrew/src/editor/mapStore.ts");
-    const id = "tesztsztori";
     const apply = (edit, key) => {
       const result = applyEdit(id, edit, key);
       if ("error" in result) throw new Error(result.error);
     };
     apply(file => {
-      file.props = [...(file.props ?? []), { x: 4, y: 3, prop: "tree1", at: "center" }];
+      file.props = [...(file.props ?? []), { x: 2, y: 3, prop: "tree1", at: "center" }];
+      file.lights = [{ x: 2, y: 3, color: "#ffc27a" }, ...(file.lights ?? [])];
       return file;
     }, "baseline setup");
     const times = {};
@@ -108,7 +110,7 @@ async function editTransactions(page) {
     measure("lightColor", (file, i) => { file.lights[0].color = i % 2 ? "#ffc27a" : "#ed7740"; });
     measure("propOffset", (file, i) => { file.props.at(-1).offset = [i % 2 ? .1 : .2, 0]; });
     return times;
-  });
+  }, CRYPT);
   return Object.fromEntries(Object.entries(samples).map(([key, values]) => {
     values.sort((a, b) => a - b);
     return [key, { count: values.length, quantilesMs: [0.5, 0.95, 0.99].map(p => quantile(values, p)) }];
@@ -145,7 +147,7 @@ try {
         const row = { type: "startup", world, map, state, ...await sample(page) };
         console.log(JSON.stringify(row));
       }
-      if (map === "tesztsztori") {
+      if (map === CRYPT) {
         try { console.log(JSON.stringify({ type: "round-trips", ...await roundTrips(page) })); }
         catch (error) { console.error(`Round trips failed: ${error.message}`); process.exitCode = 1; }
         console.log(JSON.stringify({ type: "edit-transactions", ...await editTransactions(page) }));
