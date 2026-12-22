@@ -6,6 +6,7 @@ import { AlignJustify, ArrowUpFromLine, AudioWaveform, Ban, BrickWall, Cone, Dic
 import { SAMPLES, SAMPLE_IDS, isSampleId, samplePatch } from "../audio/samples";
 import { useSharedSounds } from "./sharedSounds";
 import { ROOF_FORMS, type RoofForm } from "../game/roofAutotile";
+import { placedPropName } from "./placedNames";
 import { hasKey, t, useLang, type Key } from "../i18n";
 import { assetInWorld, worldOfMap, type WorldId } from "../game/worlds";
 import { PROP_TYPES } from "../game/props";
@@ -75,8 +76,6 @@ const TOOL_ANCHOR: Record<string, ReturnType<typeof searchAnchor>> = {
 
 // (a shared texture has no translated name: its own name shows)
 const assetName = (name: string) => t(("assetTree.name."+name) as Key) ?? name;
-// a prop's translated name, when it has one (else its id)
-const propName = (id: string) => hasKey("assetTree.name."+id) ? assetName(id) : id;
 
 type Entry = {search?: string; id: string; label: string; kind: string; image?: string; icon?: ReactNode; tool?: EditTool; style?: CSSProperties; actor?: ActorType; active?: boolean; pick: (button: HTMLButtonElement) => void; manager?: Sample; managerId?: string};
 type AssetTreeProps = EditorBarProps & { searchRequest?: AssetSearchRequest | null };
@@ -158,7 +157,7 @@ const AssetTreeView = memo(function AssetTreeView(p: AssetTreeViewProps) {
     const image = v.kind === "puddle" ? (sharedImages.find(image => image.id === "puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`) : (TEXTURE_SETS[tex as keyof typeof TEXTURE_SETS] ?? textureFolder(tex)).diffuse;
     // (the invisible wall has no look: its icon is the red X its marker shows, and it is found by both names)
     const blocker = v.kind==="blocker";
-    return [{id,label:blocker ? propName(id) : v.name ?? propName(id),search:blocker ? `${v.name} Láthatatlan fal` : undefined,kind:kind==="pillar"?t("assetTree.pillar"):kind,image:blocker ? undefined : image,icon:blocker ? <X size={40} strokeWidth={3} color="#ef4444"/> : undefined,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
+    return [{id,label:placedPropName(id),search:blocker ? `${v.name} Láthatatlan fal` : undefined,kind:kind==="pillar"?t("assetTree.pillar"):kind,image:blocker ? undefined : image,icon:blocker ? <X size={40} strokeWidth={3} color="#ef4444"/> : undefined,active:p.propChoice===id,pick:()=>choose("prop",()=>p.source.current.onPropChoice(id)),manager:"prop" as const}];
   });
   // (the invisible wall leads the list)
   props.sort((a,b) => Number(PROP_TYPES[b.id]?.kind==="blocker") - Number(PROP_TYPES[a.id]?.kind==="blocker"));

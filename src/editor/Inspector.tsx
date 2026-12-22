@@ -4,6 +4,7 @@ import { isTextEntry } from "../keyboardFocus";
 import { createPortal } from "react-dom";
 import { useCallback, useRef } from "react";
 import { editorToolLabel, type EditorBarProps } from "./EditorBar";
+import { placedDecalName, placedPropName } from "./placedNames";
 import { CommitContext, neutralStyle } from "./inspector/parts";
 import { ActorFields } from "./inspector/ActorFields";
 import { DoorFields } from "./inspector/DoorFields";
@@ -71,7 +72,7 @@ export function Inspector(p: EditorBarProps & {inspected: Inspected | null; asse
    <span aria-hidden="true" className="text-xl text-neutral-200">{kind&&selected?icons[kind]:"▦"}</span>
    {thumbnail&&<img src={thumbnail} alt="" className="h-10 w-10 shrink-0 object-contain" style={{imageRendering:"pixelated"}}/>}
    {actor&&<span aria-hidden="true" className="h-10 w-10 shrink-0" style={actorThumbnail(actor)}/>}
-   <div className="min-w-0"><strong className="block text-neutral-100">{heading}</strong>{type&&<span className="block break-words">{kind==="item"?ITEM_TYPES[type]?.name ?? type:actor&&isSharedActorId(type)?actor.name:type}</span>}{p.inspected?.cell&&<span className="text-neutral-400">{t("inspector.cell",p.inspected.cell)}</span>}
+   <div className="min-w-0"><strong className="block text-neutral-100">{heading}</strong>{type&&<span className="block break-words">{kind==="prop"?placedPropName(type):kind==="decal"?placedDecalName(type):kind==="item"?ITEM_TYPES[type]?.name ?? type:actor&&isSharedActorId(type)?actor.name:type}</span>}{p.inspected?.cell&&<span className="text-neutral-400">{t("inspector.cell",p.inspected.cell)}</span>}
     {p.inspected?.others&&<span role="status" className="block text-amber-200">{t("inspector.others",{n:p.inspected.others})}</span>}</div>
   </header>
   <CommitContext.Provider value={commit}><div key={`${p.mapId}:${kind??"map"}`}>{roofing?<RoofFields {...p}/>:fencing?<FenceToolFields {...p}/>:p.tool==="event"?<EventFields {...p} onEventChange={event=>p.onEventChange(event,merge())}/>:<Fields {...props}/>}</div></CommitContext.Provider>
