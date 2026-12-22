@@ -43,7 +43,9 @@ import { ActorDraftActions } from "./ActorDraftActions";
 import { discardDraft, draftId, isPropTexture, newDraft, saveDraft, useDrafts, type SurfaceKind } from "./textureDrafts";
 import { autoChannels, isEditable, textureStatus, useTextureVersion, wantSharedTexture } from "./textureLibrary";
 import { ChannelCards } from "./ChannelControls";
-import { ownedPropTexture, SURFACE_CHANNELS } from "./channelEditor";
+import { ownedPropTexture, propChannels } from "./channelEditor";
+import { MapEye, type MapMask, type MaskChannel } from "./MapEye";
+import { useActorDraftMaps } from "./useActorDraftMaps";
 import { loadSharedTextures } from "./sharedTextures";
 import { loadOnce, type LoadKind } from "./loadGate";
 import { loadSharedStories } from "./sharedCommon";
@@ -367,6 +369,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   const selectedSkyDraft = selectedImageDraft?.type === "sky" ? selectedImageDraft : undefined;
   const isPickupDraft = !!selectedPickupDraft;
   const pickup = sample === "item" ? selectedPickupDraft?.pickup ?? entry?.image?.pickup : undefined;
+  const actorDraftMaps = useActorDraftMaps(entry?.actorDraft, selectedActor);
   const pickupMaps = useImageDraftMaps(selectedPickupDraft ?? selectedDecalDraft, setError);
   const pickupDraftPreview = useImageDraftPreview(selectedPickupDraft);
   const [decals, setDecals] = useState<Awaited<ReturnType<typeof fetchDecalManifest>>>({});
@@ -455,7 +458,11 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
   // the selected texture (or the prop's / door's own) is shown: its Auto maps are made now (the rest of the store's are not)
   const doorLeaf = doorAsset?.definition.leaf, doorFrame = doorAsset?.definition.frame;
   useEffect(() => { if (open) for (const tex of [id, primary, alternateTexture, doorLeaf, doorFrame]) if (tex) wantSharedTexture(tex); }, [open, id, primary, alternateTexture, doorLeaf, doorFrame]);
-  const maskKey = (group:string, channel:Channel) => [sample,id,group,channel].join(":");
+  const maskKey = (group:string, channel:MaskChannel) => [sample,id,group,channel].join(":");
+  const mapMask: MapMask = {
+    hidden: channel => !!hidden[maskKey(primary, channel)],
+    toggle: channel => setHidden(old => ({ ...old, [maskKey(primary, channel)]: !old[maskKey(primary, channel)] })),
+  };
   // the files of the selected texture (they change when a draft changes a map)
   const selectedTexture = (sample === "material" || sample === "prop") ? catalog[primary] : undefined;
   const texSig = selectedTexture ? [selectedTexture.diffuse, selectedTexture.normal, selectedTexture.depth, selectedTexture.surface,
@@ -492,7 +499,8 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       }else if(sample==="actor"){
         const actor = selectedActor!;
         const emissive = actor.sheetFiles ? actor.sheetFiles.emissive : import.meta.env.BASE_URL + "actors/" + actor.sheet + "/emissive.png";
-        result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? emissive : undefined };
+        // (a changed normal map or sheet shows here before it is published)
+        result[id] = { ...actorSheetFiles(actor), emissive: actor.glow ? emissive : undefined, ...actorDraftMaps };
       }else if(id.startsWith("decal:")){
         const image = entry?.image;
         result[id] = image ? { diffuse: image.url, normal: image.normalUrl, depth: image.depthUrl, emissive: image.emissiveUrl, surface: image.surfaceUrl } : {};
@@ -515,7 +523,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
     read().catch(()=>{if(active)setError(t("assetManager.readMaps"));});
     return ()=>{active=false;};
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,npcEditor,ownedTexture,floorPreview]);
+  },[open,id,sample,primary,propTextureKey,alternateTexture,alternateSig,decals,texSig,imageCatalog,previewUrl,selectedDecalDraft?.id,isPickupDraft,pickupMaps,restoredImage,actorVersion,actorDraftMaps,npcEditor,ownedTexture,floorPreview]);
   async function edit(channel: Channel, file?: Blob | "") {
     const next: PreviewMaps = { ...previewBlobs.current, [channel]: file };
     if (file === undefined) delete next[channel];
@@ -875,7 +883,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
     let apply = () => {};
     const groupMaps=(group:string):MaterialMaps=>group===primary && sample==="material" ? {...groups[group],...edits}
       : group === partner ? partnerMaps ?? {} : groups[group] ?? {};
-    const enabled=(group:string,ch:Channel)=>!hidden[maskKey(group,ch)];
+    const enabled=(group:string,ch:MaskChannel)=>!hidden[maskKey(group,ch)];
     const depthScale=enabled(primary,"depth") ? 1 : 0;
     function assetMaterial(group:string, params:THREE.MeshStandardMaterialParameters={}){
       const layers=groupMaps(group);
@@ -884,7 +892,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
       const diffuse=layers.diffuse ? texture(layers.diffuse) : null;
       const emission=load("glow",true) ?? load("emissive",true);
       const gloss=load("gloss"), metal=load("metal");
-      const packed = layers.surface ? texture(layers.surface) : null;
+      const packed = layers.surface && enabled(group,"surface") ? texture(layers.surface) : null;
       const detail=load("depth");
       const mat=keep(new THREE.MeshStandardMaterial({...params,map:diffuse,normalMap:load("normal"),emissiveMap:emission,emissive:emission?0xffffff:0,
         roughnessMap:gloss ?? packed,...(packed && { roughness: 1 }),metalnessMap:metal ?? packed,metalness:metal||packed?1:params.metalness ?? 0,wireframe:view==="wireframe"}));
@@ -1436,7 +1444,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
               : sample==="door" ? doorAsset && <DoorAssetFields key={"door:" + id} asset={doorAsset} editable={!!doorDraft} onError={setError}/>
               : sample==="still" || sample==="sky" || isDecal || (sample==="item" && (isPickupDraft || entry?.image?.pickup)) ? <>
               {selectedImageDraft && <p className="text-xs text-neutral-400">{t("assetManager.world")}: {worldName(selectedImageDraft.world)}</p>}
-              <ImageAssetInspector key={selectedImageDraft?.id ?? entry?.image?.id ?? id} draft={selectedImageDraft} image={entry?.image} pickupPreview={pickupMaps} onError={setError} onNotice={setNotice} onRevised={imageId => select(isDecal ? "decal:" + imageId : imageId)}/>
+              <ImageAssetInspector key={selectedImageDraft?.id ?? entry?.image?.id ?? id} draft={selectedImageDraft} image={entry?.image} pickupPreview={pickupMaps} mask={preview2D ? undefined : mapMask} onError={setError} onNotice={setNotice} onRevised={imageId => select(isDecal ? "decal:" + imageId : imageId)}/>
             </> : <>
             {searchProp && <p className="text-xs text-neutral-400">{t(id ? "editorSearch.propReadOnly" : "editorSearch.propExampleHint")}</p>}
             {(propDraft || searchProp) && <PropAssetFields key={"prop:" + id} draft={(propDraft ?? searchProp)!} readOnly={!!searchProp}
@@ -1454,7 +1462,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
               <summary className="cursor-pointer font-semibold">{t("assetManager.propDraft.ownTexture")}</summary>
               <fieldset className="mt-1" disabled={publishingProp === id}>
                 <TextureFields editor={editor} embedded/>
-                <ChannelCards editor={editor} channels={SURFACE_CHANNELS} urls={groups[primary] ?? {}} onAiRunning={running => setPropAiTexture(running ? ownedTexture : "")}/>
+                <ChannelCards editor={editor} channels={propChannels(prop?.kind)} mask={mapMask} urls={groups[primary] ?? {}} onAiRunning={running => setPropAiTexture(running ? ownedTexture : "")}/>
                 <AssetDeleteControls key={"delete:" + ownedTexture} target={{ kind: "texture", world: assetWorld(ownedTexture), id: ownedTexture }}
                   name={catalog[ownedTexture]?.label || entry?.label || ownedTexture} published={!!editor.info}
                   removeDraft={editor.draft ? () => discardDraft(editor.draft!.uuid, true) : undefined}
@@ -1545,7 +1553,7 @@ export function AssetManager({ reliefMode, reliefDepth, wallDetail, showTrigger 
               const canEdit = mapsEditable && (sample==="material" || group===primary);
                 if(canEdit && !editor.channels.includes(channel) && !url)return null;
               const key=maskKey(group,channel);
-              return <div key={channel} className="border border-neutral-700 p-2 text-sm"><strong>{display(channel)}</strong>{sample==="material" && (autoChannels(id) as string[]).includes(channel) && <AutoBadge className="ml-1"/>}{url &&<button className="float-right px-1" title={t(hidden[key] ? "assetManager.enableMap" : "assetManager.disableMap", { map: display(channel) })} aria-label={t(hidden[key] ? "assetManager.enableGroupMap" : "assetManager.disableGroupMap", { group: sample==="material" ? (entry?.label ?? "") : group, map: display(channel) })} aria-pressed={!hidden[key]} onClick={()=>setHidden(old=>({...old,[key]:!old[key]}))}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/>{hidden[key] && <path d="M2 2L22 22"/>}</svg></button>}{url ? <img src={url} alt={display(channel)} className="h-14 w-full object-contain"/> : <p className="h-14">{t("assetManager.empty")}</p>}
+              return <div key={channel} className="border border-neutral-700 p-2 text-sm"><strong>{display(channel)}</strong>{sample==="material" && (autoChannels(id) as string[]).includes(channel) && <AutoBadge className="ml-1"/>}{url && <MapEye name={display(channel)} group={sample==="material" ? (entry?.label ?? "") : group} hidden={!!hidden[key]} onToggle={()=>setHidden(old=>({...old,[key]:!old[key]}))}/>}{url ? <img src={url} alt={display(channel)} className="h-14 w-full object-contain"/> : <p className="h-14">{t("assetManager.empty")}</p>}
                 {canEdit && editor.channels.includes(channel) && <ChannelControls editor={editor} channel={channel}/>}
                 {sample==="material" && !editable && <><label className="cursor-pointer underline">{t("assetManager.import")}<input type="file" accept="image/*" className="sr-only" onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(file)try{await decode(file);await edit(channel,file);}catch{setError(t("assetManager.importError"));}}}/></label>
                 {url && <button className="ml-1 underline" onClick={()=>void edit(channel,"")}>{t("assetManager.clear")}</button>}

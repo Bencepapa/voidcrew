@@ -28,6 +28,8 @@ import { NumberField } from "./NumberField";
 import { SkyDraftFields, SkyWrapPreview } from "./SkyDraftFields";
 import { ChannelCards, useBlobUrl } from "./ChannelControls";
 import { TEXTURE_MODES, type ChannelEditor } from "./channelEditor";
+import { fitMapTo } from "./imageChannelFiles";
+import { MapEye, type MapMask } from "./MapEye";
 import { searchAnchor } from "../search/searchAnchor";
 import type { MapKey } from "./textureDrafts";
 import type { MaterialMaps } from "./materialMaps";
@@ -110,11 +112,11 @@ const isOwnMap = (key: MapKey): key is "normal" | "depth" | "emissive" => key ==
 
 async function putMap(base: ImageDraft, channel: MapChannel, file: File) {
   if (!base.png) return;
-  const [map, diffuse] = await Promise.all([checkImagePng(file, file.name, base.type), decode(base.png)]);
-  if (map.width !== diffuse.width || map.height !== diffuse.height) {
-    throw new Error(t("assetManager.pickup.mapSize", { width: diffuse.width, height: diffuse.height }));
-  }
-  return { ...base.channelMaps, [channel]: file.slice(0, file.size, "image/png"),
+  // (a map may be larger or smaller than the picture, as a texture's: it is stored in the picture's size)
+  const [, diffuse] = await Promise.all([checkImagePng(file, file.name, "portrait"), decode(base.png)]);
+  const map = await fitMapTo(file.slice(0, file.size, "image/png"), diffuse);
+  if (!map) throw new Error(t("assetManager.pickup.mapSize", { width: diffuse.width, height: diffuse.height }));
+  return { ...base.channelMaps, [channel]: map,
     ...(channel === "depth" ? { aiDepth: false, depthOff: false } : channel === "normal" ? { normalOff: false } : {}) };
 }
 
@@ -156,7 +158,7 @@ function imageChannelEditor({ type, view, aiDepth, busy, get, save, diffuse, run
     },
     remove: key => run(async () => {
       if (key !== "diffuse") return clear(key, true);
-      if (await get()) await save({ png: null, channelMaps: undefined });
+      if (await get()) await save({ png: null });
     }),
     diffuseBlob: diffuse,
     applyAiMaps: (depth, normal) => patch({ depth, depthOff: false, aiDepth: true, ...(normal && { normal, normalOff: false }) }),
@@ -172,7 +174,7 @@ async function fetchBlob(url: string) {
   return response.blob();
 }
 
-function PublishedDetails({ image, onError, onRevised, onNotice }: { image: SharedImage; onError: (message: string) => void; onNotice?: (message: string) => void; onRevised?: (id: string) => void }) {
+function PublishedDetails({ image, mask, onError, onRevised, onNotice }: { image: SharedImage; mask?: MapMask; onError: (message: string) => void; onNotice?: (message: string) => void; onRevised?: (id: string) => void }) {
   const [reviving, setReviving] = useState(false);
   const [aiRunning, setAiRunning] = useState(false);
   const builtin = isBuiltinImage(image.id) ? builtinMediaBaseline("images", image.id, "") : undefined;
@@ -240,11 +242,12 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
       <p>{t("assetManager.pickup.glow")}: {image.pickup.glow}</p>
       {!builtin && <p>{t("assetManager.pickup.value")}: {pickupValue(image.pickup.value, image.pickup.category)} cr</p>}
     </>}
+    {image.surfaceUrl && mask && <div>{t("assetManager.surface")}<MapEye name={t("assetManager.surface")} hidden={mask.hidden("surface")} onToggle={() => mask.toggle("surface")}/></div>}
     {image.surfaceUrl && <img className="h-20 object-contain" src={image.surfaceUrl} alt={t("assetManager.builtin.chooseSurface")}/>}
     {editable ? <details open {...toned("teal")} className="tone-boxed min-w-0 p-2" {...searchAnchor("assetManager.image.maps")}>
       <summary className="cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
       <fieldset className="mt-2 min-w-0" disabled={reviving || aiRunning}>
-        <ChannelCards editor={mapEditor} channels={mapEditor.channels.filter(channel => channel !== "diffuse")} urls={urls} onAiRunning={setAiRunning}/>
+        <ChannelCards editor={mapEditor} channels={mapEditor.channels.filter(channel => channel !== "diffuse")} mask={mask} urls={urls} onAiRunning={setAiRunning}/>
       </fieldset>
     </details> : (["depth", "normal", "emissive"] as const).map(channel => {
       const url = urls[channel];
@@ -258,10 +261,12 @@ function PublishedDetails({ image, onError, onRevised, onNotice }: { image: Shar
   </div>;
 }
 
-export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRevised, onNotice }: {
+export function ImageAssetInspector({ draft, image, pickupPreview, mask, onError, onRevised, onNotice }: {
   draft?: ImageDraft;
   image?: SharedImage;
   pickupPreview?: MaterialMaps;
+  // shows and hides the maps in the 3D preview (a still has none)
+  mask?: MapMask;
   onError: (message: string) => void;
   // a published pickup / decal was turned into a draft to edit (the list selects it)
   onRevised?: (id: string) => void;
@@ -369,7 +374,7 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
   }
 
   if (!current) {
-    if (image) return <PublishedDetails image={image} onError={onError} onRevised={onRevised} onNotice={onNotice}/>;
+    if (image) return <PublishedDetails image={image} mask={mask} onError={onError} onRevised={onRevised} onNotice={onNotice}/>;
     return <p className="text-sm text-neutral-400" style={neutralStyle}>{t("assetManager.image.selectHint")}</p>;
   }
 
@@ -430,17 +435,18 @@ export function ImageAssetInspector({ draft, image, pickupPreview, onError, onRe
     <details open {...toned("teal")} className="tone-boxed p-2 min-w-0" {...searchAnchor("assetManager.image.maps")}>
       <summary className="cursor-pointer font-semibold">{t("assetManager.mapsEditable")}</summary>
       <fieldset className="mt-2 min-w-0" disabled={locked}>
-        <ChannelCards editor={pickupEditor} channels={["diffuse"]} urls={pickupPreview ?? stillMaps ?? {}}/>
+        <ChannelCards editor={pickupEditor} channels={["diffuse"]} mask={mask} urls={pickupPreview ?? stillMaps ?? {}}/>
         {current.type === "sky" && <p className="text-xs text-neutral-400">{t("sky.formatHint")}</p>}
       </fieldset>
       <fieldset className="mt-2 min-w-0" disabled={busy || !current.png}>
-        <ChannelCards editor={pickupEditor} channels={current.type === "decal" ? ["depth", "normal", "emissive"] : ["depth", "normal"]} urls={pickupPreview ?? stillMaps ?? {}} onAiRunning={setAiRunning}/>
+        <ChannelCards editor={pickupEditor} channels={current.type === "decal" ? ["depth", "normal", "emissive"] : ["depth", "normal"]} mask={mask} urls={pickupPreview ?? stillMaps ?? {}} onAiRunning={setAiRunning}/>
         {current.type === "decal" && <div className="mt-2 grid grid-cols-1 gap-1">
           <label title={t("assetManager.decalNormalHint")}>{t("assetManager.normalForce")}: <strong>{(current.normalStrength ?? 1).toFixed(2)}×</strong>
             <input className="block w-full" type="range" min="0" max={MAX_DECAL_NORMAL} step="0.05" value={current.normalStrength ?? 1}
               onChange={event => autosave({ normalStrength: +event.target.value })}/>
           </label>
           <p className="text-xs text-neutral-400">{t("assetManager.decalNormalHint")}</p>
+          {packedSurface && mask && <div>{t("assetManager.surface")}<MapEye name={t("assetManager.surface")} hidden={mask.hidden("surface")} onToggle={() => mask.toggle("surface")}/></div>}
           {packedSurface && <img className="h-16 object-contain" src={packedSurface} alt={t("assetManager.surface")}/>}
           <label>{t("assetManager.builtin.chooseSurface")}
             <input type="file" accept="image/png" className="block w-full min-w-0" onChange={event => {

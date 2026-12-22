@@ -143,7 +143,7 @@ export const imageAssetsEn = {
   "assetManager.pickup.new": "New pickup",
   "assetManager.pickup.category": "Category",
   "assetManager.pickup.height": "World height",
-  "assetManager.pickup.mapSize": "The map must match the base color image ({width} × {height} pixels).",
+  "assetManager.pickup.mapSize": "The map must have the same proportions as the base color image ({width} × {height} pixels).",
   "assetManager.pickup.glow": "Glow intensity",
   "assetManager.pickup.value": "Value",
   "assetManager.pickup.ownIcon": "Backpack picture",

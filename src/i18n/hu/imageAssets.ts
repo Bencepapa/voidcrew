@@ -143,7 +143,7 @@ export const imageAssetsHu = {
   "assetManager.pickup.new": "Új felszedhető tárgy",
   "assetManager.pickup.category": "Kategória",
   "assetManager.pickup.height": "Magasság a pályán",
-  "assetManager.pickup.mapSize": "A térkép mérete egyezzen az alapszín képével ({width} × {height} képpont).",
+  "assetManager.pickup.mapSize": "A térkép oldalaránya egyezzen az alapszín képével ({width} × {height} képpont).",
   "assetManager.pickup.glow": "Derengés erőssége",
   "assetManager.pickup.value": "Érték",
   "assetManager.pickup.ownIcon": "Hátizsák-kép",

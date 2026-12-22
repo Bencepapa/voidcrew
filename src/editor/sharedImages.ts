@@ -17,7 +17,7 @@ import { decode, encode, isPng, MAX_PNG_BYTES, type Transparency } from "./image
 import { sharedConfigured, sharedToken, sharedUpload } from "./sharedAuth";
 import { listSharedObjects, sharedAssetBase } from "./sharedTextures";
 import { nameFromUpload } from "./uploadName";
-import { flatMap, normalBlobFromDepth } from "./imageChannelFiles";
+import { fitMapTo, flatMap, normalBlobFromDepth } from "./imageChannelFiles";
 import { derive } from "./textureLibrary";
 import { canReviseImage, draftFromPublished, imageChannelFlags, imageChannelUrls, readImageChannels } from "./imageDraftLogic";
 import { skyIssues } from "../game/skyImage";
@@ -301,9 +301,21 @@ export async function checkImagePng(file: Blob, name: string, type: SharedImageT
   return image;
 }
 
+// The maps follow a new diffuse, as a texture's do; one drawn for another shape can't, and is made again (Auto).
+async function fitChannelMaps(maps: ImageDraft["channelMaps"], size: { width: number; height: number }): Promise<ImageDraft["channelMaps"]> {
+  if (!maps) return;
+  const next = { ...maps };
+  for (const role of ["normal", "depth", "surface", "emissive"] as const) {
+    const map = maps[role];
+    if (map) next[role] = await fitMapTo(map, size);
+  }
+  if (!next.depth) next.aiDepth = false;
+  return next;
+}
+
 export async function imageDiffuseUpload(draft: ImageDraft, file: File): Promise<Partial<ImageDraft>> {
-  await checkImagePng(file, file.name, draft.type);
-  return { png: file.slice(0, file.size, "image/png"), name: nameFromUpload(draft.name, file.name, 100), channelMaps: undefined };
+  const size = await checkImagePng(file, file.name, draft.type);
+  return { png: file.slice(0, file.size, "image/png"), name: nameFromUpload(draft.name, file.name, 100), channelMaps: await fitChannelMaps(draft.channelMaps, size) };
 }
 
 export async function resolveImageMaps(png: Blob, transparency: Transparency, depth?: Blob, normal?: Blob) {

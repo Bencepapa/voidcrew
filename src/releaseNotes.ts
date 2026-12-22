@@ -19,6 +19,8 @@ export const RELEASES: Release[] = [
     date: "2026-12-19",
     items: [
       { title: "3D ajtókeret", text: "Az ajtótípushoz saját GLB keretmodell tölthető fel az Eszközkezelőben, a nyílás méretét két mezőben lehet megadni; az ajtó előnézete újra látszik." },
+      { title: "Kevesebb újraépülés", text: "A pálya megvárja a megosztott textúrák automatikus térképeit és a helyi piszkozatokat, így betöltéskor nem épül fel többször; későbbi változáskor csak a módosult textúra töltődik újra." },
+      { title: "Egységesebb térképkezelés", text: "Az Eszközkezelőben a matricák, tárgyak és propok térképei is elrejthetők az előnézetben, a propoknak fényesség- és fémességtérkép adható, a matrica és a tárgy új alapszínnél megtartja a térképeit, az NPC új normáltérképe pedig közzététel előtt is látszik." },
     ],
   },
   {

@@ -9,6 +9,7 @@ import { AiBadge, AiDepthControls } from "./AiDepthControls";
 import { aiChannelOf, canDeriveNormal, type ChannelEditor } from "./channelEditor";
 import { normalBlobFromDepth } from "./imageChannelFiles";
 export { normalBlobFromDepth } from "./imageChannelFiles";
+import { MapEye, type MapMask } from "./MapEye";
 import type { MapKey, MapMode } from "./textureDrafts";
 
 const small = "rounded border border-neutral-500 bg-neutral-800 px-2 py-1 text-xs hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-neutral-700 disabled:opacity-50";
@@ -70,16 +71,19 @@ export function ChannelControls({ editor, channel, onAiRunning }: {
 
 // ---- a row of channel cards: the title, the thumbnail (urls), the controls ----
 
-export function ChannelCards({ editor, urls, channels = editor.channels, onAiRunning }: {
+export function ChannelCards({ editor, urls, channels = editor.channels, mask, onAiRunning }: {
   editor: ChannelEditor;
   // the thumbnails by channel (what the preview shows for it); a missing one says "Empty"
   urls: Partial<Record<MapKey, string | undefined>>;
   channels?: readonly MapKey[];
+  // shows and hides each map in the 3D preview; left out where there is none
+  mask?: MapMask;
   onAiRunning?: (running: boolean) => void;
 }) {
   return <div className="grid gap-2">
     {channels.map(channel => <div key={channel} className="rounded border border-neutral-700 p-2">
       <strong>{t(("assetManager." + channel) as Key)}</strong>
+      {mask && urls[channel] && <MapEye name={t(("assetManager." + channel) as Key)} hidden={mask.hidden(channel)} onToggle={() => mask.toggle(channel)}/>}
       {urls[channel] && <img src={urls[channel]} alt={t(("assetManager." + channel) as Key)} className="h-16 w-full object-contain"/>}
       <ChannelControls editor={editor} channel={channel} onAiRunning={onAiRunning}/>
     </div>)}
