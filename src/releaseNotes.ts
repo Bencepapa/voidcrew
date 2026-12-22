@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     version: 47,
     date: "2026-12-22",
     items: [
+      { title: "Főmenü", text: "A játék főmenüvel indul: folytatás, új játék, mentés, betöltés és stáblista. Játék közben az Esc vagy a Beállítások Főmenü gombja nyitja meg." },
       { title: "Mentés és betöltés", text: "A Beállítások új Mentések fülén elmentheted, betöltheted, felülírhatod és törölheted a játékállásokat; játék közben a játék magától is ment, és induláskor vagy a csapat eleste után felajánlja a folytatást." },
     ],
   },

@@ -1,14 +1,14 @@
 // At the start of a page: the last save, to go on from there. Gone once the party has set off, or it is waved away.
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
-import { earlierSaveOf, loadSave, startedFromSave, useSaveList } from "../game/save/saveGame";
+import { earlierSaveOf, loadSave, useSaveList } from "../game/save/saveGame";
 import { usePlayActive } from "../game/playMode";
 import type { WorldId } from "../game/worlds";
 import "./settings/saves.css";
 
 export function ContinuePrompt({ world, at }: { world: WorldId; at: string }) {
   const [first] = useState(at);
-  const [gone, setGone] = useState(startedFromSave);
+  const [gone, setGone] = useState(false);
   useEffect(() => { if (at !== first) setGone(true); }, [at, first]);
   const last = earlierSaveOf(useSaveList(), world);
   // (looking round with the editor at hand is no start of a play)

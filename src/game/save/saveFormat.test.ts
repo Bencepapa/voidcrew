@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Meta } from "../meta";
 import type { Crewmate } from "../types";
-import { actorsKeyOf, crewSave, mergeMeta, outdatedAutosaves, parseSave, restoredCrew, type SaveGame } from "./saveFormat";
+import { actorsKeyOf, crewSave, mergeMeta, newGameMeta, outdatedAutosaves, parseSave, restoredCrew, type SaveGame } from "./saveFormat";
 
 const run = {
   now: 5, seed: 7, map: "a", pos: { x: 1, y: 2 }, dir: "N", elevation: 0, crew: [], benched: [], timedStats: [], readyAt: {}, effects: {}, spells: {},
@@ -41,3 +41,19 @@ assert.deepEqual(outdatedAutosaves([row("1", 1), row("4", 4), row("2", 2), row("
 const spec = { actor: "wolf1", cell: { x: 1, y: 1 }, facing: "N" } as never;
 assert.equal(actorsKeyOf({ actors: [spec] }), actorsKeyOf({ actors: [spec] }));
 assert.notEqual(actorsKeyOf({ actors: [spec] }), actorsKeyOf({ actors: [] }));
+
+// a new game: this world's own things are gone, the other world's stay
+const played = {
+  ...meta, credits: 90, stash: { ore: 3 }, depth: 4, runs: 9, story: ["story.x"], weapons: [{ id: 0, type: "rifle", level: 2 }, { id: 5, type: "bot", level: 1 }],
+  loadout: { reese: [0, null], balzaali: [5, null] }, active: { reese: 1, balzaali: 1 }, nextId: 6, inventory: { v: 1 }, workshop: {},
+  storyState: "old", storyStates: { fantasy: "f", scifi: "s" }, party: { fantasy: ["balzaali"] }, automap: { fmap: "1", ship: "2" },
+} as unknown as Meta;
+const own = (crew: string, weapon: string, map: string) => ({ crew: (id: string) => id === crew, weapon: (id: string) => id === weapon, map: (id: string) => id === map });
+const fantasy = newGameMeta(played, "fantasy", own("balzaali", "bot", "fmap"));
+assert.deepEqual(fantasy, {
+  ...meta, credits: 0, stash: { ore: 3 }, depth: 4, runs: 9, story: [], weapons: [{ id: 0, type: "rifle", level: 2 }], loadout: { reese: [0, null] }, active: { reese: 1 },
+  nextId: 6, storyStates: { scifi: "s" }, party: {}, automap: { ship: "2" },
+});
+const scifi = newGameMeta(played, "scifi", own("reese", "rifle", "ship"));
+assert.deepEqual([scifi.stash, scifi.depth, scifi.runs, scifi.weapons.length, scifi.storyStates, scifi.automap], [{}, 0, 0, 1, { fantasy: "f" }, { fmap: "1" }]);
+assert.ok(scifi.workshop && scifi.storyState && !scifi.inventory);

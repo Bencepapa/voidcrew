@@ -29,6 +29,7 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `src/App.tsx` | React shell tying game state, viewport, map loading, editor input and panels together. |
 | `src/game/` | Movement, combat, actors, inventory, interactions and world rules. |
 | `src/game/useGameState.ts` | Main game simulation hook and action wiring. |
+| `src/components/mainMenu/` | Main menu: first on a page without `?map=`, `?seed=`, `?mode=` or `?edit=`, and over the paused game. Credits are in `src/credits.ts`. |
 | `src/game/save/` | Saved games: the format (`saveFormat.ts`), IndexedDB store, autosave (`useSaves.ts`) and loading, which restarts the page (`boot.ts`). New run state in `useGameState.ts` needs a field in `RunSave`, read from `saved` and written in `saveRun`. |
 | `src/game/useFreeMovement.ts` | Free-movement controls and updates. |
 | `src/game/useOperables.ts` | Operable runtime wiring. |

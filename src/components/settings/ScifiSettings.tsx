@@ -12,6 +12,7 @@ import { DEFAULT_REVERB_AMOUNT } from "../../audio/roomMix";
 import { setMusicMuted, setMusicVolume } from "../../audio/mapMusic";
 import { SETTINGS_TABS, savePlayerSettings, type SettingsTab } from "./playerSettings";
 import { activeWorld } from "../../game/worlds";
+import { openMainMenu } from "../mainMenu/mainMenuState";
 import { SettingsSaves } from "./SettingsSaves";
 import { SettingsAudio, SettingsGameplay, SettingsGraphics } from "./SettingsSections";
 import "./scifiSettings.css";
@@ -119,6 +120,7 @@ export function ScifiSettings({ tab, onTab, onClose, settings, onSettings, viewB
       </div>
       <footer className="flex justify-between gap-2 border-t border-neutral-800 px-4 py-2">
         <button type="button" {...searchAnchor("playerSettings.window.defaults")} className={`${BUTTON} disabled:opacity-40`} disabled={tab === "saves"} onClick={defaults}>{t("fantasyUi.defaults")}</button>
+        <button type="button" {...searchAnchor("playerSettings.window.mainMenu")} className={BUTTON} onClick={() => { onClose(); openMainMenu(); }}>{t("menu.title")}</button>
         <button type="button" {...searchAnchor("playerSettings.window.done")} className={`${BUTTON} border-cyan-600 text-cyan-200`} onClick={onClose}>{t("fantasyUi.done")}</button>
       </footer>
     </dialog>

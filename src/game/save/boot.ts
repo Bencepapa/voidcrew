@@ -26,6 +26,24 @@ function take(): SaveGame | null {
 /** The save this page was started from, if any. */
 export const bootSave: SaveGame | null = take();
 
+const NEW_KEY = "voidcrew-new";
+function takeNew(): boolean {
+  try {
+    const meta = sessionStorage.getItem(NEW_KEY);
+    if (meta === null) return false;
+    sessionStorage.removeItem(NEW_KEY);
+    localStorage.setItem(META_KEY, meta);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Whether this page was started as a new game (from the main menu). */
+export const bootNew: boolean = takeNew();
+
+/** Leaves a new game's base for the next start of the page. */
+export const leaveForNew = (meta: Meta) => sessionStorage.setItem(NEW_KEY, JSON.stringify(meta));
+
 /** Its run, if the page did open the map it was made on. */
 export const bootRun = (map: string): RunSave | null => bootSave?.run.map === map ? bootSave.run : null;
 

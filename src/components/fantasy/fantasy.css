@@ -38,8 +38,8 @@
 .fui-tabs { display: flex; gap: 10px; }
 .fui-tabs .fui-btn { position: relative; flex: 1; height: 74px; }
 .fui-form { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 0 30px; }
-.fui-footer { display: flex; justify-content: center; gap: 30px; padding-bottom: 20px; }
-.fui-footer .fui-btn { position: relative; width: 260px; height: 76px; }
+.fui-footer { display: flex; justify-content: center; gap: 20px; padding-bottom: 20px; }
+.fui-footer .fui-btn { position: relative; width: 235px; height: 76px; }
 .fui .player-settings-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 52px; border-bottom: 1px solid #6d542655; cursor: pointer; }
 .fui .player-settings-row > span { flex: 1; }
 .fui .player-settings-row output { width: 80px; text-align: right; }

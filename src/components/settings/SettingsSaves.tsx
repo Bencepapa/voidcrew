@@ -16,10 +16,11 @@ const played = (ms: number) => {
 
 type Doing = { id: string; what: "load" | "over" | "delete" };
 
-export function SettingsSaves({ world }: { world: WorldId }) {
+/** `only`: the main menu's Save and Load pages show their own half. `begun`: false before a game is on (nothing to save). */
+export function SettingsSaves({ world, only, begun = true }: { world: WorldId; only?: "save" | "load"; begun?: boolean }) {
   useLang();
   const saves = useSaveList().filter(save => save.world === world);
-  const playing = usePlayActive();
+  const playing = usePlayActive() && begun;
   // the step asked about: the same button again does it
   const [asked, setAsked] = useState<Doing | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -60,11 +61,12 @@ export function SettingsSaves({ world }: { world: WorldId }) {
 
   return (
     <div className="saves">
-      <div className="saves-now">
+      {only !== "load" && <div className="saves-now">
         <button type="button" {...searchAnchor("playerSettings.saves.save")} className="saves-button" disabled={busy || !can}
           onClick={() => void work(() => saveNow(), t("save.saved"))}>{t("save.now")}</button>
         <span role="status" data-bad={note?.bad || undefined}>{note?.text ?? t(can ? "save.hint" : "save.notNow")}</span>
-      </div>
+      </div>}
+      {only === "load" && note && <p role="status">{note.text}</p>}
       {!saves.length && <p>{t("save.none")}</p>}
       <ul>
         {saves.map(save => (
@@ -74,8 +76,8 @@ export function SettingsSaves({ world }: { world: WorldId }) {
               <small>{save.kind === "auto" ? `${t("save.auto")} · ` : ""}{when(save.at)} · {played(save.run.now)}</small>
             </div>
             <div>
-              {button(save, "load")}
-              {save.kind === "manual" && button(save, "over", !can)}
+              {only !== "save" && button(save, "load")}
+              {only !== "load" && save.kind === "manual" && button(save, "over", !can)}
               {button(save, "delete")}
             </div>
           </li>
