@@ -53,3 +53,15 @@ import { crewTransitions, storyLocationEvents, storyZoneAt } from "./storyEvents
 }
 
 console.log("storyEvents ok");
+
+// steps: one for each new cell, from nought on every map
+{
+  const at = (x: number, id: string, previous?: ReturnType<typeof storyLocationEvents>["location"]) => storyLocationEvents(previous, { id }, { x, y: 1 });
+  const start = at(1, "a");
+  assert.equal(start.stepsTaken, undefined);
+  const one = at(2, "a", start.location);
+  assert.equal(one.stepsTaken, 1);
+  assert.equal(at(2, "a", one.location).stepsTaken, undefined, "the same cell again");
+  assert.equal(at(1, "a", one.location).stepsTaken, 2);
+  assert.equal(at(5, "b", one.location).stepsTaken, undefined);
+}

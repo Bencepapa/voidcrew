@@ -22,7 +22,7 @@ export function crewTransitions(prev: readonly CrewHp[], next: readonly CrewHp[]
   return { downed, low };
 }
 
-type StoryLocation = { map: string; zone?: string };
+type StoryLocation = { map: string; zone?: string; cell: string; steps: number };
 
 export function storyLocationEvents(
   previous: StoryLocation | undefined, map: Pick<GameMap, "id" | "acoustics">, cell: Vec2,
@@ -30,8 +30,12 @@ export function storyLocationEvents(
   const { id, acoustics } = map;
   const zone = storyZoneAt(acoustics, cell.x, cell.y);
   const changedMap = previous?.map !== id;
+  const at = `${cell.x},${cell.y}`;
+  const stepped = !changedMap && previous.cell !== at;
+  const steps = changedMap ? 0 : previous.steps + (stepped ? 1 : 0);
   return {
-    location: { map: id, zone },
+    location: { map: id, zone, cell: at, steps },
+    stepsTaken: stepped ? steps : undefined,
     mapEntered: changedMap ? id : undefined,
     areaEntered: zone && (changedMap || previous.zone !== zone) ? `${id}:${zone}` : undefined,
   };

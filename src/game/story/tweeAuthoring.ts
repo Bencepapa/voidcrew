@@ -12,6 +12,7 @@ export const sceneSyntax: Readonly<Record<string, string>> = {
   "@hide": "@hide prop-id",
   "@show": "@show prop-id",
   "@move": "@move [cells]",
+  "@place": "@place x y N|E|S|W",
   "@wait": "@wait seconds",
   "@as": "@as [character]",
   "@party": "@party join|leave character [quiet]",

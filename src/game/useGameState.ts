@@ -369,6 +369,17 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         if (moved) { setPos(at); setElevation(y); }
         return moved;
       },
+      place: ({ x, y, facing }) => {
+        const m = mapRef.current;
+        if (cellAt(m, x, y) !== "floor") return false;
+        posRef.current = { x, y };
+        dirRef.current = facing;
+        elevationRef.current = floorHeight(m, x, y);
+        setPos(posRef.current);
+        setDir(facing);
+        setElevation(elevationRef.current);
+        return true;
+      },
     });
     return () => setStoryGameBridge(null);
   }, [joinMember, leaveMember]);
@@ -1787,6 +1798,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       storyEvent("map_entered", entry.mapEntered);
     }
     if (entry.areaEntered) storyEvent("area_entered", entry.areaEntered);
+    if (entry.stepsTaken) storyEvent("steps_taken", String(entry.stepsTaken));
     const cellKey = `${map.id}:${pos.x},${pos.y}`;
     if (!externalControls || entry.mapEntered || cellKey !== lastExternalEntry.current) fireEvent({ on: "enter", cell: pos });
     lastExternalEntry.current = cellKey;

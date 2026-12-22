@@ -162,3 +162,12 @@ stageMoves([{ k: "hide", target: "digger", on: false, ms: 0 }], 0);
 assert.equal(stageHidden().size, 0);
 
 console.log("storyScene tests passed");
+
+// @place: the party is put on a cell; steps written before it no longer count, those after it do
+{
+  const beats = [{ k: "walk", cells: 2 }, { k: "place", at: { x: 28, y: 28, facing: "E" } }, { k: "walk", cells: 1 }] as const;
+  for (const cursor of [runScene(beats, 0, false), skipScene(beats, 0, false)]) {
+    assert.deepEqual(cursor.place, { x: 28, y: 28, facing: "E" });
+    assert.equal(cursor.walk, 1);
+  }
+}
