@@ -9,6 +9,8 @@ export const menuEn = {
   "menu.load": "Load",
   "menu.credits": "Credits",
   "menu.back": "Back",
-  "menu.credits.game": "Game",
+  "menu.credits.art": "Art, level design",
+  "menu.credits.story": "Story, RPG elements",
+  "menu.credits.code": "Code",
   "menu.credits.tools": "Made with",
 };

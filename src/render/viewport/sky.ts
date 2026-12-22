@@ -72,15 +72,27 @@ export function makeSkyGradientTexture(spec: SkyGradient): THREE.CanvasTexture {
   return texture;
 }
 
+// A panorama that goes all round: where its two edges meet, u jumps from 1 to 0, and the GPU, taking that for a whole
+// picture in one step, would show its smallest mip there: a thin line of the picture's mean colour. The step is given
+// without the jump.
+export const panoramaGLSL = `
+      vec4 panoramaTexel(sampler2D map, vec2 uv) {
+        vec2 dx = dFdx(uv), dy = dFdy(uv);
+        dx.x -= floor(dx.x + 0.5);
+        dy.x -= floor(dy.x + 0.5);
+        return textureGrad(map, uv, dx, dy);
+      }
+`;
+
 // Shared by the panes, the horizon background, and the directional fog.
-export const skyColorGLSL = `
+export const skyColorGLSL = `${panoramaGLSL}
       vec3 paintedSky(sampler2D map, float gradientMode, vec3 sunDirection, vec3 sunColor, vec3 tint, float flash, vec3 dir) {
         float elevation = asin(clamp(dir.y, -1.0, 1.0));
         // the image covers the upper hemisphere (horizon at its bottom edge);
         // a gradient's canvas also has room below the horizon for its ground colour
         float v = gradientMode > 0.5 ? elevation / 3.14159265 + 0.5 : clamp(elevation / 1.5707963, 0.0, 1.0);
         vec2 uv = vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, v);
-        vec3 color = texture2D(map, uv).rgb;
+        vec3 color = panoramaTexel(map, uv).rgb;
         if (gradientMode <= 0.5 && dir.y < 0.0) {
           color = textureLod(map, uv, 7.0 * smoothstep(0.0, 0.03, -dir.y)).rgb;
         }
