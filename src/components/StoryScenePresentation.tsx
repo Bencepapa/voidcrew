@@ -6,6 +6,9 @@ import type { WorldId } from "../game/worlds";
 
 const sceneImageUrl = (id: string) => resolveSceneImage(id, sharedImage, import.meta.env.BASE_URL);
 
+// speakers who are only heard: no picture is looked for
+const FACELESS = new Set(["hang"]);
+
 // drawn only once its picture has loaded: a speaker without one never gets an empty frame, and the last speaker's
 // picture does not stay on while the next one's loads. A mood is a picture of its own, `<who>-<mood>`, else the plain one.
 function Portrait({ id, mood }: { id: string; mood?: string }) {
@@ -71,7 +74,7 @@ export function StorySceneLine({ shown, name, answerer, children }: {
 }) {
   const other = !!answerer && !!shown?.speaker && shown.speaker !== answerer;
   return <section className="relative mx-auto max-h-full w-full max-w-3xl overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4"><div className="flex gap-4">
-    {shown?.speaker && <Portrait id={shown.speaker} mood={shown.mood}/>}
+    {shown?.speaker && !FACELESS.has(shown.speaker) && <Portrait id={shown.speaker} mood={shown.mood}/>}
     <div className="min-w-0 flex-1">
       {shown?.speaker && <p className="mb-1 text-xs uppercase tracking-wide text-amber-300">{name(shown.speaker)}</p>}
       {shown && <p className={`whitespace-pre-wrap break-words text-lg text-neutral-100 ${shown.speaker ? "" : "italic"}`}>{shown.text}</p>}
