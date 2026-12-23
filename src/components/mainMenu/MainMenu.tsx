@@ -11,6 +11,7 @@ import { t, useLang } from "../../i18n";
 import { SettingsSaves } from "../settings/SettingsSaves";
 import { closeMainMenu } from "./mainMenuState";
 import { MenuMaps } from "./MenuMaps";
+import { exitTo, useMenuExit } from "./menuMotion";
 import { MenuSettings, type MenuSettingsProps } from "./MenuSettings";
 import "./mainMenu.css";
 
@@ -39,7 +40,10 @@ export function MainMenu({ world, begun, onEnter, onEdit, onOpenMap, settings, o
   const waiting = !!art && !tapped;
   const [page, setPage] = useState<Page | null>(null);
   const [asked, setAsked] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const { exit, move, stay } = useMenuExit();
+  const leaving = exit !== null;
+  const turnTo = (next: Page | null) => move(exitTo(page, next), () => setPage(next));
+  const close = (then: () => void) => move("all", then);
   const saves = useSaveList().filter(save => save.world === world);
   const { loop, name } = WORLDS[world];
   // (a ship crew goes back to its base, unless a run was cut short)
@@ -54,12 +58,12 @@ export function MainMenu({ world, begun, onEnter, onEdit, onOpenMap, settings, o
   onKey.current = event => {
     event.stopImmediatePropagation();
     if (event.key === "Escape" && !event.repeat) {
-      if (page) setPage(null);
-      else if (begun) closeMainMenu();
+      if (page) turnTo(null);
+      else if (begun) close(closeMainMenu);
     }
     if (event.key === "Tab" && editor && !event.repeat && !(event.target instanceof HTMLElement && event.target.matches("input, select, summary"))) {
       event.preventDefault();
-      onEdit();
+      close(onEdit);
       return;
     }
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
@@ -74,54 +78,56 @@ export function MainMenu({ world, begun, onEnter, onEdit, onOpenMap, settings, o
     return () => window.removeEventListener("keydown", down, true);
   }, []);
 
-  const leave = (work: Promise<unknown>) => {
-    setLeaving(true);
-    work.catch(error => { console.warn("[menu]", error); setLeaving(false); });
-  };
+  const leave = (work: () => Promise<unknown>) => close(() => {
+    work().catch(error => { console.warn("[menu]", error); stay(); });
+  });
   const goOn = () => {
-    if (begun) closeMainMenu();
-    else if (last) leave(loadSave(last, null));
-    else onEnter();
+    if (begun) close(closeMainMenu);
+    else if (last) leave(() => loadSave(last, null));
+    else close(onEnter);
   };
   const newGame = () => {
     if (!asked && canContinue) setAsked(true);
-    else leave(startNewGame(world, begun && playing));
+    else leave(() => startNewGame(world, begun && playing));
   };
   const item = (label: string, onClick: () => void, disabled = false) =>
     <button type="button" className="main-menu-item" disabled={disabled || leaving} onClick={onClick}>{label}</button>;
 
   return createPortal(
     <div className={`main-menu ${world}`} role="dialog" aria-modal="true" aria-label={t("menu.title")} data-begun={begun || undefined} data-art={art ? true : undefined} data-waiting={waiting || undefined}
+      data-page={page ?? undefined} data-exit={exit ?? undefined}
       style={art ? { "--menu-art": art } as CSSProperties : undefined}
       onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onClick={stop} onWheel={stop}>
+      {art && <div className="main-menu-art"/>}
+      {!waiting && <div className="main-menu-shade"/>}
       <div ref={box} className="main-menu-box">
-        {waiting ? <button type="button" className="main-menu-tap" onClick={() => setTapped(true)}><h1>{name}</h1><span>{t("menu.tap")}</span></button> : <>
+        {waiting ? <button type="button" className="main-menu-tap" onClick={() => move("left", () => setTapped(true))}><h1>{name}</h1><span>{t("menu.tap")}</span></button> : <>
         <h1>{name}</h1>
         {!page && (
           <nav>
             {canContinue && item(t("menu.continue"), goOn)}
             {item(t(asked ? "menu.newSure" : "menu.new"), newGame)}
             {asked && <p>{t("menu.newNote")}</p>}
-            {begun && item(t("menu.save"), () => setPage("save"))}
-            {item(t("menu.load"), () => setPage("load"), !saves.length)}
-            {item(t("fantasyUi.settings"), () => setPage("settings"))}
-            {item(t("menu.credits"), () => setPage("credits"))}
+            {begun && item(t("menu.save"), () => turnTo("save"))}
+            {item(t("menu.load"), () => turnTo("load"), !saves.length)}
+            {item(t("fantasyUi.settings"), () => turnTo("settings"))}
+            {item(t("menu.credits"), () => turnTo("credits"))}
             {editor && <div className="main-menu-tools">
-              {item(t("menu.editor"), onEdit)}
-              {item(t("menu.maps"), () => setPage("maps"))}
+              {item(t("menu.editor"), () => close(onEdit))}
+              {item(t("menu.maps"), () => turnTo("maps"))}
             </div>}
           </nav>
         )}
         {page && (
           <section>
             <h2>{t(page === "settings" ? "fantasyUi.settings" : `menu.${page}`)}</h2>
-            {page === "maps" ? <MenuMaps world={world} onOpen={onOpenMap} />
+            {page === "maps" ? <MenuMaps world={world} onOpen={map => close(() => onOpenMap(map))} />
               : page === "settings" ? <MenuSettings world={world} settings={settings} onSettings={onSettings} /> : <div className="main-menu-page">
               {page === "credits"
                 ? CREDITS.map(({ heading, names }) => <div key={heading}><h3>{t(heading)}</h3>{names.map(who => <p key={who}>{who}</p>)}</div>)
                 : <SettingsSaves world={world} only={page} begun={begun} />}
             </div>}
-            {item(t("menu.back"), () => setPage(null))}
+            {item(t("menu.back"), () => turnTo(null))}
           </section>
         )}
         </>}
