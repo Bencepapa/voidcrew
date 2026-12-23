@@ -22,11 +22,19 @@ const swapActors = <T extends Actors>(map: T, from: readonly string[], to: strin
 export const smallSpiders = <T extends Actors>(map: T) => swapActors(map, DELETED, SPIDER);
 export const giantSpider = <T extends Actors>(map: T) => swapActors(map, [...DELETED, SPIDER], GIANT_SPIDER);
 
+const NICHES = "fantasy_shared_fdc643d1-9a76-4d7f-b2b5-5fa96f6b192a";
+const holeWall = (map: Pick<MapJson, "faceTextures">) => map.faceTextures.find(entry => entry.x === HOLE.x && entry.y === HOLE.y && entry.face === HOLE.face);
+/** The wind is there, and at the end of the passage a wall that was put there for it. */
+export const cryptDressed = (map: { sounds?: { sample?: string }[]; faceTextures?: MapJson["faceTextures"] }): boolean => {
+  const wall = holeWall({ faceTextures: map.faceTextures ?? [] })?.texture;
+  return !!map.sounds?.some(sound => sound.sample === "wind-whistle") && !!wall && wall !== NICHES;
+};
+
 export function dressCrypt(map: MapJson): MapJson {
   const { x, y, face } = HOLE;
-  const at = map.faceTextures.find(entry => entry.x === x && entry.y === y && entry.face === face);
-  // (a wall already changed by hand to another holed picture stays)
-  const own = at && at.texture !== "fantasy_shared_fdc643d1-9a76-4d7f-b2b5-5fa96f6b192a";
+  const at = holeWall(map);
+  // (on a dressed map a wall changed by hand to another holed picture stays; on a bare one it is only another wall)
+  const own = cryptDressed(map);
   return {
     ...smallSpiders(map),
     faceTextures: own ? map.faceTextures : [...map.faceTextures.filter(entry => entry !== at), { x, y, face, texture: HOLED_WALL }],

@@ -74,7 +74,7 @@ the normal dialogue window, otherwise the old library/shop path runs unchanged. 
 | `steps_taken` | cells | the party has stepped into its nth cell since it came to the map (`@on steps_taken 4`) |
 | `cell_entered` | `map:x,y` | the party steps into that cell (not when it arrives on the map there) |
 | `area_entered` | `map:zone` | the party enters a named sound zone (`acoustics`) |
-| `door_opened` | door id (or `x,y`) | a door changes from shut to open |
+| `door_opened` | door id (or `x,y`), or `map:x,y` | a door has opened, and stands open |
 | `terminal_used` | terminal id | a terminal screen is shown |
 | `member_down` | crew id | a crewmate goes from standing to 0 HP |
 | `hp_low` | crew id | a crewmate crosses below 25% of max HP (once per crossing) |

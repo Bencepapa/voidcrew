@@ -160,6 +160,8 @@ const SPAWN_ID = 1000;
 const levelOf = (alert: number) => ALERT_LEVELS.reduce((level, from, i) => (alert >= from ? i : level), 0);
 
 const DOOR_ANIM_MS = 450;
+// the story hears of an opened door once it has been seen open: a scene stops the world, the door with it
+const DOOR_SEEN_MS = 900;
 // loot worth this much (credits) shows on the map as a lot
 const LOOT_BIG = 60;
 // roughly the walk to and from a ladder around the climb itself (the
@@ -1809,7 +1811,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   useEffect(() => {
     if (playing && takeHeldArrival(map.id)) storyEvent("map_entered", map.id);
   }, [playing, map.id]);
-  // doors that just opened reach the story once (door_opened: the door's id, else its cell)
+  // doors that just opened reach the story once (door_opened: the door's id, else its cell; and `map:x,y`), when they
+  // have come to rest - not if they have shut again by then (a pressure plate stepped off)
   const prevOpenDoorsRef = useRef<ReadonlySet<string> | null>(null);
   const doorMapRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1822,7 +1825,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (prev.has(key)) continue;
       const [x, y] = key.split(",").map(Number);
       const door = doorAt(mapRef.current, x, y);
-      storyEvent("door_opened", door.id ?? key);
+      afterLevelDelay(() => {
+        if (!openDoorsRef.current.has(key)) return;
+        storyEvent("door_opened", `${map.id}:${key}`);
+        storyEvent("door_opened", door.id ?? key);
+      }, DOOR_SEEN_MS);
     }
   }, [openDoors, map.id, variation]);
 

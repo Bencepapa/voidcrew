@@ -26,5 +26,11 @@ console.warn = warn;
 const crypt = read(CRYPT);
 assert.equal(withStorySet(CRYPT, crypt), crypt);
 assert.ok(withStorySet(CRYPT, { ...crypt, sounds: undefined }).sounds?.some(sound => sound.sample === "wind-whistle"));
+// a wall of another kind on a bare crypt is no window: it gets the hole
+const HOLED = crypt.faceTextures?.find(face => face.x === 10 && face.y === 6 && face.face === "S")?.texture;
+const walled = (file: MapFile) => ({ ...file, faceTextures: file.faceTextures?.map(face => face.x === 10 && face.y === 6 && face.face === "S" ? { ...face, texture: "another-wall" } : face) });
+const windowOf = (file: MapFile) => file.faceTextures?.filter(face => face.x === 10 && face.y === 6 && face.face === "S").map(face => face.texture);
+assert.deepEqual(windowOf(withStorySet(CRYPT, walled({ ...crypt, sounds: [] }))), [HOLED]);
+assert.deepEqual(windowOf(withStorySet(CRYPT, walled(crypt))), ["another-wall"], "chosen on the dressed map: it stays");
 assert.equal(withStorySet("another", bare), bare);
 console.log("storySets ok");

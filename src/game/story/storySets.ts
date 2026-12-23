@@ -2,7 +2,7 @@
 // would bring back the bare one: it gets its set as it is taken in. One that carries the set already is left as its
 // author has it, however changed.
 import type { MapFile } from "../mapFormat";
-import { dressCrypt, smallSpiders } from "./cryptSet";
+import { cryptDressed, dressCrypt, smallSpiders } from "./cryptSet";
 import { dressOpening } from "./openingSet";
 
 interface StorySet { has: (file: MapFile) => boolean; dress: (file: MapFile) => MapFile }
@@ -14,7 +14,7 @@ const SETS: Record<string, StorySet> = {
     dress: dressOpening as unknown as Dress,
   },
   "copy-33133162-7b23-4509-b7dc-781fa1be6042": {
-    has: file => !!file.sounds?.some(sound => sound.sample === "wind-whistle"),
+    has: file => cryptDressed(file),
     dress: dressCrypt as unknown as Dress,
   },
   "copy-b8bfcc85-b318-49bb-ba31-99a879c2c5fd": { has: () => false, dress: smallSpiders as unknown as Dress },

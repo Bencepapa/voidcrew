@@ -190,7 +190,7 @@ BALZAALI (gúnyos): Egy csontváz, aki fél a szellemektől. Remek. Menj elöl!
 
 
 :: Nyomolap [on]
-@on cell_entered copy-33133162-7b23-4509-b7dc-781fa1be6042:3,3
+@on door_opened copy-33133162-7b23-4509-b7dc-781fa1be6042:5,3
 @when quest("kripta") == "active"
 @once
 @scene
