@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { BoxGeometry, Group, Line, LineBasicMaterial, BufferGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { passesEditTransparency, pastFaintProps, raycastDrawn, seeThrough } from "./raycastObjects";
+import { passesEditTransparency, pastFaintProps, pastSeeThrough, raycastDrawn, seeThrough } from "./raycastObjects";
 
 const scene = new Group();
 const emitterMarker = new Group();
@@ -72,3 +72,12 @@ assert.deepEqual(pastFaintProps([web, web, door, wall], isDoor), [door, wall]);
 assert.deepEqual(pastFaintProps([web, wall, door], isDoor), [web, wall, door]);
 assert.deepEqual(pastFaintProps([curtain, door], isDoor), [curtain, door]);
 assert.deepEqual(pastFaintProps([web], isDoor), [web]);
+// in play the sword behind a cobweb is what is clicked, however thick the web; behind a wall it is not
+const blended = (opacity: number) => ({ object: new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity })) });
+const [thin, thick, sword] = [blended(0.05), blended(1), blended(1)];
+const isSword = (object: THREE.Object3D) => object === sword.object;
+const solidWall = mesh(1, false);
+solidWall.object.material.transparent = false;
+assert.deepEqual(pastSeeThrough([thin, thick, sword, solidWall], isSword), [sword, solidWall]);
+assert.deepEqual(pastSeeThrough([thin, solidWall, sword], isSword), [thin, solidWall, sword]);
+assert.deepEqual(pastSeeThrough([thin], isSword), [thin]);

@@ -225,7 +225,8 @@
 /* (wider than tall: the chart keeps its 11 rows and shows more columns at the sides - a square viewBox does not clip) */
 .fui-map > div > svg { height: 100% !important; width: 100% !important; aspect-ratio: auto; }
 /* hide the interface: only the two small buttons stay */
-.fui.uihide > *:not(.fui-hidebtn):not(.fui-fsbtn) { display: none !important; }
+.fui.uihide:not(.uiwalk) > *:not(.fui-hidebtn):not(.fui-fsbtn),
+.fui.uiwalk > *:not(.fui-hidebtn):not(.fui-fsbtn):not(.fui-arrows) { display: none !important; }
 .fui-hidebtn, .fui-fsbtn { z-index: 60; width: 52px; height: 52px; border-radius: 10px; border: 1px solid #c9a24a99; background: #0008; color: #f1d58f; font-size: 28px; line-height: 1; cursor: pointer; opacity: .55; }
 .fui-hidebtn:hover, .fui-fsbtn:hover { opacity: 1; }
 .fui-fsbtn { background: transparent; border-color: transparent; text-shadow: 0 0 4px #000, 0 0 8px #000; }

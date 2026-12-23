@@ -13,6 +13,7 @@ import { reevaluateRoofs } from "./roofEdits";
 import { reevaluateFences } from "./fenceEdits";
 import type { JsonLayout } from "./mapJson";
 import { t } from "../i18n";
+import { withStorySet } from "../game/story/storySets";
 
 // The map files being edited (see EDITOR.md): each deck's file as loaded
 // from src/maps/, then as edited - every edit re-parses it into MAPS, so
@@ -68,7 +69,7 @@ function entry(id: string): Entry | null {
 
 // another revision of a map taken in as it stands (see startupShared.ts): loaded, not edited. Throws if it can't be read.
 export function adoptMapFile(id: string, source: MapFile): GameMap {
-  const file = migrateLegacyWindows(source);
+  const file = withStorySet(id, migrateLegacyWindows(source));
   const map = parseMap(id, file);
   const e = entry(id);
   entries.set(id, { file, layout: e?.layout ?? new Map(), undo: [], redo: [], saved: file, eol: e?.eol ?? "\n" });

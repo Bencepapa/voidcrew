@@ -3,7 +3,7 @@
 
 :: FileData
 @kind chapter
-@returns kripta_segitseg
+@returns kripta_segitseg, felulet_rejtve
 @var szolga = "Simon"
 @var felkelt = false
 @campose sirbol h=-0.05 pitch=9
@@ -15,8 +15,10 @@
 @once
 @scene
 @party leave skeleton quiet
+@set campaign.felulet_rejtve = true
 @hide opening-digger
 @name siraso Sírásó
+@name skeleton Csontváz
 @name hang Hang
 @black on
 @image nyito3-1
@@ -169,6 +171,7 @@ BALZAALI: Végre csend.
 @scene
 @give grave_bell 3
 @party join skeleton
+@set campaign.felulet_rejtve = false
 SKELETON (nevet): Mester! Sírharang. Ennyit találtam.
 BALZAALI (gondolkodó): Három szál. Kezdetnek megteszi. Gyere, dolgunk van.
 @end
@@ -179,10 +182,20 @@ BALZAALI (gondolkodó): Három szál. Kezdetnek megteszi. Gyere, dolgunk van.
 @when quest("kripta") == "active"
 @once
 @scene
-SKELETON (ijedt): Hallod, Mester? Valami sivít odabent.
+SKELETON (ijedt): Hallod, Mester? Valami sivít a koponyás ajtó mögött.
 BALZAALI (gúnyos): Te hallod? Hiszen füled sincs.
 SKELETON (aggódó): Lehet, hogy szellem…
 BALZAALI (gúnyos): Egy csontváz, aki fél a szellemektől. Remek. Menj elöl!
+@end
+
+
+:: Nyomolap [on]
+@on cell_entered copy-33133162-7b23-4509-b7dc-781fa1be6042:3,3
+@when quest("kripta") == "active"
+@once
+@scene
+SKELETON (gondolkodó): Kinyílt az ajtó, Mester! De ha lelépünk a lapról, becsukódik.
+BALZAALI (gondolkodó): Akkor tegyünk rá valami nehezet. Az a kard ott a sarokban megteszi.
 @end
 
 
@@ -232,6 +245,6 @@ SIRASO: Fogadja el ezt a pár aranyat, nem sok, de szívből adom. Meg itt van, 
 
 :: Quest kripta [quest]
 @title Hang a kriptából
-@goal Nézd meg, mi sivít a kriptában, és szólj a sírásónak.
+@goal Nézd meg, mi sivít a kripta első szintjén, a koponyás ajtó mögött, és szólj a sírásónak.
 @ready_when campaign.kripta_segitseg
 @fate expires

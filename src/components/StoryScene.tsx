@@ -5,8 +5,9 @@ import { getStoryGameBridge } from "../game/story/storyGameBridge";
 import type { DialogueView } from "../game/story/storyEngine";
 import { clearStage, stageMoves } from "../game/story/sceneStage";
 import { runScene, sceneLineAtCursor, skipScene, type SceneCursor } from "../game/story/storyScene";
+import { activeWorld } from "../game/worlds";
 import { t } from "../i18n";
-import { StorySceneBackdrop, StorySceneLine } from "./StoryScenePresentation";
+import { answererOf, StorySceneBackdrop, StorySceneLine } from "./StoryScenePresentation";
 
 const button = "rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800";
 // A story scene (`@scene`): the screen is the story's. The HUD is hidden (see [data-hud] in index.css), no key or
@@ -111,7 +112,7 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
           {edit && <button type="button" title="Tab" className={button} onClick={(e) => { e.stopPropagation(); edit(); }}>{t("menu.editor")}</button>}
           {cursor.index < beats.length && <button type="button" className={button} onClick={(e) => { e.stopPropagation(); skip(); }}>{t("story.scene.skip")}</button>}
         </div>
-        {(shown || atEnd) && <StorySceneLine shown={shown} name={speakerName}>
+        {(shown || atEnd) && <StorySceneLine shown={shown} name={speakerName} answerer={choices.length ? answererOf(activeWorld()) : undefined}>
             <div className="mt-3 flex flex-col items-stretch gap-2">
               {choices.map((choice, i) => <button key={i} type="button" className={`text-left ${button} ${i === selected ? "bg-neutral-800" : ""}`}
                 onClick={(e) => { e.stopPropagation(); pick(i); }}>

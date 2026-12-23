@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CRYPT, HOLE, dressCrypt, giantSpider, smallSpiders } from "./dress-crypt";
+import { HOLE, dressCrypt, giantSpider, smallSpiders } from "../src/game/story/cryptSet";
+import { CRYPT } from "./dress-crypt";
 
 const dressed = dressCrypt(JSON.parse(readFileSync(CRYPT, "utf8")));
 const wall = () => dressed.faceTextures.filter(entry => entry.x === HOLE.x && entry.y === HOLE.y && entry.face === HOLE.face);

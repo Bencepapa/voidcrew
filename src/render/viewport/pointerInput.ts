@@ -16,7 +16,7 @@ import type { EditDragKind, EditTarget, GameViewportProps, ViewportRef } from ".
 import { STROKE_TOOLS } from "./editor";
 import type { createInteractionRaycasts } from "./interactionRaycasts";
 import type { createMapLightState } from "./lightFixtures";
-import { raycastDrawn } from "./raycastObjects";
+import { pastSeeThrough, raycastDrawn } from "./raycastObjects";
 import { pickPoint } from "../lens";
 import { attachmentAction } from "./attachmentPicking";
 
@@ -74,8 +74,18 @@ export function createPointerInput(ctx: PointerInputContext) {
   raycaster.far = TOUCH_REACH + cameraPullback;
   function pointerHits(ndc: THREE.Vector2) {
     raycaster.setFromCamera(ndc, camera);
-    return raycastDrawn(raycaster, group.children).filter(hit =>
+    const hits = raycastDrawn(raycaster, group.children).filter(hit =>
       hit.object.userData.attachmentId === undefined || visibleTexel(hit));
+    return pastSeeThrough(hits, isThing);
+  }
+  // what a click in play can do something with
+  function isThing(object: THREE.Object3D) {
+    for (let o: THREE.Object3D | null = object; o; o = o.parent) {
+      const { itemIndex, actorId, action, attachmentId, propIndex } = o.userData;
+      if (itemIndex !== undefined || actorId !== undefined || action !== undefined || attachmentId !== undefined) return true;
+      if (typeof propIndex === "number") return !!PROP_TYPES[latestMapRef.current.props?.[propIndex]?.prop ?? ""]?.container;
+    }
+    return false;
   }
   const behind = createBehindPicker();
   let press: { id: number; x: number; y: number; at: number; ndc: THREE.Vector2 } | null = null;

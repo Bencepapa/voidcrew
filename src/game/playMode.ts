@@ -4,17 +4,18 @@
 // in a build with an editor (a dev build, or a signed-in editor - see sharedAuth.ts) starts it
 // FALSE ("wander mode": nothing hurts the crew); any other build is always playing and shows no
 // Play button. Not stored: every page load starts afresh (but it is kept while switching maps).
+// A new game plays for real;
+// the editor or a map opened from the menu wanders.
 // `?play=on|off` in the URL speaks for the page load; the Play button speaks after that.
 
 import { useSyncExternalStore } from "react";
 import { sharedToken, subscribeSharedAuth } from "../editor/sharedAuth";
-import { bootSave } from "./save/boot";
-import { playParamChoice, resolvePlayActive } from "./playModeLogic";
+import { bootNew, bootSave } from "./save/boot";
+import { playParamChoice, resolvePlayActive, startedPlaying } from "./playModeLogic";
 
 const hasWindow = typeof window !== "undefined";
 const param = hasWindow ? playParamChoice(window.location.search) : null;
-// (a saved game goes on as it was: with the enemies on, if they were)
-let toggled: boolean | null = bootSave?.playing || null;
+let toggled: boolean | null = startedPlaying({ saved: bootSave, fresh: bootNew });
 
 // an editor can be used here: the dev build (the editor's own machine) or a signed-in editor
 export const editorAvailable = (): boolean => import.meta.env.DEV || !!sharedToken();
@@ -40,6 +41,8 @@ export function setPlayActive(on: boolean) {
   toggled = on;
   update();
 }
+/** The map editor was started, or a map chosen to look at: the enemies rest (never where no Play button could wake them). */
+export const startWandering = () => { if (editorAvailable()) setPlayActive(false); };
 export const usePlayActive = () => useSyncExternalStore(subscribe, playActive);
 
 // Whether the traps are armed. The traps (operable props) call this: a trap that is not armed does

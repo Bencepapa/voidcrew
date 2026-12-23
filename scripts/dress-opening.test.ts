@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CEMETERY, dressOpening, gravePit } from "./dress-opening";
+import { dressOpening, gravePit } from "../src/game/story/openingSet";
+import { CEMETERY } from "./dress-opening";
 
 const map = JSON.parse(readFileSync(CEMETERY, "utf8"));
 const { floor } = map.layers;

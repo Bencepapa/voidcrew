@@ -52,3 +52,10 @@ export function pastFaintProps<T extends { object: THREE.Object3D }>(hits: reado
   const solid = hits.findIndex(hit => !isFaintProp(hit.object));
   return solid > 0 && isThing(hits[solid].object) ? hits.slice(solid) : hits;
 }
+
+/** What a click in play means: cobwebs, mist and light shafts in front give way to a thing behind them (an item, a body,
+ *  a chest), but not to the bare wall or floor. */
+export function pastSeeThrough<T extends { object: THREE.Object3D }>(hits: readonly T[], isThing: (object: THREE.Object3D) => boolean): readonly T[] {
+  const first = hits.findIndex(hit => isThing(hit.object) || !seeThrough(hit.object));
+  return first > 0 && isThing(hits[first].object) ? hits.slice(first) : hits;
+}

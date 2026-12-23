@@ -124,6 +124,7 @@ the choices come after the last one. State commands take effect at once, so Skip
 | `@hide <prop>` / `@show <prop>` | keep a map prop (its id, else the first of that type) out of sight, also after the scene, until `@show` or a reload |
 | `@wait <seconds>` | pause |
 | `NAME: text`, `NAME (mood): text` | the line is said by `name`; with a mood its portrait is `portraits/<name>-<mood>.webp`, or the plain one if there is none (accents do not matter). Balzaali, Skeleton and Syriad have: nevet, dühös, szomorú, gúnyos, aggódó, gondolkodó; the first two also ijedt, Syriad also beszél |
+| `@set campaign.felulet_rejtve = true` | keeps the fantasy interface hidden between two scenes too (every scene hides it anyway), until it is set to `false` |
 | `@as [who]` | who says the following lines (portrait `portraits/<who>.webp`); without an id: the narrator. Reset by each passage |
 | `@name <who> <New name>` | name a character (saved); shown on the party card and as the speaker |
 | `{name:<who>}` | that name inside a scene's or a dialogue window's text |

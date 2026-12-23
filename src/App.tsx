@@ -34,7 +34,7 @@ import { DialoguePopup } from "./components/DialoguePopup";
 import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
 import { StoryWindow } from "./components/StoryWindow";
 import { StoryScene } from "./components/StoryScene";
-import { configureStoryUi, storyCurrentView, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
+import { configureStoryUi, storyCurrentView, storyHidesUi, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
 import { FantasyEditorSettings } from "./components/fantasy/FantasyEditorCorner";
 import { searchAnchor } from "./search/searchAnchor";
@@ -156,7 +156,7 @@ import { MainMenu } from "./components/mainMenu/MainMenu";
 import { closeMainMenu, useMainMenuKey, useMainMenuOpen } from "./components/mainMenu/mainMenuState";
 import { openDirectly } from "./game/story/directArrival";
 import { setStageEditing } from "./game/story/sceneStage";
-import { useEditorAvailable } from "./game/playMode";
+import { setPlayActive, startWandering, useEditorAvailable } from "./game/playMode";
 import { bootNew, bootRun, bootSave } from "./game/save/boot";
 import { dropAutosaves, lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
 import { useSaves } from "./game/save/useSaves";
@@ -2025,12 +2025,14 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     setSelectedProp(null);
     setSelectedDecal(null);
     openDirectly(to.id);
+    startWandering();
     enterMap(to);
     updateMapUrl(to);
   };
   const mayEdit = useEditorAvailable();
   const editFromMenu = () => {
     if (phase === "menu") openDirectly(map.id);
+    startWandering();
     closeMainMenu();
     setPhase("run");
     setEditMode(true);
@@ -3321,7 +3323,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       )}
       {!editMode && (phase === "menu" || mainMenuShown) && (
         <MainMenu world={map.world} settings={settings} onSettings={setSettings} begun={phase !== "menu"} onEdit={editFromMenu}
-          onOpenMap={(to) => { if (to.id !== map.id) openMap(to); else openDirectly(to.id); closeMainMenu(); setPhase("run"); }} onEnter={() => setPhase(WORLDS[map.world].loop === "open" ? "run" : "base")} />
+          onOpenMap={(to) => { if (to.id !== map.id) openMap(to); else { openDirectly(to.id); startWandering(); } closeMainMenu(); setPhase("run"); }} onEnter={() => { setPlayActive(true); setPhase(WORLDS[map.world].loop === "open" ? "run" : "base"); }} />
       )}
       {(phase === "base" || phase === "pick") && !editMode && (
         <div className="fixed inset-0 z-50" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
@@ -3677,6 +3679,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
         <FantasyScreen
           title={map.name}
           viewport={phase === "run" && viewport}
+          storyHides={storyScene ? "scene" : storyHidesUi() ? "walk" : undefined}
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}
           minimap={<Minimap vacuumCells={vacuumCells} map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} />}

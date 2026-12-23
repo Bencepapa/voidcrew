@@ -103,6 +103,9 @@ const gate = createSaveGate(canSave, () => { if (engine && engineWorld) saveStor
 /** The name the story gave a character (`@name`). Safe to call while rendering. */
 export const storyName = (id: string): string | undefined => engine?.state.names?.[id];
 
+/** The story keeps the interface off the screen between two scenes too (`campaign.felulet_rejtve`). */
+export const storyHidesUi = (): boolean => engine?.state.campaign.felulet_rejtve === true;
+
 let caption: { id: number; text: string } | null = null;
 let captionTimer: ReturnType<typeof setTimeout> | undefined;
 const showCaption = (text: string) => {

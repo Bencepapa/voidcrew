@@ -4,6 +4,7 @@ A nekromanta útja
 :: FileData
 @kind campaign
 @var kripta_segitseg = false
+@var felulet_rejtve = false
 @var syriad_segitett = false
 @var nyom = "nincs"
 @start nekromanta-1-1-temeto

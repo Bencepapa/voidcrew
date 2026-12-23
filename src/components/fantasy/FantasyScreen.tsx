@@ -26,6 +26,8 @@ const at = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 export interface FantasyScreenProps {
   title: string;
   viewport: ReactNode; // the GameViewport
+  // the story hides the interface: during a scene, or for a walk between two (then the arrows stay)
+  storyHides?: "scene" | "walk";
   viewLayer: ReactNode; // joysticks, overlays, fps: drawn inside the view's box
   viewInput: HTMLAttributes<HTMLDivElement>;
   minimap: ReactNode;
@@ -76,7 +78,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const open = panelsIn(prefs.panels);
-  const hidden = ui.uiHidden;
+  const hidden = ui.uiHidden || !!p.storyHides;
   // (hidden: the compact layout with every panel shut, the 3D view fills the screen)
   const l = fantasyLayout({ winW: win.w, winH: win.h, arrows: prefs.arrows, panels: hidden ? "compact" : prefs.panels, open: hidden ? { left: false, right: false, side: "right" } : open, floatArrows: prefs.floatArrows, uiScale: prefs.uiScale, hideUi: hidden });
   // the crew cards fade while fighting (in the layouts where they lie over the view)
@@ -137,7 +139,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
         {p.viewport}
         {p.viewLayer}
       </div>
-      <div data-hud className={`fui${mobile ? " mobile" : ""}${hidden ? " uihide" : ""}${fade ? " cardfade" : ""}`} style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
+      <div data-hud className={`fui${mobile ? " mobile" : ""}${hidden ? " uihide" : ""}${p.storyHides === "walk" && !ui.uiHidden ? " uiwalk" : ""}${fade ? " cardfade" : ""}`} style={{ zoom: l.scale, width: l.stageW, height: l.stageH }}>
         <div className="fui-viewframe" style={at(l.view)} />
         <div className="fui-logbox" style={at(logBig ? { x: l.view.x, y: l.view.y + l.view.h * 0.35, w: l.view.w, h: l.view.h * 0.65 } : l.log)}>
           {p.log}
@@ -209,8 +211,8 @@ export function FantasyScreen(p: FantasyScreenProps) {
             ))}
           </div>
         )}
-        <button type="button" className="fui-hidebtn" style={{ left: l.view.x + l.view.w - 66, top: l.view.y + 10 }} aria-label={t(hidden ? "fantasyUi.showUi" : "fantasyUi.hideUi")}
-          onClick={() => setFantasyUiState({ uiHidden: !hidden })}>{hidden ? "◧" : "◱"}</button>
+        {!p.storyHides && <button type="button" className="fui-hidebtn" style={{ left: l.view.x + l.view.w - 66, top: l.view.y + 10 }} aria-label={t(hidden ? "fantasyUi.showUi" : "fantasyUi.hideUi")}
+          onClick={() => setFantasyUiState({ uiHidden: !hidden })}>{hidden ? "◧" : "◱"}</button>}
         {mobile && !native && document.fullscreenEnabled && (
           <button type="button" className="fui-fsbtn" style={{ left: l.stageW - 72, top: l.stageH - 72 }} aria-label={t("fantasyUi.fullscreen")} onClick={() => setFullscreen(!fullscreen)}>{fullscreen ? "⤡" : "⤢"}</button>
         )}

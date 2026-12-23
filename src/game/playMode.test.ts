@@ -1,6 +1,6 @@
 // Run: npx tsx src/game/playMode.test.ts
 import assert from "node:assert/strict";
-import { playParamChoice, resolvePlayActive } from "./playModeLogic";
+import { playParamChoice, resolvePlayActive, startedPlaying } from "./playModeLogic";
 
 // the URL
 assert.equal(playParamChoice("?play=on"), true);
@@ -30,3 +30,9 @@ assert.equal(resolvePlayActive({ param: false, editorAvailable: true, toggled: t
 assert.equal(resolvePlayActive({ param: true, editorAvailable: true, toggled: false }), false);
 
 console.log("playMode ok");
+
+// a start from the main menu
+assert.equal(startedPlaying({ fresh: true }), true, "a new game: the enemies are awake for an editor too");
+assert.equal(startedPlaying({ fresh: false }), null);
+assert.equal(startedPlaying({ saved: { playing: true }, fresh: false }), true);
+assert.equal(resolvePlayActive({ param: null, editorAvailable: true, toggled: startedPlaying({ saved: { playing: false }, fresh: false }) }), false, "saved while wandering");

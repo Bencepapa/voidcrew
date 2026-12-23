@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { SceneBackdropFrame } from "../game/story/sceneBackdrop";
 import { resolveSceneImage, type SceneBeat, type SceneCursor } from "../game/story/storyScene";
 import { sharedImage, useSharedImages } from "../render/sharedImages";
+import type { WorldId } from "../game/worlds";
 
 const sceneImageUrl = (id: string) => resolveSceneImage(id, sharedImage, import.meta.env.BASE_URL);
 
@@ -58,17 +59,31 @@ export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
   </>;
 }
 
-export function StorySceneLine({ shown, name, children }: {
+/** Who answers in a story of this world: the choices are the hero's words, whoever spoke last. */
+export const answererOf = (world: WorldId): string | undefined => world === "fantasy" ? "balzaali" : undefined;
+
+export function StorySceneLine({ shown, name, answerer, children }: {
   shown?: Extract<SceneBeat, { k: "line" }>;
   name: (id: string) => string;
+  /** the children are this one's answers, under a portrait of their own when somebody else has just spoken */
+  answerer?: string;
   children?: ReactNode;
 }) {
-  return <section className="relative mx-auto flex max-h-full w-full max-w-3xl gap-4 overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4">
+  const other = !!answerer && !!shown?.speaker && shown.speaker !== answerer;
+  return <section className="relative mx-auto max-h-full w-full max-w-3xl overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4"><div className="flex gap-4">
     {shown?.speaker && <Portrait id={shown.speaker} mood={shown.mood}/>}
     <div className="min-w-0 flex-1">
       {shown?.speaker && <p className="mb-1 text-xs uppercase tracking-wide text-amber-300">{name(shown.speaker)}</p>}
       {shown && <p className={`whitespace-pre-wrap break-words text-lg text-neutral-100 ${shown.speaker ? "" : "italic"}`}>{shown.text}</p>}
+      {!other && children}
+    </div>
+  </div>
+  {other && <div className="mt-3 flex gap-4 border-t border-neutral-700 pt-3">
+    <Portrait id={answerer}/>
+    <div className="min-w-0 flex-1">
+      <p className="text-xs uppercase tracking-wide text-amber-300">{name(answerer)}</p>
       {children}
     </div>
+  </div>}
   </section>;
 }
