@@ -57,6 +57,7 @@ export const storyDiagnosticsHu = {
   "story.diagnostic.blackSyntax": "Hibás @black (helyesen: `@black on|off [másodperc]`)",
   "story.diagnostic.mapSyntax": "Hibás @map (helyesen: `@map pálya-azonosító`)",
   "story.diagnostic.moveSyntax": "Hibás @move (helyesen: `@move [mezők száma]`)",
+  "story.diagnostic.placeSyntax": "Hibás @place (helyesen: `@place x y N|E|S|W`)",
   "story.diagnostic.clearSyntax": "Az @clear nem vár argumentumot",
   "story.diagnostic.lightningSyntax": "A @lightning nem vár argumentumot",
   "story.diagnostic.imageSyntax": "Hibás @image (helyesen: `@image név|off [másodperc]`)",

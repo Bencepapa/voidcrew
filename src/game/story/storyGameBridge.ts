@@ -4,6 +4,7 @@
 import type { WindowAction, WindowFace } from "../windowGlass";
 import type { Crewmate } from "../types";
 import type { StoryStat } from "./storyCrew";
+import type { ScenePlace } from "./storyScene";
 
 export interface StoryGameBridge {
   /** the active party, in slots */
@@ -16,6 +17,8 @@ export interface StoryGameBridge {
   leave(who: string): boolean;
   /** the party steps up to `cells` cells forward (stops at a wall, a drop, a door); how many it did */
   walk(cells: number): number;
+  /** put the party on a cell of this map; false, and it stays, where nobody can stand */
+  place(at: ScenePlace): boolean;
   glass(action: WindowAction, cell: WindowFace["cell"], side: WindowFace["side"]): void;
 }
 

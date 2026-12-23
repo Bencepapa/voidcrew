@@ -71,6 +71,8 @@ the normal dialogue window, otherwise the old library/shop path runs unchanged. 
 | `level_exit` | map id | the party takes a gate or stairs off a map |
 | `map_entered` | map id | a map is arrived on (any way: lift, gate, stairs, boarding) |
 | `chapter_start` | none | raised by the engine for every started chapter |
+| `steps_taken` | cells | the party has stepped into its nth cell since it came to the map (`@on steps_taken 4`) |
+| `cell_entered` | `map:x,y` | the party steps into that cell (not when it arrives on the map there) |
 | `area_entered` | `map:zone` | the party enters a named sound zone (`acoustics`) |
 | `door_opened` | door id (or `x,y`) | a door changes from shut to open |
 | `terminal_used` | terminal id | a terminal screen is shown |
@@ -116,10 +118,12 @@ the choices come after the last one. State commands take effect at once, so Skip
 | `@black on\|off [seconds]` | black the screen out, or show the world again (fading) |
 | `@sfx <id>` | play a sound once: a sample id, or a file `public/sounds/<id>.mp3` |
 | `@move [cells]` | the party steps that many cells forward (default 1) where the beat falls; stops at a wall, a drop or a door |
+| `@place x y N\|E\|S\|W` | put the party on that cell of the map, facing that way, at once (do it behind `@black on`); a wall refuses it |
 | `@clear` | the line on screen goes away until the next line (e.g. `(after: 5s)[` + newline + `@clear` + newline + `]`) |
 | `@image <name> [seconds]` / `@image off [seconds]` | a still picture (`public/story/<name>.webp`) over the world, fading in; `off` shows the world again |
 | `@hide <prop>` / `@show <prop>` | keep a map prop (its id, else the first of that type) out of sight, also after the scene, until `@show` or a reload |
 | `@wait <seconds>` | pause |
+| `NAME: text`, `NAME (mood): text` | the line is said by `name`; with a mood its portrait is `portraits/<name>-<mood>.webp`, or the plain one if there is none (accents do not matter). Balzaali, Skeleton and Syriad have: nevet, dühös, szomorú, gúnyos, aggódó, gondolkodó; the first two also ijedt, Syriad also beszél |
 | `@as [who]` | who says the following lines (portrait `portraits/<who>.webp`); without an id: the narrator. Reset by each passage |
 | `@name <who> <New name>` | name a character (saved); shown on the party card and as the speaker |
 | `{name:<who>}` | that name inside a scene's or a dialogue window's text |
@@ -152,7 +156,10 @@ not load them; the scene tests do. To play one, copy it into this folder and set
   The default duration is zero. Use it as a scene beat or in a regular `[on]` passage. The change lasts until the next `@sun`
   or until the player leaves the map. Adventure mode also dispatches map and named zone entry events.
 
-A prop type with `sceneOnly` (the clods) is seen only while a scene has moved the camera.
+A prop type with `sceneOnly` (the clods, the digger) is seen only while a scene has moved the camera, and in the map editor.
+
+A map opened by name (the menu's "Pálya megnyitása", the map editor, a `?map=` link) does not raise `map_entered` for an editor
+in wander mode until the Play button is pressed. A new game and a journey between maps always raise it.
 
 ## Saving
 

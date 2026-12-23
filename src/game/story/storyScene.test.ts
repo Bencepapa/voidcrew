@@ -162,3 +162,30 @@ stageMoves([{ k: "hide", target: "digger", on: false, ms: 0 }], 0);
 assert.equal(stageHidden().size, 0);
 
 console.log("storyScene tests passed");
+
+// @place: the party is put on a cell; steps written before it no longer count, those after it do
+{
+  const beats = [{ k: "walk", cells: 2 }, { k: "place", at: { x: 28, y: 28, facing: "E" } }, { k: "walk", cells: 1 }] as const;
+  for (const cursor of [runScene(beats, 0, false), skipScene(beats, 0, false)]) {
+    assert.deepEqual(cursor.place, { x: 28, y: 28, facing: "E" });
+    assert.equal(cursor.walk, 1);
+  }
+}
+
+// `NAME (mood): text`: how the line is said, without its accents; a bracket elsewhere is only text
+{
+  const { bundle: moody } = buildBundle([{ id: "moods", twee: `:: FileData
+@kind global
+
+:: Talk [on]
+@on map_entered x
+@scene
+BALZAALI (dühös): Elég!
+BALZAALI: Szóval (mint mondtam): elég.
+` }]);
+  const shown = new StoryEngine(moody, { has: () => 0, party: () => false }).dispatch("map_entered", "x").find(effect => effect.kind === "window");
+  assert.deepEqual(shown?.kind === "window" && shown.scene, [
+    { k: "line", speaker: "balzaali", mood: "duhos", text: "Elég!" },
+    { k: "line", speaker: "balzaali", text: "Szóval (mint mondtam): elég." },
+  ]);
+}

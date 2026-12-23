@@ -1,0 +1,34 @@
+:: StoryTitle
+1/2. A műhely
+
+:: FileData
+@kind chapter
+
+
+:: Itthon [on]
+@on chapter_start
+@scene
+BALZAALI: Itthon. Legalább a házamat nem vitték el.
+BALZAALI (gondolkodó): Sírharang, egy csepp mana, és némi türelem. Az utóbbiból van a legkevesebb.
+SKELETON (nevet): Segíthetek, Mester?
+[[Törd meg a virágot.->Varazs]]
+[[Ne nyúlj semmihez!->Varazs]]
+
+
+:: Varazs
+@scene
+@if has("grave_bell") >= 3
+@take grave_bell 3
+@endif
+BALZAALI (nevet): Működik! Látod a nyomot? A láp felé húz.
+SKELETON (szomorú): Én semmit sem látok, Mester. Nincs szemem.
+BALZAALI (gondolkodó): Indulunk. Útba esik Syriad, a Durnich-i láp boszorkája.
+@quest start tolvajok
+@endchapter
+@end
+
+
+:: Quest tolvajok [quest]
+@title A tolvajok nyomában
+@goal Kövesd a keresővarázs nyomát, és szerezd vissza, amit elloptak.
+@fate carry

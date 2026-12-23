@@ -1,0 +1,67 @@
+:: StoryTitle
+1/5. A választott nyom
+
+:: FileData
+@kind chapter
+@var megvan = false
+
+
+:: Nyomon [on]
+@on chapter_start
+A kiválasztott nyom élénken izzik. A másik kettő lassan kihuny.
+
+
+:: Rubint tolvaja [on]
+@on map_entered rubint-tolvaja
+@when campaign.nyom == "rubint"
+@once
+@scene
+@name tolvaj1 Tolvaj
+BALZAALI (dühös): Megvagy! Add vissza, ami az enyém!
+TOLVAJ1: Ezt a szép követ? Gyere, és vedd el, öreg!
+@end
+
+
+:: Kehely tolvaja [on]
+@on map_entered kehely-tolvaja
+@when campaign.nyom == "kehely"
+@once
+@scene
+@name tolvaj2 Tolvaj
+BALZAALI (dühös): Megvagy! Add vissza, ami az enyém!
+TOLVAJ2: Te halott voltál. Láttam!
+@end
+
+
+:: Harmadik tolvaj [on]
+@on map_entered harmadik-tolvaj
+@when campaign.nyom == "harmadik"
+@once
+@scene
+@name tolvaj3 Tolvaj
+BALZAALI (dühös): Megvagy! Add vissza, ami az enyém!
+TOLVAJ3: Nem tudom, miről beszélsz.
+@end
+
+
+:: Targy megvan [on]
+@on tolvaj_megvan
+@once
+@scene
+@set megvan = true
+BALZAALI (nevet): Az enyém! Végre valami jó is történik.
+SKELETON (aggódó): Mester… a másik két nyom eltűnt.
+BALZAALI (szomorú): Szertefoszlottak. Azok már messze járnak. Hazamegyünk.
+@end
+
+
+:: Hazaert [on]
+@on map_entered copy-6c2de95e-cc63-419f-8dcd-6ffa19d5fa52
+@when megvan
+@once
+@scene
+BALZAALI (gondolkodó): Egy tárgy háromból. Ebből nem lesz rituálé. Mindent újra kell tanulnom, elölről.
+SKELETON (gondolkodó): Miből, Mester?
+BALZAALI: Grimoárokból. Hét lépcsőfok, hét könyv. És tudom, hol kezdjük.
+@endchapter
+@end

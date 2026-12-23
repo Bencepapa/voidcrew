@@ -1,0 +1,45 @@
+:: StoryTitle
+1/4. A kialudt tábortűz
+
+:: FileData
+@kind chapter
+@returns nyom
+
+
+:: Tuznel [on]
+@on map_entered erdei-tuzrakohely
+@once
+@scene
+SKELETON (gondolkodó): Hideg a hamu, Mester. Napok óta senki sem járt itt.
+BALZAALI (gondolkodó): Várj… a nyom itt kettéválik. Nem. Háromfelé!
+SKELETON (ijedt): Három tolvaj?
+BALZAALI (dühös): Három tolvaj, három zsákmány. Mire a végére érek az egyiknek, a többi kihűl.
+BALZAALI (gondolkodó): A Napfénytől repesztett rubint a legértékesebb. Azt a hajnali nap fényével kellett megrepeszteni. Melyik után menjek?
+[[A Napfénytől repesztett rubint nyomán.->Rubint]]
+[[Az ezüst kehely nyomán.->Kehely]]
+[[A harmadik nyomon.->Harmadik]]
+
+
+:: Rubint
+@scene
+@set campaign.nyom = "rubint"
+@goto Indulas
+
+
+:: Kehely
+@scene
+@set campaign.nyom = "kehely"
+@goto Indulas
+
+
+:: Harmadik
+@scene
+@set campaign.nyom = "harmadik"
+@goto Indulas
+
+
+:: Indulas
+@scene
+@endchapter
+BALZAALI: Erre. Gyere!
+@end

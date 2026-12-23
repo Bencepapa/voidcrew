@@ -5,7 +5,7 @@ import { sceneBeatTimes, type SceneBeat } from "./storyScene";
 type Kind = Exclude<SceneBeat["k"], "wait"> | "wait";
 
 const commandKind: Record<string, Kind> = {
-  party: "notice", move: "walk", show: "hide", hide: "hide", black: "black", image: "image", camera: "camera",
+  party: "notice", move: "walk", place: "place", show: "hide", hide: "hide", black: "black", image: "image", camera: "camera",
   glow: "glow", blur: "blur", sun: "sun", object: "object", clear: "clear", sfx: "sfx", ambient: "ambient", wait: "wait",
 };
 

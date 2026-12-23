@@ -3,30 +3,36 @@ import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } 
 import { createPortal } from "react-dom";
 import { CREDITS } from "../../credits";
 import { useMeta } from "../../game/meta";
-import { usePlayActive } from "../../game/playMode";
+import { useEditorAvailable, usePlayActive } from "../../game/playMode";
 import { hasProgress, loadSave, startNewGame, useSaveList } from "../../game/save/saveGame";
+import type { GameMap } from "../../game/types";
 import { WORLDS } from "../../game/worlds";
 import { t, useLang } from "../../i18n";
 import { SettingsSaves } from "../settings/SettingsSaves";
 import { closeMainMenu } from "./mainMenuState";
+import { MenuMaps } from "./MenuMaps";
 import { MenuSettings, type MenuSettingsProps } from "./MenuSettings";
 import "./mainMenu.css";
 
-type Page = "save" | "load" | "settings" | "credits";
+type Page = "save" | "load" | "settings" | "credits" | "maps";
 
 interface Props extends MenuSettingsProps {
   // a game is on, under the menu
   begun: boolean;
   // into the game as this browser last had it, when there is no save to go on from
   onEnter: () => void;
+  // editors only: into the map editor, or straight onto a map
+  onEdit: () => void;
+  onOpenMap: (map: GameMap) => void;
 }
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
-export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props) {
+export function MainMenu({ world, begun, onEnter, onEdit, onOpenMap, settings, onSettings }: Props) {
   useLang();
   useMeta();
   const playing = usePlayActive();
+  const editor = useEditorAvailable();
   // the title picture waits for a tap before the menu comes over it (only as a page opens, and only where there is a picture)
   const [tapped, setTapped] = useState(false);
   const art = !begun && world === "fantasy" ? `url(${import.meta.env.BASE_URL}title/fantasy.webp)` : undefined;
@@ -50,6 +56,11 @@ export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props)
     if (event.key === "Escape" && !event.repeat) {
       if (page) setPage(null);
       else if (begun) closeMainMenu();
+    }
+    if (event.key === "Tab" && editor && !event.repeat && !(event.target instanceof HTMLElement && event.target.matches("input, select, summary"))) {
+      event.preventDefault();
+      onEdit();
+      return;
     }
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (!step || (event.target instanceof HTMLElement && event.target.matches("input, select, textarea"))) return;
@@ -95,12 +106,17 @@ export function MainMenu({ world, begun, onEnter, settings, onSettings }: Props)
             {item(t("menu.load"), () => setPage("load"), !saves.length)}
             {item(t("fantasyUi.settings"), () => setPage("settings"))}
             {item(t("menu.credits"), () => setPage("credits"))}
+            {editor && <div className="main-menu-tools">
+              {item(t("menu.editor"), onEdit)}
+              {item(t("menu.maps"), () => setPage("maps"))}
+            </div>}
           </nav>
         )}
         {page && (
           <section>
             <h2>{t(page === "settings" ? "fantasyUi.settings" : `menu.${page}`)}</h2>
-            {page === "settings" ? <MenuSettings world={world} settings={settings} onSettings={onSettings} /> : <div className="main-menu-page">
+            {page === "maps" ? <MenuMaps world={world} onOpen={onOpenMap} />
+              : page === "settings" ? <MenuSettings world={world} settings={settings} onSettings={onSettings} /> : <div className="main-menu-page">
               {page === "credits"
                 ? CREDITS.map(({ heading, names }) => <div key={heading}><h3>{t(heading)}</h3>{names.map(who => <p key={who}>{who}</p>)}</div>)
                 : <SettingsSaves world={world} only={page} begun={begun} />}

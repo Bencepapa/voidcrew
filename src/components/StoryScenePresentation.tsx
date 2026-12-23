@@ -6,19 +6,27 @@ import { sharedImage, useSharedImages } from "../render/sharedImages";
 const sceneImageUrl = (id: string) => resolveSceneImage(id, sharedImage, import.meta.env.BASE_URL);
 
 // drawn only once its picture has loaded: a speaker without one never gets an empty frame, and the last speaker's
-// picture does not stay on while the next one's loads
-function Portrait({ id }: { id: string }) {
-  const [loaded, setLoaded] = useState<string>();
-  const url = useSharedImages().find((image) => image.id === id && image.type === "portrait")?.url
-    ?? `${import.meta.env.BASE_URL}portraits/${id}.webp`;
+// picture does not stay on while the next one's loads. A mood is a picture of its own, `<who>-<mood>`, else the plain one.
+function Portrait({ id, mood }: { id: string; mood?: string }) {
+  const images = useSharedImages();
+  const urlOf = (name: string) => images.find((image) => image.id === name && image.type === "portrait")?.url
+    ?? `${import.meta.env.BASE_URL}portraits/${name}.webp`;
+  const plain = urlOf(id);
+  const wanted = mood ? urlOf(`${id}-${mood}`) : plain;
+  const [loaded, setLoaded] = useState<{ wanted: string; url: string }>();
   useEffect(() => {
-    const picture = new Image();
-    picture.onload = () => setLoaded(url);
-    picture.src = url;
-    return () => { picture.onload = null; };
-  }, [url]);
-  if (loaded !== url) return null;
-  return <img src={url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32"/>;
+    let live = true;
+    const load = (url: string, otherwise?: string) => {
+      const picture = new Image();
+      picture.onload = () => { if (live) setLoaded({ wanted, url }); };
+      picture.onerror = () => { if (live && otherwise) load(otherwise); };
+      picture.src = url;
+    };
+    load(wanted, wanted === plain ? undefined : plain);
+    return () => { live = false; };
+  }, [wanted, plain]);
+  if (loaded?.wanted !== wanted) return null;
+  return <img src={loaded.url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32"/>;
 }
 
 export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
@@ -56,7 +64,7 @@ export function StorySceneLine({ shown, name, children }: {
   children?: ReactNode;
 }) {
   return <section className="relative mx-auto flex max-h-full w-full max-w-3xl gap-4 overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4">
-    {shown?.speaker && <Portrait id={shown.speaker}/>}
+    {shown?.speaker && <Portrait id={shown.speaker} mood={shown.mood}/>}
     <div className="min-w-0 flex-1">
       {shown?.speaker && <p className="mb-1 text-xs uppercase tracking-wide text-amber-300">{name(shown.speaker)}</p>}
       {shown && <p className={`whitespace-pre-wrap break-words text-lg text-neutral-100 ${shown.speaker ? "" : "italic"}`}>{shown.text}</p>}

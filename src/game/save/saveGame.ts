@@ -102,8 +102,9 @@ export async function dropAutosaves(world: WorldId) {
   await refresh();
 }
 
-/** Whether this world has been played before now, saved or not (a page left before the first save). */
-export const hasProgress = (world: WorldId): boolean => !!getMeta().storyStates?.[world] || !!getMeta().inventory;
+/** Whether this world has been played before now, saved or not (a page left before the first save). A story that has only
+ *  been set up, as every page does, is not yet played. */
+export const hasProgress = (world: WorldId): boolean => !!getMeta().storyStates?.[world]?.once.length || !!getMeta().inventory;
 
 const opened = Date.now();
 /** The save a play now going on goes back to: its own last one, else the one it was started from, else the newest. */

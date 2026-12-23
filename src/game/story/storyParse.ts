@@ -6,7 +6,7 @@ import { diagnostic, withCommandLine, type StoryDiagnostic } from "./storyDiagno
 import { parseLink } from "../dialogue";
 import { EMPTY_CONTEXT, evalExpr, parseExpr, type Expr, type ExprError, type Value, type VarRef } from "./expr";
 import type { FileKind } from "./state";
-import { CAMERA_KEYS, MOVE_KEYS, GLOW_KEYS, type SceneGlow, type CameraPose, type ObjectMove } from "./storyScene";
+import { CAMERA_KEYS, MOVE_KEYS, GLOW_KEYS, type SceneGlow, type CameraPose, type ObjectMove, type ScenePlace } from "./storyScene";
 import { convertHarlowe, type LocatedStoryLine } from "./storyHarlowe";
 import { readTweeSource, tweeDialect } from "./storyTweeSource";
 
@@ -36,6 +36,7 @@ export type StoryCommand =
   | { kind: "image"; src?: string; ms: number }
   /** `@move [cells]`: the party steps that many cells forward (default 1) */
   | { kind: "move"; cells: number }
+  | { kind: "place"; at: ScenePlace }
   /** `@map id`: the party goes to that map's start, once the talk or scene is over */
   | { kind: "map"; map: string }
   /** `@clear`: the line on screen goes away */
@@ -228,6 +229,12 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
       return ok ? { kind: "image", ...(parts[0] !== "off" && { src: parts[0] }), ms } : bad(diagnostic("imageSyntax")`Malformed @image (want \`@image name|off [seconds]\`)`);
     }
     case "move": return parts.length <= 1 && /^[1-9]\d?$/.test(parts[0] ?? "1") ? { kind: "move", cells: Number(parts[0] ?? 1) } : bad(diagnostic("moveSyntax")`Malformed @move (want \`@move [cells]\`)`);
+    case "place": {
+      const facing = parts[2]?.toUpperCase();
+      return parts.length === 3 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1]) && /^[NESW]$/.test(facing)
+        ? { kind: "place", at: { x: Number(parts[0]), y: Number(parts[1]), facing: facing as ScenePlace["facing"] } }
+        : bad(diagnostic("placeSyntax")`Malformed @place (want \`@place x y N|E|S|W\`)`);
+    }
     case "map": return parts.length === 1 && /^[\w-]+$/.test(parts[0]) ? { kind: "map", map: parts[0] } : bad(diagnostic("mapSyntax")`Malformed @map (want \`@map map-id\`)`);
     case "clear": return parts.length === 0 ? { kind: "clear" } : bad(diagnostic("clearSyntax")`@clear takes no arguments`);
     case "glass": {

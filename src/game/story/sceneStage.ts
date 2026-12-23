@@ -25,6 +25,17 @@ const gameStage: Stage = { objects: new Map(), hidden: new Set() };
 const propListeners = new Set<() => void>();
 let preview: { stage: Stage; time: number } | undefined;
 
+// while the map is edited every prop is seen, those the story has put away too
+let editing = false;
+const NONE: ReadonlySet<string> = new Set();
+export function setStageEditing(on: boolean) {
+  if (editing === on) return;
+  editing = on;
+  for (const listener of propListeners) listener();
+}
+
+export const stageEditing = () => editing;
+
 export const isScenePreviewStaged = () => preview !== undefined;
 
 export function createScenePreviewStage() {
@@ -97,14 +108,15 @@ export function subscribeStageProps(listener: () => void) {
 
 // For baked effects, sample the game stage at story events and when a prop finishes moving.
 export function bakedStageProps(now: number) {
-  const { camera, hidden, objects } = gameStage;
+  const { camera, objects } = gameStage;
+  const hidden = editing ? NONE : gameStage.hidden;
   let nextEnd = Infinity;
   const poses = [...objects].map(([target, tween]) => {
     const end = tween.start + tween.ms;
     if (end > now) nextEnd = Math.min(nextEnd, end);
     return [target, between(sample(tween, now))] as const;
   });
-  return { staged: !!camera, hidden, poses, nextEnd };
+  return { staged: !!camera || editing, hidden, poses, nextEnd };
 }
 
 export function stageCamera(now: number): Blend<CameraPose | undefined> | undefined {
@@ -113,7 +125,7 @@ export function stageCamera(now: number): Blend<CameraPose | undefined> | undefi
 }
 export const stageObjects = (now: number): [string, ObjectMove][] =>
   [...visibleStage().objects].map(([target, tween]) => [target, between(sample(tween, stageTime(now)))]);
-export const stageHidden = (): ReadonlySet<string> => visibleStage().hidden;
+export const stageHidden = (): ReadonlySet<string> => editing && !preview ? NONE : visibleStage().hidden;
 export function stageGlow(now: number): Blend<SceneGlow | undefined> | undefined {
   const { glow } = visibleStage();
   return glow && sample(glow, stageTime(now));

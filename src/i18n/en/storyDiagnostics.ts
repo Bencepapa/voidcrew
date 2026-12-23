@@ -57,6 +57,7 @@ export const storyDiagnosticsEn = {
   "story.diagnostic.blackSyntax": "Malformed @black (want `@black on|off [seconds]`)",
   "story.diagnostic.mapSyntax": "Malformed @map (want `@map map-id`)",
   "story.diagnostic.moveSyntax": "Malformed @move (want `@move [cells]`)",
+  "story.diagnostic.placeSyntax": "Malformed @place (want `@place x y N|E|S|W`)",
   "story.diagnostic.clearSyntax": "@clear takes no arguments",
   "story.diagnostic.lightningSyntax": "@lightning takes no arguments",
   "story.diagnostic.imageSyntax": "Malformed @image (want `@image name|off [seconds]`)",

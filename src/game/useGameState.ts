@@ -39,6 +39,7 @@ import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
 import { setStoryGameBridge, type StoryGameBridge } from "./story/storyGameBridge";
 import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
+import { mapArrived, takeHeldArrival } from "./story/directArrival";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
 import { LEFT, removeItem, countOf, effectiveHand, handLoc, handView, handsOf, parseLoc, quickCrew, slotAt, takeSlot, type HandIndex, type Loc } from "./inventory";
 import { readyAtOf, withCooldown, type ReadyAt } from "./handCooldown";
@@ -368,6 +369,17 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         }
         if (moved) { setPos(at); setElevation(y); }
         return moved;
+      },
+      place: ({ x, y, facing }) => {
+        const m = mapRef.current;
+        if (cellAt(m, x, y) !== "floor") return false;
+        posRef.current = { x, y };
+        dirRef.current = facing;
+        elevationRef.current = floorHeight(m, x, y);
+        setPos(posRef.current);
+        setDir(facing);
+        setElevation(elevationRef.current);
+        return true;
       },
     });
     return () => setStoryGameBridge(null);
@@ -1784,13 +1796,19 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     if (entry.mapEntered) {
       resetStageSun();
       fireEvent({ on: "start" });
-      storyEvent("map_entered", entry.mapEntered);
+      if (mapArrived(entry.mapEntered, playActive())) storyEvent("map_entered", entry.mapEntered);
     }
     if (entry.areaEntered) storyEvent("area_entered", entry.areaEntered);
+    if (entry.cellEntered) storyEvent("cell_entered", entry.cellEntered);
+    if (entry.stepsTaken) storyEvent("steps_taken", String(entry.stepsTaken));
     const cellKey = `${map.id}:${pos.x},${pos.y}`;
     if (!externalControls || entry.mapEntered || cellKey !== lastExternalEntry.current) fireEvent({ on: "enter", cell: pos });
     lastExternalEntry.current = cellKey;
   }, [pos, map.id, map.acoustics, variation, fireEvent, externalControls]);
+  // (a map opened by name: its arrival scene waited for Play)
+  useEffect(() => {
+    if (playing && takeHeldArrival(map.id)) storyEvent("map_entered", map.id);
+  }, [playing, map.id]);
   // doors that just opened reach the story once (door_opened: the door's id, else its cell)
   const prevOpenDoorsRef = useRef<ReadonlySet<string> | null>(null);
   const doorMapRef = useRef<string | null>(null);

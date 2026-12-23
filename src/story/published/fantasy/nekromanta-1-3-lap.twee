@@ -1,0 +1,72 @@
+:: StoryTitle
+1/3. A Durnich-i láp
+
+:: FileData
+@kind chapter
+@returns syriad_segitett
+@var piocak = 0
+
+
+:: Lapnal [on]
+@on map_entered durnichi-lap
+@once
+@scene
+@name syriad Syriad
+SYRIAD (gúnyos): Balzaali! Rossz szagod van. Rosszabb, mint máskor.
+BALZAALI (szomorú): Meghaltam. Hosszú történet.
+SYRIAD (nevet): A csontos barátodnál rövidebb lehet. Mesélj!
+[[Elmondom, mi történt a toronyban.->Mult]]
+[[Sietek. Segítesz, vagy sem?->Keres]]
+
+
+:: Mult
+@scene
+BALZAALI (gondolkodó): A romos toronyban végeztem el a nagy rituálét. Meghaltam, ahogy kell, és vissza is jöttem.
+BALZAALI (dühös): Csakhogy amíg odaát voltam, tolvajok jártak a pentagrammánál, és elvittek, amit értek.
+BALZAALI (szomorú): Így lettem se élő, se Lich. És a varázstudásom is odaveszett, egyetlen lövedék maradt.
+SYRIAD (aggódó): Te bolond… A tested már nem él, csak a mágia tartja össze.
+[[Ezért kell sietnem.->Keres]]
+
+
+:: Keres
+@scene
+SYRIAD (beszél): Megerősítem a keresővarázsodat. De közben hozz nekem piócát a láp mélyéről.
+BALZAALI (aggódó): Piócát? Minek?
+SYRIAD (gúnyos): Neked, te vén csont! Sötét életerőitalt főzök belőle. A gyógyital rajtad már nem segít, ez igen.
+@quest start syriad
+SYRIAD: Vigyázz a vízzel. Ami benne él, az éhes.
+@end
+
+
+:: Pioca [on]
+@on pioca_felszedve
+@set piocak += 1
+
+
+:: Syriadnal ujra [start]
+@npc syriad
+@when quest("syriad") == "ready"
+Meghoztad? Remek.
+Syriad a tenyerébe veszi a keresővarázs fényét, és az vakítón fellobban.
+[[Köszönöm, Syriad.->Tovabb]]
+
+
+:: Syriadnal [start]
+@npc syriad
+A láp mélyén keresd a piócákat. A varázslatod addig itt marad nálam.
+@end
+
+
+:: Tovabb
+@quest done syriad
+@set campaign.syriad_segitett = true
+@endchapter
+"Itt az ital. Lassan igyad, keserű! És siess, a nyom nem tart örökké."
+@end
+
+
+:: Quest syriad [quest]
+@title Piócák Syriadnak
+@goal Gyűjts három piócát a láp mélyén, és vidd vissza Syriadnak.
+@ready_when piocak >= 3
+@fate expires

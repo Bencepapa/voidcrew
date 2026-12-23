@@ -18,7 +18,7 @@ assert.ok(beats);
 const calls: unknown[] = [];
 setStoryGameBridge({
   crew: () => [], stat: () => undefined, changeStat: () => {},
-  join: () => false, leave: () => false, walk: () => 0,
+  join: () => false, leave: () => false, walk: () => 0, place: () => false,
   glass: (action, at, side) => calls.push({ action, at, side }),
 });
 const preview = createScenePreviewStage();

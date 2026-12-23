@@ -60,6 +60,7 @@ export const soundHu = {
   "sound.sample.raven-caw": "Holló károgása",
   "sound.sample.goblin-cackle": "Goblin kacaj",
   "sound.sample.goblin-death": "Goblin halál",
+  "sound.sample.wind-whistle": "Szél sivít egy résen",
   "sound.sample.hammer": "Kalapács",
   "sound.sampleUnknown": "Ismeretlen hangminta: {id}",
   "sound.cat.nature": "Természet",

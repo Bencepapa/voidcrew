@@ -1,0 +1,10 @@
+:: StoryTitle
+A nekromanta útja: ami minden fejezetben él
+
+:: FileData
+@kind global
+
+
+:: Tolvaj megvan [on]
+@on tolvaj_megvan
+@quest done tolvajok

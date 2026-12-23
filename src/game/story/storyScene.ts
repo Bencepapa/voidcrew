@@ -13,7 +13,11 @@ export const MOVE_KEYS = ["forward", "side", "h", "tilt", "turn"] as const;
 export interface SceneGlow { strength?: number; rays?: number; threshold?: number; source?: string }
 export const GLOW_KEYS = ["strength", "rays", "threshold"] as const;
 
+import type { Direction } from "../types";
 import type { WindowAction, WindowFace } from "../windowGlass";
+
+/** `@place x y facing`: where the party stands from now on */
+export interface ScenePlace { x: number; y: number; facing: Direction }
 
 export type SceneBeat =
   | ({ k: "glass"; action: WindowAction; ms: number } & WindowFace)
@@ -27,7 +31,7 @@ export type SceneBeat =
   /** `target`: a prop's id on the map, else the first prop of that type */
   | { k: "object"; target: string; move: ObjectMove; ms: number }
   /** `auto`: of a timed passage, it does not wait for the player; the waits pace it */
-  | { k: "line"; speaker?: string; text: string; auto?: true }
+  | { k: "line"; speaker?: string; mood?: string; text: string; auto?: true }
   /** the looping background sound from here on (no id: none) */
   | { k: "ambient"; id?: string }
   /** the screen blacked out or shown again, fading over `ms` */
@@ -40,6 +44,7 @@ export type SceneBeat =
   | { k: "notice"; action: "join" | "leave"; who: string }
   /** the party steps `cells` cells forward, where the beat falls */
   | { k: "walk"; cells: number }
+  | { k: "place"; at: ScenePlace }
   /** the line on screen goes away (until the next line) */
   | { k: "clear" }
   | { k: "sfx"; id: string }
@@ -66,6 +71,8 @@ export interface SceneCursor {
   moves: SceneMove[];
   /** cells the party should step forward, passed on the way here */
   walk?: number;
+  /** the cell the party is put on, before it steps */
+  place?: ScenePlace;
   /** party changes to announce */
   notices?: { action: "join" | "leave"; who: string }[];
   /** the loop that should be sounding */
@@ -96,6 +103,7 @@ function applySceneBeat(cursor: SceneCursor, beat: SceneBeat) {
       break;
     case "notice": (cursor.notices ??= []).push({ action: beat.action, who: beat.who }); break;
     case "walk": cursor.walk = (cursor.walk ?? 0) + beat.cells; break;
+    case "place": cursor.place = beat.at; delete cursor.walk; break;
     case "sfx": cursor.sounds.push(beat.id); break;
     case "black": cursor.black = beat.on; cursor.fadeMs = beat.ms; break;
     default: if (isSceneMove(beat)) cursor.moves.push(beat);
@@ -146,14 +154,16 @@ export function runScene(beats: readonly SceneBeat[], from: number, black: boole
 export function skipScene(beats: readonly SceneBeat[], from: number, black: boolean, image?: string, ambient?: string): SceneCursor {
   const moves: SceneCursor["moves"] = [];
   let walk = 0;
+  let place: ScenePlace | undefined;
   const notices: NonNullable<SceneCursor["notices"]> = [];
   for (const beat of beats.slice(from)) {
     if (beat.k === "black") black = beat.on;
     else if (beat.k === "image") image = beat.src;
     else if (beat.k === "notice") notices.push({ action: beat.action, who: beat.who });
     else if (beat.k === "walk") walk += beat.cells;
+    else if (beat.k === "place") { place = beat.at; walk = 0; }
     else if (beat.k === "ambient") ambient = beat.id;
     else if (isSceneMove(beat)) moves.push({ ...beat, ms: 0 });
   }
-  return { index: beats.length, black, fadeMs: 0, imageMs: 0, sounds: [], moves, ...(image && { image }), ...(ambient && { ambient }), ...(walk && { walk }), ...(notices.length && { notices }) };
+  return { index: beats.length, black, fadeMs: 0, imageMs: 0, sounds: [], moves, ...(image && { image }), ...(ambient && { ambient }), ...(walk && { walk }), ...(place && { place }), ...(notices.length && { notices }) };
 }

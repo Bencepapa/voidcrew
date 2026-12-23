@@ -140,6 +140,46 @@
     "changedAt": "2026-12-17T09:03:48.170Z",
     "storeOnly": false
   },
+  "common:src/story/published/fantasy/nekromanta-1-1-temeto.twee": {
+    "hash": "5eebc64ac64cc55ba0f34917bf4f4105c7909da5b4d8ce5e10ad163ec294cf42",
+    "changedAt": "2026-12-23T09:33:29.293Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-1-2-muhely.twee": {
+    "hash": "eca6d9b69f2169c10d47f2807e0bed2f6713efb80b78fd089d7546ebd78f0c15",
+    "changedAt": "2026-12-23T09:33:29.293Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-1-3-lap.twee": {
+    "hash": "10265c5ad3bd509012039a75a8f1b1bc6e732f36b1260f035ced4510aa9f1c75",
+    "changedAt": "2026-12-23T09:39:32.066Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-1-4-tabortuz.twee": {
+    "hash": "92010fc6bd0f920553707f2b96f9efc0a40cdc91049866f1cea70f7b43876ff2",
+    "changedAt": "2026-12-23T09:33:29.293Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-1-5-nyomok.twee": {
+    "hash": "e6c746698005b9b0cd7b7140d20ce32a1729c9221b405788a2bac4b8d645bc89",
+    "changedAt": "2026-12-23T09:33:29.293Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-2-tulvilag-kuszobe.twee": {
+    "hash": "514eb6528cc2a84789ec919be6552bd1541e4b2407261b098cef79679a179b33",
+    "changedAt": "2026-12-22T23:15:25.962Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-kampany.twee": {
+    "hash": "69b802b9dab16501171dc9bc23f1f7d78ae06cc553729d913564ade45bdad506",
+    "changedAt": "2026-12-22T23:15:25.962Z",
+    "storeOnly": false
+  },
+  "common:src/story/published/fantasy/nekromanta-mindig.twee": {
+    "hash": "6787c2e6f56fc20809a2dd63badc497f4426501b0ae21b0bedcd3e4b7edf6616",
+    "changedAt": "2026-12-22T23:15:25.962Z",
+    "storeOnly": false
+  },
   "crate1": {
     "hash": "4cc5eceba7d85100fe295c9ebeb63bd385f715fe54cb784762dc0bd184458805",
     "changedAt": "2026-12-03T00:00:00Z"
@@ -249,8 +289,8 @@
     "changedAt": "2026-12-22T09:35:20.570Z"
   },
   "fantasygravelantern": {
-    "hash": "7bc4eb71567463303d9e818518419bd139d37c38eae59e7cf6a50bf49b8b3d27",
-    "changedAt": "2026-12-22T09:35:20.570Z"
+    "hash": "921ed89e8020af002ba798d5559397a5ed2f42e8c7666753e9631d8c16f52c95",
+    "changedAt": "2026-12-22T22:51:21.959Z"
   },
   "fantasypine1": {
     "hash": "eee213863f8799c8d6037b689ab33072236ae249f4971e2210dc2f34a7e91661",
@@ -321,8 +361,36 @@
     "changedAt": "2026-12-09T10:53:20.083Z"
   },
   "image:balzaali": {
-    "hash": "5b4b6e0856c978ca693b3d7f025327971b58c209d7c0d87f6c1e713f18e7f73f",
-    "changedAt": "2026-12-05T23:17:07.088Z"
+    "hash": "05698f7fbfe8f56fcef1fa282ac3c58161513a0f776b7e3cc1818d2c1248bb5d",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-aggodo": {
+    "hash": "7f6fbd263fb56f962f2820da85ef1960087e8e4d5e5908208d43d34d2aecff64",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-duhos": {
+    "hash": "4122ee1d4880f428445cb7c6347e0f21ad28c3a65d37dab8f9419a14a67d9737",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-gondolkodo": {
+    "hash": "b91711143012c545bd59b93af574bb7b9ecc0ee738e092fd9259356e7f8311c8",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-gunyos": {
+    "hash": "78661e3b3a91279bcde56f1ee2a222552ce1cd6636ca1b7845e0e07976c25d68",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-ijedt": {
+    "hash": "05210a0274e2d8cd8e0131064bc08dc1124f51501bdda8856d7e5dbea7334d28",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-nevet": {
+    "hash": "57d53d0306197b035cc32df99273b6c5091b53b8faced31045942d0e6665f4be",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:balzaali-szomoru": {
+    "hash": "fd649e098f1816bd585f55ca9ae4159d0e962e4ab9d248c5e82f68ba3ae4dd0a",
+    "changedAt": "2026-12-23T09:33:29.293Z"
   },
   "image:bat_wing": {
     "hash": "1aa43cbc4a0e684e7c9c48a19247ad2042edb9797775283d00736709b5b8436a",
@@ -575,6 +643,10 @@
   "image:hazard_stripes": {
     "hash": "59b5aee74894fa2b6e3f3faacf22b16864071769a9ef5a28fc13087cf7cd4b84",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:hegyek-ejjel": {
+    "hash": "2bf111e6154fa9c2a333727600725103d96bd42220876fac93caf98f78fd528d",
+    "changedAt": "2026-12-22T22:51:21.959Z"
   },
   "image:honeydew": {
     "hash": "a97f3697fca80ca74f00807278dd34382778d24f33349c13ef44f3c56a386c03",
@@ -872,9 +944,41 @@
     "hash": "c419182027a76018d0810041254b4af06ad0d02e1a938f2f1496c9bfa6f2131f",
     "changedAt": "2026-12-17T11:17:56.349Z"
   },
+  "image:siraso": {
+    "hash": "2b5c955d0886e45b75ee2a446c0c4be842aa0256c7859e4adbe6e1588519c9bd",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
   "image:skeleton": {
-    "hash": "75cf9ab7758a356b65ffb1e459b6d00f58764a04c7f30a32f8eab7b11efa48aa",
-    "changedAt": "2026-12-05T23:17:07.088Z"
+    "hash": "37f788df2f871016958d87e81fc0adffdd4fa543e0ff27061f144e7eae6da317",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-aggodo": {
+    "hash": "d27a488d82daa372c1a31aa669d216b1447cd00620cf4b408a755b3a6a68276f",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-duhos": {
+    "hash": "bb02513da3fc730b3ea1b5176c209d91c4a1c341a695566a8749863407ef4248",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-gondolkodo": {
+    "hash": "1ed1c4cb4ed2c6fd2b89ea17d88ab4db408d37a29cd2730a7ef43f1593f32152",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-gunyos": {
+    "hash": "5bec231d468efa4e2ec0e77f210c5a704d7a798280b44e6e9aea8d64a4388de3",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-ijedt": {
+    "hash": "6cfa9a35019c1967fe4db658da68ecddb3251076fd00525b8c797b0054256ee3",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-nevet": {
+    "hash": "a0b033e817966d2c458e17d70e340aae29f32c8d18a13fbebfc180467ef0667e",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:skeleton-szomoru": {
+    "hash": "df1359d5e4a85f2ab6adc35880da3be78e9f9b71b52dffd74d74301274c52cdb",
+    "changedAt": "2026-12-23T09:33:29.293Z"
   },
   "image:skull": {
     "hash": "c1e74e3c8bb7551ee624b8cfa0717628abe52cdb08b8bc5d33218375079eca09",
@@ -940,6 +1044,38 @@
     "hash": "e07b69e40d625c66b12b5ebaf78dce8946364d304201e49f4abd1d673a1d1e06",
     "changedAt": "2026-12-03T11:45:09.480Z"
   },
+  "image:syriad": {
+    "hash": "481b3de8f01f04dd14177307a2fd9993ba8d3c8f381001df905889cd01ed0057",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-aggodo": {
+    "hash": "18dcc81ddd77615e2a71bb1eef6657ae1b6347db65470c2d689691f143a66508",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-beszel": {
+    "hash": "d53702b2fdc149fc710c9a7789e5a5d74bb6a7f08a6c30c8759faa2e2a792cbd",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-duhos": {
+    "hash": "d48d538d99ce6e44f1dd907cc9a327a378e6e31f891eb47d80f7c0b61f60242f",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-gondolkodo": {
+    "hash": "d361948e24161acbf5b95b707ca60a2dc5da110d612dc03d5c506bc8990aa72b",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-gunyos": {
+    "hash": "4b26a953fec82080be7b95e7e72ae0e9059f2006e40ba9f0b0e0664b97462ee0",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-nevet": {
+    "hash": "de87be148efd708299a943514ddd0d3745ba3aa484d0062a31f23c67eadee12d",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:syriad-szomoru": {
+    "hash": "cf839c596e5014a82a92df3b66a4a9e9bd61708cde71a98b59441ca6f2f0f616",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
   "image:tesztsztori_fagyerc": {
     "hash": "99245cffa5ad9c242e764bdafd77b7887c5f4c37271c201ecfce56567f92afaf",
     "changedAt": "2026-12-03T11:45:09.480Z"
@@ -967,6 +1103,18 @@
   "image:text_medical": {
     "hash": "6f4479cc086cd66af7acfb34dbbec82c6089cecc5ae800784ba25776318c8559",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "image:tolvaj1": {
+    "hash": "1c42ef663ecf4cba30fb04f437c7d5c76eaab42eab15efe713458bb78c5a0aa8",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:tolvaj2": {
+    "hash": "ffd85f1e415b296c56ef8fdddea7c41c3c389a8e03d57170638249feedaed960",
+    "changedAt": "2026-12-23T09:33:29.293Z"
+  },
+  "image:tolvaj3": {
+    "hash": "f857cb35f94b3e08876db3dc2d8098e453121fd353ad74ddd0ae74836aaa4735",
+    "changedAt": "2026-12-23T09:33:29.293Z"
   },
   "image:torch": {
     "hash": "7512d7c3ce7d637cc37100673d96b2fd8424264941a31715af742a492105c5ab",
@@ -1197,8 +1345,8 @@
     "changedAt": "2026-12-07T15:40:15.277Z"
   },
   "prop:fantasy_grave_lantern": {
-    "hash": "c73695c7ead5cb86b6737033aff1f96a41be3aefe6db2cfdeff5e5bb4e60c393",
-    "changedAt": "2026-12-07T10:15:18.745Z"
+    "hash": "615a9fe249a6f059518a0599ea4a867abcd420888038663de34959956426ab6a",
+    "changedAt": "2026-12-22T22:51:21.959Z"
   },
   "prop:fence1": {
     "hash": "1d91be7adb12e610942ed6977210cad5f90c8486af0d93f0ffa99330dcace97c",
@@ -1403,6 +1551,10 @@
   "sound:raven-caw": {
     "hash": "7ca773c16115a1d0c22fdaf40a056f08e22673a3dbce9c7ddc4110f08659f8b1",
     "changedAt": "2026-12-07T15:40:15.277Z"
+  },
+  "sound:wind-whistle": {
+    "hash": "00e1dd5f993e22a6bfe83fdd5ede3d120b4139c63fabf1485320eb947951b4ef",
+    "changedAt": "2026-12-23T09:33:29.293Z"
   },
   "table1_front": {
     "hash": "033da7fa1b8c598b901e6df0439f9af4ddf6d677af935316d7c73bf906217419",
