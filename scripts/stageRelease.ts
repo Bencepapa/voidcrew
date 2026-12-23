@@ -88,6 +88,9 @@ export async function stageRelease(stage: string, world: WorldId, keepAll: boole
     const [, folder, name] = file.split("/");
     if (name === "index.json" || folder === "sw.js") continue;
     if (folder === "builtin") continue;
+    // the interface's own art, which no map refers to: always in the package
+    // (portraits have mood variants, asked for by name as a story plays)
+    if (folder === "item-icons" || folder === "story" || folder === "portraits" ||world === "fantasy" && (folder === "title" || folder === "fantasy-ui")) continue;
     const kind = directories[folder] ?? flattened[folder] ?? "file";
     const id = directories[folder] || kind === "particle" ? name
       : flattened[folder] ? name.replace(/(?:\.(?:normal|depth|height|relief|surface|emissive))?\.[^.]+$/, "") : file;

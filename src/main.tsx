@@ -7,6 +7,7 @@ import { START_MAP } from "./game/map";
 import { WORLDS } from "./game/worlds";
 import { resolveStartupMap, updateMapUrl } from "./editor/mapUrl";
 import { t } from "./i18n";
+import { initAndroidBack } from "./androidBack";
 import { ActorEditor } from "./editor/ActorEditor";
 import { installBundledDefinitions } from "./editor/bundledDefinitions";
 import { initLightSourceSettings } from "./editor/lightSourceSettings";
@@ -21,6 +22,7 @@ installBundledDefinitions();
 initLightSourceSettings();
 // keeps the shared store's immutable files in the browser (only with the store configured; see sharedServiceWorker.ts)
 initSharedServiceWorker();
+initAndroidBack();
 
 document.documentElement.classList.toggle("theme-fantasy", START_MAP.world === "fantasy");
 document.title = WORLDS[START_MAP.world].name;

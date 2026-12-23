@@ -50,6 +50,18 @@
 @keyframes main-menu-blink { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .main-menu-tap span { animation: none; } }
 @media (orientation: portrait) { .main-menu[data-art] .main-menu-shade { background: #000000b0; } }
+/* a phone held sideways: little height, so smaller words */
+@media (max-height: 500px) {
+  .main-menu { padding-block: 0.75rem; font-size: 0.95rem; }
+  .main-menu h1 { margin-bottom: 0.6rem; font-size: 1.9rem; }
+  .main-menu h2 { margin-bottom: 0.4rem; font-size: 1.15rem; }
+  .main-menu nav { gap: 0; }
+  .main-menu .main-menu-item { min-height: 2.1rem; font-size: 1.1rem; }
+  .main-menu .main-menu-tools { margin-top: 0.4rem; padding-top: 0.3rem; }
+  .main-menu .main-menu-tools .main-menu-item { font-size: 0.95rem; }
+  .main-menu-tap { padding-top: 1rem; padding-bottom: 1.5rem; }
+  .main-menu-tap span { font-size: 1.05rem; }
+}
 
 /* the editors' own items, and their list of maps */
 .main-menu-tools { display: flex; flex-direction: column; margin-top: 1.2rem; padding-top: 0.8rem; border-top: 1px solid #fff3; }
