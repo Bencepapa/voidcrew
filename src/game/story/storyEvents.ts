@@ -36,6 +36,7 @@ export function storyLocationEvents(
   return {
     location: { map: id, zone, cell: at, steps },
     stepsTaken: stepped ? steps : undefined,
+    cellEntered: stepped ? `${id}:${at}` : undefined,
     mapEntered: changedMap ? id : undefined,
     areaEntered: zone && (changedMap || previous.zone !== zone) ? `${id}:${zone}` : undefined,
   };

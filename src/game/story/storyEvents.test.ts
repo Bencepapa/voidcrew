@@ -61,6 +61,8 @@ console.log("storyEvents ok");
   assert.equal(start.stepsTaken, undefined);
   const one = at(2, "a", start.location);
   assert.equal(one.stepsTaken, 1);
+  assert.equal(one.cellEntered, "a:2,1");
+  assert.equal(start.cellEntered, undefined);
   assert.equal(at(2, "a", one.location).stepsTaken, undefined, "the same cell again");
   assert.equal(at(1, "a", one.location).stepsTaken, 2);
   assert.equal(at(5, "b", one.location).stepsTaken, undefined);

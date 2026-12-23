@@ -395,19 +395,19 @@
     {
       "x": 8,
       "y": 3,
-      "actor": "fantasy_actor_998992a4-dbff-49e3-9f7f-e27f7ed8f5b0",
+      "actor": "fantasy_actor_3a1eff2e-47ab-4c34-a1e8-56a51de5c7b2",
       "facing": "W"
     },
     {
       "x": 10,
       "y": 6,
-      "actor": "fantasy_actor_998992a4-dbff-49e3-9f7f-e27f7ed8f5b0",
+      "actor": "fantasy_actor_3a1eff2e-47ab-4c34-a1e8-56a51de5c7b2",
       "facing": "N"
     },
     {
       "x": 10,
       "y": 1,
-      "actor": "fantasy_actor_b9404f23-bc52-4af8-b224-cd0ee3eae4c6",
+      "actor": "fantasy_actor_3a1eff2e-47ab-4c34-a1e8-56a51de5c7b2",
       "facing": "S"
     },
     {
@@ -634,14 +634,18 @@
     "bobEnabled": false,
     "reliefMode": "smooth",
     "headlampColor": "#e6c78e",
-    "skyLightColor": "#d9a854",
+    "skyLightColor": "#b9cbff",
     "cameraPullback": 0.37,
     "normalStrength": 0.1,
     "ambientIntensity": 0.7,
-    "skyDomeIntensity": 2.4,
+    "skyDomeIntensity": 0.6,
     "mapLightIntensity": 0.35,
-    "skyLightElevation": 74,
-    "skyLightIntensity": 0.5
+    "skyLightElevation": 5,
+    "skyLightIntensity": 1.6,
+    "skyLightAzimuth": 180,
+    "godRays": 1,
+    "sunBeams": true,
+    "sunBeamStrength": 1.6
   },
   "smokes": [
     {
@@ -751,6 +755,19 @@
       "range": 4,
       "sample": "fire-crackle",
       "volume": 0.85
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "pos": [
+        0,
+        0.55,
+        0.42
+      ],
+      "kind": "sample",
+      "range": 9,
+      "sample": "wind-whistle",
+      "volume": 0.9
     }
   ],
   "textures": {
@@ -759,7 +776,8 @@
     "floor": "fantasy_shared_c72c4919-7ee8-4e89-9960-b10f988d52cd",
     "ceiling": "fantasy_shared_23edcb9e-ab89-411d-87b1-16c8118ec35e",
     "liftDoor": "fantasydoorframe1",
-    "doorFrame": "fantasydoorframe1"
+    "doorFrame": "fantasydoorframe1",
+    "sky": "ejszaka"
   },
   "faceTextures": [
     {
@@ -829,12 +847,6 @@
       "texture": "fantasy_shared_c8bc58af-1b8f-4975-bd19-0ebb5375480f"
     },
     {
-      "x": 10,
-      "y": 6,
-      "face": "S",
-      "texture": "fantasy_shared_fdc643d1-9a76-4d7f-b2b5-5fa96f6b192a"
-    },
-    {
       "x": 13,
       "y": 3,
       "face": "E",
@@ -881,6 +893,12 @@
       "y": 0,
       "face": "N",
       "texture": "fantasy_shared_1bc97634-f55d-4963-b609-ceb10dd36793"
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "face": "S",
+      "texture": "fantasy_shared_a45f10e1-49c1-4209-b493-10946dc0e287"
     }
   ],
   "loadingImage": "fantasy_portrait_4d0c472c-2728-4b19-a319-09a4c08d1a16",

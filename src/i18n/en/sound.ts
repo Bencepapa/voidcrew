@@ -60,6 +60,7 @@ export const soundEn = {
   "sound.sample.raven-caw": "Raven caw",
   "sound.sample.goblin-cackle": "Goblin cackle",
   "sound.sample.goblin-death": "Goblin death",
+  "sound.sample.wind-whistle": "Wind whistling through a crack",
   "sound.sample.hammer": "Hammer",
   "sound.sampleUnknown": "Unknown sample: {id}",
   "sound.cat.nature": "Nature",

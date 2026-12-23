@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { DEFAULT_INTERVAL, DEFAULT_SAMPLE, SAMPLES, SAMPLE_IDS, isSampleId, sampleSource, sampleUrl } from "./samples";
 
-assert.equal(SAMPLE_IDS.length, 8);
+assert.equal(SAMPLE_IDS.length, 9);
 assert.ok(isSampleId("hammer") && isSampleId("birds-forest"));
 for (const bad of ["", "nope", "toString", "__proto__", undefined, null, 3, {}]) assert.equal(isSampleId(bad), false, String(bad));
 assert.ok(isSampleId(DEFAULT_SAMPLE));
 assert.ok(DEFAULT_INTERVAL.min > 0 && DEFAULT_INTERVAL.min <= DEFAULT_INTERVAL.max);
 
 // the loop / one-shot split the task asked for
-for (const id of ["birds-forest", "fire-crackle", "fireplace-loop", "crackling-fire"] as const) assert.equal(SAMPLES[id].loop, true, id);
+for (const id of ["birds-forest", "fire-crackle", "fireplace-loop", "crackling-fire", "wind-whistle"] as const) assert.equal(SAMPLES[id].loop, true, id);
 for (const id of ["goblin-cackle", "goblin-death", "hammer", "raven-caw"] as const) assert.equal(SAMPLES[id].loop, false, id);
 
 // every entry: a Hungarian name, a gain that makes sense, a file that is really in public/sounds (short, lower-case)

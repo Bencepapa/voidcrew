@@ -29,6 +29,7 @@ export const SAMPLES = {
   "raven-caw": { name: "Holló károgása", file: "raven-caw.wav", loop: false, gain: 0.62, category: "creature" },
   "goblin-cackle": { name: "Goblin kacaj", file: "goblin-cackle.mp3", loop: false, gain: 0.68, category: "creature" },
   "goblin-death": { name: "Goblin halál", file: "goblin-death.mp3", loop: false, gain: 0.38, category: "creature" },
+  "wind-whistle": { name: "Szél sivít egy résen", file: "wind-whistle.mp3", loop: true, gain: 1.1, category: "nature" },
   hammer: { name: "Kalapács", file: "hammer.mp3", loop: false, gain: 1.43, category: "craft" },
 } as const satisfies Record<string, SampleDef>;
 

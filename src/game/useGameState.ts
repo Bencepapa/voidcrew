@@ -1799,6 +1799,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       if (mapArrived(entry.mapEntered, playActive())) storyEvent("map_entered", entry.mapEntered);
     }
     if (entry.areaEntered) storyEvent("area_entered", entry.areaEntered);
+    if (entry.cellEntered) storyEvent("cell_entered", entry.cellEntered);
     if (entry.stepsTaken) storyEvent("steps_taken", String(entry.stepsTaken));
     const cellKey = `${map.id}:${pos.x},${pos.y}`;
     if (!externalControls || entry.mapEntered || cellKey !== lastExternalEntry.current) fireEvent({ on: "enter", cell: pos });
