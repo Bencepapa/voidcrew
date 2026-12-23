@@ -339,7 +339,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const storyGlass = useRef<StoryGameBridge["glass"]>(() => {});
   // the story's live crew commands and stat queries (see storyRuntime.ts / storyGameBridge.ts)
   // (set below, where the actors are)
-  const approachRef = useRef<(uid: string) => void>(() => {});
+  const approachRef = useRef<(uid: string, away?: boolean) => void>(() => {});
   useEffect(() => {
     setStoryGameBridge({
       crew: () => crewRef.current,
@@ -391,7 +391,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         setElevation(elevationRef.current);
         return true;
       },
-      approach: (uid) => approachRef.current(uid),
+      approach: (uid, away) => approachRef.current(uid, away),
     });
     return () => setStoryGameBridge(null);
   }, [joinMember, leaveMember]);
@@ -773,7 +773,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const [storyWalking, setStoryWalking] = useState(false);
   const approachTimers = useRef<number[]>([]);
   useEffect(() => () => approachTimers.current.forEach((timer) => window.clearTimeout(timer)), [map.id]);
-  approachRef.current = (uid) => {
+  approachRef.current = (uid, away) => {
     const m = mapRef.current;
     const id = m.actors?.findIndex((spec) => spec.uid === uid) ?? -1;
     if (!actorsRef.current.some((a) => a.id === id && a.diedAt === null)) {
@@ -781,17 +781,26 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       return;
     }
     const party = posRef.current;
-    const path = approachPath(m, party, dirRef.current);
+    // going, it walks the same way back out of sight, then is at its own place again: it would else stand in the way
+    const here = actorsRef.current.find((a) => a.id === id)!.cell;
+    const way = approachPath(m, party, dirRef.current).reverse();
+    const path = away ? (sameCell(way[0], here) ? way : [here]) : way.reverse();
+    const goHome = () => {
+      const spec = m.actors![id], at = spec.cell, y = floorHeight(m, at.x, at.y);
+      updateActorsRef.current(actorsRef.current.map((a) => a.id !== id ? a : {
+        ...a, cell: at, from: at, y, fromY: y, facing: spec.facing, patrol: [at], moveStart: gameClock.now() - 1e6,
+      }));
+    };
     const step = (at: number) => {
       const from = path[Math.max(0, at - 1)], to = path[at], last = at === path.length - 1;
       updateActorsRef.current(actorsRef.current.map((a) => a.id !== id ? a : {
         ...a, from, fromY: floorHeight(m, from.x, from.y), cell: to, y: floorHeight(m, to.x, to.y),
         moveStart: at ? gameClock.now() : gameClock.now() - 1e6, moveMs: APPROACH_STEP_MS,
-        facing: at === 0 ? a.facing : last ? toward(to, party) : toward(from, to),
+        facing: at === 0 ? a.facing : last && !away ? toward(to, party) : toward(from, to),
         // (he stays where he stopped: friendly, so wandering mode does not hold him, and waiting for good)
         friendly: true, patrol: [to], waitUntil: Number.MAX_SAFE_INTEGER,
       }));
-      if (last) approachTimers.current.push(window.setTimeout(() => setStoryWalking(false), APPROACH_STEP_MS));
+      if (last) approachTimers.current.push(window.setTimeout(() => { if (away) goHome(); setStoryWalking(false); }, APPROACH_STEP_MS));
       else approachTimers.current.push(window.setTimeout(() => step(at + 1), at ? APPROACH_STEP_MS : 0));
     };
     setStoryWalking(true);

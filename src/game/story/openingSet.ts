@@ -43,7 +43,7 @@ export function dressOpening(map: MapJson): MapJson {
     ({ id, x: x + way, y: end.y, at: "center", prop: "fantasy_grave_heap", offset: [-way * 0.28, -0.3], rotation: 90 });
   props.push(
     { id: SET[0], ...head, at: stone.at ?? "center", prop: "fantasy_grave_lantern", elevation: round(top - 0.03), offset: [side, round(depth - 0.02)] },
-    { id: SET[1], ...head, at: "center", prop: "fantasy_grave_digger", offset: [round(side - 0.26), round(depth - 0.08)] },
+    { id: SET[1], ...head, at: "center", prop: "fantasy_grave_digger", offset: [round(side - 0.38), round(depth - 0.08)] },
     heap(SET[2], 1), heap(SET[3], -1),
   );
   return {

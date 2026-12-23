@@ -631,7 +631,7 @@ export class StoryEngine {
       case "black": this.beat(run, { k: "black", on: cmd.on, ms: cmd.ms }); break;
       case "move": this.beat(run, { k: "walk", cells: cmd.cells }); break;
       case "place": this.beat(run, { k: "place", at: cmd.at }); break;
-      case "approach": this.beat(run, { k: "approach", target: cmd.target }); break;
+      case "approach": this.beat(run, { k: "approach", target: cmd.target, ...(cmd.away && { away: cmd.away }) }); break;
       case "clear": this.beat(run, { k: "clear" }); break;
       case "image": this.beat(run, { k: "image", ...(cmd.src && { src: cmd.src }), ms: cmd.ms }); break;
       case "hide": this.beat(run, { k: "hide", target: cmd.target, on: cmd.on, ms: 0 }); break;

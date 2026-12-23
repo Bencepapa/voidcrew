@@ -157,6 +157,7 @@ SIRASO: Nem nézné meg, mi adja azt a hangot?
 @quest start kripta
 SIRASO: Az istenek áldják! Addig szedek magának pár gazt a sírok közül, tudom, hogy gyűjti az ilyesmit.
 BALZAALI (gúnyos): Persze. Fuss csak.
+@leave u3co57qr
 [[…->Simon visszajon]]
 
 
@@ -165,6 +166,7 @@ BALZAALI (gúnyos): Persze. Fuss csak.
 @quest start kripta
 SIRASO: Hát… ha mégis arra járna, uram, én hálás lennék. Jó éjt!
 BALZAALI: Végre csend.
+@leave u3co57qr
 [[…->Simon visszajon]]
 
 
@@ -231,6 +233,7 @@ SIRASO: Fogadja el ezt a pár aranyat, nem sok, de szívből adom. Meg itt van, 
 @give grave_bell 2
 @set campaign.kripta_betomve = true
 @quest done kripta
+@leave u3co57qr
 @end
 
 

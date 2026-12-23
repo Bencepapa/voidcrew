@@ -51,7 +51,9 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
     cursor.notices?.forEach((n) => storyNotice(n.action, n.who));
     if (cursor.place) getStoryGameBridge()?.place(cursor.place);
     if (cursor.walk) getStoryGameBridge()?.walk(cursor.walk);
-    cursor.approach?.forEach((uid) => getStoryGameBridge()?.approach(uid));
+    // (skipped past both, only the last of one NPC counts)
+    const last = new Map(cursor.approach?.map((a) => [a.target, a.away]));
+    last.forEach((away, uid) => getStoryGameBridge()?.approach(uid, away));
   }, [cursor, started]);
   useEffect(() => {
     if (started) stageMoves(cursor.moves, performance.now());

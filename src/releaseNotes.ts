@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 52,
+    date: "2026-12-24",
+    items: [
+      { title: "A sírásó elmegy", text: "A beszélgetés végén a sírásó elsétál, nem áll tovább az utadban." },
+      { title: "Kripta tárgyai", text: "A régi próbasztori tárgyai helyén rendes tárgyak vannak: aranyérmék és zöld drágakő." },
+      { title: "Nyitójelenet", text: "A sírnál álló alak már nem lóg bele a lámpásba." },
+    ],
+  },
+  {
     version: 51,
     date: "2026-12-23",
     items: [

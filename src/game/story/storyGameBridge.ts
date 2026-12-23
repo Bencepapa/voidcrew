@@ -19,7 +19,7 @@ export interface StoryGameBridge {
   walk(cells: number): number;
   /** put the party on a cell of this map; false, and it stays, where nobody can stand */
   place(at: ScenePlace): boolean;
-  approach(uid: string): void;
+  approach(uid: string, away?: boolean): void;
   glass(action: WindowAction, cell: WindowFace["cell"], side: WindowFace["side"]): void;
 }
 

@@ -89,7 +89,7 @@
     {
       "x": 13,
       "y": 3,
-      "item": "tesztsztori_gyuru",
+      "item": "coins",
       "count": 20,
       "offset": [
         0.1,
@@ -99,7 +99,7 @@
     {
       "x": 13,
       "y": 3,
-      "item": "tesztsztori_fagyerc",
+      "item": "gem",
       "count": 20,
       "offset": [
         0.39,

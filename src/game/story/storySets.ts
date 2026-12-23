@@ -36,8 +36,22 @@ const SETS: Record<string, StorySet> = {
   },
 };
 
+// (a copy dressed before the digger was moved clear of the lantern)
+function withDigger(id: string, file: MapFile): MapFile {
+  const old = (prop: NonNullable<MapFile["props"]>[number]) => prop.id === "opening-digger" && prop.offset?.[0] === -0.28 && prop.offset[1] === -0.49;
+  return id === "copy-9c2fb7ce-9855-41ca-9b2d-bedd9cc5b437" && file.props?.some(old)
+    ? { ...file, props: file.props.map(prop => old(prop) ? { ...prop, offset: [-0.4, -0.49] as [number, number] } : prop) } : file;
+}
+
+// (the removed test story's things, still lying on a copy: each is the game's own thing it was drawn as)
+const RENAMED: Record<string, string> = { tesztsztori_gyuru: "coins", tesztsztori_fagyerc: "gem", tesztsztori_runakard: "sword" };
+function withItems(file: MapFile): MapFile {
+  return file.items?.some(it => Object.hasOwn(RENAMED, it.item))
+    ? { ...file, items: file.items.map(it => Object.hasOwn(RENAMED, it.item) ? { ...it, item: RENAMED[it.item] } : it) } : file;
+}
+
 export function withStorySet(id: string, source: MapFile): MapFile {
-  const file = withMusic(id, source);
+  const file = withItems(withDigger(id, withMusic(id, source)));
   const set = Object.hasOwn(SETS, id) ? SETS[id] : undefined;
   if (!set || set.has(file)) return file;
   try {
