@@ -473,15 +473,16 @@ export class StoryEngine {
     const lines: Extract<SceneBeat, { k: "line" }>[] = [];
     for (const line of run.text.slice(scene.taken).join("\n").split("\n")) {
       let text = this.fill(line.trim());
-      // `NAME: text` names the speaker of that line
-      const said = /^(\p{Lu}[\p{Lu}\p{N}_-]+):\s+(.+)$/u.exec(text);
+      // `NAME: text` names the speaker of that line, `NAME (mood): text` how it is said (its portrait)
+      const said = /^(\p{Lu}[\p{Lu}\p{N}_-]+)(?:\s+\((\p{Ll}+)\))?:\s+(.+)$/u.exec(text);
       const speaker = said ? said[1].toLowerCase() : scene.speaker;
-      if (said) text = said[2];
+      const mood = said?.[2]?.normalize("NFD").replace(/\p{M}/gu, "");
+      if (said) text = said[3];
       if (!text) continue;
       const last = lines.at(-1);
       // (a timed passage shows what came at one moment together)
-      if (scene.timed && last && last.speaker === speaker) last.text += `\n${text}`;
-      else lines.push({ k: "line", ...(speaker && { speaker }), text, ...(scene.timed && { auto: true as const }) });
+      if (scene.timed && last && last.speaker === speaker && last.mood === mood) last.text += `\n${text}`;
+      else lines.push({ k: "line", ...(speaker && { speaker }), ...(mood && { mood }), text, ...(scene.timed && { auto: true as const }) });
     }
     scene.beats.push(...lines);
     // (inline Harlowe text is appended to the last entry: give what comes next an untaken one)

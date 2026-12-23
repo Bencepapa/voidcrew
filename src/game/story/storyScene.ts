@@ -31,7 +31,7 @@ export type SceneBeat =
   /** `target`: a prop's id on the map, else the first prop of that type */
   | { k: "object"; target: string; move: ObjectMove; ms: number }
   /** `auto`: of a timed passage, it does not wait for the player; the waits pace it */
-  | { k: "line"; speaker?: string; text: string; auto?: true }
+  | { k: "line"; speaker?: string; mood?: string; text: string; auto?: true }
   /** the looping background sound from here on (no id: none) */
   | { k: "ambient"; id?: string }
   /** the screen blacked out or shown again, fading over `ms` */

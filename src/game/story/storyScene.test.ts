@@ -171,3 +171,21 @@ console.log("storyScene tests passed");
     assert.equal(cursor.walk, 1);
   }
 }
+
+// `NAME (mood): text`: how the line is said, without its accents; a bracket elsewhere is only text
+{
+  const { bundle: moody } = buildBundle([{ id: "moods", twee: `:: FileData
+@kind global
+
+:: Talk [on]
+@on map_entered x
+@scene
+BALZAALI (dühös): Elég!
+BALZAALI: Szóval (mint mondtam): elég.
+` }]);
+  const shown = new StoryEngine(moody, { has: () => 0, party: () => false }).dispatch("map_entered", "x").find(effect => effect.kind === "window");
+  assert.deepEqual(shown?.kind === "window" && shown.scene, [
+    { k: "line", speaker: "balzaali", mood: "duhos", text: "Elég!" },
+    { k: "line", speaker: "balzaali", text: "Szóval (mint mondtam): elég." },
+  ]);
+}

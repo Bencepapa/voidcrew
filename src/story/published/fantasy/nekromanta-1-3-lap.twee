@@ -4,6 +4,7 @@
 :: FileData
 @kind chapter
 @returns syriad_segitett
+@var piocak = 0
 
 
 :: Lapnal [on]
@@ -11,55 +12,61 @@
 @once
 @scene
 @name syriad Syriad
-SYRIAD: Balzaali! Rossz szagod van. Rosszabb, mint máskor.
-BALZAALI: Meghaltam. Hosszú történet.
-SYRIAD: A csontos barátodnál rövidebb lehet. Mesélj!
+SYRIAD (gúnyos): Balzaali! Rossz szagod van. Rosszabb, mint máskor.
+BALZAALI (szomorú): Meghaltam. Hosszú történet.
+SYRIAD (nevet): A csontos barátodnál rövidebb lehet. Mesélj!
 [[Elmondom, mi történt a toronyban.->Mult]]
 [[Sietek. Segítesz, vagy sem?->Keres]]
 
 
 :: Mult
 @scene
-BALZAALI: A romos toronyban végeztem el a nagy rituálét. Meghaltam, ahogy kell, és vissza is jöttem.
-BALZAALI: Csakhogy amíg odaát voltam, tolvajok jártak a pentagrammánál, és elvittek, amit értek.
-BALZAALI: Így lettem se élő, se Lich. És a varázstudásom is odaveszett, egyetlen lövedék maradt.
-SYRIAD: Te bolond… És most a tolvajokat keresed.
-[[Egy keresővarázzsal. Gyenge.->Keres]]
+BALZAALI (gondolkodó): A romos toronyban végeztem el a nagy rituálét. Meghaltam, ahogy kell, és vissza is jöttem.
+BALZAALI (dühös): Csakhogy amíg odaát voltam, tolvajok jártak a pentagrammánál, és elvittek, amit értek.
+BALZAALI (szomorú): Így lettem se élő, se Lich. És a varázstudásom is odaveszett, egyetlen lövedék maradt.
+SYRIAD (aggódó): Te bolond… A tested már nem él, csak a mágia tartja össze.
+[[Ezért kell sietnem.->Keres]]
 
 
 :: Keres
 @scene
-SYRIAD: Megerősítem a varázslatodat. De közben hozz nekem valamit a láp mélyéről.
+SYRIAD (beszél): Megerősítem a keresővarázsodat. De közben hozz nekem piócát a láp mélyéről.
+BALZAALI (aggódó): Piócát? Minek?
+SYRIAD (gúnyos): Neked, te vén csont! Sötét életerőitalt főzök belőle. A gyógyital rajtad már nem segít, ez igen.
 @quest start syriad
 SYRIAD: Vigyázz a vízzel. Ami benne él, az éhes.
 @end
 
 
+:: Pioca [on]
+@on pioca_felszedve
+@set piocak += 1
+
+
 :: Syriadnal ujra [start]
 @npc syriad
 @when quest("syriad") == "ready"
-SYRIAD: Meghoztad? Remek.
+Meghoztad? Remek.
 Syriad a tenyerébe veszi a keresővarázs fényét, és az vakítón fellobban.
 [[Köszönöm, Syriad.->Tovabb]]
 
 
 :: Syriadnal [start]
 @npc syriad
-A láp mélyén keresd, amit kértem. A varázslatod addig itt marad nálam.
+A láp mélyén keresd a piócákat. A varázslatod addig itt marad nálam.
 @end
 
 
 :: Tovabb
-@take grave_moss 3
 @quest done syriad
 @set campaign.syriad_segitett = true
 @endchapter
-"Három nap, és megint kihuny. Siess!"
+"Itt az ital. Lassan igyad, keserű! És siess, a nyom nem tart örökké."
 @end
 
 
 :: Quest syriad [quest]
-@title Syriad kérése
-@goal Gyűjts három sírmohát a láp mélyén, és vidd vissza Syriadnak.
-@ready_when has("grave_moss") >= 3
+@title Piócák Syriadnak
+@goal Gyűjts három piócát a láp mélyén, és vidd vissza Syriadnak.
+@ready_when piocak >= 3
 @fate expires

@@ -21,21 +21,21 @@
 @black on
 @image nyito3-1
 ($ambient: "grasshopper")
-(after: 2s)[BALZAALI: Ezt nem hiszem el!]
+(after: 2s)[BALZAALI (dühös): Ezt nem hiszem el!]
 (after: 4s)[($sfx: "shovel")]
 (after: 5s)[
 @clear
 ]
-(after: 6s)[BALZAALI: Pont velem történik ilyen!]
+(after: 6s)[BALZAALI (dühös): Pont velem történik ilyen!]
 (after: 8s)[($sfx: "shovel")]
 (after: 8.5s)[
 @clear
 ]
-(after: 10s)[BALZAALI: Pont velem, a nagy Balzaalival!]
+(after: 10s)[BALZAALI (dühös): Pont velem, a nagy Balzaalival!]
 (after: 12.5s)[($sfx: "shovel")
 @clear
 ]
-(after: 14s)[BALZAALI: Pedig mindent úgy csináltam, ahogyan kellett.]
+(after: 14s)[BALZAALI (gondolkodó): Pedig mindent úgy csináltam, ahogyan kellett.]
 (after: 17s)[($sfx: "shovel")
 @clear
 @black off 1.5
@@ -46,20 +46,20 @@
 :: Eg
 @scene
 ($ambient: "grasshopper")
-(after: 0.5s)[BALZAALI: Meghaltam, ahogy kellett.]
+(after: 0.5s)[BALZAALI (szomorú): Meghaltam, ahogy kellett.]
 (after: 3s)[($sfx: "shovel")
 @clear
 @image nyito3-2 1.0
 ]
-(after: 5s)[BALZAALI: Aztán visszatértem, ahogyan kellett.]
+(after: 5s)[BALZAALI (gondolkodó): Aztán visszatértem, ahogyan kellett.]
 (after: 8s)[($sfx: "shovel")
 @clear
 ]
-(after: 9.5s)[BALZAALI: De közben… megloptak! Átkozott tolvajok!]
+(after: 9.5s)[BALZAALI (dühös): De közben… megloptak! Átkozott tolvajok!]
 (after: 12.5s)[($sfx: "shovel")
 @clear
 ]
-(after: 14s)[BALZAALI: Ezzel elszúrtak mindent! És most itt kell ássak!]
+(after: 14s)[BALZAALI (dühös): Ezzel elszúrtak mindent! És most itt kell ássak!]
 (after: 17s)[($sfx: "shovel")
 @clear
 ]
@@ -70,7 +70,7 @@
 @scene
 ($ambient: "grasshopper")
 @image nyito3-3 1.5
-(after: 2s)[BALZAALI: Morten szakállára, elegem van ebből! Most már mássz ki onnan!]
+(after: 2s)[BALZAALI (dühös): Morten szakállára, elegem van ebből! Most már mássz ki onnan!]
 (after: 5.5s)[
 @clear
 ]
@@ -78,11 +78,11 @@
 (after: 11s)[
 @clear
 ]
-(after: 11.5s)[BALZAALI: Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
+(after: 11.5s)[BALZAALI (gondolkodó): Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
 (after: 15s)[
 @clear
 ]
-(after: 15.5s)[SKELETON: Akkor is, ha Hugónak hívtak… míg éltem?]
+(after: 15.5s)[SKELETON (gondolkodó): Akkor is, ha Hugónak hívtak… míg éltem?]
 (after: 18s)[
 [[Igen, akkor is! Most már Simon vagy.->Simon]]
 [[Mit bánom én! Akkor legyél Hugo!->Hugo]]
@@ -105,13 +105,13 @@
 @name skeleton $szolga
 @show opening-digger
 @camera sirbol
-SKELETON: Legyen, óhajod szerint, Mester!
-(after: 3s)[BALZAALI: Úgy is lesz, $szolga! És most ne a szád járjon, hanem a kezed!]
+SKELETON (gúnyos): Legyen, óhajod szerint, Mester!
+(after: 3s)[BALZAALI (gúnyos): Úgy is lesz, $szolga! És most ne a szád járjon, hanem a kezed!]
 (after: 7s)[
 @clear
 @image off 2
 ]
-(after: 9.5s)[BALZAALI: Ahhoz, hogy a tolvaj nyomára bukkanjak, aki meglopott, a keresővarázshoz szükségem lesz sírharangra!]
+(after: 9.5s)[BALZAALI (gondolkodó): Ahhoz, hogy a tolvaj nyomára bukkanjak, aki meglopott, a keresővarázshoz szükségem lesz sírharangra!]
 (after: 14.5s)[
 @clear
 ]
@@ -152,13 +152,14 @@ SIRASO: Nem nézné meg, mi adja azt a hangot?
 :: Vallal
 @scene
 @quest start kripta
-SIRASO: Az istenek áldják! Akkor én… most mennék is.
-BALZAALI: Persze. Fuss csak.
+SIRASO: Az istenek áldják! Addig szedek magának pár gazt a sírok közül, tudom, hogy gyűjti az ilyesmit.
+BALZAALI (gúnyos): Persze. Fuss csak.
 [[…->Simon visszajon]]
 
 
 :: Elharit
 @scene
+@quest start kripta
 SIRASO: Hát… ha mégis arra járna, uram, én hálás lennék. Jó éjt!
 BALZAALI: Végre csend.
 [[…->Simon visszajon]]
@@ -168,17 +169,33 @@ BALZAALI: Végre csend.
 @scene
 @give grave_bell 3
 @party join skeleton
-SKELETON: Mester! Sírharang. Ennyit találtam.
-BALZAALI: Három szál. Kezdetnek megteszi. Gyere, dolgunk van.
+SKELETON (nevet): Mester! Sírharang. Ennyit találtam.
+BALZAALI (gondolkodó): Három szál. Kezdetnek megteszi. Gyere, dolgunk van.
 @end
 
 
 :: Kriptaban [on]
 @on map_entered copy-33133162-7b23-4509-b7dc-781fa1be6042
+@when quest("kripta") == "active"
 @once
 @scene
-SKELETON: Hallod, Mester? Sivít.
-BALZAALI: Szellem? Ugyan. Rés van a falon, és átfúj rajta a szél. Ennyitől remeg egy sírásó!
+SKELETON (ijedt): Hallod, Mester? Valami sivít odabent.
+BALZAALI (gúnyos): Te hallod? Hiszen füled sincs.
+SKELETON (aggódó): Lehet, hogy szellem…
+BALZAALI (gúnyos): Egy csontváz, aki fél a szellemektől. Remek. Menj elöl!
+@end
+
+
+:: Ablaknal [on]
+@on cell_entered copy-33133162-7b23-4509-b7dc-781fa1be6042:10,6
+@once
+@scene
+@place 10 6 S
+SKELETON (ijedt): Innen jön, Mester!
+BALZAALI (gúnyos): Íme, a szellemed. Rés van a falon, és átfúj rajta a szél.
+SKELETON (aggódó): Akkor… nem visz el senki?
+BALZAALI (nevet): Téged? Ugyan ki kérne belőled?
+BALZAALI: Ennyitől remeg egy sírásó. Gyere, szóljunk neki, hogy tömje be.
 @set campaign.kripta_segitseg = true
 @end
 
@@ -189,9 +206,12 @@ BALZAALI: Szellem? Ugyan. Rés van a falon, és átfúj rajta a szél. Ennyitől
 @once
 @scene
 SIRASO: Na, uram? Mi lakik odalent?
-BALZAALI: A huzat. Tömd be a rést a falon.
-SIRASO: Csak a szél? Holnap délutánra befoltozom. Fogadja el ezt, nem sok, de szívből adom.
+BALZAALI (gúnyos): A huzat. Tömd be a rést a falon.
+SIRASO: Csak a szél? Holnap délutánra befoltozom!
+SIRASO: Fogadja el ezt a pár aranyat, nem sok, de szívből adom. Meg itt van, amit szedtem.
 @reward credits 5
+@give grave_moss 3
+@give grave_bell 2
 @quest done kripta
 @end
 

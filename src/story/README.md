@@ -72,6 +72,7 @@ the normal dialogue window, otherwise the old library/shop path runs unchanged. 
 | `map_entered` | map id | a map is arrived on (any way: lift, gate, stairs, boarding) |
 | `chapter_start` | none | raised by the engine for every started chapter |
 | `steps_taken` | cells | the party has stepped into its nth cell since it came to the map (`@on steps_taken 4`) |
+| `cell_entered` | `map:x,y` | the party steps into that cell (not when it arrives on the map there) |
 | `area_entered` | `map:zone` | the party enters a named sound zone (`acoustics`) |
 | `door_opened` | door id (or `x,y`) | a door changes from shut to open |
 | `terminal_used` | terminal id | a terminal screen is shown |
@@ -122,6 +123,7 @@ the choices come after the last one. State commands take effect at once, so Skip
 | `@image <name> [seconds]` / `@image off [seconds]` | a still picture (`public/story/<name>.webp`) over the world, fading in; `off` shows the world again |
 | `@hide <prop>` / `@show <prop>` | keep a map prop (its id, else the first of that type) out of sight, also after the scene, until `@show` or a reload |
 | `@wait <seconds>` | pause |
+| `NAME: text`, `NAME (mood): text` | the line is said by `name`; with a mood its portrait is `portraits/<name>-<mood>.webp`, or the plain one if there is none (accents do not matter). Balzaali, Skeleton and Syriad have: nevet, dühös, szomorú, gúnyos, aggódó, gondolkodó; the first two also ijedt, Syriad also beszél |
 | `@as [who]` | who says the following lines (portrait `portraits/<who>.webp`); without an id: the narrator. Reset by each passage |
 | `@name <who> <New name>` | name a character (saved); shown on the party card and as the speaker |
 | `{name:<who>}` | that name inside a scene's or a dialogue window's text |

@@ -9,8 +9,8 @@
 @on chapter_start
 @scene
 BALZAALI: Itthon. Legalább a házamat nem vitték el.
-BALZAALI: Sírharang, egy csepp mana, és némi türelem. Az utóbbiból van a legkevesebb.
-SKELETON: Segíthetek, Mester?
+BALZAALI (gondolkodó): Sírharang, egy csepp mana, és némi türelem. Az utóbbiból van a legkevesebb.
+SKELETON (nevet): Segíthetek, Mester?
 [[Törd meg a virágot.->Varazs]]
 [[Ne nyúlj semmihez!->Varazs]]
 
@@ -20,9 +20,9 @@ SKELETON: Segíthetek, Mester?
 @if has("grave_bell") >= 3
 @take grave_bell 3
 @endif
-BALZAALI: Működik! Látod a nyomot? A láp felé húz.
-SKELETON: Én semmit sem látok, Mester. Nincs szemem.
-BALZAALI: Indulunk. Útba esik Syriad, a Durnich-i láp boszorkája.
+BALZAALI (nevet): Működik! Látod a nyomot? A láp felé húz.
+SKELETON (szomorú): Én semmit sem látok, Mester. Nincs szemem.
+BALZAALI (gondolkodó): Indulunk. Útba esik Syriad, a Durnich-i láp boszorkája.
 @quest start tolvajok
 @endchapter
 @end
@@ -30,5 +30,5 @@ BALZAALI: Indulunk. Útba esik Syriad, a Durnich-i láp boszorkája.
 
 :: Quest tolvajok [quest]
 @title A tolvajok nyomában
-@goal Kövesd a keresővarázs nyomát a Durnich-i lápon át.
+@goal Kövesd a keresővarázs nyomát, és szerezd vissza, amit elloptak.
 @fate carry

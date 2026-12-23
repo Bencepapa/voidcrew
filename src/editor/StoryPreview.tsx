@@ -16,7 +16,7 @@ const field = "min-w-0 rounded border border-neutral-700 bg-neutral-900 px-2 py-
 const button = "rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-left hover:bg-neutral-700 disabled:opacity-40";
 
 // a scene's beats as the author wrote them
-const sceneText = (beat: SceneBeat): string => beat.k === "line" ? `${beat.speaker ? `${beat.speaker}: ` : ""}${beat.text}`
+const sceneText = (beat: SceneBeat): string => beat.k === "line" ? `${beat.speaker ? `${beat.speaker}${beat.mood ? ` (${beat.mood})` : ""}: ` : ""}${beat.text}`
   : beat.k === "black" ? `@black ${beat.on ? "on" : "off"} ${beat.ms / 1000}`
   : beat.k === "sfx" ? `@sfx ${beat.id}` : beat.k === "camera" ? `@camera ${beat.pose ? "…" : "game"} ${beat.ms / 1000}`
   : beat.k === "notice" ? `@party ${beat.action} ${beat.who}` : beat.k === "walk" ? `@move ${beat.cells}` : beat.k === "place" ? `@place ${beat.at.x} ${beat.at.y} ${beat.at.facing}` : beat.k === "clear" ? "@clear" : beat.k === "image" ? `@image ${beat.src ?? "off"} ${beat.ms / 1000}` : beat.k === "hide" ? `@${beat.on ? "hide" : "show"} ${beat.target}`
