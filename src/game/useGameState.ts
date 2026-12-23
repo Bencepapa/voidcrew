@@ -34,7 +34,8 @@ import { MISSILE_HEIGHT, frontAttack, isMelee, missileStop, strikeEnd, type Part
 import { resolveFrontStrike } from "./frontStrike";
 import { getMeta, getParty, saveParty, setCredits, setStoryFlag } from "./meta";
 import { resetStageSun } from "./story/sceneStage";
-import { storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
+import { storyCryptMended, storyEvent, storyInventoryChanged, storySetCombat, storySetCutscene } from "./story/storyRuntime";
+import { storyMap } from "./story/playedMap";
 import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
 import { setStoryGameBridge, type StoryGameBridge } from "./story/storyGameBridge";
@@ -238,12 +239,13 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   // same run has its drops back; another seed's variation does not)
   const dropScope = levelScope(seed, fullMap.id);
   const [levelRevision, setLevelRevision] = useState(0);
+  const mended = storyCryptMended();
   const playedMap = useMemo(
     () =>
       variation === null || externalControls
         ? fullMap
-        : variantOf(fullMap, variation.seed, lightsUp ? { ...variation.mood, light: "bright" } : variation.mood),
-    [fullMap, variation, lightsUp, externalControls],
+        : variantOf(storyMap(fullMap, mended), variation.seed, lightsUp ? { ...variation.mood, light: "bright" } : variation.mood),
+    [fullMap, mended, variation, lightsUp, externalControls],
   );
   // the drops of this deck, appended to the played map's items (so they are picked up, clicked, dragged and drawn
   // like the rest); never while editing - the editor's map is the map file's

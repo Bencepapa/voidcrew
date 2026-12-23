@@ -3,7 +3,7 @@
 
 :: FileData
 @kind chapter
-@returns kripta_segitseg, felulet_rejtve
+@returns kripta_segitseg, kripta_betomve, felulet_rejtve
 @var szolga = "Simon"
 @var felkelt = false
 @campose sirbol h=-0.05 pitch=9
@@ -225,6 +225,7 @@ SIRASO: Fogadja el ezt a pár aranyat, nem sok, de szívből adom. Meg itt van, 
 @reward credits 5
 @give grave_moss 3
 @give grave_bell 2
+@set campaign.kripta_betomve = true
 @quest done kripta
 @end
 

@@ -16,6 +16,8 @@ interface MapJson {
   render: Record<string, unknown>;
 }
 
+export const isDeletedType = (spec: { actor: string }) => DELETED.includes(spec.actor);
+
 type Actors = Pick<MapJson, "actors">;
 const swapActors = <T extends Actors>(map: T, from: readonly string[], to: string): T =>
   ({ ...map, actors: map.actors.map(actor => from.includes(actor.actor) ? { ...actor, actor: to } : actor) });
@@ -23,22 +25,29 @@ export const smallSpiders = <T extends Actors>(map: T) => swapActors(map, DELETE
 export const giantSpider = <T extends Actors>(map: T) => swapActors(map, [...DELETED, SPIDER], GIANT_SPIDER);
 
 const NICHES = "fantasy_shared_fdc643d1-9a76-4d7f-b2b5-5fa96f6b192a";
-const holeWall = (map: Pick<MapJson, "faceTextures">) => map.faceTextures.find(entry => entry.x === HOLE.x && entry.y === HOLE.y && entry.face === HOLE.face);
-/** The wind is there, and at the end of the passage a wall that was put there for it. */
-export const cryptDressed = (map: { sounds?: { sample?: string }[]; faceTextures?: MapJson["faceTextures"] }): boolean => {
-  const wall = holeWall({ faceTextures: map.faceTextures ?? [] })?.texture;
-  return !!map.sounds?.some(sound => sound.sample === "wind-whistle") && !!wall && wall !== NICHES;
-};
+type Faces = Pick<MapJson, "faceTextures">;
+const holeWall = (map: Faces) => map.faceTextures.find(entry => entry.x === HOLE.x && entry.y === HOLE.y && entry.face === HOLE.face);
+const withWall = (map: Faces, texture: string) => [...map.faceTextures.filter(entry => entry !== holeWall(map)), { ...HOLE, texture }];
+const isWind = (sound: { sample?: string }) => sound.sample === "wind-whistle";
+/** Whether a wall texture has an opening the sky shows through (its tuning says so). */
+export type Opens = (texture: string) => boolean;
+const onlyOurs: Opens = texture => texture === HOLED_WALL;
 
-export function dressCrypt(map: MapJson): MapJson {
-  const { x, y, face } = HOLE;
-  const at = holeWall(map);
-  // (on a dressed map a wall changed by hand to another holed picture stays; on a bare one it is only another wall)
-  const own = cryptDressed(map);
+/** The wind is there, and at the end of the passage a wall it can come in through. */
+export const cryptDressed = (map: { sounds?: { sample?: string }[]; faceTextures?: MapJson["faceTextures"] }, opens = onlyOurs): boolean =>
+  !!map.sounds?.some(isWind) && opens(holeWall({ faceTextures: map.faceTextures ?? [] })?.texture ?? "");
+
+/** The gravedigger has been: the wall is whole, and the wind silent. */
+export const mendCrypt = (map: MapJson): MapJson =>
+  ({ ...map, faceTextures: withWall(map, NICHES), sounds: map.sounds.filter(sound => !isWind(sound)) });
+
+export function dressCrypt(map: MapJson, opens = onlyOurs): MapJson {
+  const { x, y } = HOLE;
   return {
     ...smallSpiders(map),
-    faceTextures: own ? map.faceTextures : [...map.faceTextures.filter(entry => entry !== at), { x, y, face, texture: HOLED_WALL }],
-    sounds: [...map.sounds.filter(sound => sound.sample !== "wind-whistle"),
+    // (another opening put there by hand stays: a crack in place of the window)
+    faceTextures: opens(holeWall(map)?.texture ?? "") ? map.faceTextures : withWall(map, HOLED_WALL),
+    sounds: [...map.sounds.filter(sound => !isWind(sound)),
       { x, y, pos: [0, 0.55, 0.42], kind: "sample", range: 9, sample: "wind-whistle", volume: 0.9 } as MapJson["sounds"][number]],
     textures: { ...map.textures, sky: "ejszaka" },
     render: {

@@ -106,6 +106,9 @@ export const storyName = (id: string): string | undefined => engine?.state.names
 /** The story keeps the interface off the screen between two scenes too (`campaign.felulet_rejtve`). */
 export const storyHidesUi = (): boolean => engine?.state.campaign.felulet_rejtve === true;
 
+/** The gravedigger has stopped the hole in the crypt (`campaign.kripta_betomve`). */
+export const storyCryptMended = (): boolean => engine?.state.campaign.kripta_betomve === true;
+
 let caption: { id: number; text: string } | null = null;
 let captionTimer: ReturnType<typeof setTimeout> | undefined;
 const showCaption = (text: string) => {

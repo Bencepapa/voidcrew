@@ -9,7 +9,7 @@ assert.equal(wall().length, 1);
 assert.equal(dressed.sounds.filter(sound => sound.sample === "wind-whistle").length, 1);
 assert.deepEqual(dressCrypt(dressed), dressed, "a second run changes nothing");
 wall()[0].texture = "a-crack-of-ones-own";
-assert.deepEqual(dressCrypt(dressed).faceTextures, dressed.faceTextures, "a wall chosen by hand stays");
+assert.deepEqual(dressCrypt(dressed, texture => texture.startsWith("a-crack")).faceTextures, dressed.faceTextures, "an opening chosen by hand stays");
 const deleted = { actors: [{ x: 7, y: 1, actor: "fantasy_actor_998992a4-dbff-49e3-9f7f-e27f7ed8f5b0", facing: "S" }, { x: 1, y: 1, actor: "bandit", facing: "N" }] };
 const small = smallSpiders(deleted);
 assert.match(small.actors[0].actor, /3a1eff2e/);
