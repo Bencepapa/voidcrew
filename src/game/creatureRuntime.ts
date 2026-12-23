@@ -26,9 +26,11 @@ export interface CreatureSpawnOptions {
 
 // The creatures of a level as it loads (rolled here only: never again while it is played) and its perches.
 export function spawnCreatures(map: GameMap, options: CreatureSpawnOptions): { actors: ActorState[]; perches: ResolvedPerch[] } {
-  if (!map.creatures?.length) return { actors: [], perches: [] };
-  const rows = map.creatures.filter((row) => !ACTOR_TYPES[row.actor]?.wisp && !ACTOR_TYPES[row.actor]?.salamander);
-  if (!rows.length) return { actors: [], perches: [] };
+  // (a restless flier placed by hand looks for a perch too: see settlesDown)
+  const placed = !!map.actors?.some((spec) => ACTOR_TYPES[spec.actor]?.restless);
+  if (!map.creatures?.length && !placed) return { actors: [], perches: [] };
+  const rows = (map.creatures ?? []).filter((row) => !ACTOR_TYPES[row.actor]?.wisp && !ACTOR_TYPES[row.actor]?.salamander);
+  if (!rows.length && !placed) return { actors: [], perches: [] };
   const { scope, seed, flags, now, texturePerches } = options;
   const { perches } = resolvePerches(map, { seed, propTypes: PROP_TYPES, texturePerches });
   const plan = planCreatureSpawns(rows, perches, {
@@ -47,6 +49,13 @@ export function spawnCreatures(map: GameMap, options: CreatureSpawnOptions): { a
     return [{ ...actor, rest }];
   });
   return { actors, perches };
+}
+
+// A restless flier placed on the map, up in the air as the level loads: left in peace it finds itself a perch.
+export function settlesDown(actor: ActorState, now: number): ActorState {
+  const type = ACTOR_TYPES[actor.type];
+  if (!type?.restless || actor.rest || actor.friendly || actor.patrol.length > 1) return actor;
+  return { ...actor, rest: { mode: "flying", since: now, spot: null, poses: creaturePoses(type) } };
 }
 
 // What startles the creatures, gathered between ticks: the noises reported (shots, fights) and those it sees for

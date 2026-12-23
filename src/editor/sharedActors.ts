@@ -14,6 +14,7 @@ import { assetInWorld, type WorldId } from "../game/worlds";
 import { actorOffsets, setSharedActorOffsets, type ActorOffsets } from "../render/actorOffsets";
 import { bundledDefinitions } from "../game/sharedBuiltins";
 import { sharedActorBehaviour } from "../game/neutralActors";
+import { impliedBehaviour } from "../game/fantasyBehaviours";
 import { bundledActorFolder } from "../game/sharedContent";
 import { t } from "../i18n";
 import { createDraftStore } from "./draftStore";
@@ -163,19 +164,24 @@ export function alignActorFrames(pixels: ImageData, cols: number, rows: number):
 // An uploaded NPC borrows what its definition doesn't say from the code's combat robot.
 const BASE_TYPE = ACTOR_TYPES.robot1;
 // an uploaded NPC's type before the Asset Manager's behaviour and combat settings
-export function sharedBaseType(d: Pick<ActorDefinition, "neutral" | "ambient">): ActorType {
-  return { ...BASE_TYPE, ...behaviourFields("robot1"), loot: undefined, attacksAll: undefined, ...sharedActorBehaviour(d.neutral, d.ambient) };
+// (`id` and `name`: some fight without being told to - see impliedBehaviour)
+export function sharedBaseType(d: Pick<ActorDefinition, "neutral" | "ambient" | "stats"> & { id: string; name: string }): ActorType {
+  return behaved({ ...BASE_TYPE, ...behaviourFields("robot1"), loot: undefined, attacksAll: undefined, ...sharedActorBehaviour(d.neutral, d.ambient) }, d.id, d);
+}
+function behaved(type: ActorType, id: string, d: Pick<ActorDefinition, "neutral" | "ambient" | "stats" | "name">): ActorType {
+  const implied = d.ambient || d.stats?.behaviour ? undefined : impliedBehaviour(id, d.name, d.stats?.damage);
+  return implied ? { ...applyActorStats(type, id, { behaviour: implied.behaviour }, { neutral: d.neutral || implied.neutral }), loot: undefined } : type;
 }
 export const publishedActorStats = (id: string) => catalog.get(id)?.definition.stats;
 // What of an uploaded NPC's type its definition (or draft) sets besides the sheet: how high it flies, how it behaves
 // and fights. Every behaviour value is laid down anew, so one taken back falls back to the default.
-function sharedActorType(type: ActorType, id: string, d: Pick<ActorDefinition, "elevation" | "neutral" | "wide" | "ambient" | "stats">): ActorType {
+function sharedActorType(type: ActorType, id: string, d: Pick<ActorDefinition, "name" | "elevation" | "neutral" | "wide" | "ambient" | "stats">): ActorType {
   const plain: ActorType = {
     ...type, ...behaviourFields("robot1"), loot: undefined, attacksAll: undefined, elevation: d.elevation || undefined,
     wide: d.wide || undefined, ...sharedActorBehaviour(d.neutral, d.ambient),
   };
   // (a copied behaviour brings its own stance: the harmless default gives way to it)
-  return applyActorStats(plain, id, d.stats, d);
+  return applyActorStats(behaved(plain, id, d), id, d.stats, d);
 }
 
 function actorAttachmentsOnSheet(source: ActorAttachmentFields, grid: Pick<ActorType, "cols" | "rows">): ActorAttachmentFields {

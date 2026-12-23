@@ -18,7 +18,8 @@ const { LOOT_TABLES, rollLoot } = await import("./items");
 const { actorDefinitionOf, readActorDefinition } = await import("./sharedActorDefinition");
 const { actorAppearance, applyActorAppearance, readActorAppearance } = await import("./builtinActorAppearance");
 
-for (const behaviour of ACTOR_BEHAVIOURS) assert.ok(ACTOR_TYPES[behaviour], behaviour);
+const { FANTASY_BEHAVIOURS } = await import("./fantasyBehaviours");
+for (const behaviour of ACTOR_BEHAVIOURS) assert.ok(ACTOR_TYPES[behaviour] ?? FANTASY_BEHAVIOURS[behaviour as keyof typeof FANTASY_BEHAVIOURS], behaviour);
 
 const goblin = ACTOR_TYPES.goblin1;
 assert.equal(applyActorStats(goblin, "g", undefined), goblin, "nothing set: untouched");

@@ -11,6 +11,8 @@ import { actorSize, sizedBody } from "./actorSize";
 import { flightLift, flyingPassage } from "./flight";
 import { neutralCalm } from "./neutralActors";
 import { canOccupy } from "./cellSlots";
+import { assetInWorld } from "./worlds";
+import { losesHeart, type Morale } from "./morale";
 import { restGoal, restHolds, type CreatureRest } from "./perchedCreatures";
 import { BUILTIN_CREATURES } from "./builtinCreatures";
 import type { ActorSpec, Direction, GameMap, Vec2, ActorWake } from "./types";
@@ -116,6 +118,14 @@ export interface ActorType extends ActorSheetLayout {
   // second) before it breaks: flees (cornered, it fights on) or plays dead
   // (and gets up again once it's worn off) - see scared
   fear?: { tolerance: number; decay: number; mode: "flee" | "playDead" };
+  // its courage, and whose company gives it heart (see morale.ts); `fearless` (the undead): no fright, no spell
+  // makes it run
+  morale?: Morale;
+  kin?: string;
+  fearless?: boolean;
+  // a flier that cannot stop in the air (a bird): it keeps going, circles what it fights, and lands on a perch
+  // when it is left in peace
+  restless?: boolean;
   // a small crawler: it gets about on the ceiling (over everyone's heads,
   // sharing their cells), drops on the crew only in its cell, and slips into
   // the deck's vents (decals whose action is "vent") to come out of another
@@ -1268,11 +1278,12 @@ export function spawnActors(map: GameMap, indices: readonly number[], now: numbe
 export type Stance = "dormant" | "fooled" | "hostile";
 // the level an actor waits for, and how: its own (set by hand), else the
 // ship's stance - dormant or fooled until the alert (not for the harmless
-// ones: they keep to themselves anyway)
+// ones: they keep to themselves anyway - nor for the fantasy world's: no
+// ship's security powers a wolf down or takes the crew for its own there)
 export const STANCE_WAKES_AT = 2;
 export function actorWake(spec: ActorSpec, stance: Stance): ActorWake | undefined {
   if (spec.wake) return spec.wake;
-  if (isFriendlySpec(spec)) return undefined;
+  if (isFriendlySpec(spec) || assetInWorld(spec.actor, "fantasy")) return undefined;
   const type = ACTOR_TYPES[spec.actor];
   if (stance === "hostile" || type?.passive || type?.neutral || (type?.faction ?? "robot") !== "robot") return undefined;
   return { level: STANCE_WAKES_AT, mode: stance };
@@ -1363,6 +1374,8 @@ export interface Spotted {
   cell: Vec2;
   until: number;
 }
+// how far (cells) a restless flier strays from its place
+const ROAM = 4;
 // how long a crawler stays in the vents (game ms, at least / at most)
 const VENT_MS: [number, number] = [6000, 14000];
 
@@ -1442,7 +1455,9 @@ export function stepActors(
   // cells with a prop to hide by (not the ones hung on walls)
   const propCells = new Set((map.props ?? []).filter((p) => !PROP_TYPES[p.prop]?.wall && !isFloorOperable(PROP_TYPES[p.prop])).map((p) => `${p.cell.x},${p.cell.y}`));
 
-  const next = actors.map((actor) => {
+  // (as they stand by now: each steps knowing the steps taken before its own in this tick, so no two take one slot)
+  const standing = [...actors];
+  const stepOne = (actor: ActorState): ActorState => {
     const type = ACTOR_TYPES[actor.type];
     if (actor.diedAt !== null || actorMoving(actor, now) || now < actor.waitUntil || now < actor.stunnedUntil || restHolds(actor)) {
       return actor;
@@ -1497,7 +1512,7 @@ export function stepActors(
       // cellSlots.ts)
       const slips = type.passive || type.crawler;
       const partyThere = !slips && same(to, party) && Math.abs(way.y - partyY) < 1e-6;
-      if (partyThere || (!slips && !canOccupy(actors, slotTypeOf, actor, to, now, way.y))) return null;
+      if (partyThere || (!slips && !canOccupy(standing, slotTypeOf, actor, to, now, way.y))) return null;
       return way.y;
     };
     const canStep = (to: Vec2, dir: Direction) => stepY(to, dir) !== null;
@@ -1520,6 +1535,21 @@ export function stepActors(
       });
       return a;
     };
+    // A restless flier's next stretch: mostly straight on, seldom back, no farther than ROAM from `round` - or, circling
+    // what it fights, at arm's length of it. Shut in on every side it turns on the spot (it is drawn drifting round).
+    const flyOn = (round: Vec2, circling = false) => {
+      let best: { to: Vec2; dir: Direction; score: number } | null = null;
+      for (const { to, dir } of neighbours()) {
+        const d = Math.hypot(round.x - to.x, round.y - to.y);
+        const far = circling ? Math.abs(d - 2) : Math.max(0, d - ROAM);
+        const v = DIR_VECTOR[dir], f = DIR_VECTOR[a.facing];
+        const score = (v.x * f.x + v.y * f.y) * 0.8 - far * 1.5 + Math.random() * 1.2;
+        if (!best || score > best.score) best = { to, dir, score };
+      }
+      if (best) return stepTo(best.to, best.dir);
+      update({ facing: rightOf(a.facing), waitUntil: now + 350 });
+      return a;
+    };
     // a step toward a cell: along the longer axis first, the other if that's
     // blocked; if neither works it looks that way and tries again shortly
     const walkToward = (goal: Vec2) => {
@@ -1535,13 +1565,14 @@ export function stepActors(
         const to = { x: a.cell.x + v.x, y: a.cell.y + v.y };
         if (canStep(to, dir)) return stepTo(to, dir);
       }
+      if (type.restless) return flyOn(goal);
       update({ facing: tries[0] ?? a.facing, waitUntil: now + 500 });
       return a;
     };
 
     // Broken (see scared): it flees from the crew - a crawler into a vent
     // if it's at one - unless it's cornered: then it fights on
-    if (a.panicked || (a.fearedUntil ?? 0) > now) {
+    if (a.panicked || (!type.fearless && (a.fearedUntil ?? 0) > now) || (a.hostile && losesHeart(a, actors, slotTypeOf, now))) {
       if (type.crawler && ventCells.has(`${a.cell.x},${a.cell.y}`)) {
         update({ inVentUntil: now + VENT_MS[0] + Math.random() * (VENT_MS[1] - VENT_MS[0]), hostile: false });
         return a;
@@ -1626,6 +1657,7 @@ export function stepActors(
         return a;
       }
       if (a.patrol.length < 2) {
+        if (type.restless) return flyOn(a.patrol[0] ?? a.cell);
         const open = neighbours();
         if (!open.length || Math.random() < 0.25) {
           update({ waitUntil: now + type.waitMs * (0.5 + Math.random()) });
@@ -1720,6 +1752,9 @@ export function stepActors(
         if (best) return stepTo(best.to, best.dir, goal);
       }
 
+      // (a restless one sweeps round while it cannot strike again)
+      if (type.restless && !soonReady) return flyOn(goal, true);
+
       // almost ready: steps forward into a line of fire (no closer than two
       // cells), unless it has one already where it stands
       if (tactics.advance && soonReady && !a.advanced && !(sees && dist >= tactics.minRange)) {
@@ -1737,6 +1772,7 @@ export function stepActors(
         if (dist > type.attackRange) return walkToward(party);
         // reloading, it keeps coming (if that's its way)
         if (tactics.closesIn && a.volleyLeft === 0 && dist > tactics.minRange + 1e-6) return walkToward(party);
+        if (type.restless) return flyOn(party, true);
         // in range, reloading: keeps an eye on the party
         if (a.facing !== toward(a.cell, party)) update({ facing: toward(a.cell, party) });
         return a;
@@ -1747,11 +1783,22 @@ export function stepActors(
         return a;
       }
       if (a.lastSeenCell && !same(a.cell, a.lastSeenCell)) return walkToward(a.lastSeenCell);
+      if (type.restless) return flyOn(goal);
       update({ facing: rightOf(a.facing), waitUntil: now + 900 });
       return a;
     }
     }
 
+    // a restless flier at peace: to the perch it has picked (once next to it, tickRest lands it), else about its place
+    if (type.restless && !a.friendly) {
+      const goal = restGoal(a.rest);
+      if (goal && "seek" in goal && Math.abs(goal.seek.x - a.cell.x) + Math.abs(goal.seek.y - a.cell.y) > 1) return walkToward(goal.seek);
+      if (goal && "seek" in goal) {
+        update({ waitUntil: now + 100 });
+        return a;
+      }
+      if (a.patrol.length < 2) return flyOn(a.patrol[0] ?? a.cell);
+    }
     if (a.patrol.length < 2 && (type.faction === "alien" || type.faction === "infected")) {
       const open = neighbours();
       if (!open.length || Math.random() < 0.3) {
@@ -1770,11 +1817,12 @@ export function stepActors(
       if (forward && target === a.patrol.length - 1) forward = false;
       else if (!forward && target === 0) forward = true;
       target += forward ? 1 : -1;
-      update({ target, forward, waitUntil: now + type.waitMs });
+      update({ target, forward, waitUntil: now + (type.restless ? 0 : type.waitMs) });
       return a;
     }
     return walkToward(a.patrol[target]);
-  });
+  };
+  const next = actors.map((actor, index) => (standing[index] = stepOne(actor)));
   // The fights between actors (not the crew - see FOES): each ready to
   // attack, not busy with the crew this very moment, at the nearest foe in
   // its reach (or right next to it)

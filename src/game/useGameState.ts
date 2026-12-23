@@ -82,7 +82,7 @@ import { keyItemOf } from "./propLocks";
 import { useActorAttachments } from "./useActorAttachments";
 import { useAttachments } from "./useAttachments";
 import { loadGraphics } from "../render/graphics";
-import { CREATURE_ID, createCreatureWatch, spawnCreatures, tickCreatures } from "./creatureRuntime";
+import { CREATURE_ID, createCreatureWatch, settlesDown, spawnCreatures, tickCreatures } from "./creatureRuntime";
 import { NOISE_RADIUS } from "./perchedCreatures";
 import { neutralCalm } from "./neutralActors";
 import type { ResolvedPerch } from "./perchPositions";
@@ -822,7 +822,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     const now = gameClock.now();
     const variation = variationRef.current;
     return [
-      ...createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots),
+      ...createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots).map(a => settlesDown(a, now)),
       ...levelCreatures(current, now),
     ].filter(a => !(variation !== null && (
       (ACTOR_TYPES[a.type]?.wisp && caughtWispsRef.current.has(actorKey(current, a.id))) ||
@@ -865,15 +865,21 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     const creatures = current.creatures?.some(row => ids.has(row.actor));
     if (!current.actors?.some(spec => ids.has(spec.actor)) && !creatures) return;
     // (creatures of an NPC that has just come in: the level's creatures rolled again - the same ones, as at its load)
-    const retained = actorsRef.current.filter(a => ACTOR_TYPES[a.type] && !(creatures && a.id >= CREATURE_ID));
-    const occupied = new Set(retained.map(a => a.id));
     const now = gameClock.now();
+    const rolled = levelCreatures(current, now); // (the perches too: a flier placed by hand may only now be known as one)
+    let settled = false;
+    const retained = actorsRef.current.filter(a => ACTOR_TYPES[a.type] && !(creatures && a.id >= CREATURE_ID)).map(a => {
+      const next = a.diedAt === null ? settlesDown(a, now) : a;
+      settled ||= next !== a;
+      return next;
+    });
+    const occupied = new Set(retained.map(a => a.id));
     const added = createActors(current, now, alertLevelRef.current, variationRef.current === null,
       stanceRef.current ?? variationRef.current?.mood.robots)
-      .filter(a => ids.has(a.type) && !occupied.has(a.id))
-      .concat(creatures ? levelCreatures(current, now) : [])
+      .filter(a => ids.has(a.type) && !occupied.has(a.id)).map(a => settlesDown(a, now))
+      .concat(creatures ? rolled : [])
       .map(a => killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : a);
-    if (added.length || retained.length !== actorsRef.current.length) updateActors([...retained, ...added]);
+    if (settled || added.length || retained.length !== actorsRef.current.length) updateActors([...retained, ...added]);
   }), [actorKey, levelCreatures, updateActors]);
   // (defined further down)
   const applyFixtureModeRef = useRef((a: ActorState) => a);

@@ -1,6 +1,7 @@
 // Puts the Asset Manager's settings (actorStats.ts) on an NPC type.
 import { ACTOR_TYPES, type ActorType } from "./actors";
 import type { ActorStats } from "./actorStats";
+import { FANTASY_BEHAVIOURS } from "./fantasyBehaviours";
 import { ITEM_TYPES, isSharedPickupId, LOOT_TABLES } from "./items";
 import { NEUTRAL_CALM_MS } from "./neutralActors";
 
@@ -14,12 +15,13 @@ let codeTypes: Record<string, ActorType> | undefined;
 const BEHAVIOUR_KEYS = [
   "moveMs", "waitMs", "hp", "damage", "attackRange", "attackCooldownMs", "accuracy", "falloff", "sight", "fieldOfView",
   "huntSight", "hearing", "alertMs", "tactics", "melee", "faction", "fear", "passive", "neutral", "friendly", "crawler",
-  "stationary", "loot",
+  "stationary", "loot", "morale", "kin", "fearless", "restless",
 ] as const satisfies readonly (keyof ActorType)[];
 
 export function behaviourFields(behaviour: string): Partial<ActorType> {
   codeTypes ??= { ...ACTOR_TYPES };
-  const source = codeTypes[behaviour];
+  const source: Partial<ActorType> | undefined = Object.hasOwn(FANTASY_BEHAVIOURS, behaviour)
+    ? FANTASY_BEHAVIOURS[behaviour as keyof typeof FANTASY_BEHAVIOURS] : codeTypes[behaviour];
   return source ? Object.fromEntries(BEHAVIOUR_KEYS.map(key => [key, source[key]])) : {};
 }
 

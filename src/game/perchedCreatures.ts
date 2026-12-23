@@ -71,7 +71,7 @@ export const SLOT_SPACING = 0.18;
 export interface Noise { x: number; y: number; radius: number }
 export const NOISE_RADIUS = { shot: 6, combat: 5, door: 3, drop: DROP_NOISE } as const;
 
-export type RestType = Pick<ActorType, "passive" | "neutral" | "ambient" | "hangRow" | "callRow" | "restCall" | "ceiling" | "stationary" | "crawler">;
+export type RestType = Pick<ActorType, "passive" | "neutral" | "ambient" | "hangRow" | "callRow" | "restCall" | "ceiling" | "stationary" | "crawler" | "restless">;
 
 // the poses an NPC type can rest in: hanging if its sheet has a hanging row (a bat), else sitting (a bird, an
 // insect); none for a fixture or a crawler
@@ -254,11 +254,12 @@ export function tickRest(actors: readonly ActorState[], world: RestWorld): reado
     }
     if (rest.mode === "startled") {
       if (now - rest.since < STARTLE_MS) return a;
-      if (fighter(type)) return set({ rest: undefined });
+      // (a restless flier comes back to it once the fight is over)
+      if (fighter(type) && !type.restless) return set({ rest: undefined });
       return set({ rest: { ...rest, mode: "flying", since: now, spot: null, from: undefined } });
     }
     // flying
-    if (neutralProvoked(type, a, now)) return rest.spot ? set({ rest: { ...rest, spot: null } }) : a;
+    if (neutralProvoked(type, a, now) || (fighter(type) && a.hostile)) return rest.spot || now - rest.since > 1000 ? set({ rest: { ...rest, spot: null, since: now } }) : a;
     if (rest.spot) {
       const target = rest.spot;
       const at = spotCell(target);

@@ -1,13 +1,16 @@
 // What the Asset Manager can set of how an NPC behaves and fights (shared definitions and built-in appearances
-// alike): a behaviour copied from one of the code's NPCs, then single values over it. Everything missing stays as
+// alike): a behaviour - a sort of creature, or copied from one of the code's NPCs -, then single values over it. Everything missing stays as
 // the NPC had it. This half only reads (pure, for the definition readers); actorStatsApply.ts puts it on a type. No ruleset here: these are the ActorType values the game already uses.
 import type { Faction } from "./actors";
+import { FANTASY_BEHAVIOURS } from "./fantasyBehaviours";
 import type { LootTable } from "./items";
 
-export const ACTOR_BEHAVIOURS = [
-  "vacuum1", "butterfly", "smith1", "survivor1", "robot1", "robot2", "turret1", "alien1", "alien2", "zombie1", "skeleton1",
-  "goblin1", "goblin2", "ogre1", "wolf1", "thief1", "mage1", "necromancer1", "raven",
-] as const;
+// in the order they are offered: the fantasy sorts (fantasyBehaviours.ts), then the code's own NPCs of each world
+export const FANTASY_SORTS = ["beast", "packBeast", "vermin", "flyer", "human", "goblin", "undead"] as const satisfies readonly (keyof typeof FANTASY_BEHAVIOURS)[];
+export const FANTASY_NPCS = ["ogre1", "goblin1", "goblin2", "wolf1", "skeleton1", "thief1", "mage1", "necromancer1", "smith1", "raven", "butterfly"] as const;
+export const SCIFI_NPCS = ["robot1", "robot2", "turret1", "vacuum1", "alien1", "alien2", "zombie1", "survivor1"] as const;
+export const ACTOR_BEHAVIOURS = [...FANTASY_SORTS, ...FANTASY_NPCS, ...SCIFI_NPCS] as const;
+export type ActorBehaviour = typeof ACTOR_BEHAVIOURS[number];
 export const ACTOR_FACTIONS: Faction[] = ["robot", "alien", "infected", "survivor"];
 
 export interface ActorStats {

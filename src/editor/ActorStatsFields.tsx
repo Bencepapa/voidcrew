@@ -2,11 +2,12 @@
 // NPC's own value, shown as the placeholder.
 import type { ActorType } from "../game/actors";
 import {
-  ACTOR_BEHAVIOURS, ACTOR_DAMAGE_MAX, ACTOR_FACTIONS, ACTOR_NUMBER_STATS, LOOT_ENTRIES_MAX,
-  type ActorNumberStat, type ActorStats,
+  ACTOR_DAMAGE_MAX, ACTOR_FACTIONS, ACTOR_NUMBER_STATS, LOOT_ENTRIES_MAX, FANTASY_NPCS, FANTASY_SORTS, SCIFI_NPCS,
+  type ActorBehaviour, type ActorNumberStat, type ActorStats,
 } from "../game/actorStats";
 import { applyActorStats, lootItemIds } from "../game/actorStatsApply";
 import { itemName } from "../game/itemRules";
+import { activeWorld } from "../game/worlds";
 import { LOOT_TABLES, type LootTable } from "../game/items";
 import { t, type Key } from "../i18n";
 
@@ -29,6 +30,16 @@ function Num({ value, placeholder, min, max, step, label, onCommit }: {
       if (sound !== value) onCommit(sound);
     }}/>;
 }
+
+// the templates offered: this world's, and one of the other world an NPC already has
+const GROUPS = [
+  { world: "fantasy", title: "sorts", keys: FANTASY_SORTS },
+  { world: "fantasy", title: "fantasy", keys: FANTASY_NPCS },
+  { world: "scifi", title: "scifi", keys: SCIFI_NPCS },
+] as const;
+const offered = (current: string | undefined) => GROUPS
+  .map(group => ({ ...group, keys: (group.keys as readonly ActorBehaviour[]).filter(key => (group.world === "fantasy") === (activeWorld() === "fantasy") || key === current) }))
+  .filter(group => group.keys.length);
 
 export function ActorStatsFields({ id, value, base, flags, disabled, onChange }: {
   id: string; value: ActorStats | undefined;
@@ -65,17 +76,19 @@ export function ActorStatsFields({ id, value, base, flags, disabled, onChange }:
             ? { ...(e.target.value ? { behaviour: e.target.value } : {}), ...(stats.loot !== undefined ? { loot: stats.loot } : {}) }
             : undefined)}>
           <option value="">{t("assetManager.npcStats.own")}</option>
-          {ACTOR_BEHAVIOURS.map(key => <option key={key} value={key}>{t(`assetManager.npcStats.behaviour.${key}`)}</option>)}
+          {offered(stats.behaviour).map(group => <optgroup key={group.title} label={t(`assetManager.npcStats.group.${group.title}`)}>
+            {group.keys.map(key => <option key={key} value={key}>{t(`assetManager.npcStats.behaviour.${key}`)}</option>)}
+          </optgroup>)}
         </select>
       </label>
       {harmless && <p className="text-amber-300">{t("assetManager.npcStats.harmless")}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2" title={t("assetManager.npcStats.factionHint")}>{t("assetManager.npcStats.faction")}
+        {(activeWorld() !== "fantasy" || stats.faction) && <label className="flex items-center gap-2" title={t("assetManager.npcStats.factionHint")}>{t("assetManager.npcStats.faction")}
           <select className={field} value={stats.faction ?? ""} onChange={e => change({ faction: (e.target.value || undefined) as ActorStats["faction"] })}>
             <option value="">{t(`assetManager.npcStats.faction.${fallback.faction ?? "robot"}`)}</option>
             {ACTOR_FACTIONS.map(key => <option key={key} value={key}>{t(`assetManager.npcStats.faction.${key}`)}</option>)}
           </select>
-        </label>
+        </label>}
         <label className="flex items-center gap-2" title={t("assetManager.npcStats.attacksAllHint")}>
           <input type="checkbox" checked={!!stats.attacksAll} onChange={e => change({ attacksAll: e.target.checked || undefined })}/>
           {t("assetManager.npcStats.attacksAll")}

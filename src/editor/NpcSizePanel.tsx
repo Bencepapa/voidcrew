@@ -55,7 +55,7 @@ export function NpcSizePanel({ id, world, builtin, draft, onError }: {
       <input type="checkbox" checked={ambient} disabled={builtinDraft?.restore} onChange={e => save({ ambient: e.target.checked })}/>
       {t("assetManager.npcSheet.ambient")}
     </label>
-    <ActorStatsFields key={id} id={id} value={stats} base={builtin ? builtinActorRepo(id) : sharedBaseType({ neutral, ambient })}
+    <ActorStatsFields key={id} id={id} value={stats} base={builtin ? builtinActorRepo(id) : sharedBaseType({ id, name: draft?.name ?? type?.name ?? "", neutral, ambient, stats })}
       flags={{ neutral, ambient }} disabled={builtinDraft?.restore} onChange={next => save({ stats: next })}/>
     <p className="text-neutral-400">{t(builtin ? "assetManager.npcSize.builtinDraft" : "assetManager.npcSize.shared")}</p>
   </div>;
