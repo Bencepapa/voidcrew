@@ -1,4 +1,6 @@
 import { missingSharedAssets } from "./missingSharedAssets";
+import { retiredKinds } from "./assetRetirements";
+import { deletedAssets } from "./deletedAssets";
 import type { GameMap, Vec2, Linked, Direction } from "../game/types";
 import { MAPS, cellAt, floorHeight, ceilingHeight } from "../game/map";
 import { linkProblems } from "../game/mapLinks";
@@ -44,7 +46,17 @@ export function validateMap(map: GameMap): Problem[] {
   // a shared sky that is not loaded (not published, or still on its way) leaves the starry sky: only a warning, like other shared refs
   if (isSharedSkyId(map.textures?.sky) && !map.textures.skyGradient && !sharedImage(map.textures.sky)) add("unknownSky", undefined, { id: map.textures.sky });
 
-  for (const id of missingSharedAssets(map)) add("missingAsset", undefined, { id });
+  // a deleted asset is an error with its place, and is not reported again as a missing or unknown one
+  const deleted = deletedAssets(map, retiredKinds);
+  const gone = new Set(deleted.map(asset => asset.id));
+  for (const { kind, id, cell, count } of deleted) add(kind === "texture" ? "deletedTexture" : "deletedAsset", cell, { kind, id, count }, "error");
+  for (const id of missingSharedAssets(map)) {
+    if (gone.has(id)) continue;
+    // (named by one of the map's elements - a prop's own texture, say - and not by the map itself)
+    const kind = retiredKinds(id)[0];
+    if (kind) add("deletedInside", undefined, { kind, id }, "error");
+    else add("missingAsset", undefined, { id });
+  }
 
   if (!map.exits?.length && !map.stairs?.length) add("noExit");
   // gates: where they lead must exist (the way back and the arrival only warn)
@@ -168,7 +180,8 @@ export function validateMap(map: GameMap): Problem[] {
   // a door's own sounds must name a sample (a built-in one, or a shared one once it's loaded: one still missing is the
   // missing asset's own problem, see missingSharedAssets)
   for (const u of unknownDoorSounds(map.doors, id => isSampleId(id) || isSharedSampleId(id) || !!sharedSample(id))) add("doorSoundUnknown", u.cell, { id: u.id, field: t(`editorBar.doorSound.${u.kind}`) });
-  return [...out, ...placementProblems(placedMap(map), c => !open(c))];
+  const repeated = (p: Problem) => !p.code.startsWith("deleted") && [p.params?.id, p.params?.library, p.params?.shop].some(id => typeof id === "string" && gone.has(id));
+  return [...out.filter(p => !repeated(p)), ...placementProblems(placedMap(map), c => !open(c))];
 }
 import type { MapFile } from "../game/mapFormat";
 
