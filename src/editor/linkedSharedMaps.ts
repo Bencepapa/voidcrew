@@ -9,7 +9,8 @@ import { registerMapWorld, type WorldId } from "../game/worlds";
 import { linkedMapIds } from "./linkTargets";
 import { loadOnce } from "./loadGate";
 import { latestMapHead } from "./mapUrlResolution";
-import { adoptMapFile } from "./mapStore";
+import { adoptMapFile, hasUnsavedEdits, isBundledMap } from "./mapStore";
+import { withNewerShared } from "./startupShared";
 import { sharedConfigured } from "./sharedAuth";
 import { applyCachedSharedMapHeads, refreshSharedMapHeads, sharedMapHeads } from "./sharedMapHeads";
 import { readSharedMapFile, rememberSharedOrigin } from "./sharedMaps";
@@ -42,6 +43,14 @@ export function ensureSharedMap(world: WorldId, id: string): Promise<boolean> {
   return running;
 }
 
+const renewed = new Set<string>();
+/** The repo's maps this one leads to: a newer revision in the shared store is taken in before the party gets there. Asked
+ *  once for each map; not for one that is open or has unsaved edits (`keep`). */
+export async function renewLinkedMaps(map: GameMap, keep: (id: string) => boolean, renew: (map: GameMap) => Promise<unknown> = withNewerShared) {
+  const ids = linkedMapIds(map).filter(id => id !== map.id && Object.hasOwn(MAPS, id) && isBundledMap(id) && !renewed.has(id) && !keep(id));
+  await Promise.all(ids.map(id => { renewed.add(id); return renew(MAPS[id]); }));
+}
+
 // re-renders the caller once a linked map has arrived
 export function useLinkedSharedMaps(map: GameMap) {
   const [, setArrived] = useState(0);
@@ -52,4 +61,5 @@ export function useLinkedSharedMaps(map: GameMap) {
       void ensureSharedMap(map.world, id).then((found) => { if (found) setArrived((n) => n + 1); });
     }
   }, [wanted, map.world]);
+  useEffect(() => { if (sharedConfigured) void renewLinkedMaps(map, hasUnsavedEdits); }, [map.id]);
 }

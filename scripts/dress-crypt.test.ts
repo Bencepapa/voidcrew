@@ -6,7 +6,7 @@ import { CRYPT } from "./dress-crypt";
 const dressed = dressCrypt(JSON.parse(readFileSync(CRYPT, "utf8")));
 const wall = () => dressed.faceTextures.filter(entry => entry.x === HOLE.x && entry.y === HOLE.y && entry.face === HOLE.face);
 assert.equal(wall().length, 1);
-assert.equal(dressed.sounds.filter(sound => sound.sample === "wind-whistle").length, 1);
+assert.equal(dressed.sounds.filter(sound => sound.sample === "wind-whistle").length, 2);
 assert.deepEqual(dressCrypt(dressed), dressed, "a second run changes nothing");
 wall()[0].texture = "a-crack-of-ones-own";
 assert.deepEqual(dressCrypt(dressed, texture => texture.startsWith("a-crack")).faceTextures, dressed.faceTextures, "an opening chosen by hand stays");

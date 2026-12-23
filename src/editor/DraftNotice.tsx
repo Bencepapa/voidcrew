@@ -14,6 +14,8 @@ export function useMapDrafts(
   replaceMap: (m: GameMap) => void,
   changed: () => void,
   pushLog: (text: string, kind?: "editor") => void,
+  // a game played for real is played on the published maps: a draft waits for the editor (or wander mode)
+  wanted: boolean,
 ) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const api = useRef({ replaceMap, changed, pushLog });
@@ -31,6 +33,7 @@ export function useMapDrafts(
   }, []);
 
   useEffect(() => {
+    if (!wanted) return;
     let live = true;
     setNotice(null);
     void findDraft(mapId).then((found) => {
@@ -44,7 +47,7 @@ export function useMapDrafts(
       setNotice({ id: mapId, savedAt: found.savedAt, stale: found.stale });
     });
     return () => { live = false; };
-  }, [mapId]);
+  }, [mapId, wanted]);
 
   const discard = () => {
     const map = revertToSaved(mapId);

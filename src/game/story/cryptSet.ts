@@ -48,7 +48,9 @@ export function dressCrypt(map: MapJson, opens = onlyOurs): MapJson {
     // (another opening put there by hand stays: a crack in place of the window)
     faceTextures: opens(holeWall(map)?.texture ?? "") ? map.faceTextures : withWall(map, HOLED_WALL),
     sounds: [...map.sounds.filter(sound => !isWind(sound)),
-      { x, y, pos: [0, 0.55, 0.42], kind: "sample", range: 9, sample: "wind-whistle", volume: 0.9 } as MapJson["sounds"][number]],
+      { x, y, pos: [0, 0.55, 0.42], kind: "sample", range: 9, sample: "wind-whistle", volume: 0.9 } as MapJson["sounds"][number],
+      // (and what of it comes along the passage to the skull door: the straight way there is solid rock)
+      { x: 7, y: 3, pos: [0, 0.6, 0], kind: "sample", range: 7, sample: "wind-whistle", volume: 0.4 } as MapJson["sounds"][number]],
     textures: { ...map.textures, sky: "ejszaka" },
     render: {
       ...map.render, skyLightAzimuth: 180, skyLightElevation: 5, skyLightColor: "#b9cbff", skyLightIntensity: 1.6,

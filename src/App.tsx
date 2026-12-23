@@ -156,7 +156,7 @@ import { MainMenu } from "./components/mainMenu/MainMenu";
 import { closeMainMenu, useMainMenuKey, useMainMenuOpen } from "./components/mainMenu/mainMenuState";
 import { openDirectly } from "./game/story/directArrival";
 import { setStageEditing } from "./game/story/sceneStage";
-import { setPlayActive, startWandering, useEditorAvailable } from "./game/playMode";
+import { setPlayActive, startWandering, useEditorAvailable, usePlayActive } from "./game/playMode";
 import { bootNew, bootRun, bootSave } from "./game/save/boot";
 import { dropAutosaves, lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
 import { useSaves } from "./game/save/useSaves";
@@ -514,7 +514,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const [paint, setPaint] = useState<Record<EditSurface, TextureSetId | null>>({ wall: null, floor: null, ceiling: null });
   // bumped by every edit, undo, redo and save, to redraw the toolbar
   const [, setEdits] = useState(0);
-  const draftNotice = useMapDrafts(map.id, replaceMap, () => setEdits((n) => n + 1), pushLog);
+  const playActive = usePlayActive();
+  const draftNotice = useMapDrafts(map.id, replaceMap, () => setEdits((n) => n + 1), pushLog, editMode || !playActive);
   // the graphics choices belong to the device: kept in this browser
   // the dark fantasy look is kept in the browser, so a reload does not lose a hand-tuned one
   useEffect(() => savePostSaved(settings), [settings.postDark, settings.postDarkness, settings.postWarm, settings.postCold, settings.postSaturation, settings.postPalette, settings.postVignette, settings.postRules, settings.postOthers]);
