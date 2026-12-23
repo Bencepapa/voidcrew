@@ -457,6 +457,9 @@ export interface LightGridUniforms {
   reflectionMin: { value: THREE.Vector3 };
   reflectionSize: { value: THREE.Vector3 };
   weather: WeatherUniforms;
+  // false on a closed deck (no weather, no lightning): its materials leave those two samplers out. A surface with
+  // relief AO, a glow and a reflection was one over the 16 a shader may have, and drew nothing
+  openSky: boolean;
   faces: { value: THREE.Data3DTexture }[];
   min: { value: THREE.Vector3 };
   size: { value: THREE.Vector3 };
@@ -514,7 +517,7 @@ export function createLightReach(width: number, height: number): THREE.DataTextu
   return tex;
 }
 
-export function createLightGridUniforms(): LightGridUniforms {
+export function createLightGridUniforms(openSky = true): LightGridUniforms {
   const empty = () => {
     const tex = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1);
     tex.format = THREE.RGBAFormat;
@@ -524,6 +527,7 @@ export function createLightGridUniforms(): LightGridUniforms {
   };
   return {
     weather: createWeatherUniforms(),
+    openSky,
     reflectionReady: false,
     reflectionStrength: { value: 0 },
     reflectionMin: { value: new THREE.Vector3() },
@@ -636,7 +640,8 @@ const FULL_PROBE_REFLECTION = { value: 1 };
 export function useLightGrid(material: THREE.Material, uniforms: LightGridUniforms, reflectionMask = FULL_PROBE_REFLECTION) {
   if (!(material as THREE.MeshStandardMaterial).isMeshStandardMaterial || material.userData.lightGrid) return;
   material.userData.lightGrid = true;
-  useWeatherSurface(material, uniforms.weather);
+  const { openSky } = uniforms;
+  if (openSky) useWeatherSurface(material, uniforms.weather);
   const previous = material.onBeforeCompile;
   const previousKey = material.customProgramCacheKey();
   // (the ship's livery only on the deck's own surfaces - its walls, floors,
@@ -645,7 +650,7 @@ export function useLightGrid(material: THREE.Material, uniforms: LightGridUnifor
   const accent = material.userData.accent === true;
   // (and its glow too, unless it's a light's own colour)
   const accentGlow = accent && material.userData.accentGlow !== false;
-  material.customProgramCacheKey = () => `${previousKey}|light-grid-reach-lightning${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
+  material.customProgramCacheKey = () => `${previousKey}|light-grid-reach-lightning${openSky ? "" : "|closed"}${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     uniforms.faces.forEach((f, a) => (shader.uniforms[`uLgFace${a}`] = f));
@@ -699,7 +704,7 @@ uniform vec3 uLgMin2;
 uniform vec3 uLgSize2;
 uniform highp sampler2D uLgReach;
 uniform float uLgReachOn;
-uniform highp sampler3D uLgSky;
+${openSky ? "uniform highp sampler3D uLgSky;" : ""}
 uniform float uLightningFlash;
 uniform vec3 uLightningDir;
 uniform float uLightningIndex;
@@ -760,7 +765,7 @@ vec3 lgP = vLgWorld + lgGeomN * 0.06;
   vec3 lgUvw = vec3((lgP.x - uLgMin.x) / uLgSize.x, (lgP.z - uLgMin.z) / uLgSize.z, (lgP.y - uLgMin.y) / uLgSize.y);
   // a lightning flash (see lightning.ts): white light from its direction where the probes see that part of the
   // sky, and a little everywhere the sky is seen at all
-  if (uLightningFlash > 0.0) {
+  ${openSky ? `if (uLightningFlash > 0.0) {
     vec4 lgSkyV = texture(uLgSky, lgUvw);
     float lgZenith = texture(uLgFace0, lgUvw).a;
     float lgSeen = uLightningIndex < 1.5 ? lgSkyV.r : uLightningIndex < 2.5 ? lgSkyV.g : uLightningIndex < 3.5 ? lgSkyV.b : lgSkyV.a;
@@ -774,7 +779,7 @@ vec3 lgP = vLgWorld + lgGeomN * 0.06;
       lgBolt.visible = true;
       RE_Direct(lgBolt, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
     }
-  }
+  }` : ""}
   if (uLgMode < 0.5) {
     irradiance += lgCube(lgN, lgUvw) * uLgScale;
     // the metal's sheen: the light the view reflects off the surface -

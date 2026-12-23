@@ -1066,7 +1066,7 @@ export function GameViewport({
     const propReliefDepth = settings.wallProfile === "relief" ? reliefDepth : 0.0005;
     // the static lights, baked (see lightGrid.ts) - every lit material reads
     // it once the scene is built
-    const lightGrid = createLightGridUniforms();
+    const lightGrid = createLightGridUniforms(map.world !== "scifi" || !!map.weather || !!map.lightning);
     const puddles = createPuddleProps(scene, lightGrid, wallHeight, () => kitTexture(sceneImage("puddle_large")?.url ?? `${import.meta.env.BASE_URL}${PUDDLE_MASK_PATH}`));
 
     const reflectionTest = !doorPreview ? addReflectionTestSphere(scene, lightGrid, map, pos, wallHeight) : undefined;

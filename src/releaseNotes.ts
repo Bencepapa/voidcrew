@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 50,
+    date: "2026-12-23",
+    items: [
+      { title: "Hiányzó felületek az űrhajón", text: "Egyes sci-fi pályákon a domborított, világító falfelületek nem jelentek meg; most kirajzolódnak." },
+    ],
+  },
+  {
     version: 49,
     date: "2026-12-22",
     items: [
