@@ -59,6 +59,7 @@ export const storyDiagnosticsHu = {
   "story.diagnostic.moveSyntax": "Hibás @move (helyesen: `@move [mezők száma]`)",
   "story.diagnostic.placeSyntax": "Hibás @place (helyesen: `@place x y N|E|S|W`)",
   "story.diagnostic.clearSyntax": "Az @clear nem vár argumentumot",
+  "story.diagnostic.approachSyntax": "Hibás @approach (helyesen: `@approach npc-uid`)",
   "story.diagnostic.lightningSyntax": "A @lightning nem vár argumentumot",
   "story.diagnostic.imageSyntax": "Hibás @image (helyesen: `@image név|off [másodperc]`)",
   "story.diagnostic.hideSyntax": "Hibás @hide / @show (helyesen: `@hide prop`)",

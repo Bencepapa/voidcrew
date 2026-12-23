@@ -22,7 +22,7 @@ import { PROP_TYPES, propBlocksAirborne, propHeight, propPlacement } from "./pro
 import type { ShipMood } from "./variation";
 import { carryEditorActors } from "./editorActorTransition";
 import { clearLevelKeys, clearLevelLocks, levelScope, restoreCrew } from "./levelRestart";
-import { ACTOR_TYPES, SPOTTED_MS, actorAt, actorFromSpec, actorWake, createActors, faceParty, partyHitChance, scared, spawnActors as spawnFromSpecs, stepActors, type Spotted } from "./actors";
+import { ACTOR_TYPES, SPOTTED_MS, actorAt, actorFromSpec, actorWake, createActors, faceParty, partyHitChance, scared, spawnActors as spawnFromSpecs, stepActors, type Spotted, toward } from "./actors";
 import { onSharedActorsChanged } from "../editor/sharedActors";
 import { moodOdds } from "./variation";
 import type { ActorState } from "./actors";
@@ -39,6 +39,7 @@ import { storyMap } from "./story/playedMap";
 import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
 import { setStoryGameBridge, type StoryGameBridge } from "./story/storyGameBridge";
+import { approachPath } from "./story/approach";
 import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
 import { mapArrived, takeHeldArrival } from "./story/directArrival";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
@@ -96,6 +97,9 @@ const NO_FIRE: ReadonlySet<string> = new Set();
 // failed), success (a save that worked), and - for the game's events, tagged as they are got to - healing,
 // damage taken or dealt, danger and warnings.
 const actorName = (a: ActorState) => ACTOR_TYPES[a.type].name.toLowerCase().replace(/^an? /, "");
+
+// a step of an NPC the story walks up to the party
+const APPROACH_STEP_MS = 800;
 
 export type LogKind = "info" | "editor" | "error" | "warn" | "success" | "heal" | "damage" | "danger";
 
@@ -334,6 +338,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   }, [applyParty]);
   const storyGlass = useRef<StoryGameBridge["glass"]>(() => {});
   // the story's live crew commands and stat queries (see storyRuntime.ts / storyGameBridge.ts)
+  // (set below, where the actors are)
+  const approachRef = useRef<(uid: string) => void>(() => {});
   useEffect(() => {
     setStoryGameBridge({
       crew: () => crewRef.current,
@@ -385,6 +391,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         setElevation(elevationRef.current);
         return true;
       },
+      approach: (uid) => approachRef.current(uid),
     });
     return () => setStoryGameBridge(null);
   }, [joinMember, leaveMember]);
@@ -761,6 +768,35 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   );
   const updateActorsRef = useRef(updateActors);
   updateActorsRef.current = updateActors;
+  // `@approach`: an NPC walks up to the party, step by step (the story window holds the game clock: the App lets it run
+  // while someone is on the way)
+  const [storyWalking, setStoryWalking] = useState(false);
+  const approachTimers = useRef<number[]>([]);
+  useEffect(() => () => approachTimers.current.forEach((timer) => window.clearTimeout(timer)), [map.id]);
+  approachRef.current = (uid) => {
+    const m = mapRef.current;
+    const id = m.actors?.findIndex((spec) => spec.uid === uid) ?? -1;
+    if (!actorsRef.current.some((a) => a.id === id && a.diedAt === null)) {
+      console.warn(`Story: no NPC "${uid}" here to walk up`);
+      return;
+    }
+    const party = posRef.current;
+    const path = approachPath(m, party, dirRef.current);
+    const step = (at: number) => {
+      const from = path[Math.max(0, at - 1)], to = path[at], last = at === path.length - 1;
+      updateActorsRef.current(actorsRef.current.map((a) => a.id !== id ? a : {
+        ...a, from, fromY: floorHeight(m, from.x, from.y), cell: to, y: floorHeight(m, to.x, to.y),
+        moveStart: at ? gameClock.now() : gameClock.now() - 1e6, moveMs: APPROACH_STEP_MS,
+        facing: at === 0 ? a.facing : last ? toward(to, party) : toward(from, to),
+        // (he stays where he stopped: friendly, so wandering mode does not hold him, and waiting for good)
+        friendly: true, patrol: [to], waitUntil: Number.MAX_SAFE_INTEGER,
+      }));
+      if (last) approachTimers.current.push(window.setTimeout(() => setStoryWalking(false), APPROACH_STEP_MS));
+      else approachTimers.current.push(window.setTimeout(() => step(at + 1), at ? APPROACH_STEP_MS : 0));
+    };
+    setStoryWalking(true);
+    step(0);
+  };
   // the level's resting creatures (see creatureRuntime.ts): rolled with the actors at level load, onto these perches
   const creaturePerchesRef = useRef<readonly ResolvedPerch[]>([]);
   const creatureWatch = useRef(createCreatureWatch()).current;
@@ -3034,6 +3070,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
     pos,
     dir,
     actors,
+    storyWalking,
     readyAt,
     aim,
     hurtAt,

@@ -23,6 +23,7 @@ const sceneText = (beat: SceneBeat): string => beat.k === "line" ? `${beat.speak
   : beat.k === "glass" ? `@glass ${beat.action} ${beat.cell.x} ${beat.cell.y} ${beat.side}`
   : beat.k === "sun" ? `@sun ${beat.amount} ${beat.ms / 1000}`
   : beat.k === "object" ? `@object ${beat.target} ${beat.ms / 1000}`
+  : beat.k === "approach" ? `@approach ${beat.target}`
   : beat.k === "ambient" ? `@ambient ${beat.id ?? "off"}` : `@wait ${beat.ms / 1000}`;
 
 function effectText(effect: Effect): string {

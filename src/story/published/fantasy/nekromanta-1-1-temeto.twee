@@ -143,6 +143,7 @@ SKELETON (gúnyos): Legyen, óhajod szerint, Mester!
 @when felkelt
 @once
 @scene
+@approach u3co57qr
 HANG: Ki jár ott?
 SIRASO: Á, csak maga az, varázsló uram! Már azt hittem, megint az a valami.
 SIRASO: Az egyik kriptából fura, félelmetes hangok jönnek. Én biz’ le nem megyek oda! Holnap meg temetés lesz, nem hiányzik a baj.
@@ -220,6 +221,7 @@ BALZAALI: Ennyitől remeg egy sírásó. Gyere, szóljunk neki, hogy tömje be.
 @when campaign.kripta_segitseg && quest("kripta") == "ready"
 @once
 @scene
+@approach u3co57qr
 SIRASO: Na, uram? Mi lakik odalent?
 BALZAALI (gúnyos): A huzat. Tömd be a rést a falon.
 SIRASO: Csak a szél? Holnap délutánra befoltozom!

@@ -43,6 +43,8 @@ export type StoryCommand =
   | { kind: "clear" }
   /** `@lightning`: one lightning strike on the map (see render/lightning.ts) */
   | { kind: "lightning" }
+  /** `@approach uid`: that NPC walks up to the party from the side */
+  | { kind: "approach"; target: string }
   /** `@hide prop` / `@show prop` */
   | { kind: "hide"; target: string; on: boolean }
   | { kind: "sfx"; id: string }
@@ -245,6 +247,7 @@ function parseCommand(line: string, c: Ctx): StoryCommand {
         ? { kind: "glass", action, cell: { x, y }, side: side as Direction }
         : bad(diagnostic("glassSyntax")`Malformed @glass (want \`@glass crack|break|seal x y N|E|S|W\`)`);
     }
+    case "approach": return parts.length === 1 ? { kind: "approach", target: parts[0] } : bad(diagnostic("approachSyntax")`Malformed @approach (want \`@approach npc-uid\`)`);
     case "lightning": return parts.length === 0 ? { kind: "lightning" } : bad(diagnostic("lightningSyntax")`@lightning takes no arguments`);
     case "hide": case "show":
       return parts.length === 1 ? { kind: "hide", target: parts[0], on: word === "hide" } : bad(diagnostic("hideSyntax")`Malformed @hide / @show (want \`@hide prop\`)`);

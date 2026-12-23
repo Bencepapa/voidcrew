@@ -1389,7 +1389,7 @@ const same = (a: Vec2, b: Vec2) => a.x === b.x && a.y === b.y;
 const slotTypeOf = (name: string) => ACTOR_TYPES[name];
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];
 
-const toward = (from: Vec2, to: Vec2): Direction =>
+export const toward = (from: Vec2, to: Vec2): Direction =>
   Math.abs(to.x - from.x) >= Math.abs(to.y - from.y) ? (to.x > from.x ? "E" : "W") : to.y > from.y ? "S" : "N";
 
 // Advances the actors to `now` (game time). A living one that's done

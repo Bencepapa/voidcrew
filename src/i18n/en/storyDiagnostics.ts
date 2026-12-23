@@ -59,6 +59,7 @@ export const storyDiagnosticsEn = {
   "story.diagnostic.moveSyntax": "Malformed @move (want `@move [cells]`)",
   "story.diagnostic.placeSyntax": "Malformed @place (want `@place x y N|E|S|W`)",
   "story.diagnostic.clearSyntax": "@clear takes no arguments",
+  "story.diagnostic.approachSyntax": "Malformed @approach (want `@approach npc-uid`)",
   "story.diagnostic.lightningSyntax": "@lightning takes no arguments",
   "story.diagnostic.imageSyntax": "Malformed @image (want `@image name|off [seconds]`)",
   "story.diagnostic.hideSyntax": "Malformed @hide / @show (want `@hide prop`)",

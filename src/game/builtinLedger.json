@@ -141,8 +141,8 @@
     "storeOnly": false
   },
   "common:src/story/published/fantasy/nekromanta-1-1-temeto.twee": {
-    "hash": "d5738e2fba37b5bf14e7b2d90f7162abbda2086f6a1756dcd7d7a7e52dce2a38",
-    "changedAt": "2026-12-23T15:31:47.575Z",
+    "hash": "9df6ce0a080f67adc5f20b07efaf54a8c6c0d5005540d2063fd1936ca6e80977",
+    "changedAt": "2026-12-23T19:50:03.576Z",
     "storeOnly": false
   },
   "common:src/story/published/fantasy/nekromanta-1-2-muhely.twee": {
@@ -1527,6 +1527,14 @@
   "sound:crackling-fire": {
     "hash": "eb0664bf32289fe88063249f0ad5310d43bd9b27a7fd5d6673aa3dfee23e82d0",
     "changedAt": "2026-12-03T11:45:09.480Z"
+  },
+  "sound:crypt-ambient": {
+    "hash": "a91db08261212ef6e1aa0692e0a5cfb2617bd07469383d35708af4c7d353a9b6",
+    "changedAt": "2026-12-23T19:50:03.576Z"
+  },
+  "sound:crypt-echoes": {
+    "hash": "83321c3a387e63d4f60952bb52501e178ed6a3fef089809023e2fae34223768e",
+    "changedAt": "2026-12-23T19:50:03.576Z"
   },
   "sound:fire-crackle": {
     "hash": "2378ef4bc4ef37eeb9d72ab5b5e1ca53e98f6d3a80324e38174bcc93467151b4",

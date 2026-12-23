@@ -51,6 +51,7 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
     cursor.notices?.forEach((n) => storyNotice(n.action, n.who));
     if (cursor.place) getStoryGameBridge()?.place(cursor.place);
     if (cursor.walk) getStoryGameBridge()?.walk(cursor.walk);
+    cursor.approach?.forEach((uid) => getStoryGameBridge()?.approach(uid));
   }, [cursor, started]);
   useEffect(() => {
     if (started) stageMoves(cursor.moves, performance.now());

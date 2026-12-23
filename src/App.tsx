@@ -202,6 +202,8 @@ const linksOf = (item: Linked): Linked => ({ id: item.id, with: item.with, witho
 
 const BEAM_HEX = `#${BEAM_COLOR.toString(16).padStart(6, "0")}`;
 
+const TITLE_SOUND = { music: { sound: "crypt-echoes", volume: 0.6, loop: true } };
+
 export default function App({ initialMap, initialEditMode = false, gameModes, modeOverride }: {
   initialMap: GameMap; initialEditMode?: boolean; gameModes: ReadonlyMap<string, GameMode>; modeOverride?: string;
 }) {
@@ -293,6 +295,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     confirmLink,
     declineLink,
     actors,
+    storyWalking,
     readyAt,
     aim,
     reorderParty,
@@ -542,9 +545,10 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || settingsPause;
   useLayoutEffect(() => {
     setWorldFrozen(editMode || modeActive || !!runEnd || phase !== "run" || interactionPausesWorld);
-    gameClock.setPaused(interactionPausesWorld);
+    // (the story window stops the clock, but not while an NPC it called is walking up)
+    gameClock.setPaused(interactionPausesWorld && !storyWalking);
     return () => gameClock.setPaused(false);
-  }, [editMode, modeActive, runEnd, phase, interactionPausesWorld, setWorldFrozen]);
+  }, [editMode, modeActive, runEnd, phase, interactionPausesWorld, storyWalking, setWorldFrozen]);
   useEffect(() => {
     if (storyWindowOpen) interactionBlocksMovement.current = true;
     else if (!activeInteractionRef.current) interactionBlocksMovement.current = false;
@@ -1844,7 +1848,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   // (the sound zones and the rooms' echo of the map being played or edited)
   useGameAcoustics(map);
   // (the map's own background music, crossfading on a map change; the editor stays silent)
-  useMapMusic(map, editMode);
+  // (the title screen and the menu before a game have a track of their own)
+  useMapMusic(phase === "menu" && map.world === "fantasy" ? TITLE_SOUND : map, editMode);
   // (a step into another cell: the cell's floor texture, snow or water; the editor and the free camera stay silent)
   useFootsteps(map, pos, !editMode && !modeActive, levelRevision);
   const skyLoaded = isSharedSkyId(map.textures?.sky) && !!sharedImage(map.textures.sky);

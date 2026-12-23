@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 51,
+    date: "2026-12-23",
+    items: [
+      { title: "Új zenék", text: "Új zene szól a címképernyőn és a temetőben, a kripta első szintjén pedig sötét hangulatzene." },
+      { title: "A sírásó odajön", text: "A temetőben a sírásó besétál eléd, amikor beszélni kezd veled." },
+    ],
+  },
+  {
     version: 50,
     date: "2026-12-23",
     items: [
