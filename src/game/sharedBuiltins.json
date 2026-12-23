@@ -6866,7 +6866,7 @@
         }
       },
       "fantasy_actor_238c48a5-b526-4a10-86f8-7051e5511c74": {
-        "rev": 14,
+        "rev": 15,
         "definition": {
           "name": "Forest Bandit 01 A",
           "width": 1060,
@@ -7059,7 +7059,14 @@
           ],
           "worldHeight": 0.75,
           "hasNormal": false,
-          "diffuseFile": "diffuse.webp"
+          "diffuseFile": "diffuse.webp",
+          "stats": {
+            "attackRange": 1,
+            "damage": [
+              10,
+              15
+            ]
+          }
         }
       },
       "fantasy_actor_348b717e-b8e8-438c-805b-3abbfe4dda19": {
@@ -7457,7 +7464,7 @@
         }
       },
       "fantasy_actor_42ce9203-f8b3-4c50-b6c5-bdd2f6af57cd": {
-        "rev": 4,
+        "rev": 5,
         "definition": {
           "name": "Skeleton 02",
           "width": 1060,
@@ -7650,11 +7657,20 @@
           ],
           "worldHeight": 0.8,
           "hasNormal": false,
-          "diffuseFile": "diffuse.webp"
+          "diffuseFile": "diffuse.webp",
+          "stats": {
+            "melee": true,
+            "attackRange": 1,
+            "hearing": 3,
+            "damage": [
+              5,
+              10
+            ]
+          }
         }
       },
       "fantasy_actor_4dcc6141-fbc2-4e73-8565-8c8d40c5d6a3": {
-        "rev": 7,
+        "rev": 9,
         "definition": {
           "name": "Wolf Forest Gray",
           "width": 1060,
@@ -7846,8 +7862,36 @@
             ]
           ],
           "worldHeight": 0.56,
+          "sequences": {
+            "idle": [
+              0
+            ],
+            "walk": [
+              1,
+              2
+            ],
+            "attack": [
+              3
+            ],
+            "hit": [
+              4
+            ],
+            "die": [
+              5
+            ],
+            "wreck": [
+              6
+            ]
+          },
           "hasNormal": false,
-          "diffuseFile": "diffuse.webp"
+          "diffuseFile": "diffuse.webp",
+          "stats": {
+            "attackRange": 1,
+            "damage": [
+              5,
+              25
+            ]
+          }
         }
       },
       "fantasy_actor_64b80c4e-f995-4ae2-b455-b249933e3fce": {

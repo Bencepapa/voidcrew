@@ -9,12 +9,14 @@ import { isWorldId } from "../src/game/worlds";
 //
 //   npm run pack -- --world fantasy
 //   npm run pack -- --world fantasy --offline --keep-all
+//   npm run pack -- --world fantasy --offline --web-only --out dist-android
 //
 // It builds the game for that world (only its maps are in the build, the world
 // picker is left out, the game is served from the root), puts the build in
 // <out>/game/ and next to it the launchers: Start-Game.bat (Windows - a tiny
 // PowerShell web server, nothing to install), start.sh (macOS / Linux, needs
 // python3) and a README. Writes dist-<world>/<Title>/ and dist-<world>/<Title>.zip.
+// With --web-only it writes only the build, into <out>/game/ (replacing it): the Android app's content.
 
 const { values: args } = parseArgs({
   options: {
@@ -24,6 +26,7 @@ const { values: args } = parseArgs({
     zip: { type: "boolean", default: true },
     offline: { type: "boolean", default: false },
     "keep-all": { type: "boolean", default: false },
+    "web-only": { type: "boolean", default: false },
   },
 });
 
@@ -37,10 +40,11 @@ const title = args.title ?? WORLD_TITLES[world];
 if (!title.trim() || /[\\/:*?"<>|]/.test(title) || /[. ]$/.test(title)) throw new Error("Invalid package title.");
 const root = path.resolve(import.meta.dirname, "..");
 const outRoot = path.resolve(root, args.out ?? `dist-${world}`);
-const pkgDir = path.join(outRoot, title);
+const webOnly = args["web-only"]!;
+const pkgDir = webOnly ? outRoot : path.join(outRoot, title);
 const gameDir = path.join(pkgDir, "game");
 const zip = path.join(outRoot, `${title}.zip`);
-if (fs.existsSync(pkgDir) || fs.existsSync(zip)) {
+if (!webOnly && (fs.existsSync(pkgDir) || fs.existsSync(zip))) {
   throw new Error("Package already exists. Choose a fresh --out directory.");
 }
 
@@ -67,6 +71,7 @@ try {
   }
   release = await stageRelease(stage, world, args["keep-all"] ?? false);
   console.log(`Building ${world}...`);
+  if (webOnly) fs.rmSync(gameDir, { recursive: true, force: true });
   fs.mkdirSync(gameDir, { recursive: true });
   run("node_modules/vite/bin/vite.js", ["build", stage, "--config", path.join(root, "vite.config.ts"), "--configLoader", "runner", "--outDir", gameDir], {
     ...process.env, NODE_ENV: "production", VITE_WORLD: world, VITE_ADDONS: "",
@@ -88,6 +93,11 @@ fs.rmSync(path.join(gameDir, "sw.js"), { force: true });
 if (fs.existsSync(path.join(gameDir, "sw.js"))) {
   console.error("The packaged game must not contain sw.js");
   process.exit(1);
+}
+
+if (webOnly) {
+  console.log(`Web build: ${path.relative(root, gameDir)}`);
+  process.exit(0);
 }
 
 // Separate browser origins keep each world's saves and local settings together.

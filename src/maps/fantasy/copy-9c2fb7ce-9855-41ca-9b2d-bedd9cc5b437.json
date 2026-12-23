@@ -46244,6 +46244,56 @@
       ]
     },
     {
+      "x": 29,
+      "y": 31,
+      "at": "center",
+      "id": "opening-lantern",
+      "uid": "3983x",
+      "prop": "fantasy_grave_lantern",
+      "offset": [
+        -0.02,
+        -0.43
+      ],
+      "elevation": 0.37
+    },
+    {
+      "x": 29,
+      "y": 31,
+      "at": "center",
+      "id": "opening-digger",
+      "uid": "3984x",
+      "prop": "fantasy_grave_digger",
+      "offset": [
+        -0.4,
+        -0.49
+      ]
+    },
+    {
+      "x": 30,
+      "y": 30,
+      "at": "center",
+      "id": "opening-heap-e",
+      "uid": "3985x",
+      "prop": "fantasy_grave_heap",
+      "offset": [
+        -0.28,
+        -0.3
+      ],
+      "rotation": 90
+    },
+    {
+      "x": 28,
+      "y": 30,
+      "at": "center",
+      "id": "opening-heap-w",
+      "prop": "fantasy_grave_heap",
+      "offset": [
+        0.28,
+        -0.3
+      ],
+      "rotation": 90
+    },
+    {
       "x": 11,
       "y": 21,
       "at": "center",
@@ -71107,53 +71157,6 @@
         -0.31
       ],
       "elevation": -0.05
-    },
-    {
-      "id": "opening-lantern",
-      "x": 29,
-      "y": 31,
-      "at": "center",
-      "prop": "fantasy_grave_lantern",
-      "elevation": 0.37,
-      "offset": [
-        -0.02,
-        -0.43
-      ]
-    },
-    {
-      "id": "opening-digger",
-      "x": 29,
-      "y": 31,
-      "at": "center",
-      "prop": "fantasy_grave_digger",
-      "offset": [
-        -0.4,
-        -0.49
-      ]
-    },
-    {
-      "id": "opening-heap-e",
-      "x": 30,
-      "y": 30,
-      "at": "center",
-      "prop": "fantasy_grave_heap",
-      "offset": [
-        -0.28,
-        -0.3
-      ],
-      "rotation": 90
-    },
-    {
-      "id": "opening-heap-w",
-      "x": 28,
-      "y": 30,
-      "at": "center",
-      "prop": "fantasy_grave_heap",
-      "offset": [
-        0.28,
-        -0.3
-      ],
-      "rotation": 90
     }
   ],
   "start": {

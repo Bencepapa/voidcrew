@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">A nekromanta útja</string>
+    <string name="title_activity_main">A nekromanta útja</string>
+    <string name="package_name">com.puligames.VoidFantasy</string>
+    <string name="custom_url_scheme">com.puligames.VoidFantasy</string>
+</resources>
