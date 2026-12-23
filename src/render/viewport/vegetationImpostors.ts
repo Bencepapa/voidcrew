@@ -31,6 +31,10 @@ const REBUILD_DELAY_MS = 300;
 // an atlas page's side (px): with 256px tiles 2 strips a row, 8 rows = 16 clusters a page (16 MB)
 const PAGE_SIZE = 2048;
 
+// on the graphics made for phones (Low, Medium: the far plants start near) the tiles are at most this big: 12 rows of 3
+const SMALL_TILE = 160;
+const SMALL_FROM = 4;
+
 // (a settings object from before these keys existed - a page kept across a
 // hot reload, an old saved one - has them undefined: the defaults then)
 const finite = (value: unknown, fallback: number) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -178,6 +182,8 @@ export function createVegetationImpostors(deps: {
   const perPage = () => stripsPerRow() * Math.max(1, Math.floor(pageSide() / pageTile));
 
   function disposePages() {
+    depth?.dispose();
+    depth = undefined;
     for (const page of pages) {
       group.remove(page.mesh);
       page.mesh.geometry.dispose();
@@ -188,10 +194,19 @@ export function createVegetationImpostors(deps: {
     pages = [];
   }
 
+  // (needed only while a tile is drawn, so the pages share one: 16 MB each otherwise)
+  let depth: THREE.DepthTexture | undefined;
+
+  function wantedTile() {
+    const tile = Math.max(32, Math.round(finite(settingsRef.current.vegetationImpostorTile, 256)));
+    return finite(settingsRef.current.vegetationImpostorDistance, 6) <= SMALL_FROM ? Math.min(tile, SMALL_TILE) : tile;
+  }
+
   function makePage(): Page {
     const side = pageSide();
+    depth ??= new THREE.DepthTexture(side, side);
     const target = new THREE.WebGLRenderTarget(side, side, {
-      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: true,
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: true, depthTexture: depth,
     });
     const capacity = perPage();
     const geometry = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
@@ -398,7 +413,7 @@ export function createVegetationImpostors(deps: {
   function update(camera: THREE.Camera, overhead: boolean, now = performance.now()) {
     const s = settingsRef.current;
     const nextRevision = getPlacementRevision();
-    const nextTile = Math.max(32, Math.round(finite(s.vegetationImpostorTile, 256)));
+    const nextTile = wantedTile();
     if (nextRevision !== revision || nextTile !== tileSize) {
       revision = nextRevision;
       tileSize = nextTile;
@@ -483,7 +498,7 @@ export function createVegetationImpostors(deps: {
   function prepareWarmup() {
     if (settingsRef.current.vegetationImpostors === false || editModeRef.current) return;
     revision = getPlacementRevision();
-    tileSize = Math.max(32, Math.round(finite(settingsRef.current.vegetationImpostorTile, 256)));
+    tileSize = wantedTile();
     dirty = false;
     findClusters();
     const pageCount = Math.ceil(impostors.length / perPage());

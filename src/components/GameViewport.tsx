@@ -104,7 +104,7 @@ DOOR_NUMBER_GAP,
 LABEL_PAINT,
 LABEL_PAINT_DARK
 } from "../render/viewport/constants";
-import { type SceneCache, cachedGrid, clearSceneCache, moveReliefs, noteSceneFiles, syncSceneCache } from "../render/viewport/sceneCache";
+import { type SceneCache, cachedGrid, clearSceneCache, moveReliefs, noteSceneFiles, releaseSceneTextures, syncSceneCache } from "../render/viewport/sceneCache";
 import { createSceneChanges, kitShape, sameHeights, type SceneChanges } from "../render/viewport/sceneChanges";
 import { createSceneRefresh } from "../render/viewport/refreshScene";
 import { createRefreshHighlight } from "../render/viewport/refreshHighlight";
@@ -742,6 +742,7 @@ export function GameViewport({
       return /^(blob|data):/.test(url) || (/^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) ? url : url + bust;
     };
     syncSceneCache(cache, String(localVersionRef.current), textureVersion, TEXTURE_SETS);
+    if (shownMapRef.current !== null && shownMapRef.current !== map.id) releaseSceneTextures(cache);
     // a texture loaded once (see SceneCache); `onLoad` runs once it's in -
     // straight away if it already is
     const kitTexture = (url: string, onLoad?: (tex: THREE.Texture) => void) => {

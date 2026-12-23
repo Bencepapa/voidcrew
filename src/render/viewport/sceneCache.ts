@@ -47,6 +47,13 @@ export function clearSceneCache(cache: SceneCache) {
   cache.reliefs.clear();
 }
 
+/** Another map comes: the pictures of the one left go out of the graphics memory (a phone has no room for both; what cannot
+ *  be put there is drawn black). They stay loaded, and whatever the new map wears is put back as it is drawn. */
+export function releaseSceneTextures(cache: Pick<SceneCache, "textures" | "decalTextures">) {
+  for (const tex of cache.textures.values()) tex.dispose();
+  for (const tex of cache.decalTextures.values()) tex.then(loaded => loaded.dispose()).catch(() => {});
+}
+
 function disposeRelief(relief: Promise<ReturnType<typeof createReliefWallGeometry> | null>) {
   relief.then((r) => {
     r?.geometry.dispose();
