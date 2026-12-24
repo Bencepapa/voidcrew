@@ -5,7 +5,8 @@ import { lightLevel } from "../../game/lightEffects";
 import type { GameMap } from "../../game/types";
 import { cellKey, visibleCells } from "../../game/visibility";
 import { effectiveViewDistance } from "../graphics";
-import { createLightReach, POOL_DECAY, POOL_DECAY_TAG, type LightGridUniforms } from "../lightGrid";
+import { easeReveal, type CellReveal } from "../cellReveal";
+import { createLightReach, REACH_BYTES, POOL_DECAY, POOL_DECAY_TAG, type LightGridUniforms } from "../lightGrid";
 import type { ActorEffectLightSource } from "./actorEffects";
 import type { ActorEntry } from "./actorRendering";
 import { CAMERA_ALARM_LIGHT, CAMERA_WATCH_LIGHT } from "./constants";
@@ -32,6 +33,8 @@ export function createLightPool(deps: {
   lights: ReturnType<typeof createMapLightState>;
   getLiveMap: () => GameMap;
   openDoorsRef: { readonly current: ReadonlySet<string> };
+  // the game's own fog of war, if it has one
+  getReveal: () => CellReveal | undefined;
   getActorMeshes: () => ReadonlyMap<number, ActorEntry>;
   smokeFire: Pick<ReturnType<typeof createSmokeFire>, "fireEmitters">;
   actorsRef: { readonly current: readonly ActorState[] };
@@ -41,7 +44,7 @@ export function createLightPool(deps: {
 }) {
   const {
     map, scene, settings, settingsRef, lightGrid, wallHeight, lights,
-    getLiveMap, openDoorsRef, getActorMeshes, smokeFire, actorsRef, refreshSight, getActorEffectLights,
+    getLiveMap, openDoorsRef, getReveal, getActorMeshes, smokeFire, actorsRef, refreshSight, getActorEffectLights,
   } = deps;
 
   // (the graphics setting's size, at most LIGHT_POOL_SIZE - fixed for the
@@ -62,6 +65,8 @@ export function createLightPool(deps: {
   lightGrid.reach.value.dispose();
   lightGrid.reach.value = createLightReach(map.width, map.height);
   lightGrid.reachOn.value = 1;
+  const shownLevels = new Float32Array(map.width * map.height).fill(255);
+  easeReveal(shownLevels, getReveal(), Infinity, lightGrid.reach.value.image.data as Uint8Array, REACH_BYTES, 1);
   const reachCache = new Map<string, string[]>();
   const reachOf = (id: string, l: { x: number; z: number; range: number }, doors: ReadonlySet<string>) => {
     let cells = reachCache.get(id);
@@ -99,14 +104,14 @@ export function createLightPool(deps: {
     if (!changed) return;
     const tex = lightGrid.reach.value;
     const bits = tex.image.data as Uint8Array;
-    bits.fill(0);
+    for (let i = 0; i < bits.length; i += REACH_BYTES) bits[i] = 0;
     lightPool.forEach((slot, k) => {
       slot.reach = ids[k];
       const l = slot.key ? sources.get(slot.key) : undefined;
       if (!l || !ids[k]) return;
       for (const key of reachOf(ids[k]!, l, doors)) {
         const [x, y] = key.split(",").map(Number);
-        if (x >= 0 && y >= 0 && x < map.width && y < map.height) bits[y * map.width + x] |= 1 << k;
+        if (x >= 0 && y >= 0 && x < map.width && y < map.height) bits[(y * map.width + x) * REACH_BYTES] |= 1 << k;
       }
     });
     tex.needsUpdate = true;
@@ -242,6 +247,8 @@ export function createLightPool(deps: {
     intensityScale: number,
     dt: number,
   ) {
+    const reach = lightGrid.reach.value;
+    if (easeReveal(shownLevels, getReveal(), dt, reach.image.data as Uint8Array, REACH_BYTES, 1)) reach.needsUpdate = true;
     const range = effectiveViewDistance(settingsRef.current);
     const fadeEnd = range;
     const fadeStart = range - LIGHT_FADE_SPAN;

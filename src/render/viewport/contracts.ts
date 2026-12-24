@@ -240,6 +240,8 @@ export interface GameViewportProps {
   // grid movement: glance-around yaw offset (see useViewControls); eased
   // back to 0 here once its input goes idle
   peekRef?: MutableRefObject<PeekState>;
+  // the game's own fog of war (see cellReveal.ts); unset: what the player's cell sees is drawn
+  cellReveal?: import("../cellReveal").CellReveal;
   settings: ViewportSettings;
   onStats?: (stats: ViewportStats) => void;
   // loot (see useGameState): the containers emptied and the loose items

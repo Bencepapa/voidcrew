@@ -138,6 +138,7 @@ Approximate line ranges. Search for the named functions as the file moves.
 - `selectionBox.ts` - Selection and hover outlines, cursor light and surface reporting.
 - `frameLoop.ts` - Camera updates, per-frame rendering, stats and animation scheduling.
 - `frameDebug.ts` - On-demand capture, render diagnostics and smoke benchmarking.
+- `../cellReveal.ts` - A game's own fog of war (`cellReveal` prop): unseen cells are not drawn, remembered ones are dimmed and get no real lights.
 - `sightView.ts` - Top-down view, sight cells and object and surface culling.
 - `liveEdits.ts` - In-place map updates, structural previews and bake scheduling.
 - `viewportResize.ts` - Canvas sizing, camera projection and resize observer.

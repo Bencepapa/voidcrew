@@ -506,10 +506,12 @@ export const POOL_DECAY_TAG = 0.001;
 // a wall's face counts in the cell in front of it, not the wall's
 const REACH_PROBE = 0.15;
 
-// the texture a pool's reach is kept in: a byte per map cell, bit k for slot
-// k (up to 8 slots), row by row
+// the texture a pool's reach is kept in: two bytes per map cell, row by row. The first has bit k for slot k (up to
+// 8 slots); the second is how much of the light there is shown (see cellReveal.ts; 255: all of it) - here rather
+// than in a texture of its own, as the materials are short of samplers
+export const REACH_BYTES = 2;
 export function createLightReach(width: number, height: number): THREE.DataTexture {
-  const tex = new THREE.DataTexture(new Uint8Array(width * height), width, height, THREE.RedFormat, THREE.UnsignedByteType);
+  const tex = new THREE.DataTexture(Uint8Array.from({ length: width * height * REACH_BYTES }, (_, i) => (i % REACH_BYTES ? 255 : 0)), width, height, THREE.RGFormat, THREE.UnsignedByteType);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
   tex.unpackAlignment = 1;
@@ -650,7 +652,7 @@ export function useLightGrid(material: THREE.Material, uniforms: LightGridUnifor
   const accent = material.userData.accent === true;
   // (and its glow too, unless it's a light's own colour)
   const accentGlow = accent && material.userData.accentGlow !== false;
-  material.customProgramCacheKey = () => `${previousKey}|light-grid-reach-lightning${openSky ? "" : "|closed"}${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
+  material.customProgramCacheKey = () => `${previousKey}|light-grid-reveal-lightning${openSky ? "" : "|closed"}${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     uniforms.faces.forEach((f, a) => (shader.uniforms[`uLgFace${a}`] = f));
@@ -730,10 +732,13 @@ vec3 lgCube(vec3 d, vec3 uvw) {
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>${accentGlow ? "\ntotalEmissiveRadiance = accentShift(totalEmissiveRadiance);" : ""}`,
       )
+      .replace("#include <opaque_fragment>", "outgoingLight *= lgReveal;\n#include <opaque_fragment>")
       .replace(
         "#include <lights_fragment_begin>",
         `// the pooled lights reaching this fragment's cell (see LightGridUniforms.reach)
 int lgReachBits = 255;
+// how much of the light here is shown (see cellReveal.ts)
+float lgReveal = 1.0;
 if (uLgReachOn > 0.5) {
   // (the surface's own normal - not the normal map's, nor a relief bump's
   // slant - snapped to its main axis: a floor looks up in its own cell even
@@ -746,7 +751,10 @@ if (uLgReachOn > 0.5) {
   ivec2 lgReachSize = textureSize(uLgReach, 0);
   ivec2 lgCell = ivec2(floor(lgCellP.x + 0.5), floor(lgCellP.z + 0.5));
   if (lgCell.x >= 0 && lgCell.y >= 0 && lgCell.x < lgReachSize.x && lgCell.y < lgReachSize.y) {
-    lgReachBits = int(texelFetch(uLgReach, lgCell, 0).r * 255.0 + 0.5);
+    vec2 lgReachV = texelFetch(uLgReach, lgCell, 0).rg;
+    lgReveal = lgReachV.g;
+    // (the real lights only shine where the player looks: elsewhere it is the baked light, remembered)
+    lgReachBits = lgReveal > 0.99 ? int(lgReachV.r * 255.0 + 0.5) : 0;
   }
 }
 ${LIGHTS_BEGIN_REACHED}

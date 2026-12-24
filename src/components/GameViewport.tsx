@@ -220,6 +220,7 @@ export function GameViewport({
   awaitingSceneAssets,
   freeTick,
   externalView,
+  cellReveal,
   peekRef,
   settings,
   onStats,
@@ -515,6 +516,8 @@ export function GameViewport({
   freeTickRef.current = freeTick;
   const externalViewRef = useRef(externalView);
   externalViewRef.current = externalView;
+  const cellRevealRef = useRef(cellReveal);
+  cellRevealRef.current = cellReveal;
   const attachExternalViewRef = useRef<((view: typeof externalView) => void) | null>(null);
   const freeMode = !!freeTick;
   // back to grid movement: glide from wherever free movement left the camera
@@ -1573,7 +1576,7 @@ export function GameViewport({
       map, group, wallHeight, geometries, floorStrips, ceilingKitAt, ceilingY, lights: mapLightState, ceilingTiles, ceilingMaterial,
     });
     const { addFlash, updateLightPool } = createLightPool({
-      map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
+      map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef, getReveal: () => cellRevealRef.current,
       getActorMeshes: () => actorMeshes, smokeFire, actorsRef, getActorEffectLights: () => actorEffects.getLights(),
       refreshSight: (party, range) => {
         profBegin("sightRecompute");
@@ -1583,16 +1586,16 @@ export function GameViewport({
         if (applySight(changed)) propShadowBatch.invalidate();
         floorOpenings.refreshVisibility();
         profEnd("sightApply");
-        return getSightCells();
+        return getLitCells();
       },
     });
     const topdown = topdownRef.current;
     const sightView = createSightView({
       getLiveMap: () => liveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips,
-      onTopdownExitRef, openDoorsRef, seesAll: () => !!externalViewRef.current && !externalViewRef.current.keepsCamera, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
+      onTopdownExitRef, openDoorsRef, getReveal: () => cellRevealRef.current, seesAll: () => !!externalViewRef.current && !externalViewRef.current.keepsCamera, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
       wallHeight, getPlacementRevision, propsHidden: () => !!editModeRef.current && hiddenLayersRef.current.has("prop"),
     });
-    const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;
+    const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getLitCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;
     const liveEdits = createLiveEdits({
       setLiveMap: (next) => { liveMap = next; }, invalidateSight, invalidateCulling,
       getBackingObject: () => backingObject, accentKit, accentSet, applyLightsRef, applyProps, bakeRuntime,
