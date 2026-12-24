@@ -365,6 +365,8 @@ export function createSunBeams(scene: THREE.Scene, quality: number, mode: SunBea
   const strengthFactor = { value: 1 }, size = { value: 1 }, opacity = { value: 1 };
   let density = 1, enabled = true, layerShown = true;
   let dusts: Dust[] = [];
+  // each beam's parts, for a game that hides those out of sight (see reveal)
+  let parts: { x: number; z: number; level: number; meshes: THREE.Mesh[]; alpha: { value: number }; dust: { value: number }; full: [number, number] }[] = [];
   // where the passing bodies were a moment ago: one that is not there has moved
   let seen: SmokeBody[] | undefined;
   const apply = () => {
@@ -384,6 +386,7 @@ export function createSunBeams(scene: THREE.Scene, quality: number, mode: SunBea
     for (const thing of owned) thing.dispose();
     owned = [];
     dusts = [];
+    parts = [];
   };
 
   // `strength`: the map's sun strength (about 0..3)
@@ -516,6 +519,10 @@ export function createSunBeams(scene: THREE.Scene, quality: number, mode: SunBea
         mesh.frustumCulled = false;
         mesh.raycast = () => {};
       }
+      parts.push({
+        x: beam.origin[0] + (beam.u[0] + beam.v[0]) / 2, z: beam.origin[2] + (beam.u[2] + beam.v[2]) / 2, level: 1,
+        meshes: [shaft, dust], alpha: uniforms.uAlpha, dust: uniforms.uDust, full: [uniforms.uAlpha.value, uniforms.uDust.value],
+      });
       half.scene.add(shaft);
       group.add(dust);
       shaft.onBeforeRender = () => { time.value = (performance.now() / 1000) % 10000; };
@@ -538,6 +545,17 @@ export function createSunBeams(scene: THREE.Scene, quality: number, mode: SunBea
       enabled = look.sunBeams;
       density = Math.min(DENSITY_LIMIT, Math.max(0, look.sunDustDensity));
       apply();
+    },
+    // (each frame, only in a game with its own fog of war) fades the shafts in and out with the cells they start in
+    reveal(lit: (x: number, z: number) => boolean, dt: number) {
+      for (const p of parts) {
+        const goal = lit(Math.round(p.x), Math.round(p.z)) ? 1 : 0;
+        if (p.level === goal) continue;
+        p.level = Math.abs(goal - p.level) < 0.02 ? goal : p.level + (goal - p.level) * (1 - Math.exp(-dt / 0.12));
+        p.alpha.value = p.full[0] * p.level;
+        p.dust.value = p.full[1] * p.level;
+        for (const mesh of p.meshes) mesh.visible = p.level > 0;
+      }
     },
     // (each frame) what moves through a shaft stirs its dust up; it settles again in a few seconds
     stir(bodies: readonly SmokeBody[], dt: number) {

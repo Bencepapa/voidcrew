@@ -82,6 +82,7 @@ export function createActorRendering(deps: {
   aimFocusRef: { readonly current: AimFocus | null };
   aimingRef: { readonly current: Weapon | null };
   settingsRef: { readonly current: ViewportSettings };
+  getSpriteLean: () => number;
   actorsRef: { readonly current: readonly ActorState[] };
   soundBlocked: Blocked;
   creatureSoundMuted: () => boolean;
@@ -91,7 +92,7 @@ export function createActorRendering(deps: {
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
-    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, isDisposed,
+    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, getSpriteLean, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
     addFlash, soundBlocked, creatureSoundMuted, getAttachmentPresence,
   } = deps;
@@ -572,6 +573,16 @@ export function createActorRendering(deps: {
       const perchY = spot ? spot.y * wallHeight + (actor.rest?.spot?.pose === "hang" ? -h / 2 : h / 2) : 0;
       const centerY = lerp(airY, perchY, restSettle);
       mesh.position.set(x + Math.cos(yaw) * shift, centerY - dy * px, z - Math.sin(yaw) * shift);
+      // leaned back toward a camera high above (see spriteLean), about its feet
+      const lean = getSpriteLean();
+      mesh.rotation.order = "YXZ";
+      mesh.rotation.x = -lean;
+      if (lean) {
+        const back = (h / 2) * Math.sin(lean);
+        mesh.position.x -= Math.sin(yaw) * back;
+        mesh.position.z -= Math.cos(yaw) * back;
+        mesh.position.y -= (h / 2) * (1 - Math.cos(lean));
+      }
       // its shadow: on the floor under it - or on the ceiling over one up
       // there; smaller and fainter the further it leaps off; a wreck's
       // wider, flatter

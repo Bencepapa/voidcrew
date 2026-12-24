@@ -29,6 +29,8 @@ import type { ViewportSettings } from "./settings";
 import { smokeShapeKey } from "./smokeShapeKey";
 
 interface SmokeFireContext {
+  // the cells in sight now, in a game with its own fog of war (see cellReveal.ts)
+  getFogOfWarCells(): ReadonlySet<string> | undefined;
   scene: THREE.Scene;
   group: THREE.Group;
   camera: THREE.PerspectiveCamera;
@@ -395,6 +397,8 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     ctx.sunBeams.stir(movers, gameDt);
     placed.stir(movers, gameDt);
     placed.setLook(PLAIN_LOOK);
+    const lit = ctx.getFogOfWarCells();
+    if (lit) placed.reveal((x, z) => lit.has(`${x},${z}`), gameDt);
     profBegin("weatherLightning");
     weather.update(gameDt, t, camera, weatherMap.weather, (x, z) => {
       const cell = cellAt(weatherMap,x,z);

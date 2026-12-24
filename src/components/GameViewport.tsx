@@ -222,6 +222,7 @@ export function GameViewport({
   externalView,
   cellReveal,
   noLoot,
+  spriteLean = 0,
   peekRef,
   settings,
   onStats,
@@ -519,6 +520,8 @@ export function GameViewport({
   externalViewRef.current = externalView;
   const cellRevealRef = useRef(cellReveal);
   cellRevealRef.current = cellReveal;
+  const spriteLeanRef = useRef(spriteLean);
+  spriteLeanRef.current = spriteLean;
   const attachExternalViewRef = useRef<((view: typeof externalView) => void) | null>(null);
   const freeMode = !!freeTick;
   // back to grid movement: glide from wherever free movement left the camera
@@ -1444,6 +1447,7 @@ export function GameViewport({
     const smokeFire = createSmokeFire({
       scene, group, camera, map, getLatestMap: () => latestMapRef.current, settings, lightGrid,
       wallHeight, floorY, ceilingY, geometries, editModeRef, hiddenLayersRef, selectedSmokeRef, sunBeams,
+      getFogOfWarCells: () => cellRevealRef.current ? getLitCells() : undefined,
     });
     const venting = atmosphereRef.current && map.world === "scifi" ? createVenting(group, wallHeight, soundBlocked) : undefined;
     let glassRevision = -1;
@@ -1626,7 +1630,7 @@ export function GameViewport({
       textures: cache.textures, markSprite, ceilingY, getSightCells,
       warmupLoader: warmup ? loader : undefined,
       isDisposed: () => disposed, isReady: () => ready, afterReady, liveRef, aimFocusRef, aimingRef,
-      settingsRef, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
+      settingsRef, getSpriteLean: () => spriteLeanRef.current, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
       getAttachmentPresence: () => actorAttachmentSourceRef.current?.current ?? null,
     });
     const { actorMeshes, updateActors, alphaAt } = actorRendering;

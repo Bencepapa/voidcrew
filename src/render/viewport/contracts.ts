@@ -244,6 +244,8 @@ export interface GameViewportProps {
   cellReveal?: import("../cellReveal").CellReveal;
   // the game has no loot of these kinds: their pictures aren't loaded ahead (read when a scene is built)
   noLoot?: boolean;
+  // how far the actors' sprites lean back (radians), for a camera looking down on them; unset: upright
+  spriteLean?: number;
   settings: ViewportSettings;
   onStats?: (stats: ViewportStats) => void;
   // loot (see useGameState): the containers emptied and the loose items
