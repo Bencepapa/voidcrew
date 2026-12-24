@@ -345,7 +345,7 @@ export function createActorRendering(deps: {
     }
     for (const actor of current) {
       const type = ACTOR_TYPES[actor.type];
-      const h = actorHeight(actor.type) * wallHeight;
+      const h = actorHeight(actor.type) * wallHeight * (actor.look?.size ?? 1);
       let entry = actorMeshes.get(actor.id);
       if (entry && entry.type !== actor.type) {
         removeActorMesh(actor.id);
@@ -353,6 +353,7 @@ export function createActorRendering(deps: {
       }
       if (!entry) {
         const material = actorMaterial(actor.type).clone();
+        if (actor.look?.color) material.color.set(actor.look.color);
         // (its type's normal map, if it is not in yet, is put on it too when it comes)
         const late = actorNormals.get(actor.type);
         if (late) late.materials.add(material);
@@ -436,7 +437,7 @@ export function createActorRendering(deps: {
       // its cell it drops to the floor; dead, it falls
       const partyCell = { x: Math.round(liveRef.current.x), y: Math.round(liveRef.current.z) };
       const onCeiling =
-        !!type.crawler && actor.diedAt === null && !(actor.hostile && actor.cell.x === partyCell.x && actor.cell.y === partyCell.y);
+        !!type.crawler && !actor.look?.floor && actor.diedAt === null && !(actor.hostile && actor.cell.x === partyCell.x && actor.cell.y === partyCell.y);
       // hit: a red flash; dead: it fades out
       const flash = Math.max(0, 1 - (now - actor.hitAt) / ACTOR_FLASH_MS);
       if (type.wisp) {
