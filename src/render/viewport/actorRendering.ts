@@ -83,6 +83,7 @@ export function createActorRendering(deps: {
   aimingRef: { readonly current: Weapon | null };
   settingsRef: { readonly current: ViewportSettings };
   getSpriteLean: () => number;
+  getActorShadow: () => { opacity: number; size: number };
   actorsRef: { readonly current: readonly ActorState[] };
   soundBlocked: Blocked;
   creatureSoundMuted: () => boolean;
@@ -92,7 +93,7 @@ export function createActorRendering(deps: {
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
-    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, getSpriteLean, isDisposed,
+    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, getSpriteLean, getActorShadow, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
     addFlash, soundBlocked, creatureSoundMuted, getAttachmentPresence,
   } = deps;
@@ -591,11 +592,12 @@ export function createActorRendering(deps: {
       shadow.visible = mesh.visible && restSettle < 0.5;
       const lift = 1 - Math.min(0.7, (arc + fly) / wallHeight / 0.5);
       const spread = Math.min(0.9, h * type.cellAspect * (up ? 0.6 : 0.55)) * (actor.diedAt !== null || actor.playingDead ? 1.25 : 1);
-      shadow.scale.set(spread * lift, 1, spread * lift);
+      const soft = getActorShadow();
+      shadow.scale.set(spread * lift * soft.size, 1, spread * lift * soft.size);
       shadow.rotation.x = up ? Math.PI : 0;
       // (over the floor's relief, like the exit marker)
       shadow.position.set(x, up ? ceilingY(actor.cell.x, actor.cell.y) - reliefDepth - 0.006 : y + reliefDepth + 0.006, z);
-      shadow.material.opacity = ACTOR_SHADOW * lift * (1 - Math.min(1, dead));
+      shadow.material.opacity = ACTOR_SHADOW * soft.opacity * lift * (1 - Math.min(1, dead));
 
       const uvKey = `${col},${row},${mirror},${onCeiling}`;
       // (a see-through body - fading out, or a ghost - hides what it carries)

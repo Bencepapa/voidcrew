@@ -246,6 +246,8 @@ export interface GameViewportProps {
   noLoot?: boolean;
   // how far the actors' sprites lean back (radians), for a camera looking down on them; unset: upright
   spriteLean?: number;
+  // the soft shadows at the actors' feet, as factors (seen from above they are heavier than from the eyes); unset: 1
+  actorShadow?: { opacity: number; size: number };
   settings: ViewportSettings;
   onStats?: (stats: ViewportStats) => void;
   // loot (see useGameState): the containers emptied and the loose items
