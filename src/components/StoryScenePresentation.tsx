@@ -30,7 +30,7 @@ function Portrait({ id, mood }: { id: string; mood?: string }) {
     return () => { live = false; };
   }, [wanted, plain]);
   if (loaded?.wanted !== wanted) return null;
-  return <img src={loaded.url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32"/>;
+  return <img src={loaded.url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32 short:h-16 short:w-16"/>;
 }
 
 export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
@@ -73,15 +73,15 @@ export function StorySceneLine({ shown, name, answerer, children }: {
   children?: ReactNode;
 }) {
   const other = !!answerer && !!shown?.speaker && shown.speaker !== answerer;
-  return <section className="relative mx-auto max-h-full w-full max-w-3xl overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4"><div className="flex gap-4">
+  return <section className="relative mx-auto max-h-full w-full max-w-3xl overflow-auto rounded border border-neutral-700 bg-neutral-950/90 p-4 short:max-w-2xl short:p-2 short:text-sm"><div className="flex gap-4 short:gap-2">
     {shown?.speaker && !FACELESS.has(shown.speaker) && <Portrait id={shown.speaker} mood={shown.mood}/>}
     <div className="min-w-0 flex-1">
       {shown?.speaker && <p className="mb-1 text-xs uppercase tracking-wide text-amber-300">{name(shown.speaker)}</p>}
-      {shown && <p className={`whitespace-pre-wrap break-words text-lg text-neutral-100 ${shown.speaker ? "" : "italic"}`}>{shown.text}</p>}
+      {shown && <p className={`whitespace-pre-wrap break-words text-lg text-neutral-100 short:text-sm ${shown.speaker ? "" : "italic"}`}>{shown.text}</p>}
       {!other && children}
     </div>
   </div>
-  {other && <div className="mt-3 flex gap-4 border-t border-neutral-700 pt-3">
+  {other && <div className="mt-3 flex gap-4 border-t border-neutral-700 pt-3 short:mt-1.5 short:gap-2 short:pt-1.5">
     <Portrait id={answerer}/>
     <div className="min-w-0 flex-1">
       <p className="text-xs uppercase tracking-wide text-amber-300">{name(answerer)}</p>

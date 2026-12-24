@@ -50,8 +50,15 @@ function withItems(file: MapFile): MapFile {
     ? { ...file, items: file.items.map(it => Object.hasOwn(RENAMED, it.item) ? { ...it, item: RENAMED[it.item] } : it) } : file;
 }
 
+// (the crypt's skull door is the plate's alone to open)
+function withMechanism(id: string, file: MapFile): MapFile {
+  const hand = (door: NonNullable<MapFile["doors"]>[number]) => door.x === 5 && door.y === 3 && !door.mechanismOnly;
+  return id === "copy-33133162-7b23-4509-b7dc-781fa1be6042" && file.doors?.some(hand)
+    ? { ...file, doors: file.doors.map(door => hand(door) ? { ...door, mechanismOnly: true } : door) } : file;
+}
+
 export function withStorySet(id: string, source: MapFile): MapFile {
-  const file = withItems(withDigger(id, withMusic(id, source)));
+  const file = withMechanism(id, withItems(withDigger(id, withMusic(id, source))));
   const set = Object.hasOwn(SETS, id) ? SETS[id] : undefined;
   if (!set || set.has(file)) return file;
   try {

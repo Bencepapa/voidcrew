@@ -26,6 +26,13 @@ export function assignSlots(ids: readonly string[], chosen: Readonly<Record<stri
   });
 }
 
+// whom an enemy's blow can reach: a melee one only the front row (slots 0, 1) while anyone stands there
+export function reachable<T extends { id: string; hp: number }>(crew: readonly T[], slots: readonly number[], melee: boolean): T[] {
+  const standing = crew.map((c, i) => ({ c, slot: slots[i] })).filter(({ c }) => c.hp > 0);
+  const front = melee ? standing.filter(({ slot }) => slot < 2) : [];
+  return (front.length ? front : standing).map(({ c }) => c);
+}
+
 // the choices after dragging `id` to `slot`: it takes the place (whoever stood there goes to its old place)
 export function moveToSlot(ids: readonly string[], chosen: Readonly<Record<string, number>>, id: string, slot: number): Record<string, number> {
   const now = assignSlots(ids, chosen);

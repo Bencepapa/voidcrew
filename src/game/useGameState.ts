@@ -1,4 +1,4 @@
-import { slotsOf } from "./partySlots";
+import { reachable, slotsOf } from "./partySlots";
 import { bootRun } from "./save/boot";
 import { restoredActors, restoredOperables } from "./save/restoreLevel";
 import { actorsKeyOf, crewSave, restoredCrew, type RunSave } from "./save/saveFormat";
@@ -30,7 +30,7 @@ import { gameClock } from "./clock";
 import { afterArmor, armorOf } from "./armor";
 import { FIRE_EFFECT, shieldOf, type EffectKind, INFLICTS, addEffect, clearEffects, hasEffect, tickEffects } from "./statusEffects";
 import { AIM_TIME_RATE, applyHit, rollAmount, type Weapon } from "./combat";
-import { MISSILE_HEIGHT, frontAttack, isMelee, missileStop, strikeEnd, type PartyStrike } from "./frontAttack";
+import { MELEE_RANGE, MISSILE_HEIGHT, frontAttack, isMelee, missileStop, strikeEnd, type PartyStrike } from "./frontAttack";
 import { resolveFrontStrike } from "./frontStrike";
 import { getMeta, getParty, saveParty, setCredits, setStoryFlag } from "./meta";
 import { resetStageSun } from "./story/sceneStage";
@@ -1098,7 +1098,11 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
           }
           continue;
         }
-        const victim = standing[Math.floor(Math.random() * standing.length)];
+        const type = attacker ? ACTOR_TYPES[attacker.type] : undefined;
+        const targets = m.world === "fantasy" && type
+          ? reachable(crewRef.current, slotsOf(crewRef.current.map((c) => c.id)), !!type.melee || type.attackRange <= MELEE_RANGE)
+          : standing;
+        const victim = targets[Math.floor(Math.random() * targets.length)];
         // (the armour takes some off)
         const armor = armorOf(getInventory(), victim.id, shieldOf(victim.id, gameClock.now()));
         const damage = afterArmor(attack.damage, armor);

@@ -37,7 +37,7 @@ const talks = new WeakMap<ActorSpec, Interaction>();
 export function actorInteraction(spec: ActorSpec | undefined, index: number, hasStory = false): Interaction | undefined {
   if (!spec) return undefined;
   const friendly = isFriendlySpec(spec);
-  const mode = talkMode(spec, friendly) ?? (friendly && hasStory ? "dialogue" : undefined);
+  const mode = talkMode(spec, friendly) ?? (hasStory ? "dialogue" : undefined);
   if (!mode) return undefined;
   let event = talks.get(spec);
   if (!event || event.kind !== mode || ("actorId" in event ? event.actorId : undefined) !== index) {

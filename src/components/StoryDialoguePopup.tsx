@@ -90,8 +90,8 @@ export function StoryDialoguePopup({ event, close, partyDock }: {
     style={bottomInset > 0 ? { paddingBottom: `calc(1rem + ${bottomInset}px)` } : undefined}
     onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
     <section ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("events.dialogue")}
-      className="pointer-events-auto flex max-h-full w-full max-w-2xl gap-4 overflow-auto rounded border border-neutral-500 bg-neutral-950 p-4 shadow-xl outline-none">
-      <div className="h-28 w-28 shrink-0 overflow-hidden rounded border border-neutral-700 bg-neutral-900">
+      className="pointer-events-auto flex max-h-full w-full max-w-2xl gap-4 overflow-auto rounded border border-neutral-500 bg-neutral-950 p-4 shadow-xl outline-none short:max-w-xl short:gap-2 short:p-2 short:text-sm">
+      <div className="h-28 w-28 short:h-16 short:w-16 shrink-0 overflow-hidden rounded border border-neutral-700 bg-neutral-900">
         {portrait
           ? <img src={portrait.url} alt={portrait.name} className="h-full w-full object-cover"/>
           : <svg viewBox="0 0 100 100" className="h-full w-full text-neutral-700" role="img" aria-label={t("dialogue.popup.noPortrait")}>
@@ -102,7 +102,7 @@ export function StoryDialoguePopup({ event, close, partyDock }: {
       <div className="min-w-0 flex-1">
         {npcName && <p className="mb-1 text-xs uppercase tracking-wide text-neutral-400">{npcName}</p>}
         {view?.text && <p className="whitespace-pre-wrap break-words text-neutral-100">{view.text}</p>}
-        <div className="mt-3 flex flex-col items-stretch gap-1">
+        <div className="mt-3 flex flex-col items-stretch gap-1 short:mt-1.5">
           {choices.map((choice, i) => <button key={i} type="button"
             className={`rounded border px-3 py-1 text-left text-neutral-100 ${i === selected ? "border-neutral-300 bg-neutral-800" : "border-neutral-600 hover:bg-neutral-800"}`}
             onMouseEnter={() => setSelected(i)} onClick={() => pick(i)}>

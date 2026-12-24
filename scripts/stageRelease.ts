@@ -426,6 +426,16 @@ function mapResources(data: Record<string, unknown>, known: Set<string>): Ref[] 
   if (Array.isArray(data.props)) {
     if (data.props.some(prop => object(prop).prop === "puddle_prop")) refs.push({ kind: "decal", id: "puddle_large" });
     if (data.props.some(prop => object(prop).prop === "crate1" && !object(prop).loot)) refs.push({ kind: "lootTable", id: "vault" });
+    // a floor plate's own face (an uploaded picture: without it the plate is a bare slab)
+    for (const prop of data.props) {
+      const face = object(object(prop).operable).texture;
+      if (typeof face === "string") refs.push({ kind: "image", id: face, depth: true });
+    }
+    // a floor plate's own face (an uploaded picture: without it the plate is a bare slab)
+    for (const prop of data.props) {
+      const face = object(object(prop).operable).texture;
+      if (typeof face === "string") refs.push({ kind: "image", id: face, depth: true });
+    }
   }
   return refs;
 }

@@ -15,6 +15,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 53,
+    date: "2026-12-24",
+    items: [
+      { title: "Közelharc", text: "A pókok és útonállók csak az elöl állókat érik el, amíg van valaki elöl." },
+      { title: "Halvány kék derengés", text: "Fényforrás nélkül már csak a közvetlen környezet dereng; a kézben lévő fáklya vagy lámpás ezt felváltja." },
+      { title: "Sírásó", text: "A sírásóval beszélgetni is lehet." },
+      { title: "Kripta", text: "A koponyás ajtót csak a nyomólap nyitja, és a lap újra kerek." },
+      { title: "Telefon", text: "Fekvő telefonon kisebbek a párbeszédablakok." },
+    ],
+  },
+  {
     version: 52,
     date: "2026-12-24",
     items: [

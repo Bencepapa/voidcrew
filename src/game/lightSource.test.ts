@@ -207,6 +207,17 @@ assert.equal(itemRules.stackMax("lantern"), 1);
   assert.equal(lightSlotOf(heldBottle.inv)?.fuel, 100000);
 }
 
+// --- the fantasy party's own glow ---
+{
+  const base = { pointLightIntensity: 0, headlampColor: "#ff0000", nowMs: 12000, moving: false, needsSource: false, ownGlow: true };
+  const dark = lightOutput({ ...base, headlamp: true, active: null });
+  assert.equal(dark.color, "#6f8fd8", "nothing lit: the faint blue glow, not the headlamp");
+  assert.ok(dark.range < 3 && dark.intensity > 0 && dark.intensity < 1.5);
+  const lantern = activeLight(withLight("torch"));
+  assert.ok(lightOutput({ ...base, headlamp: true, active: lantern }).range > dark.range, "a lantern takes its place");
+  assert.equal(lightOutput({ ...base, headlamp: false, active: lantern }).color, dark.color, "switched off: the glow again");
+}
+
 // --- the point light: off switch means light uses a source; on switch is the old headlamp ---
 {
   const base = { pointLightIntensity: 2.7, headlampColor: "#ff0000", nowMs: 12000, moving: false };

@@ -244,6 +244,38 @@ SIRASO: Fogadja el ezt a pár aranyat, nem sok, de szívből adom. Meg itt van, 
 @endchapter
 
 
+:: Siraso beszelget [start]
+@npc fantasy_actor_5aaccb56-bc7f-432f-803b-92f6cfb3d620
+SIRASO: Nem számítottam senkire ilyen késői órán, uram.
+[[Hát még mindig talpon vagy?->Siraso derek]]
+[[Mi dolgod van holnap?->Siraso temetes]]
+[[Nem hallasz valamit?->Siraso hangok]]
+[[Jó éjt.->Siraso jo ejt]]
+
+
+:: Siraso derek
+SIRASO: Jaj, a derekam! Egész nap ástam. A föld itt csupa gyökér meg kő.
+[[Még valamit.->Siraso beszelget]]
+[[Jó éjt.->Siraso jo ejt]]
+
+
+:: Siraso temetes
+SIRASO: Temetés lesz, uram. A molnár bátyja. Kora reggelre kész kell lennem a gödörrel, különben a pap leszedi rólam a keresztvizet.
+[[Még valamit.->Siraso beszelget]]
+[[Jó éjt.->Siraso jo ejt]]
+
+
+:: Siraso hangok
+SIRASO: Hallok én mindent, csak jobb szeretném, ha nem hallanék. Éjjel a varjak se alszanak mostanában.
+[[Még valamit.->Siraso beszelget]]
+[[Jó éjt.->Siraso jo ejt]]
+
+
+:: Siraso jo ejt
+SIRASO: Jó éjt, uram. Vigyázzon a friss sírokkal, sötétben könnyű beléjük lépni.
+@end
+
+
 :: Quest sirharang [quest]
 @title Sírharang a keresővarázshoz
 @goal Szerezz három sírharangot, aztán menj haza a műhelybe.

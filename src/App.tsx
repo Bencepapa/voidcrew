@@ -382,6 +382,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   }, [inventoryShown, settingsPause]);
   const [settings, setSettings] = useState<ViewportSettings>(() => ({
     ...worldDefaults(map.world, DEFAULT_SETTINGS), ...map.render, fisheye: DEFAULT_SETTINGS.fisheye, ...loadPlayerView(),
+    // (the fantasy party has no headlamp, only a faint glow: what it carries is lit until switched off)
+    ...(map.world === "fantasy" ? { headlamp: true } : {}),
   }));
   const [settingsMapId, setSettingsMapId] = useState(map.id);
   const [settingsWorld, setSettingsWorld] = useState(map.world);
@@ -405,6 +407,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       fisheye: s.fisheye,
       // (and over them what the player chose in Settings)
       ...loadPlayerView(),
+      ...(map.world === "fantasy" ? { headlamp: true } : {}),
     }));
   } else if (settingsRender !== map.render) {
     setSettingsRender(map.render);

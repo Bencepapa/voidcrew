@@ -521,6 +521,7 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     const light = lightOutput({
       needsSource: !editModeRef.current && !!s.lightNeedsSource,
       headlamp: s.headlamp,
+      ownGlow: !editModeRef.current && map.world === "fantasy",
       pointLightIntensity: s.pointLightIntensity,
       headlampColor: s.headlampColor,
       active: activeLightNow(),

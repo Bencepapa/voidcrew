@@ -10,6 +10,8 @@
       "x": 5,
       "y": 3,
       "kind": "standard",
+      "mechanismOnly": true,
+      "mechanismOnly": true,
       "lock": {
         "key": "11"
       },

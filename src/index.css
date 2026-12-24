@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* a phone held sideways: little height (the dialogue boxes are smaller there) */
+@custom-variant short (@media (max-height: 500px));
+
 /* the "Place – Name" caption on entering a map (MapTitle) */
 @keyframes scene-image-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scene-image-out { from { opacity: 1; } to { opacity: 0; } }

@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { DIR_VECTOR } from "../../game/movement";
 
-import { isFriendlySpec, type ActorState } from "../../game/actors";
+import { ACTOR_TYPES, isFriendlySpec, type ActorState } from "../../game/actors";
 import { storyHandles } from "../../game/story/storyRuntime";
 import { PROP_TYPES } from "../../game/props";
 import { hasClickables } from "../../game/operables";
 import { actorInteraction, interactionAt, operableInteraction, sameInteractionCell, touchAt,
   type ClickEvent, type InteractionTarget, type WallInteractionTarget } from "../../game/interactions";
 import { wallFaceSpans, type WallFacePart } from "../../game/mapGeometry";
-import type { Direction, GameMap, Vec2 } from "../../game/types";
+import type { ActorSpec, Direction, GameMap, Vec2 } from "../../game/types";
 import { TOPDOWN_REACH } from "./camera";
 import { EDIT_REACH } from "./editor";
 import type { ActorEntry } from "./actorRendering";
@@ -102,9 +102,12 @@ export function createInteractionRaycasts(deps: {
       }
     }
   };
+  // one who is no enemy may be talked to: friendly, or keeping to itself (harmless, or neutral not yet hurt)
+  const peaceful = (spec: ActorSpec) => isFriendlySpec(spec) || !!ACTOR_TYPES[spec.actor]?.passive || !!ACTOR_TYPES[spec.actor]?.neutral;
+  const talks = (actor: ActorState) => actor.friendly || (!actor.hostile && !!latestMapRef.current.actors?.[actor.id] && peaceful(latestMapRef.current.actors[actor.id]));
   function actorTalk(map: GameMap, index: number) {
     const actor = map.actors?.[index];
-    return actorInteraction(actor, index, !!actor && !actor.dialogue && !actor.shop && isFriendlySpec(actor) && storyHandles(actor.actor));
+    return actorInteraction(actor, index, !!actor && !actor.dialogue && !actor.shop && peaceful(actor) && storyHandles(actor.actor));
   }
   function rayHit(ndc: THREE.Vector2, editing: boolean, far: number, present: ReadonlySet<string> | null) {
     const m = latestMapRef.current;
@@ -235,7 +238,7 @@ export function createInteractionRaycasts(deps: {
     // a friendly NPC to talk to: its sprite's middle, and a little above and below it
     for (const actor of actorsRef.current) {
       const entry = actorMeshes.get(actor.id);
-      const event = actor.friendly && actor.diedAt === null && entry?.mesh.visible ? actorTalk(m, actor.id) : undefined;
+      const event = talks(actor) && actor.diedAt === null && entry?.mesh.visible ? actorTalk(m, actor.id) : undefined;
       if (!event || !entry) continue;
       bounds.setFromObject(entry.mesh);
       bounds.getCenter(center);
@@ -266,7 +269,7 @@ export function createInteractionRaycasts(deps: {
   function talkTo(id: number): PickedTarget | null {
     const actor = actorsRef.current.find(a => a.id === id);
     const mesh = actorMeshes.get(id)?.mesh;
-    if (!actor || actor.diedAt !== null || !actor.friendly || !mesh) return null;
+    if (!actor || actor.diedAt !== null || !talks(actor) || !mesh) return null;
     return working(actorTalk(latestMapRef.current, id), { x: mesh.position.x, z: mesh.position.z });
   }
   function talkNear(x: number, z: number, reach = 1.2): PickedTarget | null {

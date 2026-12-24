@@ -185,6 +185,8 @@ export interface LightOutputInput {
   headlamp: boolean;
   pointLightIntensity: number;
   headlampColor: string;
+  // the party glows faintly by itself and has no headlamp (the fantasy world)
+  ownGlow?: boolean;
   active: ActiveLight | null;
   // real time in ms for the flicker
   nowMs: number;
@@ -269,12 +271,22 @@ function sourceLight(input: LightOutputInput, active: ActiveLight, useBrightness
   };
 }
 
+// the fantasy party's own faint bluish glow, with nothing lit: it shows a cell or two around it
+export const OWN_GLOW = { intensity: 0.9, color: "#6f8fd8", range: 2.6 };
+// (a map may have turned the party's light right down: a lantern or a torch still lights)
+const SOURCE_MIN_INTENSITY = 1.6;
+
 // What the party's point light should be this frame. With the map switch off
 // this is the old headlamp exactly (an active spell only changes its colour and
 // glow); with it on the source picks the colour, reach, brightness and movement
 // (headlampColor is ignored).
 export function lightOutput(input: LightOutputInput): LightOutput {
   const active = input.active;
+  // (with a faint glow of its own the party has no headlamp: a lit source, else the glow)
+  if (input.ownGlow) {
+    if (!input.headlamp || !active || active.remainingMs <= 0) return { ...OWN_GLOW, offset: [0, 0, 0] };
+    return sourceLight({ ...input, pointLightIntensity: Math.max(input.pointLightIntensity, SOURCE_MIN_INTENSITY) }, active, true);
+  }
   const spell = active?.kind === "spell" && active.remainingMs > 0 ? active : null;
   if (!input.needsSource) {
     if (input.headlamp && spell) {
