@@ -84,6 +84,7 @@ export function createActorRendering(deps: {
   settingsRef: { readonly current: ViewportSettings };
   getSpriteLean: () => number;
   getActorShadow: () => { opacity: number; size: number };
+  getActorGlow: () => { alive: number; fallen: number };
   actorsRef: { readonly current: readonly ActorState[] };
   soundBlocked: Blocked;
   creatureSoundMuted: () => boolean;
@@ -93,7 +94,7 @@ export function createActorRendering(deps: {
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
-    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, getSpriteLean, getActorShadow, isDisposed,
+    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, getSpriteLean, getActorShadow, getActorGlow, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
     addFlash, soundBlocked, creatureSoundMuted, getAttachmentPresence,
   } = deps;
@@ -449,6 +450,8 @@ export function createActorRendering(deps: {
         // (a dormant NPC - one that appears when triggered - is shown faded while editing)
         entry.material.transparent = dead > 0 || !!actor.ghost;
       }
+      const own = getActorGlow();
+      entry.highlight.ownLight.value = actor.diedAt === null ? own.alive : own.fallen;
       entry.material.opacity = (1 - Math.min(1, dead)) * (actor.ghost ? 0.4 : 1);
       const yaw = spot && settle > 0.5 ? spot.yaw : Math.atan2(camX - x, camZ - z);
       mesh.rotation.y = yaw;

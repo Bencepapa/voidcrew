@@ -66,6 +66,8 @@ export interface PartHighlight {
   // the actor's glowing parts (see ActorType.glow) and how bright they are
   glowMap: { value: THREE.Texture };
   glow: { value: number };
+  // light of its own, a part of its colours (see actorGlow)
+  ownLight: { value: number };
 }
 // no glow (a sampler needs some texture)
 const NO_GLOW = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -81,6 +83,7 @@ export function highlightMaterial(material: THREE.MeshStandardMaterial): PartHig
     critCount: { value: 0 },
     glowMap: { value: NO_GLOW },
     glow: { value: 0 },
+    ownLight: { value: 0 },
   };
   material.customProgramCacheKey = () => "actor-part-highlight";
   material.onBeforeCompile = (shader) => {
@@ -93,11 +96,12 @@ export function highlightMaterial(material: THREE.MeshStandardMaterial): PartHig
     shader.uniforms.uCritCount = uniforms.critCount;
     shader.uniforms.uGlowMap = uniforms.glowMap;
     shader.uniforms.uGlow = uniforms.glow;
+    shader.uniforms.uOwnLight = uniforms.ownLight;
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += texture2D(uGlowMap, vMapUv).rgb * uGlow;`,
+totalEmissiveRadiance += texture2D(uGlowMap, vMapUv).rgb * uGlow + diffuseColor.rgb * uOwnLight;`,
       )
       .replace(
         "#include <map_pars_fragment>",
@@ -106,6 +110,7 @@ uniform vec4 uPartZones[${BODY_PARTS.length}];
 uniform float uOutline;
 uniform sampler2D uGlowMap;
 uniform float uGlow;
+uniform float uOwnLight;
 uniform int uPart;
 uniform vec2 uTexel;
 uniform vec4 uCrits[${MAX_CRIT_ZONES}];

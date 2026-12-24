@@ -224,6 +224,7 @@ export function GameViewport({
   noLoot,
   spriteLean = 0,
   actorShadow = PLAIN_ACTOR_SHADOW,
+  actorGlow = NO_ACTOR_GLOW,
   peekRef,
   settings,
   onStats,
@@ -525,6 +526,8 @@ export function GameViewport({
   spriteLeanRef.current = spriteLean;
   const actorShadowRef = useRef(actorShadow);
   actorShadowRef.current = actorShadow;
+  const actorGlowRef = useRef(actorGlow);
+  actorGlowRef.current = actorGlow;
   const attachExternalViewRef = useRef<((view: typeof externalView) => void) | null>(null);
   const freeMode = !!freeTick;
   // back to grid movement: glide from wherever free movement left the camera
@@ -1633,7 +1636,7 @@ export function GameViewport({
       textures: cache.textures, markSprite, ceilingY, getSightCells,
       warmupLoader: warmup ? loader : undefined,
       isDisposed: () => disposed, isReady: () => ready, afterReady, liveRef, aimFocusRef, aimingRef,
-      settingsRef, getSpriteLean: () => spriteLeanRef.current, getActorShadow: () => actorShadowRef.current, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
+      settingsRef, getSpriteLean: () => spriteLeanRef.current, getActorShadow: () => actorShadowRef.current, getActorGlow: () => actorGlowRef.current, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
       getAttachmentPresence: () => actorAttachmentSourceRef.current?.current ?? null,
     });
     const { actorMeshes, updateActors, alphaAt } = actorRendering;
@@ -1925,6 +1928,7 @@ export function GameViewport({
 }
 
 const PLAIN_ACTOR_SHADOW = { opacity: 1, size: 1 };
+const NO_ACTOR_GLOW = { alive: 0, fallen: 0 };
 const PROP_THIN = new URLSearchParams(location.search).get("propThin");
 function thinProps(m: GameMap): GameMap {
   if (!PROP_THIN || !m.props) return m;
