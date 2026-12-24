@@ -221,6 +221,7 @@ export function GameViewport({
   freeTick,
   externalView,
   cellReveal,
+  noLoot,
   peekRef,
   settings,
   onStats,
@@ -1138,8 +1139,8 @@ export function GameViewport({
       }
       return kit;
     };
-    // the loot items' sprites (all of them: a crate may spill any)
-    for (const id of Object.keys(ITEM_TYPES)) {
+    // the loot items' sprites (all of them: a crate may spill any - in a game that has loot)
+    for (const id of noLoot ? [] : Object.keys(ITEM_TYPES)) {
       if (!doorPreview && !isSharedPickupId(id)) sharedPropKitFor(`item_${id}`);
     }
     const labelHex = /^#?([0-9a-f]{6})$/i.exec(map.labelColor ?? "")?.[1];

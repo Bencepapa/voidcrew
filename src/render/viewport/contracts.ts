@@ -242,6 +242,8 @@ export interface GameViewportProps {
   peekRef?: MutableRefObject<PeekState>;
   // the game's own fog of war (see cellReveal.ts); unset: what the player's cell sees is drawn
   cellReveal?: import("../cellReveal").CellReveal;
+  // the game has no loot of these kinds: their pictures aren't loaded ahead (read when a scene is built)
+  noLoot?: boolean;
   settings: ViewportSettings;
   onStats?: (stats: ViewportStats) => void;
   // loot (see useGameState): the containers emptied and the loose items
