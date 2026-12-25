@@ -12,6 +12,8 @@ export interface DoorType {
   hinge: "left" | "right";
   swingTo: "front" | "back";
   angle: number;
+  // seen from above there is no wall to hide an open leaf that slid or parted: it folds up at the jamb instead
+  tuck?: boolean;
   // the samples its doors play (see doorSounds.ts); a placed door's own `sounds` override them
   sounds?: DoorSounds;
   // a GLB standing in for the relief frame (`frame` stays the fallback): a draft ref, the file's name in the
@@ -46,6 +48,7 @@ export function readDoorType(raw: unknown): DoorType | undefined {
     hinge: value.hinge === "right" ? "right" : "left",
     swingTo: value.swingTo === "back" ? "back" : "front",
     angle: Number.isFinite(value.angle) ? Math.max(45, Math.min(140, value.angle ?? 90)) : 90,
+    ...(value.tuck === true ? { tuck: true } : {}),
     ...(sounds ? { sounds } : {}),
     ...(typeof value.model === "string" && value.model && value.model.length <= 500 ? {
       model: value.model,
@@ -58,11 +61,14 @@ export function readDoorType(raw: unknown): DoorType | undefined {
 
 // Door-local coordinates: +Z faces the front, and +X is to the viewer's
 // right when they look at the door from that side.
-export function doorLeafMotion(type: Pick<DoorType, "motion" | "hinge" | "swingTo" | "angle">, width: number, height: number, centerX: number, half: -1 | 1 = 1) {
+export function doorLeafMotion(type: Pick<DoorType, "motion" | "hinge" | "swingTo" | "angle" | "tuck">, width: number, height: number, centerX: number, half: -1 | 1 = 1) {
+  const folded = 0.04;
   if (type.motion === "split") {
     const closedX = centerX + half * width / 4;
+    if (type.tuck) return { closedX, openX: closedX + half * width / 4 * (1 - folded), openY: 0, openYaw: 0, openScale: folded };
     return { closedX, openX: closedX + half * width / 2, openY: 0, openYaw: 0 };
   }
+  if (type.motion === "slide" && type.tuck) return { closedX: 0, openX: (centerX + width / 2) * (1 - folded), openY: 0, openYaw: 0, openScale: folded };
   if (type.motion === "slide") return { closedX: 0, openX: width, openY: 0, openYaw: 0 };
   if (type.motion === "rise") return { closedX: 0, openX: 0, openY: height, openYaw: 0 };
   const side = type.hinge === "left" ? -1 : 1;

@@ -553,7 +553,7 @@ export function GameViewport({
       if (panels[0].userData.open === open) continue;
       const leaves = panels.map(panel => {
         panel.userData.open = open;
-        return { panel, from: panel.position.clone(), fromYaw: panel.rotation.y };
+        return { panel, from: panel.position.clone(), fromYaw: panel.rotation.y, fromScale: panel.scale.x };
       });
       doorAnimsRef.current.set(key, { leaves, start: gameClock.now() });
     }

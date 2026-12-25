@@ -320,10 +320,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       }
       const p = Math.min(1, (gameNow - anim.start) / DOOR_OPEN_MS);
       const eased = easeOutQuad(p);
-      for (const { panel, from, fromYaw } of anim.leaves) {
+      for (const { panel, from, fromYaw, fromScale } of anim.leaves) {
         const target = panel.userData.open ? panel.userData.openPos : panel.userData.closedPos;
         panel.position.lerpVectors(from, target, eased);
         panel.rotation.y = lerp(fromYaw, panel.userData.open ? panel.userData.openYaw : 0, eased);
+        panel.scale.x = lerp(fromScale, panel.userData.open ? panel.userData.openScale : 1, eased);
       }
       if (p >= 1) {
         doorAnimsRef.current.delete(key);
