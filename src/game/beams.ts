@@ -36,7 +36,7 @@ export const BEAM_DEFAULTS: BeamSpec = {
 export const BEAM_COLOR = 0xffe6b0;
 
 export const BEAM_LIMITS = {
-  yaw: [0, 359], pitch: [-90, 90], length: [0.25, 8], width: [0.05, 3], height: [0.05, 3],
+  yaw: [0, 359], pitch: [-90, 90], length: [0.25, 8], width: [0.05, 4], height: [0.05, 3],
   flare: [0, 4], strength: [0, 3], dust: [0, 3], dustSize: [0.25, 3], dustOpacity: [0, 3], swirl: [0, 1], light: [0, 3],
   drift: [0, 2], driftYaw: [0, 359], driftPitch: [-90, 90],
 } as const;
