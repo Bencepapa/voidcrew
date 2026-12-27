@@ -107,3 +107,13 @@ if (process.env.BENCH_SUN_BEAMS) {
   }
 }
 console.log("sunBeamSpecs ok");
+
+// an upright shaft starts on the wall: its opening is vertical, from the window's upper edge to its lower one
+{
+  const steep = { yaw: 180, pitch: -40, length: 2, width: 1, height: 0.6, round: false };
+  const upright = placedBeam(longRoom, furniture, 1.2, [-0.25, 0.7, 0], beamOf({ ...steep, upright: true }), 0xffffff)!;
+  assert.ok(Math.abs(upright.origin[1] - 1) < 1e-9 && Math.abs(upright.origin[2]) < 1e-9);
+  assert.deepEqual(upright.v.map((v) => Math.round(v * 1000) / 1000 + 0), [0, -0.6, 0]);
+  const square = placedBeam(longRoom, furniture, 1.2, [-0.25, 0.7, 0], beamOf(steep), 0xffffff)!;
+  assert.ok(square.origin[1] < 0.95);
+}

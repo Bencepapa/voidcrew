@@ -83,7 +83,8 @@ const NO_MASK = new Uint8Array(SKY_MASK * SKY_MASK);
 // A shaft put down in the editor, from its start (world units): as far as it reaches, cut where its middle meets
 // something.
 export function placedBeam(map: BeamReachMap, occluders: Occluders, wallHeight: number, start: Vec, spec: BeamSpec, color: number): SunBeam | undefined {
-  const { direction, across, down } = beamAxes(spec.yaw, spec.pitch);
+  const axes = beamAxes(spec.yaw, spec.pitch), { direction, across } = axes;
+  const down: Vec = spec.upright ? [0, -1, 0] : axes.down;
   const stop = createBeamReach(map, occluders, wallHeight, direction)(...start, spec.length);
   if (stop < 0.1 || spec.strength + spec.dust <= 0) return undefined;
   const origin = start.map((v, i) => v - (across[i] * spec.width + down[i] * spec.height) / 2) as Vec;
