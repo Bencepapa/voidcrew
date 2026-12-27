@@ -644,7 +644,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // (sprites turn to whoever looks: the outside camera, if there is one)
     const faceX = outside ? camera.position.x : camX;
     const faceZ = outside ? camera.position.z : camZ;
-    updateActors(faceX, faceZ);
+    const square = outside?.square?.() && outsideEars ? 1e5 : 0;
+    updateActors(faceX - (outsideEars?.fx ?? 0) * square, faceZ - (outsideEars?.fz ?? 0) * square);
     actorEffects.update(actorsRef.current, actorMeshes, gameNow);
     updateLoot(camX, camZ, floorBase, faceX, faceZ);
     profEnd("actorsAndEditor");

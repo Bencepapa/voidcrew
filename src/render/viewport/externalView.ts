@@ -26,6 +26,9 @@ export interface ExternalView {
   keepsCamera?: boolean;
   // a scene has been built: add what this view draws to it
   attach(scene: Scene, light: LightSprite, picking: ViewPicking): () => void;
+  // the figures all stand square to the view, as if it were endlessly far off, instead of each turning toward the camera:
+  // for a camera high above, near which a turned figure looks askew
+  square?: () => boolean;
   // called every frame after the first-person camera is placed: puts the
   // camera where it belongs, and returns the heading the ears should have
   apply(camera: PerspectiveCamera, dt: number, wallHeight: number): { fx: number; fz: number };
