@@ -1,3 +1,4 @@
+import type { SmokeEmitter } from "../smoke";
 import type { MeshStandardMaterial, PerspectiveCamera, Scene, Texture, Vector2 } from "three";
 
 // makes a sprite's material take the map's baked light, as the NPCs' do
@@ -10,6 +11,10 @@ export interface PickedTarget {
   door?: { x: number; y: number };
   run?: () => void;
 }
+
+// smoke of the view's own, lit by the map's lamps and stopped by its walls. The emitters may be moved, paused and
+// let go again at any time; returns what takes it away
+export type ViewSmoke = (emitters: SmokeEmitter[]) => () => void;
 
 export interface ViewPicking {
   // what is drawn at this screen point (messages and loose items are the view's own)
@@ -25,7 +30,7 @@ export interface ExternalView {
   // only draws into the player's or editor's view: the camera and the sight stay as they are
   keepsCamera?: boolean;
   // a scene has been built: add what this view draws to it
-  attach(scene: Scene, light: LightSprite, picking: ViewPicking): () => void;
+  attach(scene: Scene, light: LightSprite, picking: ViewPicking, smoke: ViewSmoke): () => void;
   // the figures all stand square to the view, as if it were endlessly far off, instead of each turning toward the camera:
   // for a camera high above, near which a turned figure looks askew
   square?: () => boolean;

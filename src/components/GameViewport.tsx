@@ -1627,7 +1627,7 @@ export function GameViewport({
       detachView = view?.attach(scene, (material, normal, normalMap) => {
         markSprite(material, normal, normalMap);
         useLightGrid(material, lightGrid);
-      }, viewPicking);
+      }, viewPicking, smokeFire.addViewSmoke);
     };
     attachExternalViewRef.current = attachExternalView;
     attachExternalView(externalViewRef.current);
