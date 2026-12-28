@@ -80,62 +80,100 @@
 (after: 11s)[
 @clear
 ]
-(after: 11.5s)[BALZAALI (gondolkodó): Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
-(after: 15s)[
+(after: 11.5s)[SKELETON (aggódó): Az életem… Az életem árán?? De hisz már meghaltam!]
+(after: 15s)[BALZAALI (dühös): Akkor a halálod árán! Ne okoskodj itt nekem!]
+(after: 18s)[
 @clear
 ]
-(after: 15.5s)[SKELETON (gondolkodó): Akkor is, ha Hugónak hívtak… míg éltem?]
-(after: 18s)[
-[[Igen, akkor is! Most már Simon vagy.->Simon]]
+(after: 18.5s)[BALZAALI (gondolkodó): Szedd össze magad, és gyere ide… ööö… Simon! Simonnak foglak hívni.]
+(after: 22s)[
+@clear
+]
+(after: 22.5s)[SKELETON (szomorú): Akkor is, ha Hugónak hívtak… míg éltem?]
+(after: 25s)[
+[[Igen, akkor is! Már nem élsz. Most már Simon vagy, és kész.->Simon]]
 [[Mit bánom én! Akkor legyél Hugo!->Hugo]]
 ]
 
 
 :: Simon
 @scene
-(set: $szolga to "Simon")(go-to: "Kikelt")
+($ambient: "grasshopper")
+(set: $szolga to "Simon")
+@name skeleton $szolga
+SKELETON (gúnyos): Na szép! Hát ennyit sem érdemlek…? És… miért pont Simon?
+(after: 4s)[BALZAALI (dühös): Ahhoz neked semmi közöd! Most nincs időnk érzelgősködni! Sürgősebb dolgunk is van ennél!]
+(after: 8.5s)[SKELETON (gúnyos): Legyen, óhajod szerint, Messsterrr!]
+(after: 11.5s)[BALZAALI (gúnyos): Úgy is lesz! És most ne a szád járjon, hanem a kezed!]
+(after: 15s)[(go-to: "Kikelt")]
 
 
 :: Hugo
 @scene
-(set: $szolga to "Hugo")(go-to: "Kikelt")
+($ambient: "grasshopper")
+(set: $szolga to "Hugo")
+@name skeleton $szolga
+SKELETON: Köszönöm, Mester! Nagylelkű vagy.
+(after: 3s)[BALZAALI (gúnyos): Becsüld meg magad, $szolga! Elvégre kaptál egy új lehetőséget, hogy valami jót is tegyél… Mármint értem.]
+(after: 8s)[BALZAALI: És most ne a szád járjon, hanem a kezed!]
+(after: 11s)[(go-to: "Kikelt")]
 
 
 :: Kikelt
 @scene
+($ambient: "grasshopper")
 @set felkelt = true
-@name skeleton $szolga
 @show opening-digger
 @camera sirbol
-SKELETON (gúnyos): Legyen, óhajod szerint, Mester!
-(after: 3s)[BALZAALI (gúnyos): Úgy is lesz, $szolga! És most ne a szád járjon, hanem a kezed!]
-(after: 7s)[
 @clear
 @image off 2
-]
-(after: 9.5s)[BALZAALI (gondolkodó): Ahhoz, hogy a tolvaj nyomára bukkanjak, aki meglopott, a keresővarázshoz szükségem lesz sírharangra!]
-(after: 14.5s)[
-@clear
-]
-(after: 15s)[BALZAALI: Eredj, és keress belőle nekem, amennyit csak tudsz!]
-(after: 18.5s)[
+(after: 2.5s)[BALZAALI (gondolkodó): Jól figyelj rám, $szolga! Nézz szét a temetőben, és keress nekem sírharangot!]
+(after: 7s)[BALZAALI: Az egy apró, harang alakú, hamuszürke gomba. Szükségem lesz rá a keresővarázshoz.]
+(after: 11.5s)[BALZAALI (dühös): Iparkodj! Sietnünk kell, mert az átkozott tolvajok nyoma minden perccel halványulhat!]
+(after: 16s)[
 @clear
 @camera magus 3
 @glow strength=3 rays=3 threshold=1 source=opening-lantern time=1
 ]
-(after: 21.5s)[
+(after: 19s)[
 @black on 1
 ]
-(after: 23s)[
+(after: 20.5s)[
 @hide opening-digger
 @glow off
 @quest start sirharang
 @place 29 28 W
 @camera game
 ]
-(after: 23.5s)[
+(after: 21s)[
 @black off 1.5
 ]
+(after: 23s)[(go-to: "Egyedul")]
+
+
+:: Egyedul
+@scene
+($ambient: "grasshopper")
+BALZAALI: Legjobb lesz, ha magam is körülnézek a környéken. Ha találok pettyesmályvát, azt is elteszem: jól jön a varázslatok komponenséhez.
+BALZAALI (aggódó): Az éjjel bosszantóan félresikerült mágia mellékhatásaként sok mindent elfelejtettem.
+BALZAALI (gondolkodó): De azt tudom, hogy csak az energiamágiához nem kell semmilyen komponens. Így a mágikus lövedék puszta manából is használható. Ez jó hír.
+BALZAALI: Azonban minden első és második szintű nekromanta varázslat alapvető komponense a sírföld. Ezt minden valamirevaló nekromanta tudja.
+[[Megtöltök egy erszényt sírfölddel.->Sirfold]]
+[[Most nincs időm földet túrni.->Sirfold nelkul]]
+
+
+:: Sirfold
+@scene
+@sfx shovel
+@give grave_soil 20
+Van egy erszény sírfölded.
+@end
+
+
+:: Sirfold nelkul
+@scene
+BALZAALI (gúnyos): Sírföld a temetőben! Lesz még, amikor kell.
+@end
 
 
 :: Ki jar ott [on]

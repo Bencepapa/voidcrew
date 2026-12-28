@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 56,
+    date: "2026-12-28",
+    items: [
+      { title: "Új párbeszédek a nyitójelenetben", text: "Simon és Hugo másképp felel a nevére, és a temetőben sírföldet is gyűjthetsz a varázslatokhoz." },
+    ],
+  },
+  {
     version: 55,
     date: "2026-12-28",
     items: [
