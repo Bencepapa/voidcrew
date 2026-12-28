@@ -178,7 +178,6 @@ export const fantasyUiEn = {
   "fantasyUi.locked": "Locked",
   "fantasyUi.inMortar": "{name}: {n} in the mortar · click: take out",
   "fantasyUi.mortarPlace": "Empty place in the mortar",
-  "fantasyUi.noMortar": "No such mortar",
   "fantasyUi.units": "{have} / {need} units",
   "fantasyUi.canCraft": "ready",
   "fantasyUi.missingUnits": "{n} more needed",

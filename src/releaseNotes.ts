@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 55,
+    date: "2026-12-28",
+    items: [
+      { title: "Komponensek", text: "Műhely nélkül egyetlen olvasható sor mondja meg, hol találsz mozsarat, nem három egymásra csúszó felirat." },
+    ],
+  },
+  {
     version: 54,
     date: "2026-12-28",
     items: [

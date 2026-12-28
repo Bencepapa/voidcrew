@@ -61,11 +61,11 @@ export function FantasyWorkshop({ height }: { height: number }) {
                   onClick={s ? () => say(unloadMortar(rarity, i)) : undefined} />
               );
             })}
-            <div className="fui-label" style={{ left: x - 2, top: 302, width: 120, lineHeight: 1.1 }}>
-              {locked ? t("fantasyUi.noMortar") : t("fantasyUi.units", { have, need: NEED[rarity] })}
+            {!locked && <div className="fui-label" style={{ left: x - 2, top: 302, width: 120, lineHeight: 1.1 }}>
+              {t("fantasyUi.units", { have, need: NEED[rarity] })}
               <br />
-              <small>{locked ? "" : have >= NEED[rarity] ? t("fantasyUi.canCraft") : t("fantasyUi.missingUnits", { n: NEED[rarity] - have })}</small>
-            </div>
+              <small>{have >= NEED[rarity] ? t("fantasyUi.canCraft") : t("fantasyUi.missingUnits", { n: NEED[rarity] - have })}</small>
+            </div>}
           </div>
         );
       })}

@@ -178,7 +178,6 @@ export const fantasyUiHu = {
   "fantasyUi.locked": "Zárolva",
   "fantasyUi.inMortar": "{name}: {n} db a mozsárban · kattintás: kivesz",
   "fantasyUi.mortarPlace": "Üres hely a mozsárban",
-  "fantasyUi.noMortar": "Nincs ilyen mozsarad",
   "fantasyUi.units": "{have} / {need} egység",
   "fantasyUi.canCraft": "elkészíthető",
   "fantasyUi.missingUnits": "még {n} hiányzik",
