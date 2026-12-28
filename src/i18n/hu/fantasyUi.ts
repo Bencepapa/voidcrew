@@ -31,6 +31,8 @@ export const fantasyUiHu = {
   "fantasyUi.bigMapHint": "M vagy kattintás: bezár",
   "fantasyUi.uiScale": "Felület mérete",
   "fantasyUi.hideUi": "Felület elrejtése (H)",
+  "fantasyUi.moveHint.touch": "Húzd felfelé az ujjad, hogy előre lépj",
+  "fantasyUi.moveHint.keys": "Lépj előre",
   "fantasyUi.showUi": "Felület mutatása (H)",
   "fantasyUi.showFps": "FPS-számláló",
   "fantasyUi.mergeHands": "Kétkezes fegyver egy nagy kézdobozban",

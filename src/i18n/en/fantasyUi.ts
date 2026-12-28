@@ -31,6 +31,8 @@ export const fantasyUiEn = {
   "fantasyUi.bigMapHint": "M or click: close",
   "fantasyUi.uiScale": "Interface size",
   "fantasyUi.hideUi": "Hide the interface (H)",
+  "fantasyUi.moveHint.touch": "Swipe up to step forward",
+  "fantasyUi.moveHint.keys": "Step forward",
   "fantasyUi.showUi": "Show the interface (H)",
   "fantasyUi.showFps": "FPS counter",
   "fantasyUi.mergeHands": "Two-handed weapon in one wide hand box",

@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 57,
+    date: "2026-12-28",
+    items: [
+      { title: "Mozgás-segéd az első lépéshez", text: "A nyitójelenet után a játék megmutatja, hogyan indulj el: telefonon az ujjad mozdulatát, gépen a gombokat." },
+    ],
+  },
+  {
     version: 56,
     date: "2026-12-28",
     items: [

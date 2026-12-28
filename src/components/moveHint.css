@@ -1,0 +1,56 @@
+/* the first steps' hint (MoveHint.tsx): white, ghostly, never in the way of a press */
+.move-hint {
+  position: absolute; inset: 0; z-index: 20; pointer-events: none; user-select: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: clamp(10px, 3vh, 26px);
+  padding-bottom: clamp(20px, 9vh, 90px); color: #fff;
+  animation: move-hint-in 0.9s 0.8s ease-out both;
+}
+.move-hint.leaving { animation: none; opacity: 0; transition: opacity 0.45s ease-out; }
+.move-hint p { margin: 0; font-size: clamp(15px, 2.6vh, 22px); letter-spacing: 0.03em; opacity: 0.9; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+
+.move-hint-swipe { position: relative; width: 64px; height: clamp(150px, 44vh, 260px); }
+.move-hint-finger {
+  position: absolute; left: 0; bottom: 0; width: 64px; height: 88px; overflow: visible;
+  fill: rgb(255 255 255 / 0.82); stroke: rgb(0 0 0 / 0.45); stroke-width: 1.5; stroke-linejoin: round;
+  filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.6)); animation: move-hint-swipe 2.2s ease-in-out infinite;
+}
+/* (the fingertip is 31px from the left) */
+.move-hint-trail {
+  position: absolute; left: 24px; bottom: 76px; width: 14px; height: calc(100% - 88px); border-radius: 7px;
+  background: linear-gradient(to top, transparent, rgb(255 255 255 / 0.6)); transform-origin: bottom;
+  animation: move-hint-trail 2.2s ease-in-out infinite;
+}
+
+.move-hint-keys { display: flex; gap: clamp(28px, 6vw, 80px); }
+.move-hint-group { display: grid; grid-template-columns: repeat(3, 52px); grid-auto-rows: 52px; gap: 7px; }
+.move-hint kbd {
+  display: grid; place-items: center; font: 600 21px/1 system-ui, sans-serif; color: rgb(255 255 255 / 0.75);
+  border: 2px solid rgb(255 255 255 / 0.5); border-radius: 9px; background: rgb(255 255 255 / 0.1);
+  box-shadow: 0 5px 0 rgb(255 255 255 / 0.22), 0 6px 14px rgb(0 0 0 / 0.5); text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+}
+.move-hint kbd.forward { color: #fff; border-color: #fff; animation: move-hint-press 1.5s ease-in-out infinite; }
+
+@keyframes move-hint-in { from { opacity: 0; } }
+@keyframes move-hint-swipe {
+  0% { bottom: 0; opacity: 0; transform: scale(1.15); }
+  15%, 25% { bottom: 0; opacity: 1; transform: none; }
+  70% { bottom: calc(100% - 88px); opacity: 1; transform: none; }
+  85%, 100% { bottom: calc(100% - 88px); opacity: 0; transform: scale(1.1); }
+}
+@keyframes move-hint-trail {
+  0%, 25% { transform: scaleY(0); opacity: 1; }
+  70% { transform: none; opacity: 1; }
+  85%, 100% { transform: none; opacity: 0; }
+}
+@keyframes move-hint-press {
+  0%, 35%, 100% { transform: none; }
+  50%, 70% {
+    transform: translateY(5px); background: rgb(255 255 255 / 0.6);
+    box-shadow: 0 0 0 rgb(255 255 255 / 0.22), 0 0 22px rgb(255 255 255 / 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .move-hint, .move-hint-finger, .move-hint-trail, .move-hint kbd.forward { animation: none; }
+  .move-hint-finger { bottom: calc(100% - 88px); }
+  .move-hint kbd.forward { background: rgb(255 255 255 / 0.5); }
+}

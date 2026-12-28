@@ -33,6 +33,7 @@ import { InteractionPopup } from "./components/InteractionPopup";
 import { DialoguePopup } from "./components/DialoguePopup";
 import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
 import { StoryWindow } from "./components/StoryWindow";
+import { MoveHint } from "./components/MoveHint";
 import { StoryScene } from "./components/StoryScene";
 import { configureStoryUi, storyCurrentView, storyHidesUi, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
@@ -3368,6 +3369,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
             intro={{ portrait: activeInteraction.portrait, text: activeInteraction.greeting?.trim() || t("shop.greeting"), npc: activeInteraction.npc ? ACTOR_TYPES[activeInteraction.npc]?.name : undefined }}/>
         : <InteractionPopup event={activeInteraction} close={closeInteraction} partyDock={partyDock}/>)}
       {storyWindowOpen && !editMode && !storyScene && <StoryWindow partyDock={partyDock}/>}
+      {storyHidesUi() && !storyScene && !editMode && !activeInteraction && !storyWindowOpen && <MoveHint cell={`${pos.x},${pos.y}`} />}
       {storyScene && !editMode && <StoryScene view={storyScene} close={storyWindowOpen ? storyEndDialogue : closeInteraction}
         onEdit={mayEdit ? () => setEditMode(true) : undefined}/>}
       {editMode && <PropEditor />}
