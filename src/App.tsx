@@ -800,6 +800,8 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     onForward: moveForward,
     onBack: moveBackward,
     onTurnLeft: turnL,
+    onStrafeLeft: strafeLeft,
+    onStrafeRight: strafeRight,
     onTurnRight: turnR,
     onYaw: free.addYaw,
     editing: editMode,

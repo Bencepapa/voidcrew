@@ -45,6 +45,8 @@ interface ViewControlsOptions {
   onBack: () => void;
   onTurnLeft: () => void;
   onTurnRight: () => void;
+  onStrafeLeft: () => void;
+  onStrafeRight: () => void;
   // free movement: mouselook yaw input (radians, + = right)
   onYaw: (delta: number) => void;
   // the map editor is on: the mouse points at what to edit, so it's never
@@ -63,9 +65,8 @@ const clampPeek = (v: number) => Math.max(-MAX_PEEK, Math.min(MAX_PEEK, v));
 //
 // Grid movement:
 // - mouse, no button: nothing (no free look, no pointer lock)
-// - touch on the left half: one action per swipe - up/down steps
-//   forward/back, sideways turns as if grabbing the view (drag left = turn
-//   right)
+// - touch on the left half: one step per swipe, the way the finger went -
+//   up/down forward/back, sideways a strafe (turning is the right half's)
 // - mouse drag, or touch on the right half: sideways drag peeks, following
 //   the pointer; released far enough to one side it commits to a turn that
 //   way, continuing from the released angle, released back near the middle
@@ -215,8 +216,8 @@ export function useViewControls(opts: ViewControlsOptions) {
 
       if (Math.max(Math.abs(dx), Math.abs(dy)) < MIN_SWIPE_PX) return;
       if (Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) o.onTurnRight();
-        else o.onTurnLeft();
+        if (dx < 0) o.onStrafeLeft();
+        else o.onStrafeRight();
       } else if (dy < 0) {
         o.onForward();
       } else {

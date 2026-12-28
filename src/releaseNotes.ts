@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 54,
+    date: "2026-12-28",
+    items: [
+      { title: "Oldalazás érintéssel", text: "A kép bal felén oldalra húzva oldalra lépsz, a jobb felén húzva továbbra is fordulsz." },
+    ],
+  },
+  {
     version: 53,
     date: "2026-12-24",
     items: [

@@ -8932,7 +8932,7 @@
     "scifi": {}
   },
   "builtinTextures": {
-    "indexRev": 13,
+    "indexRev": 14,
     "textures": {
       "fantasywall1": {
         "rev": 7,
@@ -8952,23 +8952,6 @@
           "metal": 0.05
         },
         "baseHash": "286031b34a9504e01e87b4a6e8fc639d52801411cc7d64afde42eab034a16215"
-      },
-      "wall4": {
-        "rev": 10,
-        "publishedAt": "2026-12-11T12:23:48.042Z",
-        "label": "Wall 4",
-        "kind": "wall",
-        "pixelArt": true,
-        "smooth": false,
-        "files": {
-          "diffuse": "builtin/texture/wall4/r10/diffuse-7ff6676018d0b25ce715b5cdda99f155e2e841343e5d06fa7d9bca97f6279901.png",
-          "glow": "builtin/texture/wall4/r10/glow-f59f0f5d19c39e7fc7548a035970f45944d4dd10e5e88083e0aa3cae826f47b1.png"
-        },
-        "tuning": {
-          "roomReflection": true,
-          "rough": 0.55
-        },
-        "baseHash": "26a68236a07447cee55d1a8611cbe0ce3ca71da4a64609e1b97d0214af60c351"
       },
       "fantasygate1": {
         "rev": 12,
@@ -8990,27 +8973,7 @@
         "baseHash": "527e725806ad6cf5bf80d9512f4e6f1b33bb49bcf431ee9f64473ad045c9075d"
       }
     },
-    "images": {
-      "balzaali": {
-        "rev": 13,
-        "publishedAt": "2026-12-18T10:59:04.512Z",
-        "type": "portrait",
-        "world": "fantasy",
-        "name": "BALZAALI",
-        "width": 1254,
-        "height": 1254,
-        "files": {
-          "diffuse": "builtin/image/balzaali/r13/diffuse-faa199d372abe6a8e387218f08ada2b19956d8cc7e448fb806434de80d4558fc.png",
-          "normal": "builtin/image/balzaali/r13/normal-4c472ddc8bdd77c43e801597a4894d80b1310fcd0546309bd1f6a1a31b5e07e3.png",
-          "depth": "builtin/image/balzaali/r13/depth-987d0a304bcdf2fa47f407c54c9024dc62154d3e8b9a2a1e7472e79c3b9cd474.png"
-        },
-        "purpose": "portrait",
-        "normalAuto": true,
-        "depthAuto": true,
-        "aiDepth": false,
-        "baseHash": "5b4b6e0856c978ca693b3d7f025327971b58c209d7c0d87f6c1e713f18e7f73f"
-      }
-    },
+    "images": {},
     "props": {
       "torch1": {
         "rev": 6,
