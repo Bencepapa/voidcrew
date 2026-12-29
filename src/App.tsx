@@ -35,7 +35,7 @@ import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
 import { StoryWindow } from "./components/StoryWindow";
 import { MoveHint } from "./components/MoveHint";
 import { StoryScene } from "./components/StoryScene";
-import { configureStoryUi, storyCurrentView, storyHidesUi, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
+import { configureStoryUi, storyCurrentView, storyHidesUi, storyOrderHint, storyOrderHintDone, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
 import { FantasyEditorSettings } from "./components/fantasy/FantasyEditorCorner";
 import { searchAnchor } from "./search/searchAnchor";
@@ -546,7 +546,10 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   useStoryRevision();
   const storyWindowOpen = storyCurrentWindow() !== null;
   const worldPaused = worldPause(activeInteraction, inventoryShown, fantasyUi);
-  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || settingsPause;
+  // the hint on the party's order, after the scene that asks for it: the world waits for it (nothing attacks meanwhile)
+  const orderHint = storyOrderHint() && fantasyUi && !editMode && phase === "run" && !runEnd && !storyWindowOpen && !activeInteraction &&
+    crew.length > 1 && crew.some((c) => c.hp > 0) && !fantasyState.uiHidden;
+  const interactionPausesWorld = worldPaused.pausesWorld || storyWindowOpen || settingsPause || orderHint;
   useLayoutEffect(() => {
     setWorldFrozen(editMode || modeActive || !!runEnd || phase !== "run" || interactionPausesWorld);
     // (the story window stops the clock, but not while an NPC it called is walking up)
@@ -3699,6 +3702,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
           hurtAt={hurtAt}
           bigMinimap={<Minimap vacuumCells={vacuumCells} map={map} pos={pos} dir={dir} loot={lootMarks} locked={lockedDoors} explored={explored} big />}
           crew={{ crew, readyAt, aiming: aim?.crew ?? null, onUseHand, onUseQuick, onReorder: reorderParty, onDismiss: leaveMember }}
+          onOrderHintDone={orderHint ? storyOrderHintDone : undefined}
           log={<FantasyLog log={log} />}
           debugPanel={
             <DebugPanel

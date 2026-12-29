@@ -3,7 +3,7 @@
 
 :: FileData
 @kind chapter
-@returns kripta_segitseg, kripta_betomve, felulet_rejtve
+@returns kripta_segitseg, kripta_betomve, felulet_rejtve, sorrend_tipp
 @var szolga = "Simon"
 @var felkelt = false
 @campose sirbol h=-0.05 pitch=9
@@ -228,6 +228,7 @@ SKELETON (ijedt): Hallod, Mester? Valami sivít a koponyás ajtó mögött.
 BALZAALI (gúnyos): Te hallod? Hiszen füled sincs.
 SKELETON (aggódó): Lehet, hogy szellem…
 BALZAALI (gúnyos): Egy csontváz, aki fél a szellemektől. Remek. Menj elöl!
+@set campaign.sorrend_tipp = true
 @end
 
 

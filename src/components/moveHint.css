@@ -54,3 +54,23 @@
   .move-hint-finger { bottom: calc(100% - 88px); }
   .move-hint kbd.forward { background: rgb(255 255 255 / 0.5); }
 }
+
+/* the party order's hint (fantasy/OrderHint.tsx), in the fantasy screen's logical pixels, over the crew cards */
+.fui > .order-hint { position: absolute; z-index: 25; pointer-events: none; user-select: none; color: #fff; animation: move-hint-in 0.5s ease-out both; }
+.order-hint-target { position: absolute; border: 4px dashed rgb(255 255 255 / 0.75); border-radius: 14px; background: rgb(255 255 255 / 0.07); }
+.order-hint-drag { position: absolute; width: 140px; height: 180px; animation: order-hint-drag 2.8s ease-in-out infinite; }
+.order-hint-drag > .order-hint-ghost { position: absolute; inset: 0; border: 3px solid #fff; border-radius: 8px; opacity: 0.8; box-shadow: 0 8px 26px rgb(0 0 0 / 0.7); }
+.order-hint-ghost img { object-position: 50% 0; }
+.order-hint-finger {
+  position: absolute; left: 52px; top: 96px; width: 96px; height: 132px; overflow: visible;
+  fill: rgb(255 255 255 / 0.95); stroke: rgb(0 0 0 / 0.55); stroke-width: 1.5; stroke-linejoin: round; filter: drop-shadow(0 3px 10px rgb(0 0 0 / 0.7));
+}
+.order-hint p { position: absolute; margin: 0; font: 600 30px/1.25 system-ui, sans-serif; text-align: center; text-shadow: 0 1px 8px #000, 0 0 3px #000; }
+.order-hint small { display: block; margin-top: 14px; font-size: 22px; font-weight: 400; opacity: 0.9; }
+@keyframes order-hint-drag {
+  0% { opacity: 0; transform: none; }
+  14%, 28% { opacity: 1; transform: none; }
+  68%, 84% { opacity: 1; transform: translateY(var(--order-hint-way)); }
+  100% { opacity: 0; transform: translateY(var(--order-hint-way)); }
+}
+@media (prefers-reduced-motion: reduce) { .order-hint-drag { animation: none; transform: translateY(calc(var(--order-hint-way) / 2)); } }

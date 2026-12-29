@@ -134,7 +134,6 @@ export const dialogueEn = {
   "dialogue.noEntryToTest": "This library has no entry passage to test.",
   "dialogue.tags": "Tags",
   "events.dialogue": "Dialogue",
-  "dialogue.popup.close": "Goodbye",
   "dialogue.popup.noPortrait": "No portrait",
   "dialogue.popup.missingLibrary": "The dialogue library \"{id}\" is missing. Check the NPC's dialogue in the editor.",
   "dialogue.popup.missingEntry": "The dialogue library \"{id}\" has no passage \"{entry}\". Check the NPC's entry passage in the editor.",

@@ -104,11 +104,14 @@ export function parseSave(value: unknown): SaveGame | null {
 export const crewSave = ({ id, hp, maxHp, en, maxEn, o2, maxO2 }: Crewmate): CrewSave =>
   ({ id, hp, maxHp, en, maxEn, ...(o2 === undefined ? {} : { o2 }), ...(maxO2 === undefined ? {} : { maxO2 }) });
 
-/** The saved members in their order; one the world has no more is left out. */
+/** The saved members in their order; one the world has no more is left out. A member made hardier since then has the
+ * new health, as hurt as it was. */
 export const restoredCrew = (saved: readonly CrewSave[], roster: readonly Crewmate[]): Crewmate[] =>
   saved.flatMap(member => {
     const known = roster.find(({ id }) => id === member.id);
-    return known ? [{ ...known, ...member }] : [];
+    if (!known) return [];
+    const hardier = known.maxHp > member.maxHp && { maxHp: known.maxHp, hp: Math.ceil(member.hp * known.maxHp / member.maxHp) };
+    return [{ ...known, ...member, ...hardier }];
   });
 
 /**

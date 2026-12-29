@@ -1,13 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { playSceneSound } from "../audio/sceneSound";
-import { speakerName, storyChoose, storyNotice } from "../game/story/storyRuntime";
+import { speakerName, storyChoose, storyNotice, storyPortraits } from "../game/story/storyRuntime";
 import { getStoryGameBridge } from "../game/story/storyGameBridge";
 import type { DialogueView } from "../game/story/storyEngine";
 import { clearStage, stageMoves } from "../game/story/sceneStage";
 import { runScene, sceneLineAtCursor, skipScene, type SceneCursor } from "../game/story/storyScene";
 import { activeWorld } from "../game/worlds";
 import { t } from "../i18n";
-import { answererOf, StorySceneBackdrop, StorySceneLine } from "./StoryScenePresentation";
+import { useWorldLoading } from "../render/worldLoading";
+import { answererOf, StorySceneBackdrop, StorySceneLine, usePortraitsAhead } from "./StoryScenePresentation";
 
 const button = "rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800 short:py-0.5 short:text-sm";
 // A story scene (`@scene`): the screen is the story's. The HUD is hidden (see [data-hud] in index.css), no key or
@@ -26,6 +27,13 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
   }
   // (until the adjustment above re-renders, the old cursor may point past this passage's beats)
   const cursor = state.view === view ? state.cursor : runScene(beats, 0, state.cursor.black, state.cursor.ambient, state.cursor.image);
+  usePortraitsAhead(useMemo(() => storyPortraits(view.file), [view.file]));
+  // the picture is to go, but the world behind it is still loading: it stays up, and the scene waits with it
+  const worldLoading = useWorldLoading();
+  const picture = useRef<string | undefined>(undefined);
+  if (cursor.image) picture.current = cursor.image;
+  else if (!worldLoading) picture.current = undefined;
+  const holding = worldLoading && !cursor.image && !!picture.current;
   const beat = beats[cursor.index];
   const atEnd = !beat;
   const choices = atEnd && !view.ended ? view.choices : [];
@@ -64,10 +72,10 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
     return playSceneSound(cursor.ambient, true);
   }, [cursor.ambient, started]);
   useEffect(() => {
-    if (!started || beat?.k !== "wait") return;
+    if (!started || holding || beat?.k !== "wait") return;
     const timer = window.setTimeout(advance, beat.ms);
     return () => window.clearTimeout(timer);
-  }, [cursor, started]);
+  }, [cursor, started, holding]);
   // a scene that ends with nothing left to read closes by itself
   useEffect(() => {
     if (started && atEnd && view.ended && !shown) close();
@@ -107,7 +115,7 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
   return <div role="dialog" aria-modal="true" aria-label={t("story.windowTitle")} onClick={next}
     onPointerDown={swallow} onPointerUp={swallow} onPointerMove={swallow} onWheel={swallow}
     className="fixed inset-0 z-[120] flex touch-none select-none flex-col justify-end p-4 short:p-2">
-    <StorySceneBackdrop beats={beats} cursor={cursor} started={started}/>
+    <StorySceneBackdrop beats={beats} cursor={holding ? { ...cursor, image: picture.current } : cursor} started={started}/>
     {!started
       ? <p className="relative m-auto text-lg text-neutral-300">{t("story.scene.start")}</p>
       : <>
@@ -122,7 +130,7 @@ export function StoryScene({ view, close, onEdit }: { view: DialogueView; close:
                 <span className="mr-2 text-neutral-400">{i + 1}.</span>{choice.label}
               </button>)}
               {!choices.length && <button type="button" className={`self-end ${button}`} onClick={(e) => { e.stopPropagation(); next(); }}>
-                {t(atEnd ? "dialogue.popup.close" : "story.scene.next")}
+                {t("story.scene.next")}
               </button>}
             </div>
         </StorySceneLine>}

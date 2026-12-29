@@ -110,7 +110,7 @@ export function StoryDialoguePopup({ event, close, partyDock }: {
           </button>)}
           {!choices.length && <button type="button" autoFocus
             className="self-start rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800" onClick={close}>
-            {t("dialogue.popup.close")}
+            {t("story.scene.next")}
           </button>}
         </div>
       </div>

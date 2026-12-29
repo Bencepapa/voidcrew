@@ -11,6 +11,7 @@ import { removeItem } from "../inventory";
 import { addToInventory, changeInventory, getInventory } from "../inventoryStore";
 import { getMeta, loadStoryState, saveStoryState, setCredits } from "../meta";
 import { activeWorld, type WorldId } from "../worlds";
+import { scenePortraits } from "./scenePortraits";
 import { stageMoves } from "./sceneStage";
 import { applyStoryEffects, touchesInventory, type StoryEffectTarget } from "./storyEffects";
 import { createStoryHost } from "./storyHost";
@@ -105,6 +106,17 @@ export const storyName = (id: string): string | undefined => engine?.state.names
 
 /** The story keeps the interface off the screen between two scenes too (`campaign.felulet_rejtve`). */
 export const storyHidesUi = (): boolean => engine?.state.campaign.felulet_rejtve === true;
+
+/** The story asks for the party to be rearranged (`campaign.sorrend_tipp`): the hint is up until `storyOrderHintDone`. */
+export const storyOrderHint = (): boolean => engine?.state.campaign.sorrend_tipp === true;
+export function storyOrderHintDone() {
+  if (!engine?.debugSetVar("campaign", "sorrend_tipp", false)) return;
+  gate.request();
+  notify();
+}
+
+/** The speakers of a story file, to fetch their portraits ahead. */
+export const storyPortraits = (file: string) => { const story = engine?.bundle.files[file]; return story ? scenePortraits(story) : []; };
 
 /** The gravedigger has stopped the hole in the crypt (`campaign.kripta_betomve`). */
 export const storyCryptMended = (): boolean => engine?.state.campaign.kripta_betomve === true;

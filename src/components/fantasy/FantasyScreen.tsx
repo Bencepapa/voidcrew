@@ -18,6 +18,7 @@ import { FantasyWorkshop } from "./FantasyWorkshop";
 import { FantasyItemSheet } from "./FantasyItemSheet";
 import { CharacterSheet, CrewCards, MiniCrew, type CrewProps } from "./FantasyCrew";
 import type { ViewportSettings } from "../GameViewport";
+import { OrderHint } from "./OrderHint";
 import { useWindowSize } from "./useWindowSize";
 import "./fantasy.css";
 
@@ -36,6 +37,8 @@ export interface FantasyScreenProps {
   // when the party was last hurt (performance.now(); 0: never): the crew cards fade for a few seconds after
   hurtAt?: number;
   crew: CrewProps;
+  // the hint on rearranging the party is up; it calls this when it has done its work
+  onOrderHintDone?: () => void;
   log: ReactNode;
   debugPanel: ReactNode;
   settings: ViewportSettings;
@@ -185,6 +188,7 @@ export function FantasyScreen(p: FantasyScreenProps) {
             <CharacterSheet {...p.crew} index={sheet} height={l.stageH} onSheet={setSheet} />
           </div>
         )}
+        {p.onOrderHintDone && !hidden && <OrderHint crew={p.crew.crew} cards={l.rightOpen ? l.cards : null} covered={sheetShown} onDone={p.onOrderHintDone} />}
         {bigMap && (
           <div className="fui-bigmap" style={at(l.view)} onClick={() => setBigMap(false)} role="dialog" aria-label={t("fantasyUi.bigMap")}>
             <div className="fui-bigmap-chart" style={{ width: Math.min(l.view.w, l.view.h) - 70, height: Math.min(l.view.w, l.view.h) - 70 }}>{p.bigMinimap}</div>

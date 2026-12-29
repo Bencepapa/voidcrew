@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { setWorldLoading } from "../worldLoading";
 import { useSharedImages } from "../sharedImages";
 import { LoadStatusList } from "./LoadStatusList";
 
@@ -17,6 +18,12 @@ export function LoadingScreen({ loading, inLift, title, image, detail }: { loadi
       setShownImage(image);
     }
   }, [loading, image]);
+  // (told before the frame is drawn: a scene over the view must not show it for a moment)
+  const up = loading !== null;
+  useLayoutEffect(() => {
+    setWorldLoading(up);
+    return () => setWorldLoading(false);
+  }, [up]);
   const url = shownImage ? images.find((i) => i.id === shownImage)?.url : undefined;
   return (
     <div

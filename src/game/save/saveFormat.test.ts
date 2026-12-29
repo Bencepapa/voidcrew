@@ -23,6 +23,9 @@ const roster: Crewmate[] = [{ id: "a", name: "A", role: "R", hp: 10, maxHp: 10, 
 const hurt = [{ ...roster[1], hp: 2, name: "Old name" }, roster[0]].map(crewSave);
 assert.deepEqual(restoredCrew([...hurt, { ...hurt[0], id: "gone" }], roster), [{ ...roster[1], hp: 2 }, roster[0]]);
 
+// saved before the roster was made hardier: the new health, as hurt as it was (the downed stay down)
+assert.deepEqual(restoredCrew([{ ...hurt[0], hp: 2, maxHp: 4 }, { ...hurt[1], hp: 0, maxHp: 5 }], roster).map(c => [c.hp, c.maxHp]), [[4, 8], [0, 10]]);
+
 // the base: the save's, with the other world's story, party and automap as they are now
 const then = { ...meta, credits: 5, storyStates: { fantasy: "then", scifi: "then" }, party: { fantasy: ["a"] }, automap: { fmap: "1" } } as unknown as Meta;
 const now = { ...meta, credits: 90, storyStates: { fantasy: "now", scifi: "now" }, party: { scifi: ["z"] }, automap: { fmap: "2", later: "2", ship: "2" }, storyState: "older" } as unknown as Meta;

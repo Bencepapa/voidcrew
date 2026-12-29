@@ -6,6 +6,7 @@ A nekromanta útja
 @var kripta_segitseg = false
 @var kripta_betomve = false
 @var felulet_rejtve = false
+@var sorrend_tipp = false
 @var syriad_segitett = false
 @var nyom = "nincs"
 @start nekromanta-1-1-temeto

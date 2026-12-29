@@ -16,8 +16,8 @@ export const initialCrew: Crewmate[] = [
 // he raises in the opening (the story's @name calls him Simon or Hugo). The stats are placeholders. Portraits are
 // public/portraits/<id>.webp
 export const fantasyCrew: Crewmate[] = [
-  { id: "balzaali", name: "BALZAALI", role: "NECROMANCER", hp: 28, maxHp: 28, en: 50, maxEn: 52 },
-  { id: "skeleton", name: "SKELETON", role: "WARRIOR", hp: 46, maxHp: 46, en: 30, maxEn: 32 },
+  { id: "balzaali", name: "BALZAALI", role: "NECROMANCER", hp: 70, maxHp: 70, en: 50, maxEn: 52 },
+  { id: "skeleton", name: "SKELETON", role: "WARRIOR", hp: 110, maxHp: 110, en: 30, maxEn: 32 },
 ];
 
 // who is in a new party, when not the whole crew: the others join through the story

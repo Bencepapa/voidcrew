@@ -66,7 +66,7 @@ export function StoryWindow({ partyDock }: { partyDock: HTMLElement | null }) {
         </button>)}
         {!choices.length && <button type="button" autoFocus
           className="self-start rounded border border-neutral-500 px-3 py-1 text-neutral-100 hover:bg-neutral-800" onClick={storyEndDialogue}>
-          {t("dialogue.popup.close")}
+          {t("story.scene.next")}
         </button>}
       </div>
     </section>

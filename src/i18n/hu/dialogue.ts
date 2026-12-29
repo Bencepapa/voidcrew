@@ -134,7 +134,6 @@ export const dialogueHu = {
   "dialogue.noEntryToTest": "Ennek a könyvtárnak nincs belépő passzusa a teszthez.",
   "dialogue.tags": "Címkék",
   "events.dialogue": "Párbeszéd",
-  "dialogue.popup.close": "Viszlát",
   "dialogue.popup.noPortrait": "Nincs portré",
   "dialogue.popup.missingLibrary": "A(z) \"{id}\" párbeszéd-könyvtár hiányzik. Nézd meg az NPC párbeszédét a szerkesztőben.",
   "dialogue.popup.missingEntry": "A(z) \"{id}\" párbeszéd-könyvtárban nincs \"{entry}\" passzus. Nézd meg az NPC belépő passzusát a szerkesztőben.",

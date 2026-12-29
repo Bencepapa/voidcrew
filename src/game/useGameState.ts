@@ -22,7 +22,7 @@ import { PROP_TYPES, propBlocksAirborne, propHeight, propPlacement } from "./pro
 import type { ShipMood } from "./variation";
 import { carryEditorActors } from "./editorActorTransition";
 import { clearLevelKeys, clearLevelLocks, levelScope, restoreCrew } from "./levelRestart";
-import { ACTOR_TYPES, SPOTTED_MS, actorAt, actorFromSpec, actorWake, createActors, faceParty, partyHitChance, scared, spawnActors as spawnFromSpecs, stepActors, type Spotted, toward } from "./actors";
+import { ACTOR_TYPES, SPOTTED_MS, actorAt, actorFromSpec, actorWake, createActors, faceParty, partyHitChance, scared, spawnActors as spawnFromSpecs, stepActors, type Spotted } from "./actors";
 import { onSharedActorsChanged } from "../editor/sharedActors";
 import { moodOdds } from "./variation";
 import type { ActorState } from "./actors";
@@ -39,7 +39,7 @@ import { storyMap } from "./story/playedMap";
 import { joinParty, leaveParty, normalizeParty } from "./party";
 import { applyStatDelta, normalizeStat, statValue, type StoryStat } from "./story/storyCrew";
 import { setStoryGameBridge, type StoryGameBridge } from "./story/storyGameBridge";
-import { approachPath } from "./story/approach";
+import { approachFacing, approachPath } from "./story/approach";
 import { crewTransitions, storyLocationEvents } from "./story/storyEvents";
 import { mapArrived, takeHeldArrival } from "./story/directArrival";
 import { addToInventory, changeInventory, getInventory, handWeapon, haulOf, startRun, useInventory } from "./inventoryStore";
@@ -791,16 +791,17 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
         ...a, cell: at, from: at, y, fromY: y, facing: spec.facing, patrol: [at], moveStart: gameClock.now() - 1e6,
       }));
     };
+    const turn = () => updateActorsRef.current(actorsRef.current.map((a) => a.id !== id ? a : { ...a, facing: approachFacing(path, path.length, party) }));
     const step = (at: number) => {
       const from = path[Math.max(0, at - 1)], to = path[at], last = at === path.length - 1;
       updateActorsRef.current(actorsRef.current.map((a) => a.id !== id ? a : {
         ...a, from, fromY: floorHeight(m, from.x, from.y), cell: to, y: floorHeight(m, to.x, to.y),
         moveStart: at ? gameClock.now() : gameClock.now() - 1e6, moveMs: APPROACH_STEP_MS,
-        facing: at === 0 ? a.facing : last && !away ? toward(to, party) : toward(from, to),
+        facing: away && at === 0 ? a.facing : approachFacing(path, at, party),
         // (he stays where he stopped: friendly, so wandering mode does not hold him, and waiting for good)
         friendly: true, patrol: [to], waitUntil: Number.MAX_SAFE_INTEGER,
       }));
-      if (last) approachTimers.current.push(window.setTimeout(() => { if (away) goHome(); setStoryWalking(false); }, APPROACH_STEP_MS));
+      if (last) approachTimers.current.push(window.setTimeout(() => { if (away) goHome(); else turn(); setStoryWalking(false); }, APPROACH_STEP_MS));
       else approachTimers.current.push(window.setTimeout(() => step(at + 1), at ? APPROACH_STEP_MS : 0));
     };
     setStoryWalking(true);

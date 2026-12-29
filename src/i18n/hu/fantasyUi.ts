@@ -31,6 +31,8 @@ export const fantasyUiHu = {
   "fantasyUi.bigMapHint": "M vagy kattintás: bezár",
   "fantasyUi.uiScale": "Felület mérete",
   "fantasyUi.hideUi": "Felület elrejtése (H)",
+  "fantasyUi.orderHint": "Húzd {name} képét a hátsó sorba",
+  "fantasyUi.orderHint.why": "A közelharcosok csak az elöl állókat érik el.",
   "fantasyUi.moveHint.touch": "Húzd felfelé az ujjad, hogy előre lépj",
   "fantasyUi.moveHint.keys": "Lépj előre",
   "fantasyUi.showUi": "Felület mutatása (H)",

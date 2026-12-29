@@ -3,34 +3,48 @@ import type { SceneBackdropFrame } from "../game/story/sceneBackdrop";
 import { resolveSceneImage, type SceneBeat, type SceneCursor } from "../game/story/storyScene";
 import { sharedImage, useSharedImages } from "../render/sharedImages";
 import type { WorldId } from "../game/worlds";
+import { loadPortrait, portraitNow } from "./portraitCache";
 
 const sceneImageUrl = (id: string) => resolveSceneImage(id, sharedImage, import.meta.env.BASE_URL);
 
 // speakers who are only heard: no picture is looked for
 const FACELESS = new Set(["hang"]);
 
-// drawn only once its picture has loaded: a speaker without one never gets an empty frame, and the last speaker's
-// picture does not stay on while the next one's loads. A mood is a picture of its own, `<who>-<mood>`, else the plain one.
-function Portrait({ id, mood }: { id: string; mood?: string }) {
-  const images = useSharedImages();
+const portraitUrls = (images: readonly { id: string; type: string; url: string }[], id: string, mood?: string) => {
   const urlOf = (name: string) => images.find((image) => image.id === name && image.type === "portrait")?.url
     ?? `${import.meta.env.BASE_URL}portraits/${name}.webp`;
   const plain = urlOf(id);
-  const wanted = mood ? urlOf(`${id}-${mood}`) : plain;
-  const [loaded, setLoaded] = useState<{ wanted: string; url: string }>();
+  return { plain, wanted: mood ? urlOf(`${id}-${mood}`) : plain };
+};
+
+/** Fetches the portraits of these speakers ahead of their lines. */
+export function usePortraitsAhead(speakers: readonly { speaker: string; mood?: string }[]) {
+  const images = useSharedImages();
   useEffect(() => {
+    for (const { speaker, mood } of speakers) {
+      if (FACELESS.has(speaker)) continue;
+      const { wanted, plain } = portraitUrls(images, speaker, mood);
+      void loadPortrait(wanted, plain);
+    }
+  }, [images, speakers]);
+}
+
+// A mood is a picture of its own, `<who>-<mood>`, else the plain one. While it is still coming its place is kept, so the
+// line does not jump; a speaker without a picture has no frame at all.
+function Portrait({ id, mood }: { id: string; mood?: string }) {
+  const { wanted, plain } = portraitUrls(useSharedImages(), id, mood);
+  const [, setArrived] = useState("");
+  const url = portraitNow(wanted);
+  useEffect(() => {
+    if (url !== undefined) return;
     let live = true;
-    const load = (url: string, otherwise?: string) => {
-      const picture = new Image();
-      picture.onload = () => { if (live) setLoaded({ wanted, url }); };
-      picture.onerror = () => { if (live && otherwise) load(otherwise); };
-      picture.src = url;
-    };
-    load(wanted, wanted === plain ? undefined : plain);
+    void loadPortrait(wanted, plain).then(() => { if (live) setArrived(wanted); });
     return () => { live = false; };
-  }, [wanted, plain]);
-  if (loaded?.wanted !== wanted) return null;
-  return <img src={loaded.url} alt="" className="h-24 w-24 shrink-0 rounded border border-neutral-700 object-cover sm:h-32 sm:w-32 short:h-16 short:w-16"/>;
+  }, [wanted, plain, url]);
+  if (url === null) return null;
+  const box = "h-24 w-24 shrink-0 rounded border border-neutral-700 sm:h-32 sm:w-32 short:h-16 short:w-16";
+  // (decoded in the same frame as the text)
+  return url ? <img key={url} src={url} alt="" decoding="sync" className={`${box} object-cover`}/> : <div className={`${box} bg-neutral-900`}/>;
 }
 
 export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
@@ -49,14 +63,18 @@ export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
     const urls = new Set(beats.flatMap(b => b.k === "image" && b.src ? [sceneImageUrl(b.src)] : []));
     for (const url of urls) new Image().src = url;
   }, [beats, sharedImages]);
+  // a picture fades in once it is there; until then what was under it stays, or black: never the world behind
+  const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
+  const arrive = (url: string) => setArrived((all) => all.has(url) ? all : new Set(all).add(url));
   const picture = "pointer-events-none absolute inset-0 h-full w-full object-cover";
   const now = frame ? imageUrl : images.now;
   const under = frame ? frame.under && sceneImageUrl(frame.under) : images.under;
   return <>
+    {!frame && now && !arrived.has(now) && !(under && arrived.has(under)) && <div className="pointer-events-none absolute inset-0 bg-black"/>}
     {under && <img src={under} alt="" className={picture}
       style={frame ? { opacity: frame.underOpacity } : now ? undefined : { animation: `scene-image-out ${cursor.imageMs}ms linear forwards` }}/>}
-    {now && <img key={now} src={now} alt="" className={picture}
-      style={frame ? { opacity: frame.imageOpacity } : { animation: `scene-image-in ${cursor.imageMs}ms linear` }}/>}
+    {now && <img key={now} src={now} alt="" className={picture} onLoad={() => arrive(now)}
+      style={frame ? { opacity: frame.imageOpacity } : arrived.has(now) ? { animation: `scene-image-in ${cursor.imageMs}ms linear` } : { opacity: 0 }}/>}
     <div className="pointer-events-none absolute inset-0 bg-black" style={frame ? { opacity: frame.blackOpacity }
       : { opacity: cursor.black || !started ? 1 : 0, transition: `opacity ${cursor.fadeMs}ms linear` }}/>
   </>;

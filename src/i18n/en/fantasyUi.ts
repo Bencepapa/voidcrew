@@ -31,6 +31,8 @@ export const fantasyUiEn = {
   "fantasyUi.bigMapHint": "M or click: close",
   "fantasyUi.uiScale": "Interface size",
   "fantasyUi.hideUi": "Hide the interface (H)",
+  "fantasyUi.orderHint": "Drag {name}'s portrait to the back row",
+  "fantasyUi.orderHint.why": "Melee enemies reach only those in front.",
   "fantasyUi.moveHint.touch": "Swipe up to step forward",
   "fantasyUi.moveHint.keys": "Step forward",
   "fantasyUi.showUi": "Show the interface (H)",

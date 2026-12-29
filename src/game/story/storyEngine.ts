@@ -1,5 +1,6 @@
 // The story runtime (no DOM, no storage): campaign start, passages, NPC entry resolution, events, chapters, quests.
 // The host passes queries (inventory, party) and applies the returned effects; the engine never touches the game itself.
+import { saidBy } from "./scenePortraits";
 import { evalBool, evalExpr, type ExprContext, type Value } from "./expr";
 import {
   closeChapter, canSave, enterChapter, markOnce, markVisited, newState, passageKey, questState, readVar, setVar, setVarDebug, transitionQuest,
@@ -474,10 +475,10 @@ export class StoryEngine {
     for (const line of run.text.slice(scene.taken).join("\n").split("\n")) {
       let text = this.fill(line.trim());
       // `NAME: text` names the speaker of that line, `NAME (mood): text` how it is said (its portrait)
-      const said = /^(\p{Lu}[\p{Lu}\p{N}_-]+)(?:\s+\((\p{Ll}+)\))?:\s+(.+)$/u.exec(text);
-      const speaker = said ? said[1].toLowerCase() : scene.speaker;
-      const mood = said?.[2]?.normalize("NFD").replace(/\p{M}/gu, "");
-      if (said) text = said[3];
+      const said = saidBy(text);
+      const speaker = said ? said.speaker : scene.speaker;
+      const mood = said?.mood;
+      if (said) text = said.text;
       if (!text) continue;
       const last = lines.at(-1);
       // (a timed passage shows what came at one moment together)
