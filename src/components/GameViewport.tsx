@@ -940,7 +940,7 @@ export function GameViewport({
         alphaTest: textureTuning(setId)?.skyBehind ? 0.5 : 0,
         normalMap: surfaceNormals,
         // relief walls already carry the depth as real geometry
-        displacementMap: isRelief || !displace ? null : depthMap,
+        displacementMap: isRelief || !displace || !settings.displacementScale ? null : depthMap,
         displacementScale: settings.displacementScale,
         roughness: settings.roughness,
         metalness: settings.metalness,
