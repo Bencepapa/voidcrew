@@ -1,3 +1,4 @@
+import { EXTRA_LIGHTS } from "../extraLights";
 import * as THREE from "three";
 import { gameClock } from "../../game/clock";
 import { ACTOR_TYPES, type ActorState } from "../../game/actors";
@@ -213,6 +214,7 @@ export function createLightPool(deps: {
     for (const l of getActorEffectLights?.() ?? []) {
       pushSource(l.key, l.x, l.y, l.z, l.color, l.intensity, l.range, l.cell).moving = true;
     }
+    for (const l of EXTRA_LIGHTS.list) if (l.intensity > 0) pushSource(l.key, l.x, l.y, l.z, l.color, l.intensity, l.range);
     // the map's lights (baked: only the unsteady ones), at their level now
     effectLevels.clear();
     lights.mapLights.forEach((l, i) => {
