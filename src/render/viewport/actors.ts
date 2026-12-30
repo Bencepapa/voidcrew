@@ -85,6 +85,7 @@ export function highlightMaterial(material: THREE.MeshStandardMaterial): PartHig
     glow: { value: 0 },
     ownLight: { value: 0 },
   };
+  material.userData.rimLight = true;
   material.customProgramCacheKey = () => "actor-part-highlight";
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uPartZones = uniforms.zones;

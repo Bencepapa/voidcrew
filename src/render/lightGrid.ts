@@ -1,3 +1,4 @@
+import { RIM_LIGHT, RIM_LIGHT_CUBE_GLSL, RIM_LIGHT_GLSL } from "./rimLight";
 import { createWeatherUniforms, useWeatherSurface, type WeatherUniforms } from "./weather";
 import * as THREE from "three";
 import { ACCENT_GLSL, ACCENT_UNIFORMS } from "./accent";
@@ -627,6 +628,20 @@ const LIGHTS_BEGIN_REACHED = THREE.ShaderChunk.lights_fragment_begin.replace(
   "getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tdirectLight.color *= lgReached( pointLight.decay, lgReachBits );",
 );
 
+// the same with the outline's share of each light (see rimLight.ts)
+const LIGHTS_BEGIN_RIM = `#ifdef RIM_LIGHT
+if (uRimLight > 0.0) rimBegin(tbn, nonPerturbedNormal);
+#endif
+` + LIGHTS_BEGIN_REACHED.replace("lgReached( pointLight.decay, lgReachBits );", `$&
+#ifdef RIM_LIGHT
+		if (uRimLight > 0.0) rimBy(directLight.direction, directLight.color);
+#endif`);
+// (mostly the light's colour, a little of the figure's own)
+const RIM_END = `
+#ifdef RIM_LIGHT
+reflectedLight.directSpecular += rimSum * uRimLight * (0.12 + 0.3 * diffuseColor.rgb);
+#endif`;
+
 // how strongly the grid's light shows in the reflections (see useLightGrid)
 const SHEEN = 0.9;
 // a full flash's white light from its direction, and the share of it every probe that sees some sky gets as ambient
@@ -652,10 +667,12 @@ export function useLightGrid(material: THREE.Material, uniforms: LightGridUnifor
   const accent = material.userData.accent === true;
   // (and its glow too, unless it's a light's own colour)
   const accentGlow = accent && material.userData.accentGlow !== false;
-  material.customProgramCacheKey = () => `${previousKey}|light-grid-reveal-lightning${openSky ? "" : "|closed"}${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}`;
+  const rim = material.userData.rimLight === true;
+  material.customProgramCacheKey = () => `${previousKey}|light-grid-reveal-lightning${openSky ? "" : "|closed"}${accent ? "" : "|no-accent"}${accentGlow ? "" : "|no-accent-glow"}${rim ? "|rim" : ""}`;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     uniforms.faces.forEach((f, a) => (shader.uniforms[`uLgFace${a}`] = f));
+    if (rim) shader.uniforms.uRimLight = RIM_LIGHT;
     shader.uniforms.uLgMin = uniforms.min;
     shader.uniforms.uLgSize = uniforms.size;
     shader.uniforms.uLgScale = uniforms.scale;
@@ -732,6 +749,7 @@ vec3 lgCube(vec3 d, vec3 uvw) {
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>${accentGlow ? "\ntotalEmissiveRadiance = accentShift(totalEmissiveRadiance);" : ""}`,
       )
+      .replace("void main() {", `${rim ? RIM_LIGHT_GLSL : ""}\nvoid main() {`)
       .replace("#include <opaque_fragment>", "outgoingLight *= lgReveal;\n#include <opaque_fragment>")
       .replace(
         "#include <lights_fragment_begin>",
@@ -757,7 +775,7 @@ if (uLgReachOn > 0.5) {
     lgReachBits = lgReveal > 0.99 ? int(lgReachV.r * 255.0 + 0.5) : 0;
   }
 }
-${LIGHTS_BEGIN_REACHED}
+${rim ? LIGHTS_BEGIN_RIM : LIGHTS_BEGIN_REACHED}
 if (uLgScale > 0.0) {
 vec3 lgN = inverseTransformDirection(
     normal, viewMatrix
@@ -789,7 +807,7 @@ vec3 lgP = vLgWorld + lgGeomN * 0.06;
     }
   }` : ""}
   if (uLgMode < 0.5) {
-    irradiance += lgCube(lgN, lgUvw) * uLgScale;
+    irradiance += lgCube(lgN, lgUvw) * uLgScale;${rim ? RIM_LIGHT_CUBE_GLSL : ""}
     // the metal's sheen: the light the view reflects off the surface -
     // from the same cube, the other way round (a soft stand-in for the
     // lights' highlights, which the cube has none of)
@@ -814,7 +832,7 @@ vec3 lgP = vLgWorld + lgGeomN * 0.06;
       lgMain.color = texture(uLgFace1, lgUvw).rgb * uLgScale;
       lgMain.direction = normalize((viewMatrix * vec4(lgDir / lgLen, 0.0)).xyz);
       lgMain.visible = true;
-      RE_Direct(lgMain, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      RE_Direct(lgMain, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);${rim ? "\n#ifdef RIM_LIGHT\nif (uRimLight > 0.0) rimBy(lgMain.direction, lgMain.color);\n#endif" : ""}
     }
     if (uLgReflectionStrength * uLgReflectionMask > 0.0) {
       vec3 lgR = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
@@ -822,7 +840,7 @@ vec3 lgP = vLgWorld + lgGeomN * 0.06;
           * uLgScale * uLgReflectionStrength * uLgReflectionMask;
     }
   }
-}`,
+}${rim ? RIM_END : ""}`,
       );
   };
   material.needsUpdate = true;
