@@ -7,6 +7,7 @@ import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
 import { createPropShadowBatch } from "../render/viewport/propShadowBatch";
 import { createVegetationImpostors } from "../render/viewport/vegetationImpostors";
+import { keepPrograms } from "../render/viewport/keepPrograms";
 import { sceneWarmupEnabled, warmScene } from "../render/viewport/sceneWarmup";
 import { ceilingWarmupMeshes } from "../render/viewport/warmupVariants";
 import { startEarlyWarmupCompilation } from "../render/viewport/warmupCompilation";
@@ -1816,6 +1817,7 @@ export function GameViewport({
 
     return () => {
       disposed = true;
+      keepPrograms(renderer);
       if (refreshSceneRef.current === sceneRefresh.refresh) refreshSceneRef.current = null;
       buildTask.end();
       refreshHighlight.dispose();

@@ -588,6 +588,11 @@ export function createActorRendering(deps: {
         mesh.position.z -= Math.cos(yaw) * back;
         mesh.position.y -= (h / 2) * (1 - Math.cos(lean));
       }
+      mesh.rotation.z = actor.tipped?.roll ?? 0;
+      if (actor.tipped) {
+        mesh.position.x += actor.tipped.x;
+        mesh.position.z += actor.tipped.z;
+      }
       // its shadow: on the floor under it - or on the ceiling over one up
       // there; smaller and fainter the further it leaps off; a wreck's
       // wider, flatter

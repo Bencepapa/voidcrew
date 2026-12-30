@@ -1193,6 +1193,9 @@ export interface ActorState {
   // for its own
   dormant: boolean;
   fooled: boolean;
+  // tipped over sideways, in radians, and drawn that far from its cell (x, z):
+  // somebody who holds on to something
+  tipped?: { roll: number; x: number; z: number };
   // one of the reinforcements of an "arrive" actor (its index in the map's
   // actors)
   spawnOf?: number;
