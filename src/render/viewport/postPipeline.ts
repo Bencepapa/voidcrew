@@ -145,6 +145,7 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     post.haze.enabled = !!sheets;
     if (sheets) {
       post.haze.uniforms.uTime.value = (performance.now() / 1000) % 10000;
+      post.haze.uniforms.uFine.value = (sheets.userData.fine as number | undefined) ?? 1;
       sheets.visible = true;
     }
     try {

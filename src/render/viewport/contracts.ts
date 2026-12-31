@@ -240,6 +240,17 @@ export interface GameViewportProps {
   // grid movement: glance-around yaw offset (see useViewControls); eased
   // back to 0 here once its input goes idle
   peekRef?: MutableRefObject<PeekState>;
+  // the game's own fog of war (see cellReveal.ts); unset: what the player's cell sees is drawn
+  cellReveal?: import("../cellReveal").CellReveal;
+  // the game has no loot of these kinds: their pictures aren't loaded ahead (read when a scene is built)
+  noLoot?: boolean;
+  // how far the actors' sprites lean back (radians), for a camera looking down on them; unset: upright
+  spriteLean?: number;
+  // the soft shadows at the actors' feet, as factors (seen from above they are heavier than from the eyes); unset: 1
+  actorShadow?: { opacity: number; size: number };
+  // a light of their own for the figures and for the fallen, as a part of their colours (from above they are small
+  // and the lamps light their heads); unset: none
+  actorGlow?: { alive: number; fallen: number };
   settings: ViewportSettings;
   onStats?: (stats: ViewportStats) => void;
   // loot (see useGameState): the containers emptied and the loose items

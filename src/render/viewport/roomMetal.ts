@@ -59,7 +59,7 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture | nu
   const window = source.userData.roomWindowReflection === true;
   let variant = variants.get(source);
   if (!variant) {
-    const sharesSurfaceSampler = () => Boolean(ssr?.uniforms && !ssr.polish &&
+    const sharesSurfaceSampler = () => Boolean(!ssr?.polish &&
       source.metalnessMap && source.metalnessMap === source.roughnessMap);
     const material = source.clone();
     const lightChunk = roomReflectionLightChunk(window);
@@ -69,7 +69,8 @@ export function syncRoomMetal(source: MeshStandardMaterial, envMap: Texture | nu
       if (ssr?.uniforms) mixSurfaceSsr(shader, ssr.uniforms);
       if (sharesSurfaceSampler()) {
         // The packed map supplies roughness and metalness. Use one texture
-        // unit for both so the two SSR samplers fit on WebGL2 hardware.
+        // unit for both: with a glow map, the reflection (or the two SSR samplers) is
+        // one more than the 16 many phones have, and the surface was not drawn at all.
         shader.fragmentShader = shader.fragmentShader.replace("#include <metalnessmap_fragment>",
           ShaderChunk.metalnessmap_fragment.replace("metalnessMap, vMetalnessMapUv", "roughnessMap, vMetalnessMapUv"));
       }

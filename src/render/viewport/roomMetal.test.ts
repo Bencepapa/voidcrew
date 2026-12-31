@@ -86,3 +86,6 @@ const packed = syncRoomMetal(surface, capture, { origin: [0, 1, 0] }, new Map(),
 assert.equal(packed.metalnessMap, packed.roughnessMap);
 assert.match(compiledFragment(packed), /texture2D\( roughnessMap, vMetalnessMapUv \)/);
 assert.doesNotMatch(compiledFragment(packed), /texture2D\( metalnessMap, vMetalnessMapUv \)/);
+// (and without SSR: a wall with a glow map and a reflection has 17 maps, phones have 16)
+const plainReflection = syncRoomMetal(surface, capture, { origin: [0, 1, 0] }, new Map());
+assert.doesNotMatch(compiledFragment(plainReflection), /texture2D\( metalnessMap, vMetalnessMapUv \)/);

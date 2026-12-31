@@ -82,6 +82,7 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `scripts/` | Map validation, shared-store bundling, packaging and asset tools. |
 | `concept/` | Plans, experiments and manual verification. Feature notes live in `concept/editor-ui/`. Confirm planned behavior against the source. |
 | `EDITOR_UI_PLAN.md`, `docs/README.md` | Editor UI design and the index of Hungarian authoring guides. |
+| `ENGINE_PERFORMANCE.md` | What made the viewport faster for Voidrogue, what is still to be taken over, and how to measure it. |
 
 ## GameViewport landmarks
 
@@ -138,6 +139,7 @@ Approximate line ranges. Search for the named functions as the file moves.
 - `selectionBox.ts` - Selection and hover outlines, cursor light and surface reporting.
 - `frameLoop.ts` - Camera updates, per-frame rendering, stats and animation scheduling.
 - `frameDebug.ts` - On-demand capture, render diagnostics and smoke benchmarking.
+- `../cellReveal.ts` - A game's own fog of war (`cellReveal` prop): unseen cells are not drawn, remembered ones are dimmed and get no real lights or placed light shafts.
 - `sightView.ts` - Top-down view, sight cells and object and surface culling.
 - `liveEdits.ts` - In-place map updates, structural previews and bake scheduling.
 - `viewportResize.ts` - Canvas sizing, camera projection and resize observer.

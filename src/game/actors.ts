@@ -1193,6 +1193,9 @@ export interface ActorState {
   // for its own
   dormant: boolean;
   fooled: boolean;
+  // tipped over sideways, in radians, and drawn that far from its cell (x, z):
+  // somebody who holds on to something
+  tipped?: { roll: number; x: number; z: number };
   // one of the reinforcements of an "arrive" actor (its index in the map's
   // actors)
   spawnOf?: number;
@@ -1221,6 +1224,9 @@ export interface ActorState {
   provokedAt?: number;
   // a dormant (ActorSpec.dormant) one shown in the map editor: drawn faded
   ghost?: boolean;
+  // this one drawn unlike its type (a view from outside the game loop, see externalView): how much bigger, a colour
+  // over its own ones, and on the floor even if its kind keeps to the ceiling
+  look?: { size?: number; color?: string; floor?: boolean };
   // a creature of the map's spawn table (MapFile.creatures): at rest on a perch, startled off it or flying about
   // till it settles again (see perchedCreatures.ts)
   rest?: CreatureRest;

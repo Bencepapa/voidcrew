@@ -41,7 +41,7 @@ void main() {
 
 // The layered waves of the pass, on the marked pixels.
 export const HeatHazeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uTime: { value: 0 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uFine: { value: 1 } },
   vertexShader: `
 varying vec2 vUv;
 void main() {
@@ -50,22 +50,23 @@ void main() {
 }`,
   fragmentShader: `
 uniform sampler2D tDiffuse;
-uniform float uTime;
+// (more: smaller and quicker waves; the owner of the sheets may ask for them, see userData.fine)
+uniform float uTime, uFine;
 varying vec2 vUv;
 void main() {
   vec4 here = texture2D(tDiffuse, vUv);
   float mask = clamp(1.0 - here.a, 0.0, 1.0);
   vec3 color = here.rgb;
   if (mask > 0.001) {
-    vec2 uv = vUv;
-    float t = uTime;
+    vec2 uv = vUv * uFine;
+    float t = uTime * uFine;
     float dx = sin(uv.y * 40.0 + t * 3.7) * 0.3 + sin(uv.y * 23.0 - t * 2.3 + uv.x * 10.0) * 0.4 + sin(uv.y * 67.0 + t * 5.1) * 0.3;
     float dy = sin(uv.x * 35.0 + t * 2.9) * 0.3 + cos(uv.y * 50.0 + t * 4.3 + uv.x * 8.0) * 0.4 + sin(uv.x * 60.0 - t * 3.5) * 0.3
       + sin(uv.x * 15.0 + t * 1.5) * 0.5;
-    vec2 offset = vec2(dx, dy * 1.5) * 0.016 * mask;
+    vec2 offset = vec2(dx, dy * 1.5) * 0.016 * mask / sqrt(uFine);
     // (not taking in what is outside the haze, something in front of it say: only as far as the mark goes there too)
-    float there = clamp(1.0 - texture2D(tDiffuse, uv + offset).a, 0.0, 1.0);
-    color = texture2D(tDiffuse, uv + offset * min(1.0, there / mask)).rgb;
+    float there = clamp(1.0 - texture2D(tDiffuse, vUv + offset).a, 0.0, 1.0);
+    color = texture2D(tDiffuse, vUv + offset * min(1.0, there / mask)).rgb;
   }
   gl_FragColor = vec4(color, 1.0);
 }`,

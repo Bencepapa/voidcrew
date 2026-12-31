@@ -18,3 +18,13 @@ assert.deepEqual(readDoorType({ ...modelled, openingWidth: 5, openingHeight: 0 }
 assert.equal(readDoorType({ ...modelled, modelYaw: 450 })!.modelYaw, 90);
 assert.ok(!("modelYaw" in readDoorType({ ...modelled, modelYaw: 0 })!));
 assert.deepEqual(readDoorType({ ...type, motion: "rise", model: "", openingWidth: 0.5 }), { ...type, motion: "rise" });
+
+// a tucked leaf keeps its outer edge at the jamb
+for (const [motion, half] of [["slide", 1], ["split", -1], ["split", 1]] as const) {
+  const type = { motion, hinge: "left", swingTo: "front", angle: 90, tuck: true } as const;
+  const { closedX, openX, openScale = 1 } = doorLeafMotion(type, 0.8, 1, 0.1, half);
+  // (where the leaf's outer edge is from the slider's own middle)
+  const edge = motion === "slide" ? 0.5 : half * 0.2;
+  assert.ok(openScale < 0.1);
+  assert.ok(Math.abs(closedX + edge - (openX + edge * openScale)) < 1e-9);
+}

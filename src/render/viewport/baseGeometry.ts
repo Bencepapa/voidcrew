@@ -14,7 +14,9 @@ export function createBaseGeometry({ settings, wallHeight }: BaseGeometryContext
   const geometries: THREE.BufferGeometry[] = [];
   let wallGeo: THREE.BufferGeometry | null = null;
   if (settings.wallProfile === "flat") {
-    wallGeo = new THREE.PlaneGeometry(1, wallHeight, WALL_SUBDIVISIONS * 3, WALL_SUBDIVISIONS * 3);
+    // (nothing to push out: two triangles do)
+    const pieces = settings.displacementScale ? WALL_SUBDIVISIONS * 3 : 1;
+    wallGeo = new THREE.PlaneGeometry(1, wallHeight, pieces, pieces);
   } else if (settings.wallProfile === "convex" || settings.wallProfile === "concave") {
     wallGeo = createBeveledWallGeometry(
       1,

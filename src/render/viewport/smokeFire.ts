@@ -18,7 +18,7 @@ import { createSunBeams, PLAIN_LOOK, type SunBeams } from "../sunBeams";
 import { placedBeam, type SunBeam } from "../sunBeamSpecs";
 import { occludersOf } from "../bakeOccluders";
 import { BEAM_COLOR, beamAxes, beamOf } from "../../game/beams";
-import { createSmoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from "../smoke";
+import { createSmoke, type Smoke, type SmokeBody, type SmokeEmitter, type SmokeWorld } from "../smoke";
 import type { SpriteEmitter } from "../spriteCloud";
 import { createWeather } from "../weather";
 import { createLightning } from "../lightning";
@@ -29,6 +29,8 @@ import type { ViewportSettings } from "./settings";
 import { smokeShapeKey } from "./smokeShapeKey";
 
 interface SmokeFireContext {
+  // the cells in sight now, in a game with its own fog of war (see cellReveal.ts)
+  getFogOfWarCells(): ReadonlySet<string> | undefined;
   scene: THREE.Scene;
   group: THREE.Group;
   camera: THREE.PerspectiveCamera;
@@ -395,6 +397,8 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     ctx.sunBeams.stir(movers, gameDt);
     placed.stir(movers, gameDt);
     placed.setLook(PLAIN_LOOK);
+    const lit = ctx.getFogOfWarCells();
+    if (lit) placed.reveal((x, z) => lit.has(`${x},${z}`), gameDt);
     profBegin("weatherLightning");
     weather.update(gameDt, t, camera, weatherMap.weather, (x, z) => {
       const cell = cellAt(weatherMap,x,z);
@@ -408,9 +412,23 @@ export function createSmokeFire(ctx: SmokeFireContext) {
       const pdt = gameDt * every;
       smoke.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
       fire.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
+      for (const own of viewSmokes) own.update(pdt, camera, cells, s.ambientIntensity, s.smokeStyle, smokePhysics);
       petals.update(pdt, t, camera, smokePhysics);
       motes.update(pdt, t, camera); mist.update(pdt, t, camera); flies.update(pdt, t, camera);
     }
+  }
+
+  // smoke of an outside view's own (see ExternalView): moved and drawn as the map's
+  const viewSmokes = new Set<Smoke>();
+  function addViewSmoke(emitters: SmokeEmitter[]) {
+    const own = createSmoke(emitters, lightGrid, smokeWorld(getLatestMap()), { quality: settings.particleQuality });
+    scene.add(own.mesh);
+    viewSmokes.add(own);
+    return () => {
+      if (!viewSmokes.delete(own)) return;
+      scene.remove(own.mesh);
+      own.dispose();
+    };
   }
 
   function updateMarkers() {
@@ -442,6 +460,8 @@ export function createSmokeFire(ctx: SmokeFireContext) {
     heat.dispose();
     smoke.dispose();
     fire.dispose();
+    for (const own of viewSmokes) { scene.remove(own.mesh); own.dispose(); }
+    viewSmokes.clear();
     smokeMarkerMat.dispose();
   }
 
@@ -452,7 +472,7 @@ export function createSmokeFire(ctx: SmokeFireContext) {
   }
   return {
     smokeMarkers, fireEmitters, applySmoke, updateSmokeSpecs, updateParticles, updateMarkers, setVisible,
-    readForces, setAirForces,
+    readForces, setAirForces, addViewSmoke,
     shownChanged: (m: GameMap) => shownSig(m) !== appliedShown,
     getSmoke: () => smoke,
     setWeatherMap: (m: GameMap) => { weatherMap = m; },

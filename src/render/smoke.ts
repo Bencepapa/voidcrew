@@ -39,6 +39,8 @@ export interface SmokeEmitter {
   paused?: boolean;
   // its puffs' lives (and so how high they rise) relative to the usual (1) - a torch's small flame
   life?: number;
+  // how wide a patch its puffs come out of (world units; none: a nozzle)
+  spread?: number;
 }
 
 // What the puffs bump into (world units): the deck's walls and the floor
@@ -311,7 +313,7 @@ export function createSmoke(emitters: SmokeEmitter[], grid: LightGridUniforms, w
     const push = 0.8 + Math.random() * 0.4;
     const stray = () => (Math.random() - 0.5) * 2 * speed * BLOW_SPREAD;
     // (flames: from all over their patch)
-    const spread = e.standing ? e.size * 2 : fire ? FIRE_SPREAD * e.size : 0.05;
+    const spread = e.spread ?? (e.standing ? e.size * 2 : fire ? FIRE_SPREAD * e.size : 0.05);
     return {
       jx: bx * push + stray(),
       jy: by * push + stray(),

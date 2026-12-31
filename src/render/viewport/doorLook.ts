@@ -14,7 +14,7 @@ export interface DoorLook {
   leaf: TextureSetId;
   // a GLB frame instead of the relief one, with the opening it leaves
   model?: Pick<DoorType, "model" | "modelYaw" | "openingWidth" | "openingHeight">;
-  motion: Pick<DoorType, "motion" | "hinge" | "swingTo" | "angle">;
+  motion: Pick<DoorType, "motion" | "hinge" | "swingTo" | "angle" | "tuck">;
 }
 
 /** `known`: whether a texture is there. An unknown one (not loaded yet, or gone) falls through to the next. */

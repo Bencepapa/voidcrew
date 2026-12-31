@@ -7,6 +7,7 @@ import { PUDDLE_MASK_PATH, PUDDLE_PROP } from "../game/puddle";
 import { createPropScene } from "../render/viewport/propScene";
 import { createPropShadowBatch } from "../render/viewport/propShadowBatch";
 import { createVegetationImpostors } from "../render/viewport/vegetationImpostors";
+import { keepPrograms } from "../render/viewport/keepPrograms";
 import { sceneWarmupEnabled, warmScene } from "../render/viewport/sceneWarmup";
 import { ceilingWarmupMeshes } from "../render/viewport/warmupVariants";
 import { startEarlyWarmupCompilation } from "../render/viewport/warmupCompilation";
@@ -220,6 +221,11 @@ export function GameViewport({
   awaitingSceneAssets,
   freeTick,
   externalView,
+  cellReveal,
+  noLoot,
+  spriteLean = 0,
+  actorShadow = PLAIN_ACTOR_SHADOW,
+  actorGlow = NO_ACTOR_GLOW,
   peekRef,
   settings,
   onStats,
@@ -515,6 +521,14 @@ export function GameViewport({
   freeTickRef.current = freeTick;
   const externalViewRef = useRef(externalView);
   externalViewRef.current = externalView;
+  const cellRevealRef = useRef(cellReveal);
+  cellRevealRef.current = cellReveal;
+  const spriteLeanRef = useRef(spriteLean);
+  spriteLeanRef.current = spriteLean;
+  const actorShadowRef = useRef(actorShadow);
+  actorShadowRef.current = actorShadow;
+  const actorGlowRef = useRef(actorGlow);
+  actorGlowRef.current = actorGlow;
   const attachExternalViewRef = useRef<((view: typeof externalView) => void) | null>(null);
   const freeMode = !!freeTick;
   // back to grid movement: glide from wherever free movement left the camera
@@ -540,7 +554,7 @@ export function GameViewport({
       if (panels[0].userData.open === open) continue;
       const leaves = panels.map(panel => {
         panel.userData.open = open;
-        return { panel, from: panel.position.clone(), fromYaw: panel.rotation.y };
+        return { panel, from: panel.position.clone(), fromYaw: panel.rotation.y, fromScale: panel.scale.x };
       });
       doorAnimsRef.current.set(key, { leaves, start: gameClock.now() });
     }
@@ -927,7 +941,7 @@ export function GameViewport({
         alphaTest: textureTuning(setId)?.skyBehind ? 0.5 : 0,
         normalMap: surfaceNormals,
         // relief walls already carry the depth as real geometry
-        displacementMap: isRelief || !displace ? null : depthMap,
+        displacementMap: isRelief || !displace || !settings.displacementScale ? null : depthMap,
         displacementScale: settings.displacementScale,
         roughness: settings.roughness,
         metalness: settings.metalness,
@@ -1135,8 +1149,8 @@ export function GameViewport({
       }
       return kit;
     };
-    // the loot items' sprites (all of them: a crate may spill any)
-    for (const id of Object.keys(ITEM_TYPES)) {
+    // the loot items' sprites (all of them: a crate may spill any - in a game that has loot)
+    for (const id of noLoot ? [] : Object.keys(ITEM_TYPES)) {
       if (!doorPreview && !isSharedPickupId(id)) sharedPropKitFor(`item_${id}`);
     }
     const labelHex = /^#?([0-9a-f]{6})$/i.exec(map.labelColor ?? "")?.[1];
@@ -1440,6 +1454,7 @@ export function GameViewport({
     const smokeFire = createSmokeFire({
       scene, group, camera, map, getLatestMap: () => latestMapRef.current, settings, lightGrid,
       wallHeight, floorY, ceilingY, geometries, editModeRef, hiddenLayersRef, selectedSmokeRef, sunBeams,
+      getFogOfWarCells: () => cellRevealRef.current ? getLitCells() : undefined,
     });
     const venting = atmosphereRef.current && map.world === "scifi" ? createVenting(group, wallHeight, soundBlocked) : undefined;
     let glassRevision = -1;
@@ -1573,7 +1588,7 @@ export function GameViewport({
       map, group, wallHeight, geometries, floorStrips, ceilingKitAt, ceilingY, lights: mapLightState, ceilingTiles, ceilingMaterial,
     });
     const { addFlash, updateLightPool } = createLightPool({
-      map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef,
+      map, scene, settings, settingsRef, lightGrid, wallHeight, lights: mapLightState, getLiveMap: () => liveMap, openDoorsRef, getReveal: () => cellRevealRef.current,
       getActorMeshes: () => actorMeshes, smokeFire, actorsRef, getActorEffectLights: () => actorEffects.getLights(),
       refreshSight: (party, range) => {
         profBegin("sightRecompute");
@@ -1583,16 +1598,16 @@ export function GameViewport({
         if (applySight(changed)) propShadowBatch.invalidate();
         floorOpenings.refreshVisibility();
         profEnd("sightApply");
-        return getSightCells();
+        return getLitCells();
       },
     });
     const topdown = topdownRef.current;
     const sightView = createSightView({
       getLiveMap: () => liveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips,
-      onTopdownExitRef, openDoorsRef, seesAll: () => !!externalViewRef.current && !externalViewRef.current.keepsCamera, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
+      onTopdownExitRef, openDoorsRef, getReveal: () => cellRevealRef.current, seesAll: () => !!externalViewRef.current && !externalViewRef.current.keepsCamera, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef,
       wallHeight, getPlacementRevision, propsHidden: () => !!editModeRef.current && hiddenLayersRef.current.has("prop"),
     });
-    const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;
+    const { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells, getLitCells, getVisibleProps, invalidateSight, invalidateCulling } = sightView;
     const liveEdits = createLiveEdits({
       setLiveMap: (next) => { liveMap = next; }, invalidateSight, invalidateCulling,
       getBackingObject: () => backingObject, accentKit, accentSet, applyLightsRef, applyProps, bakeRuntime,
@@ -1613,7 +1628,7 @@ export function GameViewport({
       detachView = view?.attach(scene, (material, normal, normalMap) => {
         markSprite(material, normal, normalMap);
         useLightGrid(material, lightGrid);
-      }, viewPicking);
+      }, viewPicking, smokeFire.addViewSmoke);
     };
     attachExternalViewRef.current = attachExternalView;
     attachExternalView(externalViewRef.current);
@@ -1622,7 +1637,7 @@ export function GameViewport({
       textures: cache.textures, markSprite, ceilingY, getSightCells,
       warmupLoader: warmup ? loader : undefined,
       isDisposed: () => disposed, isReady: () => ready, afterReady, liveRef, aimFocusRef, aimingRef,
-      settingsRef, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
+      settingsRef, getSpriteLean: () => spriteLeanRef.current, getActorShadow: () => actorShadowRef.current, getActorGlow: () => actorGlowRef.current, actorsRef, addFlash, soundBlocked, creatureSoundMuted: () => !!editModeRef.current || !!doorPreview,
       getAttachmentPresence: () => actorAttachmentSourceRef.current?.current ?? null,
     });
     const { actorMeshes, updateActors, alphaAt } = actorRendering;
@@ -1802,6 +1817,7 @@ export function GameViewport({
 
     return () => {
       disposed = true;
+      keepPrograms(renderer);
       if (refreshSceneRef.current === sceneRefresh.refresh) refreshSceneRef.current = null;
       buildTask.end();
       refreshHighlight.dispose();
@@ -1913,6 +1929,8 @@ export function GameViewport({
   );
 }
 
+const PLAIN_ACTOR_SHADOW = { opacity: 1, size: 1 };
+const NO_ACTOR_GLOW = { alive: 0, fallen: 0 };
 const PROP_THIN = new URLSearchParams(location.search).get("propThin");
 function thinProps(m: GameMap): GameMap {
   if (!PROP_THIN || !m.props) return m;

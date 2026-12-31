@@ -12,7 +12,7 @@ import { BEAM_DEFAULTS, BEAM_LIMITS, type BeamSpec } from "../../game/beams";
 import { SmokeTrapFields } from "./SmokeTrapFields";
 // a shaft of light put down by hand: which way it points, how big it is and what it does
 function BeamFields({ beam, onChange }: { beam: BeamSpec; onChange: (beam: BeamSpec) => void }) {
-  const field = (key: Exclude<keyof BeamSpec, "round">, label: string, step: number) =>
+  const field = (key: Exclude<keyof BeamSpec, "round" | "upright">, label: string, step: number) =>
     slider(label, beam[key], BEAM_LIMITS[key][0], BEAM_LIMITS[key][1], step, (v) => onChange({ ...beam, [key]: v }), BEAM_DEFAULTS[key]);
   return <>
     {field("yaw", t("editorBar.heading"), 5)}

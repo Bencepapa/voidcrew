@@ -82,6 +82,9 @@ export function createActorRendering(deps: {
   aimFocusRef: { readonly current: AimFocus | null };
   aimingRef: { readonly current: Weapon | null };
   settingsRef: { readonly current: ViewportSettings };
+  getSpriteLean: () => number;
+  getActorShadow: () => { opacity: number; size: number };
+  getActorGlow: () => { alive: number; fallen: number };
   actorsRef: { readonly current: readonly ActorState[] };
   soundBlocked: Blocked;
   creatureSoundMuted: () => boolean;
@@ -91,7 +94,7 @@ export function createActorRendering(deps: {
 }) {
   const {
     map, group, wallHeight, reliefDepth, lightGrid, smokeBodies,
-    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, isDisposed,
+    busted, kitTexture, warmupLoader, textures, markSprite, ceilingY, getSightCells, getSpriteLean, getActorShadow, getActorGlow, isDisposed,
     isReady, afterReady, liveRef, aimFocusRef, aimingRef, settingsRef, actorsRef,
     addFlash, soundBlocked, creatureSoundMuted, getAttachmentPresence,
   } = deps;
@@ -342,7 +345,7 @@ export function createActorRendering(deps: {
     }
     for (const actor of current) {
       const type = ACTOR_TYPES[actor.type];
-      const h = actorHeight(actor.type) * wallHeight;
+      const h = actorHeight(actor.type) * wallHeight * (actor.look?.size ?? 1);
       let entry = actorMeshes.get(actor.id);
       if (entry && entry.type !== actor.type) {
         removeActorMesh(actor.id);
@@ -350,6 +353,7 @@ export function createActorRendering(deps: {
       }
       if (!entry) {
         const material = actorMaterial(actor.type).clone();
+        if (actor.look?.color) material.color.set(actor.look.color);
         // (its type's normal map, if it is not in yet, is put on it too when it comes)
         const late = actorNormals.get(actor.type);
         if (late) late.materials.add(material);
@@ -433,7 +437,7 @@ export function createActorRendering(deps: {
       // its cell it drops to the floor; dead, it falls
       const partyCell = { x: Math.round(liveRef.current.x), y: Math.round(liveRef.current.z) };
       const onCeiling =
-        !!type.crawler && actor.diedAt === null && !(actor.hostile && actor.cell.x === partyCell.x && actor.cell.y === partyCell.y);
+        !!type.crawler && !actor.look?.floor && actor.diedAt === null && !(actor.hostile && actor.cell.x === partyCell.x && actor.cell.y === partyCell.y);
       // hit: a red flash; dead: it fades out
       const flash = Math.max(0, 1 - (now - actor.hitAt) / ACTOR_FLASH_MS);
       if (type.wisp) {
@@ -447,6 +451,8 @@ export function createActorRendering(deps: {
         // (a dormant NPC - one that appears when triggered - is shown faded while editing)
         entry.material.transparent = dead > 0 || !!actor.ghost;
       }
+      const own = getActorGlow();
+      entry.highlight.ownLight.value = actor.diedAt === null ? own.alive : own.fallen;
       entry.material.opacity = (1 - Math.min(1, dead)) * (actor.ghost ? 0.4 : 1);
       const yaw = spot && settle > 0.5 ? spot.yaw : Math.atan2(camX - x, camZ - z);
       mesh.rotation.y = yaw;
@@ -572,6 +578,21 @@ export function createActorRendering(deps: {
       const perchY = spot ? spot.y * wallHeight + (actor.rest?.spot?.pose === "hang" ? -h / 2 : h / 2) : 0;
       const centerY = lerp(airY, perchY, restSettle);
       mesh.position.set(x + Math.cos(yaw) * shift, centerY - dy * px, z - Math.sin(yaw) * shift);
+      // leaned back toward a camera high above (see spriteLean), about its feet
+      const lean = getSpriteLean();
+      mesh.rotation.order = "YXZ";
+      mesh.rotation.x = -lean;
+      if (lean) {
+        const back = (h / 2) * Math.sin(lean);
+        mesh.position.x -= Math.sin(yaw) * back;
+        mesh.position.z -= Math.cos(yaw) * back;
+        mesh.position.y -= (h / 2) * (1 - Math.cos(lean));
+      }
+      mesh.rotation.z = actor.tipped?.roll ?? 0;
+      if (actor.tipped) {
+        mesh.position.x += actor.tipped.x;
+        mesh.position.z += actor.tipped.z;
+      }
       // its shadow: on the floor under it - or on the ceiling over one up
       // there; smaller and fainter the further it leaps off; a wreck's
       // wider, flatter
@@ -580,11 +601,12 @@ export function createActorRendering(deps: {
       shadow.visible = mesh.visible && restSettle < 0.5;
       const lift = 1 - Math.min(0.7, (arc + fly) / wallHeight / 0.5);
       const spread = Math.min(0.9, h * type.cellAspect * (up ? 0.6 : 0.55)) * (actor.diedAt !== null || actor.playingDead ? 1.25 : 1);
-      shadow.scale.set(spread * lift, 1, spread * lift);
+      const soft = getActorShadow();
+      shadow.scale.set(spread * lift * soft.size, 1, spread * lift * soft.size);
       shadow.rotation.x = up ? Math.PI : 0;
       // (over the floor's relief, like the exit marker)
       shadow.position.set(x, up ? ceilingY(actor.cell.x, actor.cell.y) - reliefDepth - 0.006 : y + reliefDepth + 0.006, z);
-      shadow.material.opacity = ACTOR_SHADOW * lift * (1 - Math.min(1, dead));
+      shadow.material.opacity = ACTOR_SHADOW * soft.opacity * lift * (1 - Math.min(1, dead));
 
       const uvKey = `${col},${row},${mirror},${onCeiling}`;
       // (a see-through body - fading out, or a ghost - hides what it carries)

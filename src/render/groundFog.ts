@@ -71,7 +71,8 @@ export function createGroundFog(emitters: SpriteEmitter[], quality: number, ligh
     update(_dt:number,time:number,camera:THREE.Camera) {
       for (const {e,cloud,seeds,material} of batches) {
         material.color.copy(e.color);
-        cloud.visible = Math.hypot(camera.position.x-e.x,camera.position.z-e.z) < e.spread + 10;
+        // (a camera high above sees farther over the floor than eyes near it)
+        cloud.visible = Math.hypot(camera.position.x-e.x,camera.position.z-e.z) < e.spread + 10 + 1.5 * Math.max(0, camera.position.y - 2);
         if (!cloud.visible) continue;
         const h = e.height ?? .6;
         let drawn = 0;

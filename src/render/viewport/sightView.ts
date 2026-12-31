@@ -2,6 +2,7 @@ import { ceilingHeight, cellAt } from "../../game/map";
 import { cellKey, visibleCells } from "../../game/visibility";
 import { CULL_MAX_SIZE } from "./constants";
 import { type JoinedStrips } from "../cornerJoins";
+import { revealSets, type CellReveal } from "../cellReveal";
 import { publishSight } from "../sightStore";
 import { profBegin, profEnd } from "./frameProfiler";
 import { SIGHT_POINTS } from "./lighting";
@@ -31,6 +32,8 @@ interface SightViewDeps {
   joinedStrips: JoinedStrips[];
   onTopdownExitRef: RefObject<((cell: Vec2) => void) | undefined>;
   seesAll: () => boolean;
+  // the game's own fog of war, if it has one
+  getReveal: () => CellReveal | undefined;
   openDoorsRef: RefObject<ReadonlySet<string>>;
   reliefDepth: number;
   scene: THREE.Scene;
@@ -44,7 +47,7 @@ interface SightViewDeps {
 
 export function createSightView(deps: SightViewDeps) {
   const { getLiveMap, camera, decals, facingSurfaces, floorDepth, group, joinedStrips, onTopdownExitRef,
-    openDoorsRef, seesAll, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef, wallHeight, getPlacementRevision, propsHidden } = deps;
+    openDoorsRef, seesAll, getReveal, reliefDepth, scene, setTopdownOn, topdown, topdownToggleRef, wallHeight, getPlacementRevision, propsHidden } = deps;
   // The cells seen from the party's cell (see visibility.ts) - from its
   // center and near its corners, so moving about in it (free movement)
   // shows nothing new. Redone when the party changes cell or a door opens
@@ -111,8 +114,19 @@ export function createSightView(deps: SightViewDeps) {
     for (const obj of group.children) if (obj.userData.skyCeiling) obj.traverse((o) => o.layers.set(1));
   }
   let sight = { key: "", cells: new Set<string>() };
+  let revealed: { of: CellReveal; lit: Set<string> } | null = null;
   function updateSight(party: { x: number; z: number }, range: number) {
     const liveMap = getLiveMap();
+    const reveal = topdown.on ? undefined : getReveal();
+    if (reveal) {
+      if (revealed?.of === reveal && sight.key === "reveal") return false;
+      const { known, lit } = revealSets(reveal);
+      revealed = { of: reveal, lit };
+      sight = { key: "reveal", cells: known };
+      publishSight(known);
+      return true;
+    }
+    revealed = null;
     // (from above, or by a camera away from the party, any cell may be in the picture)
     if (topdown.on || seesAll()) {
       if (sight.key === "topdown") return false;
@@ -309,5 +323,7 @@ export function createSightView(deps: SightViewDeps) {
   }
 
   return { setTopdown, updateSight, applySight, cullFacing, cellOf, getSightCells: () => sight.cells,
+    // (those whose lights count: with a fog of war only the ones in sight now)
+    getLitCells: () => revealed?.lit ?? sight.cells,
     getVisibleProps: () => visibleProps, prepareCullBounds, invalidateSight, invalidateCulling, dispose };
 }

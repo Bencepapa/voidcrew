@@ -320,10 +320,11 @@ export function createFrameLoop(deps: FrameLoopDeps) {
       }
       const p = Math.min(1, (gameNow - anim.start) / DOOR_OPEN_MS);
       const eased = easeOutQuad(p);
-      for (const { panel, from, fromYaw } of anim.leaves) {
+      for (const { panel, from, fromYaw, fromScale } of anim.leaves) {
         const target = panel.userData.open ? panel.userData.openPos : panel.userData.closedPos;
         panel.position.lerpVectors(from, target, eased);
         panel.rotation.y = lerp(fromYaw, panel.userData.open ? panel.userData.openYaw : 0, eased);
+        panel.scale.x = lerp(fromScale, panel.userData.open ? panel.userData.openScale : 1, eased);
       }
       if (p >= 1) {
         doorAnimsRef.current.delete(key);
@@ -643,7 +644,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     // (sprites turn to whoever looks: the outside camera, if there is one)
     const faceX = outside ? camera.position.x : camX;
     const faceZ = outside ? camera.position.z : camZ;
-    updateActors(faceX, faceZ);
+    const square = outside?.square?.() && outsideEars ? 1e5 : 0;
+    updateActors(faceX - (outsideEars?.fx ?? 0) * square, faceZ - (outsideEars?.fz ?? 0) * square);
     actorEffects.update(actorsRef.current, actorMeshes, gameNow);
     updateLoot(camX, camZ, floorBase, faceX, faceZ);
     profEnd("actorsAndEditor");

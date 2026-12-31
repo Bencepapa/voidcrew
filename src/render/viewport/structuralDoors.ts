@@ -233,7 +233,9 @@ export function createStructuralDoors(context: StructuralDoorsContext) {
         const openPos = new THREE.Vector3(motion.openX, motion.openY, 0);
         slider.position.copy(open ? openPos : closedPos);
         slider.rotation.y = open ? motion.openYaw : 0;
-        slider.userData = { open, openPos, closedPos, openYaw: motion.openYaw };
+        const openScale = motion.openScale ?? 1;
+        slider.scale.x = open ? openScale : 1;
+        slider.userData = { open, openPos, closedPos, openYaw: motion.openYaw, openScale };
         door.add(slider);
         return slider;
       });
