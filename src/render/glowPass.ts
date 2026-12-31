@@ -19,9 +19,13 @@ uniform sampler2D tSource;
 uniform vec2 uTexel;
 uniform float uThreshold;
 varying vec2 vUv;
+// one pixel of the scene that is no number (or without end) would be smeared over a whole block of the picture, in the
+// colours it lacks. (A comparison with it is never true. max() and clamp() need not hold it back.)
+float sane(float v) { return v > 0.0 ? min(v, 1000.0) : 0.0; }
+vec3 scene(vec2 at) { vec3 c = texture2D(tSource, at).rgb; return vec3(sane(c.r), sane(c.g), sane(c.b)); }
 void main() {
-  vec3 c = 0.25 * (texture2D(tSource, vUv + uTexel * vec2(-0.5, -0.5)).rgb + texture2D(tSource, vUv + uTexel * vec2(0.5, -0.5)).rgb
-    + texture2D(tSource, vUv + uTexel * vec2(-0.5, 0.5)).rgb + texture2D(tSource, vUv + uTexel * vec2(0.5, 0.5)).rgb);
+  vec3 c = 0.25 * (scene(vUv + uTexel * vec2(-0.5, -0.5)) + scene(vUv + uTexel * vec2(0.5, -0.5))
+    + scene(vUv + uTexel * vec2(-0.5, 0.5)) + scene(vUv + uTexel * vec2(0.5, 0.5)));
   float most = max(c.r, max(c.g, c.b));
   // (what passes keeps its colour; one blazing spot is held back, or it would flicker as it moves)
   gl_FragColor = vec4(c * (max(0.0, most - uThreshold) / max(most, 1e-4)) * min(1.0, 6.0 / max(most, 1e-4)), 1.0);
