@@ -56,6 +56,8 @@ vec3 accentShift(vec3 linear) {
     * smoothstep(0.04, 0.12, hsv.z);
   if (w <= 0.0) return linear;
   vec3 turned = acHsv2Rgb(vec3(fract(hsv.x + uAccentShift), hsv.yz));
-  return pow(mix(c, turned, w), vec3(2.2));
+  // (of a fully saturated colour the least channel can come out a hair below nothing, and the power of that is no number:
+  // one such pixel, blurred into the room's reflection or the glow, takes that colour out of the whole room)
+  return pow(max(mix(c, turned, w), vec3(0.0)), vec3(2.2));
 }
 `;
