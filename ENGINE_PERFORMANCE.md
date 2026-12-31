@@ -13,19 +13,14 @@ faster, where each change lives, and what another game or the Voidcrew game itse
 | **One texture unit less for reflecting surfaces.** Some phones allow 16, and materials that needed more were not drawn. | `src/render/viewport/roomMetal.ts` | Everybody. | f874e5b |
 | **No item pictures are loaded** by a game that has no items of the engine. | `noLoot` prop of `GameViewport` | Whoever passes it. | 4a6009d |
 | **Finer heat haze**: smaller and quicker waves. It is a matter of looks and costs the same. | `src/render/heatHaze.ts`, `userData.fine` on the group of haze sheets | Whoever sets it. | d7c40d0 |
+| **Hand-written shaders are kept, too.** three gives the source of a `ShaderMaterial` a number that it forgets with the last material that has it, so the kept program is not found again: one drawn material of each source is never let go. From the crypt back to the cemetery of the Voidcrew game: 38 programs linked at first, 8 with `keepPrograms` alone, none with both. | `keepShaderSources` in `src/render/viewport/keepPrograms.ts` | Everybody. | |
+| **The first map gets ready behind the main menu**, not drawn and not heard. A new game from there does not start the page anew. | `src/components/mainMenu/useMenuPreload.ts`, `beginNewGame` in `App.tsx` | The open worlds of the Voidcrew game. | |
 
 ## Only in Voidrogue so far, worth taking over
 
-1. **Hand-written shaders need one thing more.** `keepPrograms` is not enough for a `ShaderMaterial`: three gives its source a number that it
-   forgets with the last material that has it, and then compiles it again. Voidrogue never disposes one drawn material of each source
-   (`src/view3d/index.tsx`, the patch of `THREE.ShaderMaterial.prototype.dispose`). Measured on five decks one after the other: about 130 programs
-   linked at each change of deck before, about 50 to 60 with `keepPrograms` alone, about 15 with both. It is a patch of a prototype; in the
-   engine it should be a function that the owners of such materials call.
-2. **Flat tiles are drawn together.** Each floor tile and wall panel is a draw call of its own. `src/view3d/tiles.ts` gathers the visible flat ones of
+1. **Flat tiles are drawn together.** Each floor tile and wall panel is a draw call of its own. `src/view3d/tiles.ts` gathers the visible flat ones of
    each material into one call just before the scene is drawn, so culling and light stay as they are. It pays off most when much of the
    map is in sight. It leaves out everything with relief, shadows or an `onBeforeRender` of its own.
-3. **The first map gets ready behind the title.** The viewport is mounted while the menu is open, and hidden once it is drawn. By the time the
-   player has chosen, the shaders are there.
 
 ## A trap
 

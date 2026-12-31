@@ -670,7 +670,8 @@ export function createFrameLoop(deps: FrameLoopDeps) {
     profEnd("actorsAndEditor");
     // (the ears: where the party's eye is and which way it looks - see audio/soundSystem.ts)
     // (in the editor's top-down view it is the spot looked at: the camera floats high above the map)
-    if (!doorPreview) {
+    // (nothing is heard of a view that is held back: its one frame of warming up would start every loop of the map)
+    if (!doorPreview && !renderingHeld()) {
       profBegin("audio");
       gameSound.frame(
         overhead

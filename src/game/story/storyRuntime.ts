@@ -263,6 +263,18 @@ subscribeStorySources(() => {
   notify();
 });
 
+/** The story from the base as it is now (a new game's: from the beginning). Only while nothing of it is on screen. */
+export function restartStory() {
+  engine = null;
+  loaded = null;
+  view = windowView = null;
+  ownShop = pendingShop = pendingTravel = pendingMapEntry = undefined;
+  externalDialogue = storyDialogue = shopOpen = cutscene = false;
+  effects = [];
+  ensure();
+  notify();
+}
+
 /** Save now if it is allowed, else wait for the dialogue / shop / cutscene to end. */
 export function storySave() {
   if (ensure()) gate.request();

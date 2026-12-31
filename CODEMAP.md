@@ -140,6 +140,7 @@ Approximate line ranges. Search for the named functions as the file moves.
 - `frameLoop.ts` - Camera updates, per-frame rendering, stats and animation scheduling.
 - `frameDebug.ts` - On-demand capture, render diagnostics and smoke benchmarking.
 - `../cellReveal.ts` - A game's own fog of war (`cellReveal` prop): unseen cells are not drawn, remembered ones are dimmed and get no real lights or placed light shafts.
+- `../../components/mainMenu/useMenuPreload.ts` - The first map gets ready behind the main menu, held back from drawing and sound.
 - `sightView.ts` - Top-down view, sight cells and object and surface culling.
 - `liveEdits.ts` - In-place map updates, structural previews and bake scheduling.
 - `viewportResize.ts` - Canvas sizing, camera projection and resize observer.

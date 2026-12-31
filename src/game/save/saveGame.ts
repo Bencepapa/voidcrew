@@ -82,13 +82,18 @@ export async function loadSave(save: SaveGame, keep: WorldId | null) {
   location.reload();
 }
 
+/** The base a new game of this world begins with. */
+export function newBase(world: WorldId) {
+  const crew = new Set(crewOf(world).map(({ id }) => id));
+  return newGameMeta(getMeta(), world, {
+    crew: id => crew.has(id), weapon: type => weaponInWorld(type, world), map: id => (MAPS[id]?.world ?? world) === world,
+  });
+}
+
 /** Starts the page anew at the beginning of this world. The saves stay; the game being left is autosaved, as in loadSave. */
 export async function startNewGame(world: WorldId, keep: boolean) {
   if (keep) await autosave(world).catch(error => console.warn("[saves] autosave failed:", error));
-  const crew = new Set(crewOf(world).map(({ id }) => id));
-  leaveForNew(newGameMeta(getMeta(), world, {
-    crew: id => crew.has(id), weapon: type => weaponInWorld(type, world), map: id => (MAPS[id]?.world ?? world) === world,
-  }));
+  leaveForNew(newBase(world));
   const url = new URL(location.href);
   for (const gone of ["map", "seed", "edit", "mode", "editor"]) url.searchParams.delete(gone);
   url.searchParams.set("world", world);

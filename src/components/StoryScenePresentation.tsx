@@ -70,12 +70,12 @@ export function StorySceneBackdrop({ beats, cursor, started = true, frame }: {
   const now = frame ? imageUrl : images.now;
   const under = frame ? frame.under && sceneImageUrl(frame.under) : images.under;
   return <>
-    {!frame && now && !arrived.has(now) && !(under && arrived.has(under)) && <div className="pointer-events-none absolute inset-0 bg-black"/>}
+    {!frame && now && !arrived.has(now) && !(under && arrived.has(under)) && <div className="pointer-events-none absolute inset-0 bg-[#000]"/>}
     {under && <img src={under} alt="" className={picture}
       style={frame ? { opacity: frame.underOpacity } : now ? undefined : { animation: `scene-image-out ${cursor.imageMs}ms linear forwards` }}/>}
     {now && <img key={now} src={now} alt="" className={picture} onLoad={() => arrive(now)}
       style={frame ? { opacity: frame.imageOpacity } : arrived.has(now) ? { animation: `scene-image-in ${cursor.imageMs}ms linear` } : { opacity: 0 }}/>}
-    <div className="pointer-events-none absolute inset-0 bg-black" style={frame ? { opacity: frame.blackOpacity }
+    <div className="pointer-events-none absolute inset-0 bg-[#000]" style={frame ? { opacity: frame.blackOpacity }
       : { opacity: cursor.black || !started ? 1 : 0, transition: `opacity ${cursor.fadeMs}ms linear` }}/>
   </>;
 }

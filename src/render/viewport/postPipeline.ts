@@ -224,6 +224,10 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     }
   }
 
+  // the passes' own hand-written shaders (see keepShaderSources)
+  const shaderMaterials = (): THREE.ShaderMaterial[] => (post?.composer.passes ?? []).flatMap(pass =>
+    Object.values(pass).filter((value): value is THREE.ShaderMaterial => !!(value as THREE.ShaderMaterial | null)?.isShaderMaterial));
+
   function dispose() {
     post?.composer.dispose();
     post?.look.dispose();
@@ -239,5 +243,5 @@ export function createPostPipeline({ renderer, scene, camera, settingsRef, lates
     billboardWireMaterials.clear();
   }
 
-  return { renderGeometryView, warmupOutputs, dispose, disposeFaceMaterials };
+  return { shaderMaterials, renderGeometryView, warmupOutputs, dispose, disposeFaceMaterials };
 }

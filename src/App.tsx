@@ -26,7 +26,7 @@ import { nudgePropElevation, PROP_ELEVATION_FINE_STEP, PROP_ELEVATION_STEP } fro
 import { EDITOR_ROTATION_SHIFT_STEP } from "./editor/rotationStep";
 import { ShortcutHelp } from "./editor/ShortcutHelp";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import type { ReactNode } from "react";
 import { ViewportSlot, useViewportHost } from "./components/ViewportSlot";
 import { InteractionPopup } from "./components/InteractionPopup";
@@ -35,7 +35,7 @@ import { StoryDialoguePopup } from "./components/StoryDialoguePopup";
 import { StoryWindow } from "./components/StoryWindow";
 import { MoveHint } from "./components/MoveHint";
 import { StoryScene } from "./components/StoryScene";
-import { configureStoryUi, storyCurrentView, storyHidesUi, storyOrderHint, storyOrderHintDone, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
+import { configureStoryUi, restartStory, storyCurrentView, storyHidesUi, storyOrderHint, storyOrderHintDone, storyCurrentWindow, storyEnabled, storyEndDialogue, storySave, storySetDialogue, storyTalk, useStoryRevision } from "./game/story/storyRuntime";
 import { ShopPanel } from "./components/ShopPanel";
 import { FantasyEditorSettings } from "./components/fantasy/FantasyEditorCorner";
 import { searchAnchor } from "./search/searchAnchor";
@@ -146,7 +146,7 @@ import { FENCE_TOOL_DEFAULT, type FenceToolState } from "./editor/inspector/Fenc
 import { cleanFenceStyle, fenceFormOf, isSide, sideFromPoint, type FenceForm } from "./game/fences";
 import type { TextureSetId } from "./render/textureSets";
 import { AimOverlay } from "./components/AimOverlay";
-import { bankHaul, failRun, getMeta, payRevival, revivalBill, useMeta } from "./game/meta";
+import { bankHaul, failRun, getMeta, payRevival, replaceMeta, revivalBill, useMeta } from "./game/meta";
 import { bankRun, handWeapon } from "./game/inventoryStore";
 import { LEFT, RIGHT, type HandIndex } from "./game/inventory";
 import { WipeScreen } from "./components/WipeScreen";
@@ -159,7 +159,9 @@ import { openDirectly } from "./game/story/directArrival";
 import { setStageEditing } from "./game/story/sceneStage";
 import { setPlayActive, startWandering, useEditorAvailable, usePlayActive } from "./game/playMode";
 import { bootNew, bootRun, bootSave } from "./game/save/boot";
-import { dropAutosaves, lastSaveOf, loadSave, useSaveList } from "./game/save/saveGame";
+import { reloadWorkshop } from "./game/workshopStore";
+import { useMenuPreload } from "./components/mainMenu/useMenuPreload";
+import { dropAutosaves, lastSaveOf, loadSave, newBase, useSaveList } from "./game/save/saveGame";
 import { useSaves } from "./game/save/useSaves";
 import { ContinuePrompt } from "./components/ContinuePrompt";
 import { BaseScreen } from "./components/BaseScreen";
@@ -252,7 +254,12 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   });
   const [moodOverride, setMoodOverride] = useState<Partial<ShipMood>>(bootSave?.mood ?? {});
   const mood = useMemo(() => ({ ...(ship ? ship.mood : moodOf(seed)), ...moodOverride }), [ship, seed, moodOverride]);
-  const variation = useMemo(() => editMode || phase !== "run" ? null : { seed, mood }, [editMode, phase, seed, mood]);
+  const nextUp = useMemo(() => ({ seed, mood }), [seed, mood]);
+  const variation = editMode || phase !== "run" ? null : nextUp;
+  // the open world's first map gets ready behind the main menu
+  const menuPreload = useMenuPreload(phase === "menu" && !editMode && WORLDS[initialMap.world].loop === "open" && !modeOverride);
+  // how many games were begun on this page without starting it anew
+  const [gamesBegun, setGamesBegun] = useState(0);
   const {
     map,
     air,
@@ -338,7 +345,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     openDoorAt,
     faceActor,
     saveRun,
-  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors, usesExternalControls);
+  } = useGameState(initialMap, variation, interactionBlocksMovement, seed, resetEditorActors, usesExternalControls, menuPreload ? nextUp : null);
   const gameMode = modeFor(map);
   const modeActive = !!gameMode && !editMode;
   const Mode = gameMode?.Component;
@@ -361,7 +368,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   // the fantasy world's own screen (components/fantasy): its backpack is a side panel, not this window
   const fantasyUi = map.world === "fantasy" && !editMode && !modeActive;
   // the cells the party has seen (the fantasy screen's minimap shows only those)
-  const explored = useAutomap(map, pos, openDoors, fantasyUi);
+  const explored = useAutomap(map, pos, openDoors, fantasyUi, gamesBegun);
   const fantasyState = useFantasyUiState();
   const fantasySettingsOpen = fantasyUi && fantasyState.settingsOpen;
   const [scifiSettingsTab, setScifiSettingsTab] = useState<SettingsTab | null>(null);
@@ -2045,6 +2052,19 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
     updateMapUrl(to);
   };
   const mayEdit = useEditorAvailable();
+  // A new game from the menu a page opens with: nothing has been played on this page, so it need not start anew (startNewGame) - the base
+  // and what was read from it begin again, and the map that got ready meanwhile stays.
+  const beginNewGame = () => {
+    replaceMeta(newBase(map.world));
+    reloadWorkshop();
+    setGamesBegun(n => n + 1);
+    // (the story comes last: it sends members of the new party away)
+    flushSync(() => nextRun(true));
+    restartStory();
+    pushLog(`You enter ${map.name}.`);
+    setPlayActive(true);
+    setPhase("run");
+  };
   const editFromMenu = () => {
     if (phase === "menu") openDirectly(map.id);
     startWandering();
@@ -3246,7 +3266,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
   // so Tab into the editor and back swaps the panels around it instead of building the scene again. Its input
   // handlers come along (React events bubble to the portal's place, not to the layout's).
   const viewHost = useViewportHost();
-  const viewShown = !modeActive && (phase === "run" || editMode);
+  const viewShown = !modeActive && (phase === "run" || editMode || menuPreload);
   const viewPortal = viewShown && viewElement
     ? createPortal(<div className="absolute inset-0" {...viewInput}>{viewElement}</div>, viewHost)
     : null;
@@ -3338,6 +3358,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       )}
       {!editMode && (phase === "menu" || mainMenuShown) && (
         <MainMenu world={map.world} settings={settings} onSettings={setSettings} begun={phase !== "menu"} onEdit={editFromMenu}
+          onNew={phase === "menu" && WORLDS[map.world].loop === "open" && !modeOverride ? beginNewGame : undefined}
           onOpenMap={(to) => { if (to.id !== map.id) openMap(to); else { openDirectly(to.id); startWandering(); } closeMainMenu(); setPhase("run"); }} onEnter={() => { setPlayActive(true); setPhase(WORLDS[map.world].loop === "open" ? "run" : "base"); }} />
       )}
       {(phase === "base" || phase === "pick") && !editMode && (
@@ -3694,7 +3715,7 @@ export default function App({ initialMap, initialEditMode = false, gameModes, mo
       <>
         <FantasyScreen
           title={map.name}
-          viewport={phase === "run" && viewport}
+          viewport={viewport}
           storyHides={storyScene ? "scene" : storyHidesUi() ? "walk" : undefined}
           viewLayer={<>{joysticks}{overlays}<FpsCounter fps={stats?.fps} /></>}
           viewInput={viewInput}

@@ -26,6 +26,11 @@ const subscribe = (l: () => void) => {
 };
 
 export const useWorkshop = () => useSyncExternalStore(subscribe, () => state);
+/** The workshop as the base has it now (a new game). */
+export function reloadWorkshop() {
+  state = { ...state, ws: parseWorkshop(getMeta().workshop), shopMortars: false };
+  emit();
+}
 // the best mortar at hand: 0 none, 1 bronze, 2 silver, 3 gold
 export const mortarTier = () => (state.debugMortars || state.shopMortars ? 3 : 0);
 

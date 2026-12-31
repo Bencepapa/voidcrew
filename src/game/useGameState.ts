@@ -213,7 +213,9 @@ function directionTo(from: Vec2, to: Vec2): Direction | undefined {
   );
 }
 
-export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean, usesExternalControls: (map: GameMap) => boolean) {
+export function useGameState(initialMap: GameMap, variation: { seed: number; mood: ShipMood } | null, interactionBlocksMovement: { readonly current: boolean }, seed: number, resetEditorActors: boolean, usesExternalControls: (map: GameMap) => boolean, ahead: { seed: number; mood: ShipMood } | null = null) {
+  // (`ahead`: the run that is about to be played, under the main menu - its map and its NPCs are there already, nothing happens yet)
+  const shown = variation ?? ahead;
   // the deck as its map has it; `map` - what's played - is its variation
   // (see variation.ts), unless there's none (the editor shows everything)
   const [fullMap, setMap] = useState<GameMap>(initialMap);
@@ -246,10 +248,10 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   const mended = storyCryptMended();
   const playedMap = useMemo(
     () =>
-      variation === null || externalControls
+      shown === null || externalControls
         ? fullMap
-        : variantOf(storyMap(fullMap, mended), variation.seed, lightsUp ? { ...variation.mood, light: "bright" } : variation.mood),
-    [fullMap, mended, variation, lightsUp, externalControls],
+        : variantOf(storyMap(fullMap, mended), shown.seed, lightsUp ? { ...shown.mood, light: "bright" } : shown.mood),
+    [fullMap, mended, shown, lightsUp, externalControls],
   );
   // the drops of this deck, appended to the played map's items (so they are picked up, clicked, dragged and drawn
   // like the rest); never while editing - the editor's map is the map file's
@@ -273,6 +275,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   seedRef.current = seed;
   const variationRef = useRef(variation);
   variationRef.current = variation;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
   // arriving in the lift, facing its door
   // (a saved place the map has built over since is given up)
   const [savedPlace] = useState(() => saved && !["wall", undefined].includes(cellAt(map, saved.pos.x, saved.pos.y)) ? saved : null);
@@ -821,7 +825,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
   }, [creatureWatch]);
   const defaultActors = useCallback((current: GameMap) => {
     const now = gameClock.now();
-    const variation = variationRef.current;
+    const variation = shownRef.current;
     return [
       ...createActors(current, now, alertLevelRef.current, variation === null, stanceRef.current ?? variation?.mood.robots).map(a => settlesDown(a, now)),
       ...levelCreatures(current, now),
@@ -832,7 +836,7 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : applyFixtureModeRef.current(a),
     );
   }, [actorKey, levelCreatures]);
-  const showAllActors = variation === null;
+  const showAllActors = shown === null;
   const restartActorLayout = useRef(false);
   const previousActorLayout = useRef<{ map: GameMap; fullMap: GameMap; seed: number; all: boolean } | null>(null);
   useEffect(() => {
@@ -875,8 +879,8 @@ export function useGameState(initialMap: GameMap, variation: { seed: number; moo
       return next;
     });
     const occupied = new Set(retained.map(a => a.id));
-    const added = createActors(current, now, alertLevelRef.current, variationRef.current === null,
-      stanceRef.current ?? variationRef.current?.mood.robots)
+    const added = createActors(current, now, alertLevelRef.current, shownRef.current === null,
+      stanceRef.current ?? shownRef.current?.mood.robots)
       .filter(a => ids.has(a.type) && !occupied.has(a.id)).map(a => settlesDown(a, now))
       .concat(creatures ? rolled : [])
       .map(a => killedRef.current.has(actorKey(current, a.id)) ? { ...a, hp: 0, diedAt: now - 1e6 } : a);

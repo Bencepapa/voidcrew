@@ -22,6 +22,8 @@ interface Props extends MenuSettingsProps {
   begun: boolean;
   // into the game as this browser last had it, when there is no save to go on from
   onEnter: () => void;
+  // a new game without starting the page anew (unset: the page starts anew)
+  onNew?: () => void;
   // editors only: into the map editor, or straight onto a map
   onEdit: () => void;
   onOpenMap: (map: GameMap) => void;
@@ -29,7 +31,7 @@ interface Props extends MenuSettingsProps {
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
-export function MainMenu({ world, begun, onEnter, onEdit, onOpenMap, settings, onSettings }: Props) {
+export function MainMenu({ world, begun, onEnter, onNew, onEdit, onOpenMap, settings, onSettings }: Props) {
   useLang();
   useMeta();
   const playing = usePlayActive();
@@ -88,6 +90,7 @@ export function MainMenu({ world, begun, onEnter, onEdit, onOpenMap, settings, o
   };
   const newGame = () => {
     if (!asked && canContinue) setAsked(true);
+    else if (onNew) close(onNew);
     else leave(() => startNewGame(world, begun && playing));
   };
   const item = (label: string, onClick: () => void, disabled = false) =>

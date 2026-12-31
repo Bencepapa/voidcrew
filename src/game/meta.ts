@@ -163,6 +163,11 @@ function set(next: Meta) {
   listeners.forEach((l) => l());
 }
 
+/** Another base in place of this one (a new game begun without starting the page anew), as `load` would read it. */
+export function replaceMeta(next: Meta) {
+  set(withStarting(dropGone({ ...fresh(), ...next })));
+}
+
 // The inventory's snapshot into the save. Nobody listens to it, so it doesn't
 // re-render the screens that watch the meta (the inventory has its own store).
 export function saveInventory(saved: SavedInventory) {
