@@ -15,6 +15,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 58,
+    date: "2026-12-31",
+    items: [
+      { title: "Gyorsabb indulás", text: "Az új játék szinte azonnal indul, mert a pálya már a főmenü alatt betöltődik, és a már bejárt pályákra is gyorsabban térsz vissza." },
+    ],
+  },
+  {
     version: 57,
     date: "2026-12-28",
     items: [
