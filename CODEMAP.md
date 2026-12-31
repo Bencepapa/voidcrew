@@ -82,6 +82,7 @@ See [render experiments and profiling switches](concept/render-debug-switches.md
 | `scripts/` | Map validation, shared-store bundling, packaging and asset tools. |
 | `concept/` | Plans, experiments and manual verification. Feature notes live in `concept/editor-ui/`. Confirm planned behavior against the source. |
 | `EDITOR_UI_PLAN.md`, `docs/README.md` | Editor UI design and the index of Hungarian authoring guides. |
+| `ENGINE_PERFORMANCE.md` | What made the viewport faster for Voidrogue, what is still to be taken over, and how to measure it. |
 
 ## GameViewport landmarks
 
